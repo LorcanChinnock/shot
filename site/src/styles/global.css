@@ -243,7 +243,6 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .badge.dark { padding: 1px 8px; font-size: 11px; font-weight: 700; color: var(--bg); background: var(--ink); box-shadow: none; }
-.badge.quiet { padding: 1px 6px; font-size: 11px; font-weight: 600; border-radius: 5px; color: var(--muted); background: var(--well); box-shadow: none; }
 
 .tag {
   display: inline-block; padding: 0 7px;
@@ -420,7 +419,7 @@ section { padding-block: clamp(48px, 8vw, 96px); }
   .site-header .bar { gap: 8px; }
 }
 @media (max-width: 430px) {
-  .brand .badge, .brand .brand-guide { display: none; }
+  .brand .brand-guide { display: none; }
   .site-header .links .button { padding-inline: 12px; margin-left: 0; }
 }
 
