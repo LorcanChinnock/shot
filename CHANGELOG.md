@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.0-beta.103](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.102...v0.7.0-beta.103) (2026-11-29)
+
+
+### Features
+
+* **video-editor:** drop the duplicate export toast and add Show in Finder ([#1513](https://github.com/LorcanChinnock/shot/issues/1513)) ([f57f6c4](https://github.com/LorcanChinnock/shot/commit/f57f6c41dc62dd64d5364467e60e168d1b8713d4))
+
+
+### Bug Fixes
+
+* **video-editor:** survive frames that won't decode and show progress for every export ([#1510](https://github.com/LorcanChinnock/shot/issues/1510)) ([a33ab05](https://github.com/LorcanChinnock/shot/commit/a33ab053d1cf2775fa7c4397449da3e6388b26f6))
+
+## [0.7.0-beta.102](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.101...v0.7.0-beta.102) (2026-11-25)
+
+
+### Features
+
+* **menu-bar:** add a setting to hide Shot's menu bar icon ([#1507](https://github.com/LorcanChinnock/shot/issues/1507)) ([751274e](https://github.com/LorcanChinnock/shot/commit/751274e12ccbd06275cb5d42ecc8c3f3c9b08ba4))
+
 ## [0.7.0-beta.101](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.100...v0.7.0-beta.101) (2026-11-24)
 
 
