@@ -210,20 +210,20 @@ private final class DropdownMenu {
             return event
         }
         let pickable = state.entries.map { $0.pickable != nil }
-        switch event.keyCode {
-        case 125:
+        switch event.key {
+        case .downArrow:
             state.highlighted = Dropdown.step(from: state.highlighted, by: 1, pickable: pickable)
             announceHighlight()
-        case 126:
+        case .upArrow:
             state.highlighted = Dropdown.step(from: state.highlighted, by: -1, pickable: pickable)
             announceHighlight()
-        case 36, 76, 49:
+        case .returnKey, .keypadEnter, .space:
             if let highlighted = state.highlighted {
                 pick(highlighted)
             } else {
                 close()
             }
-        case 53:
+        case .escape:
             close()
         default:
             typeAhead(event.charactersIgnoringModifiers ?? "")

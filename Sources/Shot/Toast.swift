@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import ShotCore
 import SwiftUI
 
@@ -52,7 +51,7 @@ enum Toast {
         self.undoable = undoable
         let panel = panel ?? makePanel()
         if let undoable {
-            HotkeyCenter.shared.registerTemporary(KeyCombo(keyCode: UInt32(kVK_ANSI_Z), modifiers: KeyCombo.command)) {
+            HotkeyCenter.shared.registerTemporary(KeyCombo(key: .z, modifiers: KeyCombo.command)) {
                 undoable.undo()
                 hide()
             }

@@ -13,9 +13,10 @@ pkill -x ScrollTarget || true; sleep 0.3
 "$BIN/ScrollTarget" "$LAB_DIR/frames/truth-$PAGE.png" 640 440 300 200 >/dev/null 2>&1 &
 sleep 1.5
 D="$BIN/drive"; X=620; Y=420
+KEY_S=1; KEY_RETURN=36
 before=$(ls -t "$HOME/Pictures/Shot"/*.png 2>/dev/null | head -1 || true)
 open "shot-dev://capture-area"; sleep 1.5
-$D key 1; sleep 0.4
+$D key $KEY_S; sleep 0.4
 $D drag 300 200 940 640; sleep 1
 case "$PATTERN" in
   flicks) $D flick $X $Y 40 0.94 50 16; sleep 1; $D scroll $X $Y 12 30 16; sleep 0.8; $D flick $X $Y -35 0.94 40 16; sleep 0.8; $D flick $X $Y 50 0.95 60 16 ;;
@@ -26,7 +27,7 @@ case "$PATTERN" in
   reversal) $D scroll $X $Y 14 40 16; $D scroll $X $Y -14 25 16; $D scroll $X $Y 18 50 16; $D scroll $X $Y -18 35 16; $D scroll $X $Y 16 60 16 ;;
 esac
 sleep 1
-$D key 36; sleep 3.5
+$D key $KEY_RETURN; sleep 3.5
 after=$(ls -t "$HOME/Pictures/Shot"/*.png 2>/dev/null | head -1 || true)
 pkill -x ScrollTarget || true
 if [ -z "$after" ] || [ "$after" = "$before" ]; then echo "$PAGE/$PATTERN: no new image"; exit 1; fi

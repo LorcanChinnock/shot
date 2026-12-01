@@ -218,15 +218,16 @@ cg.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, Point, 
 cg.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
 cg.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
 cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+LEFT_MOUSE_DOWN, LEFT_MOUSE_UP, KEY_ESCAPE, HID_EVENT_TAP = 1, 2, 53, 0
 x, y, width, height = (float(v) for v in sys.argv[1].split(","))
 centre = Point(x + width / 2, y + height / 2)
 for _ in range(5):
     print(time.time(), flush=True)
-    for kind in (1, 2):  # left mouse down, up
-        cg.CGEventPost(0, cg.CGEventCreateMouseEvent(None, kind, centre, 0))
+    for kind in (LEFT_MOUSE_DOWN, LEFT_MOUSE_UP):
+        cg.CGEventPost(HID_EVENT_TAP, cg.CGEventCreateMouseEvent(None, kind, centre, 0))
     time.sleep(1.5)
-    for down in (True, False):  # Escape
-        cg.CGEventPost(0, cg.CGEventCreateKeyboardEvent(None, 53, down))
+    for down in (True, False):
+        cg.CGEventPost(HID_EVENT_TAP, cg.CGEventCreateKeyboardEvent(None, KEY_ESCAPE, down))
     time.sleep(1)
 ' "$icon" > "$clicks"
 menu_ms=$(signposts "Menu shown" | python3 -c '

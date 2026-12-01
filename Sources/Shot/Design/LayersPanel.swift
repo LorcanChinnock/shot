@@ -386,7 +386,7 @@ struct LayersPanel: View {
             return
         }
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard event.keyCode == 53 else {
+            guard event.key == .escape else {
                 return event
             }
             MainActor.assumeIsolated { cancelDrag() }

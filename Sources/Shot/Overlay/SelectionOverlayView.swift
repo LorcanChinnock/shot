@@ -307,64 +307,66 @@ final class SelectionOverlayView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if [49, 48, 1, 2, 46, 8, 34, 11, 13, 15, 7].contains(event.keyCode), !event.isARepeat {
+        if let key = event.key, Self.barKeys.contains(key), !event.isARepeat {
             controller.revealBar()
         }
-        switch event.keyCode {
-        case 53:
+        switch event.key {
+        case .escape:
             controller.finish(nil)
-        case 49:
+        case .space:
             if dragStart != nil {
                 isMoving = true
             } else if !event.isARepeat {
                 controller.toggleWindowMode()
             }
-        case 48:
+        case .tab:
             controller.cycleTarget(backward: event.modifierFlags.contains(.shift))
-        case 1:
+        case .s:
             controller.toggleScrolling()
-        case 2:
+        case .d:
             controller.cycleDelay()
-        case 46:
+        case .m:
             controller.toggleMagnifier()
-        case 8:
+        case .c:
             controller.toggleCrosshair()
-        case 34:
+        case .i:
             controller.toggleSizeLabel()
-        case 11:
+        case .b:
             controller.togglePageOnly()
-        case 9 where !event.isARepeat:
+        case .v where !event.isARepeat:
             controller.switchKind()
-        case 13:
+        case .w:
             controller.toggleWindowShadow()
-        case 123...126 where controller.target == .window:
-            controller.stepWindow(backward: event.keyCode == 123 || event.keyCode == 126)
-        case 123...126 where controller.target == .area && dragStart == nil:
-            nudgeSelection(keyCode: event.keyCode, event.modifierFlags)
-        case 15 where controller.target == .area:
+        case let key? where key.isArrow && controller.target == .window:
+            controller.stepWindow(backward: key == .leftArrow || key == .upArrow)
+        case let key? where key.isArrow && controller.target == .area && dragStart == nil:
+            nudgeSelection(key, event.modifierFlags)
+        case .r where controller.target == .area:
             let backward = event.modifierFlags.contains(.shift)
             setShape { $0.ratio = $0.ratio.next(backward: backward) }
-        case 7 where controller.target == .area && controller.areaShape.turns:
+        case .x where controller.target == .area && controller.areaShape.turns:
             setShape { $0.turn() }
-        case 36 where isKeyboardSelection, 76 where isKeyboardSelection:
+        case let key? where key.isReturn && isKeyboardSelection:
             if let selection {
                 controller.finish(.area(display: index, rect: selection, ratio: controller.areaShape.widthOverHeight), modifiers: event.modifierFlags)
             }
-        case 36 where controller.windowMode && controller.hoveredWindow != nil, 76 where controller.windowMode && controller.hoveredWindow != nil:
+        case let key? where key.isReturn && controller.windowMode && controller.hoveredWindow != nil:
             if let window = controller.hoveredWindow {
                 controller.finish(controller.selection(for: window), modifiers: event.modifierFlags)
             }
-        case 36 where controller.screenMode, 76 where controller.screenMode:
+        case let key? where key.isReturn && controller.screenMode:
             controller.finish(.fullDisplay(index), modifiers: event.modifierFlags)
         default:
             super.keyDown(with: event)
         }
     }
 
-    private func nudgeSelection(keyCode: UInt16, _ flags: NSEvent.ModifierFlags) {
+    private static let barKeys: Set<KeyCode> = [.space, .tab, .s, .d, .m, .c, .i, .b, .w, .r, .x]
+
+    private func nudgeSelection(_ key: KeyCode, _ flags: NSEvent.ModifierFlags) {
         let amount = flags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
-        let dx: CGFloat = keyCode == 124 ? amount : keyCode == 123 ? -amount : 0
-        let dy: CGFloat = keyCode == 126 ? amount : keyCode == 125 ? -amount : 0
+        let offset = key.arrow(step: amount) ?? (right: 0, up: 0)
+        let dx = offset.right, dy = offset.up
         let shape = controller.areaShape
         if isKeyboardSelection, let current = selection {
             if flags.contains(.option) {
@@ -406,7 +408,7 @@ final class SelectionOverlayView: NSView {
     }
 
     override func keyUp(with event: NSEvent) {
-        if event.keyCode == 49 {
+        if event.key == .space {
             isMoving = false
         }
     }

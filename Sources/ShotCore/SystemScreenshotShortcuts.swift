@@ -10,11 +10,10 @@ public enum SystemScreenshotShortcut: Int, CaseIterable, Sendable {
     public static let domain = "com.apple.symbolichotkeys"
     public static let key = "AppleSymbolicHotKeys"
 
-    var defaultParameters: [Int] {
-        let commandShift = 0x10_0000 | 0x2_0000
+    var defaultKey: SymbolicHotKey {
         switch self {
-        case .saveArea: return [52, 21, commandShift]
-        case .options: return [53, 23, commandShift]
+        case .saveArea: SymbolicHotKey(character: "4", key: .four, modifiers: SymbolicHotKey.command | SymbolicHotKey.shift)
+        case .options: SymbolicHotKey(character: "5", key: .five, modifiers: SymbolicHotKey.command | SymbolicHotKey.shift)
         }
     }
 
@@ -35,7 +34,7 @@ public enum SystemScreenshotShortcut: Int, CaseIterable, Sendable {
             let id = String(shortcut.rawValue)
             var entry = hotkeys[id] as? [String: Any] ?? [:]
             if entry["value"] == nil {
-                entry["value"] = ["parameters": shortcut.defaultParameters, "type": "standard"] as [String: Any]
+                entry["value"] = ["parameters": shortcut.defaultKey.parameters, "type": "standard"] as [String: Any]
             }
             entry["enabled"] = enabled
             result[id] = entry
@@ -60,4 +59,15 @@ public enum SystemScreenshotShortcut: Int, CaseIterable, Sendable {
         result[id] = entry
         return result
     }
+}
+
+struct SymbolicHotKey: Equatable, Sendable {
+    static let shift = 1 << 17
+    static let command = 1 << 20
+
+    let character: Unicode.Scalar
+    let key: KeyCode
+    let modifiers: Int
+
+    var parameters: [Int] { [Int(character.value), Int(key.rawValue), modifiers] }
 }

@@ -18,8 +18,8 @@ public enum ShotAction: String, CaseIterable, Sendable {
 
     public var defaultCombo: KeyCombo? {
         switch self {
-        case .screenshot: KeyCombo(keyCode: 21, modifiers: KeyCombo.control | KeyCombo.shift)
-        case .record: KeyCombo(keyCode: 23, modifiers: KeyCombo.control | KeyCombo.shift)
+        case .screenshot: KeyCombo(key: .four, modifiers: KeyCombo.control | KeyCombo.shift)
+        case .record: KeyCombo(key: .five, modifiers: KeyCombo.control | KeyCombo.shift)
         case .pickColor, .copyPath: nil
         }
     }
@@ -29,8 +29,8 @@ public enum ShotAction: String, CaseIterable, Sendable {
             return defaultCombo
         }
         switch self {
-        case .screenshot: return KeyCombo(keyCode: 21, modifiers: KeyCombo.command | KeyCombo.shift)
-        case .record: return KeyCombo(keyCode: 23, modifiers: KeyCombo.command | KeyCombo.shift)
+        case .screenshot: return KeyCombo(key: .four, modifiers: KeyCombo.command | KeyCombo.shift)
+        case .record: return KeyCombo(key: .five, modifiers: KeyCombo.command | KeyCombo.shift)
         case .pickColor, .copyPath: return defaultCombo
         }
     }
@@ -40,7 +40,7 @@ public enum ShotAction: String, CaseIterable, Sendable {
         case taken(by: ShotAction)
     }
 
-    public static let reservedCombos = Set([12, 13, 48, 49, 4, 46].map { KeyCombo(keyCode: $0, modifiers: KeyCombo.command) })
+    public static let reservedCombos = Set([KeyCode.q, .w, .tab, .space, .h, .m].map { KeyCombo(key: $0, modifiers: KeyCombo.command) })
 
     public func conflict(for combo: KeyCombo, bindings: [ShotAction: KeyCombo]) -> Conflict? {
         if Self.reservedCombos.contains(combo) {
@@ -64,6 +64,12 @@ public struct KeyCombo: Equatable, Hashable, Sendable {
         self.modifiers = modifiers
     }
 
+    public init(key: KeyCode, modifiers: UInt32) {
+        self.init(keyCode: UInt32(key.rawValue), modifiers: modifiers)
+    }
+
+    public var key: KeyCode? { KeyCode(keyCode) }
+
     public var encoded: String { "\(keyCode):\(modifiers)" }
 
     public init?(encoded: String) {
@@ -74,7 +80,7 @@ public struct KeyCombo: Equatable, Hashable, Sendable {
         self.init(keyCode: code, modifiers: mods)
     }
 
-    public var keyLabel: String { Self.keyLabels[keyCode] ?? "#\(keyCode)" }
+    public var keyLabel: String { key?.label ?? "#\(keyCode)" }
 
     public init(keyCode: UInt32, eventFlags flags: CGEventFlags) {
         var modifiers: UInt32 = 0
@@ -102,20 +108,6 @@ public struct KeyCombo: Equatable, Hashable, Sendable {
         if modifiers & Self.command != 0 { result += "⌘" }
         return result + keyLabel
     }
-
-    static let keyLabels: [UInt32: String] = [
-        0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X", 8: "C", 9: "V",
-        11: "B", 12: "Q", 13: "W", 14: "E", 15: "R", 16: "Y", 17: "T", 18: "1", 19: "2",
-        20: "3", 21: "4", 22: "6", 23: "5", 24: "=", 25: "9", 26: "7", 27: "-", 28: "8",
-        29: "0", 30: "]", 31: "O", 32: "U", 33: "[", 34: "I", 35: "P", 37: "L", 38: "J",
-        39: "'", 40: "K", 41: ";", 42: "\\", 43: ",", 44: "/", 45: "N", 46: "M", 47: ".",
-        49: "Space", 50: "`", 122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
-        98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
-        36: "↩", 48: "⇥", 53: "⎋", 51: "⌫", 117: "⌦", 123: "←", 124: "→", 125: "↓", 126: "↑",
-        115: "↖", 119: "↘", 116: "⇞", 121: "⇟",
-        82: "Keypad 0", 83: "Keypad 1", 84: "Keypad 2", 85: "Keypad 3", 86: "Keypad 4", 87: "Keypad 5",
-        88: "Keypad 6", 89: "Keypad 7", 91: "Keypad 8", 92: "Keypad 9",
-    ]
 }
 
 extension ShotAction {

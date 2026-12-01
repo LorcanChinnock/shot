@@ -217,18 +217,16 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
 
     private func handleKey(_ event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
-        if model.isCropping, (123...126).contains(event.keyCode), modifiers.subtracting([.option, .shift]).isEmpty {
-            let step = modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
-            let right: CGFloat = event.keyCode == 124 ? step : event.keyCode == 123 ? -step : 0
-            let up: CGFloat = event.keyCode == 126 ? step : event.keyCode == 125 ? -step : 0
-            return model.stepCrop(right: right, up: up, resizing: modifiers.contains(.option), announcing: !event.isARepeat)
+        if model.isCropping, let arrow = event.key?.arrow(step: modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step),
+           modifiers.subtracting([.option, .shift]).isEmpty {
+            return model.stepCrop(right: arrow.right, up: arrow.up, resizing: modifiers.contains(.option), announcing: !event.isARepeat)
         }
         if modifiers == .option, !model.isCropping {
-            switch event.keyCode {
-            case 123: return model.selectAdjacentClip(forward: false)
-            case 124: return model.selectAdjacentClip(forward: true)
-            case 126: return model.moveToAdjacentLane(down: false)
-            case 125: return model.moveToAdjacentLane(down: true)
+            switch event.key {
+            case .leftArrow: return model.selectAdjacentClip(forward: false)
+            case .rightArrow: return model.selectAdjacentClip(forward: true)
+            case .upArrow: return model.moveToAdjacentLane(down: false)
+            case .downArrow: return model.moveToAdjacentLane(down: true)
             default: return false
             }
         }
@@ -236,48 +234,48 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             return false
         }
         if event.modifierFlags.contains(.shift) {
-            switch event.keyCode {
-            case 123: model.seek(to: max(model.range.start, model.currentTime - 1))
-            case 124: model.seek(to: min(model.range.end, model.currentTime + 1))
+            switch event.key {
+            case .leftArrow: model.seek(to: max(model.range.start, model.currentTime - 1))
+            case .rightArrow: model.seek(to: min(model.range.end, model.currentTime + 1))
             default: return false
             }
             return true
         }
         if model.isCropping {
-            switch event.keyCode {
-            case 36, 76: model.applyCrop()
-            case 53: model.cancelCrop()
-            case 51, 117: model.resetCrop()
+            switch event.key {
+            case .returnKey, .keypadEnter: model.applyCrop()
+            case .escape: model.cancelCrop()
+            case .delete, .forwardDelete: model.resetCrop()
             default: return false
             }
             return true
         }
-        switch event.keyCode {
-        case 8:
+        switch event.key {
+        case .c:
             return model.cropFromDrawTools()
-        case 115:
+        case .home:
             model.seek(to: model.range.start)
-        case 119:
+        case .end:
             model.seek(to: model.range.end)
-        case 49:
+        case .space:
             model.togglePlay()
-        case 123:
+        case .leftArrow:
             model.step(-1)
-        case 124:
+        case .rightArrow:
             model.step(1)
-        case 51, 117:
+        case .delete, .forwardDelete:
             return model.deleteSelectedKeyframe() || model.cutSelection() || model.deleteSelectedClip()
-        case 1:
+        case .s:
             return model.split()
-        case 40:
+        case .k:
             model.toggleAllKeyframes()
-        case 45:
+        case .n:
             model.toggleSnapping()
-        case 34:
+        case .i:
             model.markRange(start: true)
-        case 31:
+        case .o:
             model.markRange(start: false)
-        case 53:
+        case .escape:
             return model.cancelExport() || model.clearSelection() || model.escapeAnnotating() || model.closeExportPanel()
         default:
             return false

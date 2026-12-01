@@ -650,22 +650,18 @@ private final class SetupBarPanel: FloatingPanelWindow {
 
     override func keyDown(with event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
-        guard (123...126).contains(event.keyCode), modifiers.subtracting([.option, .shift]).isEmpty else {
+        let step = modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
+        guard let arrow = event.key?.arrow(step: step), modifiers.subtracting([.option, .shift]).isEmpty else {
             super.keyDown(with: event)
             return
         }
-        let step = modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
-        let right: CGFloat = event.keyCode == 124 ? step : event.keyCode == 123 ? -step : 0
-        let up: CGFloat = event.keyCode == 126 ? step : event.keyCode == 125 ? -step : 0
-        actions.stepFrame(right, up, modifiers.contains(.option))
+        actions.stepFrame(arrow.right, arrow.up, modifiers.contains(.option))
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.modifierFlags.intersection([.command, .option, .control]) == .command, (123...126).contains(event.keyCode) {
-            let step = event.modifierFlags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
-            let right: CGFloat = event.keyCode == 124 ? step : event.keyCode == 123 ? -step : 0
-            let up: CGFloat = event.keyCode == 126 ? step : event.keyCode == 125 ? -step : 0
-            actions.moveCamera(right, up)
+        if event.modifierFlags.intersection([.command, .option, .control]) == .command,
+           let arrow = event.key?.arrow(step: event.modifierFlags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step) {
+            actions.moveCamera(arrow.right, arrow.up)
             return true
         }
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.shift) == .command {

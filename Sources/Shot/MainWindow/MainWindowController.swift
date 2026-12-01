@@ -154,7 +154,7 @@ enum MainWindowController {
             guard navigation.page == .library else {
                 return false
             }
-            if showingResults(), event.keyCode == 53 {
+            if showingResults(), event.key == .escape {
                 navigation.clearSearch()
                 window.makeFirstResponder(nil)
                 return true
@@ -172,7 +172,7 @@ enum MainWindowController {
                 guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else {
                     return false
                 }
-                return moveBetweenSections(keyCode: event.keyCode, in: window)
+                return moveBetweenSections(key: event.key, in: window)
             }
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { _ in
@@ -196,15 +196,15 @@ enum MainWindowController {
         self.window = window
     }
 
-    private static func moveBetweenSections(keyCode: UInt16, in window: NSWindow) -> Bool {
+    private static func moveBetweenSections(key: KeyCode?, in window: NSWindow) -> Bool {
         let navigation = SettingsNavigation.shared
         guard window.isKeyWindow, window.attachedSheet == nil, window.childWindows?.isEmpty ?? true,
               !navigation.recordingShortcut, !(window.firstResponder is NSText) else {
             return false
         }
-        switch keyCode {
-        case 126: navigation.step(by: -1)
-        case 125: navigation.step(by: 1)
+        switch key {
+        case .upArrow: navigation.step(by: -1)
+        case .downArrow: navigation.step(by: 1)
         default: return false
         }
         return true
