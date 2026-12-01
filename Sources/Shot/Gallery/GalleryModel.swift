@@ -10,11 +10,8 @@ private let log = Logger.shot("gallery")
 @Observable
 final class GalleryModel {
     private(set) var items: [GalleryItem] = [] { didSet { recount(); refilter() } }
-    /// The captures that just arrived while the gallery was open, which pop into the grid. Cleared once they've landed.
     private(set) var arrivals: Set<URL> = []
     @ObservationIgnored private var arrivalsTask: Task<Void, Never>?
-    /// The text read from the screenshots so far, folded for search, which `TextIndexer` hands over as it reads more.
-    /// Only a search uses it, and more text usually finds nothing new, so the grid redraws only when the matches change.
     @ObservationIgnored private var texts: [URL: String] = [:] {
         didSet {
             textRevision += 1
@@ -23,10 +20,8 @@ final class GalleryModel {
             }
         }
     }
-    /// The sidebar row picked, which sets the kind, folder or tag the grid shows.
     var source = GallerySource.all { didSet { measure("Gallery filter"); refilter() } }
     var filter: GalleryFilter { source.filter }
-    /// The folder shown, by path, empty for the save folder itself, or `nil` for everything in all of them.
     var shownFolder: String? { source.folder }
     var sort = GallerySort.newest { didSet { measure("Gallery filter"); refilter() } }
     var query = "" {
@@ -36,17 +31,13 @@ final class GalleryModel {
             readTextIfSearching()
         }
     }
-    /// Whether the search field holds more than spaces, so the grid shows only what matches.
     var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
-    /// Every folder in the save folder at any depth, by path, each before the folders in it.
     private(set) var folders: [String] = []
-    /// Whether the sidebar of Library, Folders and Tags is open, which it is until someone hides it.
     var showsSidebar: Bool {
         get { storedShowsSidebar }
         set { storedShowsSidebar = newValue }
     }
     @ObservationIgnored @Setting(PreferenceKey.galleryShowsSidebar) private var storedShowsSidebar: Bool
-    /// How wide the folder sidebar is, kept between the narrowest and widest it can be dragged to.
     static let sidebarWidths = 150.0...360.0
     static let defaultSidebarWidth = 220.0
     var sidebarWidth: Double {
@@ -54,37 +45,27 @@ final class GalleryModel {
         set { storedSidebarWidth = newValue }
     }
     @ObservationIgnored @Setting(PreferenceKey.galleryFolderSidebarWidth) private var storedSidebarWidth: Double
-    /// The folders whose folders the sidebar lists, by path.
     var expandedFolders: Set<String> = []
-    /// The folder being named in the sidebar, which shows a text field in its place.
     var folderEdit: FolderEdit?
-    /// The folder being dragged from the sidebar, which another folder takes when it's dropped on it.
     @ObservationIgnored var draggedFolder: String?
 
-    /// What the sidebar's text field is naming.
     enum FolderEdit: Equatable {
-        /// A new folder inside this one, empty for the save folder itself.
         case new(parent: String)
         case rename(String)
     }
 
-    /// The folders the sidebar lists: those at the top, and those inside a folder that's open.
     var listedFolders: [String] {
         folders.filter { path in Gallery.ancestors(of: path).allSatisfy { expandedFolders.contains($0) } }
     }
 
-    /// Whether the folder at `path` has folders inside it.
     func hasFolders(in path: String) -> Bool {
         folders.contains { Gallery.parentFolder(of: $0) == path }
     }
-    /// The Finder tags of each item read so far. They're read after the list, off the main actor, and kept until the
-    /// gallery closes, so a tag added in Finder shows the next time it opens.
     private(set) var tags: [URL: [String]] = [:] {
         didSet {
             allTags = GalleryTags.all(tags)
             recount()
             if case let .tag(name) = source {
-                // A tag no capture carries any more leaves nothing to show; one that's left takes the spelling the sidebar shows.
                 if let shown = shownSpelling(name) {
                     if shown != name {
                         source = .tag(shown)
@@ -98,19 +79,12 @@ final class GalleryModel {
             }
         }
     }
-    /// Every tag on the items, which the sidebar and the Tag menu offer.
     private(set) var allTags: [String] = []
-    /// How many captures each sidebar row shows, and their size together.
     private(set) var counts = GalleryCounts.empty
-    /// The size of the disk the save folder is on, in bytes, which the sidebar's storage bar measures against.
     private(set) var diskCapacity: Int?
-    /// The item whose Tag popover is open.
     var taggingItem: URL?
-    /// The files the open Tag popover tags, fixed when it opens.
     @ObservationIgnored private(set) var taggingTargets: [URL] = []
-    /// The files being dragged from the grid, which a folder in the sidebar takes when they're dropped on it.
     @ObservationIgnored var dragged: [URL] = []
-    /// The folder new captures are saved to, by path; empty for the save folder itself.
     var captureSubfolder: String {
         get { folders.contains(storedCaptureSubfolder) ? storedCaptureSubfolder : "" }
         set { storedCaptureSubfolder = newValue }
@@ -118,43 +92,32 @@ final class GalleryModel {
     @ObservationIgnored @Setting(PreferenceKey.captureSubfolder) private var storedCaptureSubfolder: String
     @ObservationIgnored @Setting(PreferenceKey.saveFolder) private var storedSaveFolder: String
     private(set) var visible: [GalleryItem] = []
-    /// The capture the preview shows over the grid, or `nil` while the grid shows.
     private(set) var previewing: URL?
-    /// The captures the Move to Trash dialog asks about, or `nil` while it's closed.
     var trashRequest: TrashRequest?
-    /// Counts each time `TextIndexer` hands over more text, so the preview reads the index again for its text panel.
     private(set) var textRevision = 0
     private(set) var sections: [GallerySection] = []
     private(set) var hasLoaded = false
     private(set) var folder = Preferences().saveFolder
     var selection: Set<URL> = []
-    /// The item the keyboard moves from, which the grid keeps in view.
     private(set) var lead: URL?
     private var anchor: URL?
-    /// Set by the grid as it lays out, so the up and down arrows know a row's width.
     var columns = 1
     var searchFocusRequest = 0
-    /// Counts each request to leave the search field. Clearing the window's first responder alone isn't enough: the
-    /// field's focus state takes it back, and the next Space types into the field instead of opening the preview.
     var searchBlurRequest = 0
-    /// Read through `SettingsStore`, so Reset All in Settings shows here while the gallery is open.
     var tileSize: Double {
         get { Gallery.tileSizes.contains(storedTileSize) ? storedTileSize : Gallery.defaultTileSize }
         set { storedTileSize = newValue }
     }
     @ObservationIgnored @Setting(PreferenceKey.galleryTileSize) private var storedTileSize: Double
 
-    /// Opening more items than this at once asks first.
     private static let editConfirmationThreshold = 8
 
     @ObservationIgnored let thumbnails = ThumbnailStore()
     @ObservationIgnored private var trashHistory: [[(trashed: URL, original: URL)]] = []
-    /// The part of the grid in view, which the grid sets as it scrolls, so a keyboard move scrolls only when it has to.
     @ObservationIgnored var viewport: CGRect = .zero
     @ObservationIgnored var onEdit: ((URL) -> Void)?
     @ObservationIgnored var onExportGIF: ((URL) -> Void)?
 
-    /// One for the save folder and one for each folder in it, so a capture saved into a folder shows too.
     @ObservationIgnored private var watchers: [URL: DispatchSourceFileSystemObject] = [:]
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var tagTask: Task<Void, Never>?
@@ -174,20 +137,14 @@ final class GalleryModel {
         }
     }
 
-    /// Shows every capture, largest first, so the ones taking the most room are at the top to trash.
-    /// Whether the Make room panel is open.
     var showsMakeRoom = false
-    /// The extra copies Make room offers to clear, or `nil` while it's still comparing files.
     private(set) var duplicateCopies: [GalleryItem]?
     @ObservationIgnored private var duplicatesTask: Task<Void, Never>?
 
-    /// The copies found last, which Large captures keeps leaving out while Make room checks again after a trash.
     @ObservationIgnored private var lastCopies: [GalleryItem] = []
 
-    /// The captures Make room calls large, less the copies it lists as duplicates.
     var largeCaptures: [GalleryItem] { MakeRoom.large(items, excluding: duplicateCopies ?? lastCopies) }
 
-    /// Opens Make room, and starts looking for copies, which reads files of the same size off the main thread.
     func makeRoom() {
         showsMakeRoom = true
         duplicateCopies = nil
@@ -195,7 +152,6 @@ final class GalleryModel {
         findDuplicates()
     }
 
-    /// Compares the captures there are now and replaces `duplicateCopies` once done.
     private func findDuplicates() {
         let items = items
         duplicatesTask?.cancel()
@@ -210,7 +166,6 @@ final class GalleryModel {
         }
     }
 
-    /// Make room's "Show all, largest first": every capture in the grid, the biggest at the top.
     func showLargestFirst() {
         showsMakeRoom = false
         query = ""
@@ -218,8 +173,6 @@ final class GalleryModel {
         sort = .size
     }
 
-    /// Asks to move `items` to the Trash. Make room shows the usual dialog in its own panel, as macOS shows one sheet at a
-    /// time, and goes back to its groups afterwards.
     func trashFromMakeRoom(_ items: [GalleryItem]) {
         askToTrash(items)
     }
@@ -233,9 +186,6 @@ final class GalleryModel {
         }
     }
 
-    // MARK: Loading
-
-    /// Lists the folder now and keeps the list current while the gallery is open.
     func start() {
         TextIndexer.shared.onTexts = { [weak self] texts in
             if self?.texts != texts {
@@ -260,7 +210,6 @@ final class GalleryModel {
         thumbnails.removeAll()
     }
 
-    /// Text is read only while there's something in the search field, and stops when it's cleared.
     private func readTextIfSearching() {
         if !isSearching {
             TextIndexer.shared.stop()
@@ -296,7 +245,6 @@ final class GalleryModel {
                 source = .all
             }
             if found != items {
-                // A capture arriving or one trashed in Finder animates; the first load or a new save folder doesn't.
                 let arrivals = switchedFolder || !hasLoaded ? nil : Gallery.animatedArrivals(from: items, to: found)
                 if let arrivals, let shuffle = Motion.animation(.gridShuffle) {
                     land(arrivals)
@@ -314,7 +262,6 @@ final class GalleryModel {
         }
     }
 
-    /// Marks `urls` as just arrived, so their tiles pop in, until well after they've landed.
     private func land(_ urls: Set<URL>) {
         arrivalsTask?.cancel()
         arrivals = urls
@@ -329,7 +276,6 @@ final class GalleryModel {
         }
     }
 
-    /// Reads the tags of the items not read yet, off the main actor, and drops those of items that have gone.
     private func readTags() {
         let unread = items.map(\.url).filter { tags[$0] == nil }
         let present = Set(items.map(\.url))
@@ -351,7 +297,6 @@ final class GalleryModel {
         }
     }
 
-    /// Watches each of `folders`, and stops watching any other.
     private func watch(_ folders: [URL]) {
         let wanted = Set(folders)
         for (url, source) in watchers where !wanted.contains(url) {
@@ -373,7 +318,6 @@ final class GalleryModel {
         }
     }
 
-    /// A capture or export writes several times; wait for it to settle.
     private func reloadSoon() {
         debounce?.cancel()
         debounce = Task {
@@ -383,8 +327,6 @@ final class GalleryModel {
             }
         }
     }
-
-    // MARK: Selection
 
     func click(_ item: GalleryItem, command: Bool, shift: Bool) {
         measure("Gallery selection")
@@ -401,15 +343,11 @@ final class GalleryModel {
         }
     }
 
-    /// Times a click or arrow key ("Gallery selection"), or a change to the search, filter or sort ("Gallery filter"),
-    /// until Core Animation commits the frame that shows it, as the intervals in `docs/performance.md`. Does nothing
-    /// unless something is recording signposts.
     private func measure(_ name: StaticString) {
         guard Perf.signposter.isEnabled else {
             return
         }
         let interval = Perf.signposter.beginInterval(name, id: Perf.signposter.makeSignpostID())
-        // Runs when this run loop pass's implicit transaction, which carries SwiftUI's update, commits.
         CATransaction.setCompletionBlock { [weak self] in
             Perf.signposter.endInterval(name, interval, "items=\(self?.visible.count ?? 0)")
         }
@@ -442,26 +380,19 @@ final class GalleryModel {
         click(visible[next], command: false, shift: extending)
     }
 
-    // MARK: Preview
-
-    /// The capture the preview shows, while it's open.
     var previewItem: GalleryItem? {
         previewing.flatMap { url in visible.first { $0.url == url } }
     }
 
-    /// The words around the search in `item`'s text, as the one Shot window's results show them, or `nil` when it matched by
-    /// name.
     func searchSnippet(for item: GalleryItem) -> String? {
         texts[item.url].flatMap { MainWindowSearch.snippet(of: query, in: $0) }
     }
 
-    /// Previews `item` over the grid, selecting it alone, so Copy, Edit and the other shortcuts act on what's shown.
     func preview(_ item: GalleryItem) {
         click(item, command: false, shift: false)
         previewing = item.url
     }
 
-    /// Previews the item the keyboard last moved to, or the first selected.
     func previewSelection() {
         let item = lead.flatMap { url in selectedItems.first { $0.url == url } } ?? selectedItems.first
         if let item {
@@ -469,12 +400,10 @@ final class GalleryModel {
         }
     }
 
-    /// Back to the grid, which keeps the previewed capture selected and in view.
     func closePreview() {
         previewing = nil
     }
 
-    /// Shows the capture `step` places before or after the one previewed, in the grid's order. Stops at either end.
     func stepPreview(by step: Int) {
         guard let current = previewing.flatMap({ url in visible.firstIndex { $0.url == url } }),
               let next = Gallery.stepped(from: current, by: step, count: visible.count) else {
@@ -483,21 +412,16 @@ final class GalleryModel {
         preview(visible[next])
     }
 
-    /// Shows the first or last capture in the grid's order.
     func previewEnd(last: Bool) {
         if let item = last ? visible.last : visible.first {
             preview(item)
         }
     }
 
-    /// What an action on `item` applies to: the whole selection when `item` is in it, otherwise just `item`.
     func targets(for item: GalleryItem) -> [GalleryItem] {
         selection.contains(item.url) ? selectedItems : [item]
     }
 
-    // MARK: Actions
-
-    /// Whether the GIF at `url` was exported by the video editor with a project it can reopen.
     static func hasProject(_ url: URL) -> Bool {
         VersionWriter.project(of: url, in: .app) != nil
     }
@@ -581,17 +505,12 @@ final class GalleryModel {
         }
     }
 
-    // MARK: Folders
-
-    /// The name the save folder itself goes by in menus.
     var rootName: String { folder.lastPathComponent }
 
-    /// The save folder as the empty gallery and the Trash dialog name it, "Pictures/Shot", in the names Finder shows.
     var folderPath: String {
         Gallery.folderPath(folder, home: FileManager.default.homeDirectoryForCurrentUser) { FileManager.default.displayName(atPath: $0) }
     }
 
-    /// Lets you pick another save folder, as Settings › General does, then lists it. The panel opens on the Shot window.
     func chooseFolder(in window: NSWindow?) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -612,15 +531,11 @@ final class GalleryModel {
         }
     }
 
-    /// Moves `items` into the folder `name`, or out of folders into the save folder itself when it's empty.
     func move(_ items: [GalleryItem], to name: String) {
         move(items.map(\.url), to: name)
     }
 
-    /// Moves the files dropped on the folder `name`: everything the grid dragged when they're among it, otherwise those
-    /// of `urls` that are in the gallery, such as captures dragged in from Finder. Files from elsewhere stay put.
     func drop(_ urls: [URL], on name: String) {
-        // A folder drag that was cancelled leaves its path behind, so it counts only when the drop carries that folder.
         if let path = draggedFolder {
             draggedFolder = nil
             let dragged = Gallery.folderURL(path, in: folder).standardizedFileURL.path
@@ -670,7 +585,6 @@ final class GalleryModel {
         reload()
     }
 
-    /// Asks for a name and makes a folder with it, then moves `items` into it.
     func newFolder(moving items: [GalleryItem] = []) {
         let alert = NSAlert()
         alert.messageText = String(localized: "New Folder")
@@ -692,7 +606,6 @@ final class GalleryModel {
         move(items, to: path)
     }
 
-    /// Makes a folder called `typed` inside the folder at `parent` and returns its path, or says why it couldn't.
     @discardableResult
     func createFolder(_ typed: String, in parent: String) -> String? {
         do {
@@ -706,8 +619,6 @@ final class GalleryModel {
         }
     }
 
-    /// Renames the folder at `path` to `typed`. Whatever pointed into it follows: the folder shown, the one new captures
-    /// go to, and the folders open in the sidebar.
     func renameFolder(_ path: String, to typed: String) {
         guard Gallery.folderName(typed) != Gallery.folderLeaf(of: path) else {
             return
@@ -719,7 +630,6 @@ final class GalleryModel {
         }
     }
 
-    /// Moves the folder at `path` into the folder at `parent`.
     func moveFolder(_ path: String, into parent: String) {
         guard Gallery.parentFolder(of: path) != parent else {
             return
@@ -733,7 +643,6 @@ final class GalleryModel {
         }
     }
 
-    /// Asks, with how much is inside, then puts the folder at `path` in the Trash. Finder can put it back.
     func deleteFolder(_ path: String) {
         let inside = Gallery.contents(of: path, items: items, folders: folders)
         let name = Gallery.folderLeaf(of: path)
@@ -777,14 +686,12 @@ final class GalleryModel {
         }
     }
 
-    /// Points everything that referred to the folder at `old` at `new`, where it is now.
     private func relocated(_ old: String, to new: String) {
         if let shown = shownFolder {
             source = .folder(Gallery.relocated(shown, from: old, to: new))
         }
         storedCaptureSubfolder = Gallery.relocated(storedCaptureSubfolder, from: old, to: new)
         expandedFolders = Set(expandedFolders.map { Gallery.relocated($0, from: old, to: new) })
-        // The files have new URLs. Their tags are read again with the list.
         let prefix = Gallery.folderURL(old, in: folder).standardizedFileURL.path + "/"
         selection = selection.filter { !$0.standardizedFileURL.path.hasPrefix(prefix) }
         tags = tags.filter { !$0.key.standardizedFileURL.path.hasPrefix(prefix) }
@@ -805,28 +712,22 @@ final class GalleryModel {
         NSWorkspace.shared.open(Gallery.folderURL(path, in: folder))
     }
 
-    // MARK: Tags
-
-    /// Opens the Tag popover on `item`, for it or the selection it's in.
     func startTagging(_ item: GalleryItem) {
         taggingTargets = targets(for: item).map(\.url)
         taggingItem = item.url
     }
 
-    /// Adds `tag` to every one of `items`, or takes it off them all when they all carry it.
     func toggleTag(_ tag: String, on items: [URL]) {
         refreshTags(of: items)
         apply(GalleryTags.toggling(tag, on: items, tagsOf: tags))
     }
 
-    /// Adds the tag typed in the Tag popover to every one of `items`.
     func addTag(_ typed: String, to items: [URL]) {
         let tag = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !tag.isEmpty else {
             return
         }
         refreshTags(of: items)
-        // A tag typed in another case is the one already used, as in Finder.
         let existing = allTags.first { $0.caseInsensitiveCompare(tag) == .orderedSame } ?? tag
         var changed: [URL: [String]] = [:]
         for url in items {
@@ -853,13 +754,11 @@ final class GalleryModel {
         if failed > 0 {
             Toast.error("Couldn't tag \(failed) files")
         }
-        // Showing a tag that's gone shows everything instead, and a tag that's left takes the spelling the sidebar shows.
         if case let .tag(name) = source {
             source = shownSpelling(name).map(GallerySource.tag) ?? .all
         }
     }
 
-    /// Calls `tag` `typed` on every file that has it, or merges it into a tag of that name that's there already.
     func renameTag(_ tag: String, to typed: String) {
         guard let name = GalleryTags.tagName(typed), name != tag else {
             return
@@ -874,13 +773,10 @@ final class GalleryModel {
         }
     }
 
-    /// Reads the tags on `files` from the disk now. The cache can be behind a change made in Finder, and a tag list
-    /// written from a stale one would undo that change.
     private func refreshTags(of files: [URL]) {
         tags.merge(Dictionary(files.map { ($0, GalleryTags.tags(of: $0)) }) { _, new in new }) { _, new in new }
     }
 
-    /// Reads the tags on every item from the disk, off the main actor, for a change that touches all the files with a tag.
     private func refreshAllTags() async {
         let urls = items.map(\.url)
         tags = await Task.detached(priority: .userInitiated) {
@@ -888,7 +784,6 @@ final class GalleryModel {
         }.value
     }
 
-    /// Asks, then takes `tag` off every file that has it. The files stay.
     func deleteTag(_ tag: String) {
         let count = tags.values.filter { GalleryTags.has($0, tag) }.count
         let alert = NSAlert()
@@ -907,12 +802,10 @@ final class GalleryModel {
         }
     }
 
-    /// `tag` as the sidebar spells it, or `nil` when no capture has it. Tags ignore case, as in Finder.
     private func shownSpelling(_ tag: String) -> String? {
         allTags.first { $0.caseInsensitiveCompare(tag) == .orderedSame }
     }
 
-    /// Whether the sidebar's row for `tag` is picked, in whatever case it was picked.
     func isShowing(_ tag: String) -> Bool {
         if case let .tag(name) = source {
             name.caseInsensitiveCompare(tag) == .orderedSame
@@ -921,7 +814,6 @@ final class GalleryModel {
         }
     }
 
-    /// Opens the Move to Trash dialog for `items`, which trashes them only if you confirm. ⌘⌫ skips it, as in Photos.
     func askToTrash(_ items: [GalleryItem]) {
         guard !items.isEmpty else {
             return
@@ -929,7 +821,6 @@ final class GalleryModel {
         trashRequest = TrashRequest(items: items)
     }
 
-    /// The Move to Trash dialog's button: trashes what it asked about and closes it.
     func confirmTrash() {
         guard let request = trashRequest else {
             return
@@ -938,7 +829,6 @@ final class GalleryModel {
         trash(request.items)
     }
 
-    /// Moves the files to the Trash, where Finder can put them back, then selects the item that takes the first one's place.
     func trash(_ items: [GalleryItem]) {
         guard let first = items.first else {
             return
@@ -959,12 +849,9 @@ final class GalleryModel {
                 log.error("Could not trash \(item.url.path): \(error.localizedDescription)")
             }
         }
-        // The tiles after the trashed ones slide back to close the gap, unless so many went that it's a new page.
         withAnimation(trashed.count <= Gallery.animatedChangeLimit ? Motion.animation(.gridShuffle) : nil) {
             self.items.removeAll { trashed.contains($0.url) }
         }
-        // Whatever went, Make room checks the copies again: if the copy it kept went, under Large captures, the oldest one
-        // left is kept now, rather than being listed with the rest and trashed too. Meanwhile Duplicates has no button.
         lastCopies.removeAll { trashed.contains($0.url) }
         duplicateCopies = nil
         if showsMakeRoom {
@@ -983,7 +870,6 @@ final class GalleryModel {
         if selection.isEmpty, !visible.isEmpty {
             click(visible[min(position, visible.count - 1)], command: false, shift: false)
         }
-        // The preview moves on to the capture that took the trashed one's place, or closes when none is left.
         if wasPreviewing {
             previewing = selection.isEmpty ? nil : lead
         }
@@ -1009,7 +895,6 @@ final class GalleryModel {
         tileSize = min(max(tileSize + step, Gallery.tileSizes.lowerBound), Gallery.tileSizes.upperBound)
     }
 
-    /// A pinch or ⌘-scroll: scales the tiles by `factor`.
     func zoom(scaledBy factor: Double) {
         let size = Gallery.tileSize(tileSize, zoomedBy: factor)
         if size != tileSize {
@@ -1018,7 +903,6 @@ final class GalleryModel {
     }
 }
 
-/// What the Move to Trash dialog asks about. Each request is new, so the sheet opens afresh for each.
 struct TrashRequest: Identifiable {
     let id = UUID()
     let items: [GalleryItem]

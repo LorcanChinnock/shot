@@ -6,7 +6,6 @@ import Testing
 @Test func theToolGroupHoldsThirteenButtonsInTheBoardsOrder() {
     #expect(EditorToolbarLayout.drawingTools == [.select, .arrow, .line, .shape, .pen, .text, .note, .highlight, .spotlight, .redact, .counter])
     #expect(EditorToolbarLayout.afterDivider == [.crop])
-    // Add image is the one button in the group that isn't a tool.
     #expect(EditorToolbarLayout.groupedTools.count + 1 == 13)
 }
 

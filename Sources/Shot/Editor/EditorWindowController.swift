@@ -9,7 +9,6 @@ private final class EditorWindow: NSWindow {
     var undoing: EditorUndo?
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        // ⌘Z is taken here, before the Edit menu, which would leave it to a text field with nothing left to undo.
         let command = EditorUndo.command(in: event)
         if command.isUndo, let undoing {
             undoing.perform(redo: command.redo, in: self)
@@ -24,9 +23,6 @@ private final class EditorWindow: NSWindow {
         }
         return super.performKeyEquivalent(with: event)
     }
-
-    // Edit › Undo and Redo reach the window when no text view takes them first. NSWindow's own pass them to its undo
-    // manager, which only holds a text field's typing, so they'd be greyed out whenever nothing is typed.
 
     @objc func undo(_ sender: Any?) {
         undoing?.perform(redo: false, in: self)
@@ -50,8 +46,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
     static var isAnyOpen: Bool { !open.isEmpty }
     static var hasUnsavedChanges: Bool { open.contains { $0.model.isDirty } }
 
-    /// Lets go of the renderer's images once no image or video editor is left to use them. Editors share the cache, so
-    /// releasing it while one is open would only make that one draw its blurs and shadows again.
     static func releaseCachesIfNoEditorIsOpen() {
         if !isAnyOpen, !VideoEditorWindowController.isAnyOpen {
             AnnotationRenderer.releaseCaches()
@@ -59,17 +53,13 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
     }
 
     private let model: EditorModel
-    /// The file this window was opened on: a version opened with its layers, or the image itself.
     private let opened: URL
-    /// Run once the window has closed, so Flatten opens the version after any Save or Discard sheet.
     private var afterClose: (() -> Void)?
     private let window: NSWindow
     private let canvas: EditorCanvasView
     private var discarding = false
-    /// Set while a quit waits on this window's Save / Discard / Cancel sheet; answers true once the window may go.
     private var quitReply: ((Bool) -> Void)?
 
-    /// Asks about each window with unsaved changes in turn, bringing it forward. False if the user cancelled.
     static func confirmQuit() async -> Bool {
         for controller in open where controller.model.isDirty {
             guard await controller.askBeforeQuit() else {
@@ -95,9 +85,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         reply?(proceed)
     }
 
-    /// `newCaptureStyle` styles a new capture's screenshot as the editor opens, as Use this style for new captures asks.
-    /// A version with layers in the project store, or saved with marks Shot can rebuild, opens as its original with
-    /// them live, so they can be changed. `flat` opens the file itself, as Flatten does.
     static func open(_ url: URL, newCaptureStyle: CopiedStyle? = nil, flat: Bool = false) {
         if let existing = open.first(where: { $0.opened == url || $0.model.version == url }) {
             existing.show()
@@ -105,7 +92,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         }
         let opening = Perf.begin("Window open")
         let saved = flat ? nil : VersionWriter.savedLayers(of: url, in: .app)
-        // A version saved over its file has its original in Shot's own folder, so it keeps its own name.
         let file = saved.map { ProjectStore.app.keeps($0.original) ? url : $0.original } ?? url
         guard let image = saved?.image ?? ImageCodec.image(at: url) else {
             let reason = FileManager.default.fileExists(atPath: url.path) ? String(localized: "it isn't an image Shot can read") : String(localized: "it doesn't exist")
@@ -138,7 +124,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
             EditorRootView(model: model, canvas: canvas)
         }
         window.delegate = self
-        // The title bar holds the file name, thirteen tools and six buttons.
         window.minSize = NSSize(width: 1060, height: 420)
 
         editorWindow.onCommand = { [weak self] key, shift, option in
@@ -164,18 +149,15 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
     }
 
     private func handleCommand(_ key: String, shift: Bool, option: Bool) -> Bool {
-        // Typing in the canvas's text or a layer's name field keeps the editing shortcuts for the text.
         if canvas.isEditingText || window.firstResponder is NSText, key != "s", key != "w" {
             return false
         }
         switch key {
-        // ⌥⌘C and ⌥⌘V copy and paste a style, so they're matched before ⌘C and ⌘V.
         case "c" where option:
             model.copyStyle()
         case "v" where option:
             model.pasteStyle()
         case "c":
-            // A selected annotation copies on its own; otherwise ⌘C copies the image, as the toolbar's Copy does.
             if !model.copySelection() {
                 Task { await model.copy() }
             }
@@ -183,7 +165,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
             return model.paste()
         case "d":
             return model.duplicateSelection()
-        // ⌘+ is ⌘= without Shift on most layouts.
         case "=", "+":
             canvas.zoomIn()
         case "-":
@@ -210,8 +191,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         return true
     }
 
-    // The Edit menu's style items, which reach the editor through the key window's delegate.
-
     @objc func copyStyle(_ sender: Any?) {
         model.copyStyle()
     }
@@ -228,8 +207,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         model.applyStyleToAllImages()
     }
 
-    /// Closes the layers and opens the saved version as a plain image. Unsaved changes are asked about first, and a
-    /// Save makes the new version the one opened.
     @objc func flatten(_ sender: Any?) {
         afterClose = { [model] in
             if let version = model.version {
@@ -239,7 +216,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         window.performClose(nil)
     }
 
-    /// Puts the screenshot back as it was before Save went over it, and opens it again. Unsaved changes go with it.
     @objc func revertToOriginal(_ sender: Any?) {
         guard model.canRevert, let file = model.version, let pristine = model.pristine else {
             return
@@ -290,7 +266,6 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         return false
     }
 
-    /// The window stays open: a quit waiting on it stops, and a Flatten waiting on it is dropped.
     private func cancelClose() {
         afterClose = nil
         resolveQuit(false)

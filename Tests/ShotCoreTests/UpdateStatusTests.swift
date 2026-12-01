@@ -12,7 +12,6 @@ import Testing
 }
 
 @Test func updateStatusKeepsAVersionFoundThisSession() {
-    // Later in Sparkle's window clears the pending version, but the update is still out there.
     #expect(UpdateStatus(hasFeed: true, pendingVersion: nil, lastResult: .found(version: "1.3"), lastCheck: .now) == .available(version: "1.3"))
 }
 

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A support ticket: something to point arrows at, plus an email and phone number to redact.
 struct TicketScene: View {
     @State private var assignee: Person?
     @State private var choosing = false

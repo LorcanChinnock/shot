@@ -1,14 +1,11 @@
 import Foundation
 
-/// A key that works while picking what to capture, and what it does, for the reference in Settings › Shortcuts.
 public struct PickingKey: Equatable, Sendable {
     public let key: String
     public let label: String
 }
 
 extension PickingKey {
-    /// The overlay's keys in the order Settings lists them, with the choices they step through taken from the overlay's
-    /// own values, so the reference changes when they do. The guide's Keyboard shortcuts › While selecting has the rest.
     public static var all: [PickingKey] {
         let targets = CaptureTarget.allCases.map(\.title).joined(separator: " · ")
         let delays = CaptureDelay.choices.filter { $0 > 0 }.map(String.init).joined(separator: ", ")
@@ -31,7 +28,6 @@ extension PickingKey {
 }
 
 extension ShotAction {
-    /// The SF Symbol beside the action in the menu bar menu and in Settings › Shortcuts.
     public var symbol: String {
         switch self {
         case .screenshot: "viewfinder"

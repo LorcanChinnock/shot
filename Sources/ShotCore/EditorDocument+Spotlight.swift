@@ -2,9 +2,6 @@ import CoreGraphics
 import Foundation
 
 extension EditorDocument {
-    /// What the spotlights dim, in parts: the painted bounds of what's drawn under the lowest spotlight, the image as it's
-    /// rounded, and the hard-edged spotlights, which cut out what they cover. `nil` when there are no spotlights. One with
-    /// no area, such as a straight drag, cuts out nothing.
     private func spotlightDimParts() -> (below: [CGRect], image: CGPath, lit: [CGPath])? {
         var lit: [CGPath] = []
         var hasSpotlight = false
@@ -33,9 +30,6 @@ extension EditorDocument {
         return (below, CGPath(roundedRect: captureRect, cornerWidth: clampedCaptureCornerRadius, cornerHeight: clampedCaptureCornerRadius, transform: nil), lit)
     }
 
-    /// The part of the image, and of what's drawn under the lowest spotlight, that the spotlights dim: all of it
-    /// outside every hard-edged spotlight, never the rest of the padding. `softSpotlights` fade it further.
-    /// `nil` when there are no spotlights. One with no area, such as a straight drag, dims nothing.
     public var spotlightDimPath: CGPath? {
         guard let parts = spotlightDimParts() else {
             return nil

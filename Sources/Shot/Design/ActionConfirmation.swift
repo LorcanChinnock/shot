@@ -2,11 +2,7 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// A short "Copied" or "Saved" shown where the action was taken, on the button that took it or on the Quick Access card,
-/// rather than in a toast in the corner of the screen that's easy to miss. Each one has its own `id`, so doing the same
-/// thing twice plays again.
 struct ActionConfirmation: Equatable, Identifiable {
-    /// How long a confirmation stays before the button or card goes back to how it was.
     static let duration: Duration = .seconds(1.4)
 
     let id = UUID()
@@ -16,7 +12,6 @@ struct ActionConfirmation: Equatable, Identifiable {
         self.message = String(localized: message)
     }
 
-    /// Reads `message` to VoiceOver, which can't see the button or card change.
     @MainActor
     func announce() {
         NSAccessibility.post(
@@ -26,8 +21,6 @@ struct ActionConfirmation: Equatable, Identifiable {
     }
 }
 
-/// Which of a window's buttons is confirming what it did, and what it says. One at a time: a new confirmation replaces
-/// the last, and each clears itself after `ActionConfirmation.duration`.
 @MainActor
 @Observable
 final class ActionConfirmations<Target: Hashable> {
@@ -51,18 +44,12 @@ final class ActionConfirmations<Target: Hashable> {
         }
     }
 
-    /// The confirmation `target` shows, if it's the one confirming.
     func on(_ target: Target) -> ActionConfirmation? {
         self.target == target ? current : nil
     }
 }
 
-// MARK: On a button
-
 extension View {
-    /// Plays a button's confirmation: the button bounces as `ConfirmableLabel` turns its label into a tick, and a small
-    /// dark bubble with the message pops up just under it, then fades. Nothing changes size, so the toolbar never moves.
-    /// Goes on the button, outside its style, so the bounce scales the whole button. Reduce Motion fades instead.
     func confirmationFeedback(_ confirmation: ActionConfirmation?) -> some View {
         modifier(ConfirmationFeedback(confirmation: confirmation))
     }
@@ -73,13 +60,11 @@ private struct ConfirmationFeedback: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        // Bounces only as a confirmation arrives, not as it goes.
         let bounce: CGFloat = confirmation != nil && !reduceMotion ? 1 : 0
         content
             .keyframeAnimator(initialValue: CGFloat(1), trigger: confirmation?.id) { view, scale in
                 view.scaleEffect(scale)
             } keyframes: { _ in
-                // Squash, overshoot and settle, inside the 240 ms a moment gets.
                 CubicKeyframe(1 - 0.08 * bounce, duration: 0.06)
                 SpringKeyframe(1 + 0.07 * bounce, duration: 0.1)
                 SpringKeyframe(1, duration: 0.08)
@@ -92,7 +77,6 @@ private struct ConfirmationFeedback: ViewModifier {
                             .transition(reduceMotion ? .opacity : .scale(scale: 0.6, anchor: .top).combined(with: .opacity))
                     }
                 }
-                // The bubble's top sits 6 pt under the button, outside its frame, so it takes no room.
                 .alignmentGuide(.bottom) { $0[.top] - 6 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -101,7 +85,6 @@ private struct ConfirmationFeedback: ViewModifier {
     }
 }
 
-/// The message under a confirming button: one line of 12 pt semibold white on a dark floating pill.
 private struct ConfirmationBubble: View {
     let message: String
 
@@ -117,8 +100,6 @@ private struct ConfirmationBubble: View {
     }
 }
 
-/// A button's label, which becomes a tick drawing itself while the button confirms. The label stays laid out underneath,
-/// so the button keeps its size.
 struct ConfirmableLabel<Label: View>: View {
     let confirmation: ActionConfirmation?
     @ViewBuilder let label: Label
@@ -138,10 +119,6 @@ struct ConfirmableLabel<Label: View>: View {
     }
 }
 
-// MARK: Ticks
-
-/// The board's tick, drawn in the foreground style, drawing itself over 240 ms (`Moment.tick`) when `draws`, or shown
-/// drawn with Reduce Motion.
 struct DrawnTick: View {
     let draws: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -164,8 +141,6 @@ struct DrawnTick: View {
     }
 }
 
-/// A 20 pt accent disc holding an ink tick 11 pt square, so its 3.4-unit stroke is about 1.6 pt. It leads a done toast
-/// and a Quick Access card's confirmation.
 struct TickMark: View {
     static let size: CGFloat = 20
     static let tickBox: CGFloat = 11
@@ -185,8 +160,6 @@ struct TickMark: View {
     }
 }
 
-/// The board's tick, `M5 12l5 5 9-10` in a 24-unit box, drawn from its short stroke to its long one, so trimming it draws
-/// it as a pen would.
 private struct TickShape: Shape {
     static let units: CGFloat = 24
     static let lineWidth: CGFloat = 3.4

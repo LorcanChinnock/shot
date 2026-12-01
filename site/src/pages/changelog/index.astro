@@ -5,7 +5,6 @@ import { highlights } from '../../data/changelog-highlights';
 import { readChangelog } from '../../lib/changelog';
 
 const releases = await readChangelog();
-// The newest releases show; the rest wait behind "Show older releases".
 const shown = 8;
 const recent = releases.slice(0, shown);
 const older = releases.slice(shown);
@@ -61,7 +60,6 @@ const filters = [
 </Base>
 
 <style is:global>
-  /* The title, the RSS link and the filters, from the board "Site · changelog". */
   .changelog-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; padding-block: 56px 40px; }
   .changelog-title { display: grid; gap: 14px; }
   .changelog-title .lede { margin: 0; max-width: 520px; }
@@ -70,7 +68,6 @@ const filters = [
   .changelog .rss svg { color: #b35a00; }
   @media (prefers-color-scheme: dark) { .changelog .rss svg { color: #ffa94d; } }
 
-  /* Everything, New and Fixes: radio labels that look like a segmented control, so filtering needs no script. */
   .changelog .show { display: flex; margin: 0; padding: 3px; border: 0; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--edge); font-size: 14px; }
   .changelog .show label { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 13px; border-radius: 9px; font-weight: 500; cursor: pointer; transition: background-color 120ms; }
   .changelog .show label:hover { background: var(--hover); }
@@ -85,7 +82,6 @@ const filters = [
   .changelog:has(#show-new:checked) .changelog-body:not(:has(.is-new)) .changelog-empty,
   .changelog:has(#show-fixes:checked) .changelog-body:not(:has(.is-fix)) .changelog-empty { display: block; }
 
-  /* The timeline: each release's version and date on the left, with a dot on a line, and its card on the right. */
   .changelog-body { padding-bottom: 72px; }
   .timeline { list-style: none; margin: 0; padding: 0; }
   .changelog-release { position: relative; display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 20px 40px; padding-bottom: 44px; }
@@ -104,7 +100,6 @@ const filters = [
   .release-card.ink-card { border-radius: 20px; }
   .release-card .summary { margin: 0; }
 
-  /* "Big one": a sticky note across the top of a release that changed a lot. */
   .big-one { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--note); color: var(--note-text); font-weight: 600; }
   .big-one-label { flex: none; font: 700 26px/1 var(--hand); color: var(--note-heading); transform: rotate(-4deg); white-space: nowrap; }
 
@@ -118,7 +113,6 @@ const filters = [
   .entry .tag { white-space: nowrap; }
   .entry .pr { font: 500 12.5px/1.6 var(--mono); color: var(--tertiary); }
 
-  /* Show older releases. */
   .older > summary { display: flex; width: fit-content; margin: 8px auto 0; list-style: none; }
   .older > summary::-webkit-details-marker { display: none; }
   .older[open] > summary { margin-bottom: 44px; }

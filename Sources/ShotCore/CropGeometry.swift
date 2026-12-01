@@ -1,6 +1,5 @@
 import Foundation
 
-/// One of the eight handles on a crop: its corners and the middle of its sides. Top is the smaller y.
 public enum CropHandle: CaseIterable, Sendable {
     case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left
 
@@ -10,18 +9,14 @@ public enum CropHandle: CaseIterable, Sendable {
     var movesBottom: Bool { self == .bottomLeft || self == .bottom || self == .bottomRight }
     var isCorner: Bool { (movesLeft || movesRight) && (movesTop || movesBottom) }
 
-    /// Where the handle sits on `rect`.
     public func point(on rect: CGRect) -> CGPoint {
         CGPoint(x: movesLeft ? rect.minX : movesRight ? rect.maxX : rect.midX, y: movesTop ? rect.minY : movesBottom ? rect.maxY : rect.midY)
     }
 }
 
-/// The shape a crop is held to.
 public enum CropAspect: String, CaseIterable, Sendable {
     case free, square, fourThree, sixteenNine
 
-    /// Width over height for a crop of `size`, or `nil` for free. A ratio follows the crop's orientation: landscape
-    /// while it's at least as wide as it is tall, portrait once it's taller.
     public func ratio(for size: CGSize) -> CGFloat? {
         let landscape = size.width >= size.height
         switch self {
@@ -33,7 +28,6 @@ public enum CropAspect: String, CaseIterable, Sendable {
     }
 }
 
-/// Values an edge sticks to when it's within `tolerance` of one, such as the edges of the image.
 public struct CropSnap: Equatable, Sendable {
     public var xs: [CGFloat]
     public var ys: [CGFloat]
@@ -53,13 +47,9 @@ public struct CropSnap: Equatable, Sendable {
     }
 }
 
-/// Resizing, moving and drawing a crop rectangle, in the image's pixels with y growing downwards.
-/// `bounds` is how far the crop can reach: the image, its padding and anything drawn past it.
 public enum CropGeometry {
-    /// The least a crop's width or height can be, so it never collapses under its own handles.
     public static let minimumSize: CGFloat = 8
 
-    /// The handle of `crop` within `tolerance` of `point`; a corner wins over the side it sits on.
     public static func handle(at point: CGPoint, in crop: CGRect, tolerance: CGFloat) -> CropHandle? {
         let corners = CropHandle.allCases.filter(\.isCorner)
         let sides = CropHandle.allCases.filter { !$0.isCorner }
@@ -78,8 +68,6 @@ public enum CropGeometry {
         return nil
     }
 
-    /// Whether a press at `point` puts the crop down: it lands outside `canvas` and clear of `crop`'s handles, whose
-    /// outer half sits past the canvas while the crop reaches its edge.
     public static func pressApplies(at point: CGPoint, canvas: CGRect, crop: CGRect?, tolerance: CGFloat) -> Bool {
         guard !canvas.contains(point) else {
             return false
@@ -87,9 +75,6 @@ public enum CropGeometry {
         return crop.flatMap { handle(at: point, in: $0, tolerance: tolerance) } == nil
     }
 
-    /// `crop` with `handle` dragged to `point`, kept within `bounds` and at least `minimumSize` across. A `ratio`
-    /// (width over height) keeps the shape: a corner grows from the opposite corner, a side about the crop's centre.
-    /// Edges snap only while the shape is free.
     public static func resize(_ crop: CGRect, handle: CropHandle, to point: CGPoint, within bounds: CGRect, ratio: CGFloat? = nil, snap: CropSnap? = nil) -> CGRect {
         let point = CGPoint(x: min(max(point.x, bounds.minX), bounds.maxX), y: min(max(point.y, bounds.minY), bounds.maxY))
         if let ratio, ratio > 0 {
@@ -113,8 +98,6 @@ public enum CropGeometry {
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 
-    /// A side dragged with the shape held: the opposite side stays, and the crop grows or shrinks about the middle of
-    /// the other axis, as far as `bounds` allows.
     private static func resizeSide(_ crop: CGRect, handle: CropHandle, to point: CGPoint, within bounds: CGRect, ratio: CGFloat) -> CGRect {
         let horizontal = handle == .left || handle == .right
         if horizontal {
@@ -133,8 +116,6 @@ public enum CropGeometry {
         return CGRect(x: crop.midX - width / 2, y: handle == .bottom ? crop.minY : crop.maxY - height, width: width, height: height)
     }
 
-    /// The rectangle of shape `ratio` with one corner at `anchor`, reaching toward `point` in the directions `signs`
-    /// (1 is right or down), as large as `bounds` allows. `nil` when `bounds` leaves no room.
     private static func anchored(at anchor: CGPoint, toward point: CGPoint, signs: (x: CGFloat, y: CGFloat), within bounds: CGRect, ratio: CGFloat) -> CGRect? {
         var width = max(signs.x * (point.x - anchor.x), minimumSize)
         var height = max(signs.y * (point.y - anchor.y), minimumSize)
@@ -154,7 +135,6 @@ public enum CropGeometry {
         return CGRect(x: signs.x > 0 ? anchor.x : anchor.x - width, y: signs.y > 0 ? anchor.y : anchor.y - height, width: width, height: height)
     }
 
-    /// `crop` moved by `delta`, kept within `bounds`. An edge snaps when it comes near a snap value.
     public static func move(_ crop: CGRect, dx: CGFloat, dy: CGFloat, within bounds: CGRect, snap: CropSnap? = nil) -> CGRect {
         var x = crop.minX + dx, y = crop.minY + dy
         if let snap {
@@ -168,8 +148,6 @@ public enum CropGeometry {
         return CGRect(x: x, y: y, width: crop.width, height: crop.height)
     }
 
-    /// The rectangle dragged out from `start` to `point`, within `bounds`; with a `ratio`, the largest of that shape
-    /// from `start` toward `point`. `nil` when a ratio leaves no room.
     public static func draw(from start: CGPoint, to point: CGPoint, within bounds: CGRect, ratio: CGFloat? = nil, snap: CropSnap? = nil) -> CGRect? {
         let start = CGPoint(x: min(max(start.x, bounds.minX), bounds.maxX), y: min(max(start.y, bounds.minY), bounds.maxY))
         var point = CGPoint(x: min(max(point.x, bounds.minX), bounds.maxX), y: min(max(point.y, bounds.minY), bounds.maxY))
@@ -182,7 +160,6 @@ public enum CropGeometry {
         return CGRect(x: min(start.x, point.x), y: min(start.y, point.y), width: abs(point.x - start.x), height: abs(point.y - start.y))
     }
 
-    /// The largest rectangle of shape `ratio` inside `rect`, centred, on whole pixels.
     public static func fit(ratio: CGFloat, in rect: CGRect) -> CGRect {
         guard ratio > 0, rect.width > 0, rect.height > 0 else {
             return rect

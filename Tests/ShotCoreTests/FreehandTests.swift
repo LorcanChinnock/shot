@@ -9,10 +9,8 @@ private func pen(_ points: [CGPoint], lineWidth: CGFloat = 4) -> Annotation {
     Annotation(kind: .freehand(points), color: blue, lineWidth: lineWidth)
 }
 
-/// A tick: down and right, then a longer stroke up and right.
 private let tick = [CGPoint(x: 20, y: 40), CGPoint(x: 30, y: 50), CGPoint(x: 40, y: 60), CGPoint(x: 60, y: 40), CGPoint(x: 80, y: 20)]
 
-/// A closed loop of `count` points around `center`, like a quick circle round something.
 private func loop(center: CGPoint, radius: CGFloat, count: Int = 24) -> [CGPoint] {
     (0...count).map { i in
         let angle = CGFloat(i) / CGFloat(count) * 2 * .pi
@@ -20,7 +18,6 @@ private func loop(center: CGPoint, radius: CGFloat, count: Int = 24) -> [CGPoint
     }
 }
 
-/// Renders as the editor does: into a context zoomed by `scale`.
 private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     let size = doc.exportSize
     let ctx = try #require(CGContext(
@@ -33,13 +30,9 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     return try #require(ctx.makeImage())
 }
 
-/// The pixel at canvas point (`x`, `y`), top-left origin, as 0...1 premultiplied components.
 private func isInk(_ p: [CGFloat]) -> Bool { p[2] > 0.9 && p[0] < 0.1 }
 private func isBase(_ p: [CGFloat]) -> Bool { p[0] > 0.9 && p[2] < 0.1 }
 
-// MARK: Steadying
-
-/// A line from (0, 50) to (200, 50) that wobbles up and down by `wobble`, as a hand on a trackpad draws it.
 private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     (0...40).map { i in CGPoint(x: CGFloat(i) * 5, y: 50 + (i.isMultiple(of: 2) ? wobble : -wobble)) }
 }
@@ -81,8 +74,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(steadied.last == circle.last)
 }
 
-// MARK: Smoothing
-
 @Test func theSmoothedPathIsACurveThroughEveryPoint() {
     var ends: [CGPoint] = []
     var curves = 0, lines = 0
@@ -105,7 +96,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
 }
 
 @Test func aSmoothedCornerHasNoKink() {
-    // At each inner point the curve leaves in the direction it arrived, which a polyline wouldn't.
     var controls: [(CGPoint, CGPoint)] = []
     Freehand.path(through: tick).applyWithBlock { element in
         if element.pointee.type == .addCurveToPoint {
@@ -135,8 +125,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(points == [CGPoint(x: 0, y: 0), CGPoint(x: 2, y: 0)])
 }
 
-// MARK: Bounds
-
 @Test func boundsHoldEveryPoint() {
     let a = pen(tick)
     #expect(a.bounds == CGRect(x: 20, y: 20, width: 60, height: 40))
@@ -148,25 +136,19 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(a.paintedBounds.contains(Freehand.path(through: tick).boundingBoxOfPath.insetBy(dx: -4, dy: -4)))
 }
 
-// MARK: Hit-testing
-
 @Test func hitTestFollowsTheStroke() {
     let a = pen(tick)
-    // On the points, and between them.
     #expect(a.hitTest(CGPoint(x: 40, y: 60), tolerance: 0))
     #expect(a.hitTest(CGPoint(x: 70, y: 30), tolerance: 0))
     #expect(a.hitTest(CGPoint(x: 25, y: 46), tolerance: 1))
-    // Inside the bounds but off the stroke.
     #expect(!a.hitTest(CGPoint(x: 40, y: 30), tolerance: 2))
     #expect(!a.hitTest(CGPoint(x: 75, y: 55), tolerance: 2))
-    // The tolerance and the line width both widen it.
     #expect(!a.hitTest(CGPoint(x: 70, y: 38), tolerance: 0))
     #expect(a.hitTest(CGPoint(x: 70, y: 38), tolerance: 6))
     #expect(pen(tick, lineWidth: 16).hitTest(CGPoint(x: 70, y: 38), tolerance: 0))
 }
 
 @Test func theInsideOfACircleIsNotTheCircle() {
-    // Clicking inside a circled area selects what's under it, not the circle.
     let a = pen(loop(center: CGPoint(x: 100, y: 100), radius: 50))
     #expect(a.hitTest(CGPoint(x: 150, y: 100), tolerance: 0))
     #expect(a.hitTest(CGPoint(x: 100, y: 52), tolerance: 2))
@@ -175,8 +157,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(doc.topmostIndex(at: CGPoint(x: 90, y: 100), tolerance: 2) == 0)
     #expect(doc.topmostIndex(at: CGPoint(x: 150, y: 100), tolerance: 2) == 1)
 }
-
-// MARK: Moving
 
 @Test func offsetMovesEveryPoint() {
     var a = pen(tick)
@@ -195,8 +175,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(copy?.bounds.origin == CGPoint(x: 40, y: 30))
 }
 
-// MARK: Resizing
-
 @Test func aStrokeHasBoxHandlesOnItsBounds() {
     let a = pen(tick)
     let points = Dictionary(uniqueKeysWithValues: a.handles.map { ($0.handle, $0.point) })
@@ -209,7 +187,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
 @Test func resizingScalesThePointsWithinTheBounds() {
     var a = pen(tick)
     a.resize(.bottomRight, to: CGPoint(x: 140, y: 100))
-    // The top-left stays put and every point keeps its place within the box, which doubles.
     #expect(a.kind == .freehand(tick.map { CGPoint(x: 20 + ($0.x - 20) * 2, y: 20 + ($0.y - 20) * 2) }))
     #expect(a.bounds == CGRect(x: 20, y: 20, width: 120, height: 80))
 
@@ -223,7 +200,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     var a = pen(tick)
     a.resize(.right, to: CGPoint(x: 0, y: 0))
     #expect(a.bounds == CGRect(x: 0, y: 20, width: 20, height: 40))
-    // The tick's long arm now points left.
     #expect(a.kind == .freehand(tick.map { CGPoint(x: 20 - ($0.x - 20) / 3, y: $0.y) }))
 }
 
@@ -246,8 +222,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(doc.snapshot == placed)
 }
 
-// MARK: Restyling
-
 @Test func restylingKeepsThePoints() {
     var a = pen(tick)
     a.setLineWidth(16)
@@ -255,8 +229,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(a.kind == .freehand(tick))
     #expect(a.lineWidth == 16)
 }
-
-// MARK: Canvas
 
 @Test func aStrokePastTheEdgeGrowsTheCanvas() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
@@ -278,15 +250,12 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(doc.snapshot == empty)
 }
 
-// MARK: Rendering
-
 @Test func theExportDrawsASmoothRoundCappedStroke() throws {
     let doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [pen(tick, lineWidth: 6)])
     let image = try #require(AnnotationRenderer.flatten(doc))
     #expect(isInk(try pixel(image, 40, 60)))
     #expect(isInk(try pixel(image, 70, 30)))
     #expect(isBase(try pixel(image, 40, 30)))
-    // Round caps reach back past the first point; a butt cap wouldn't.
     #expect(isInk(try pixel(image, 18, 38)))
 }
 
@@ -301,7 +270,6 @@ func aStrokeRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     for x in stride(from: 3.0, to: 200, by: 7) {
         for y in stride(from: 3.0, to: 100, by: 7) {
             let exported = try pixel(flat, x, y), shown = try pixel(editor, x, y, scale: scale)
-            // Antialiased edges differ between zooms, so a pixel clearly one colour mustn't be clearly the other.
             #expect(!(isInk(exported) && isBase(shown)) && !(isBase(exported) && isInk(shown)), "at \(x), \(y)")
         }
     }

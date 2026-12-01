@@ -77,7 +77,6 @@ private let arrow = mark(.arrow(from: .zero, to: CGPoint(x: 100, y: 60)))
     #expect(!ZoomControl.canZoomIn(8))
     #expect(ZoomControl.canZoomOut(1))
     #expect(!ZoomControl.canZoomOut(0.1))
-    // A fit smaller than the smallest step has nowhere further out to go.
     #expect(!ZoomControl.canZoomOut(0.05))
 }
 

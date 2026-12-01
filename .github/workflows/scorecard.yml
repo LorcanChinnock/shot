@@ -1,8 +1,5 @@
 name: Scorecard
 
-# OpenSSF Scorecard checks the repository's security practices (pinned actions, token permissions, branch protection and
-# more) once a week, so a regression shows up in code scanning. publish_results puts the score on scorecard.dev, which
-# limits this workflow to the steps Scorecard allows.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -17,9 +14,9 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read # The workflow checks read the repository's runs.
-      security-events: write # Uploads the results to code scanning.
-      id-token: write # Signs the published results.
+      actions: read
+      security-events: write
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

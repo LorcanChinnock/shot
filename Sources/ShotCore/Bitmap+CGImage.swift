@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 
 extension Bitmap {
-    /// `image`'s pixels in sRGB. An image already laid out as a `Bitmap` is read as it is; any other is drawn into one.
     public init?(_ image: CGImage, scale: CGFloat = 1) {
         let width = image.width, height = image.height
         if image.bitsPerComponent == 8, image.bitsPerPixel == 32, image.bytesPerRow == width * 4, image.alphaInfo == .premultipliedLast,
@@ -27,7 +26,6 @@ extension Bitmap {
         self.init(width: width, height: height, scale: scale, pixels: pixels)
     }
 
-    /// The pixels as an sRGB image.
     public var cgImage: CGImage? {
         guard let provider = CGDataProvider(data: pixels as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB) else {
             return nil

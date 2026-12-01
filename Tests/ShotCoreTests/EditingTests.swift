@@ -12,7 +12,6 @@ private func annotation(_ kind: Annotation.Kind, lineWidth: CGFloat = 4) -> Anno
 
 private let boxKinds: [Annotation.Kind] = [.shape(.rectangle, rect: box), .shape(.ellipse, rect: box), .highlight(box), .pixelate(box), .blur(box), .spotlight(box, style: SpotlightStyle())]
 
-/// The rect a box kind holds.
 private func rect(_ annotation: Annotation) -> CGRect? {
     switch annotation.kind {
     case let .shape(_, rect), let .highlight(rect), let .pixelate(rect, _), let .blur(rect, _), let .spotlight(rect, _):
@@ -21,8 +20,6 @@ private func rect(_ annotation: Annotation) -> CGRect? {
         return nil
     }
 }
-
-// MARK: Handles
 
 @Test func linesAndArrowsHaveAHandleAtEachEndAndTheMiddle() {
     let from = CGPoint(x: 10, y: 20), to = CGPoint(x: 110, y: 70)
@@ -60,8 +57,6 @@ func boxesHaveHandlesOnTheirCornersAndEdges(kind: Annotation.Kind) {
     #expect(annotation(.counter(1, center: CGPoint(x: 50, y: 50))).handle(at: CGPoint(x: 50, y: 50), tolerance: 100) == nil)
 }
 
-// MARK: Hit-testing handles
-
 @Test func handleHitTestFindsCornersEdgesAndEnds() {
     let r = annotation(.shape(.rectangle, rect: box))
     #expect(r.handle(at: CGPoint(x: 103, y: 97), tolerance: 4) == .topLeft)
@@ -86,7 +81,6 @@ func boxesHaveHandlesOnTheirCornersAndEdges(kind: Annotation.Kind) {
 }
 
 @Test func theMiddleOfASmallShapeStillMovesIt() {
-    // Every point of these shapes is within the tolerance of a handle, but the middle grabs none.
     let tiny = annotation(.shape(.rectangle, rect: CGRect(x: 100, y: 100, width: 6, height: 6)))
     #expect(tiny.handle(at: CGPoint(x: 103, y: 103), tolerance: 8) == nil)
     #expect(tiny.handle(at: CGPoint(x: 102, y: 104), tolerance: 8) == nil)
@@ -95,8 +89,6 @@ func boxesHaveHandlesOnTheirCornersAndEdges(kind: Annotation.Kind) {
     #expect(short.handle(at: CGPoint(x: 0.5, y: 1), tolerance: 8) == .start)
 }
 
-// MARK: Resizing
-
 @Test func draggingAnEndMovesOnlyThatEnd() {
     var line = annotation(.line(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0)))
     line.resize(.end, to: CGPoint(x: 80, y: 60))
@@ -104,7 +96,6 @@ func boxesHaveHandlesOnTheirCornersAndEdges(kind: Annotation.Kind) {
     var arrow = annotation(.arrow(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0)))
     arrow.resize(.start, to: CGPoint(x: -20, y: 30))
     #expect(arrow.kind == .arrow(from: CGPoint(x: -20, y: 30), to: CGPoint(x: 100, y: 0)))
-    // A box handle means nothing to a line.
     arrow.resize(.topLeft, to: CGPoint(x: 500, y: 500))
     #expect(arrow.kind == .arrow(from: CGPoint(x: -20, y: 30), to: CGPoint(x: 100, y: 0)))
 }
@@ -142,7 +133,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     var b = annotation(.shape(.ellipse, rect: box))
     b.resize(.topLeft, to: CGPoint(x: 320, y: 230))
     #expect(rect(b) == CGRect(x: 300, y: 200, width: 20, height: 30))
-    // Lines and text keep their kind when resized.
     var line = annotation(.line(from: .zero, to: CGPoint(x: 10, y: 10)))
     line.resize(.right, to: CGPoint(x: 99, y: 99))
     #expect(line.kind == .line(from: .zero, to: CGPoint(x: 10, y: 10)))
@@ -168,7 +158,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     var top = annotation(.note("Hi", rect: box))
     top.resize(.top, to: CGPoint(x: 999, y: 60))
     #expect(top.bounds == CGRect(x: 100, y: 60, width: 200, height: 140))
-    // Pushed past the bottom, the top edge stops where the text still fits.
     top.resize(.top, to: CGPoint(x: 0, y: 500))
     let layout = try #require(top.noteLayout)
     #expect(top.bounds.maxY == 200)
@@ -191,14 +180,11 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     #expect(doc.snapshot == placed)
 }
 
-// MARK: Corner radius
-
 @Test func everyShapeWithCornersAndBigEnoughHasRadiusHandles() {
     #expect(annotation(.shape(.rectangle, rect: box)).radiusHandles(tolerance: 4).map(\.handle) == (0..<4).map { .radius($0) })
     #expect(annotation(.spotlight(box, style: SpotlightStyle(shape: .rectangle))).radiusHandles(tolerance: 4).count == 4)
     #expect(annotation(.shape(.triangle, rect: box)).radiusHandles(tolerance: 4).count == 3)
     #expect(annotation(.shape(.diamond, rect: box)).radiusHandles(tolerance: 4).count == 4)
-    // A star has handles in its five points only.
     #expect(annotation(.shape(.star, rect: box)).radiusHandles(tolerance: 4).map(\.handle) == [0, 2, 4, 6, 8].map { .radius($0) })
     #expect(annotation(.shape(.ellipse, rect: box)).radiusHandles(tolerance: 4).isEmpty)
     #expect(annotation(.spotlight(box, style: SpotlightStyle(shape: .ellipse))).radiusHandles(tolerance: 4).isEmpty)
@@ -220,7 +206,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     let triangle = annotation(.shape(.triangle, rect: box))
     let apex = try #require(triangle.radiusHandles(tolerance: 4).first)
     #expect(apex.handle == .radius(0))
-    // The apex is at the top middle, so its handle is straight down from it, inside the shape.
     #expect(abs(apex.point.x - 200) < 0.001 && apex.point.y > 100 && apex.point.y < 150)
     for (_, point) in triangle.radiusHandles(tolerance: 4) {
         #expect(BoxShape.triangle.path(in: box).contains(point))
@@ -234,7 +219,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
         return rounded
     }()
     var a = start
-    // The handle starts 18 in from the corner: 8 for the tolerance plus half the radius of 20.
     a.resize(.radius(0), to: CGPoint(x: 130, y: 130), tolerance: 4)
     #expect(a.cornerRadius == 44)
     #expect(a.cornerBox?.rect == box)
@@ -269,7 +253,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     #expect(a.cornerBox?.radius == 30)
     a.resize(.bottom, to: CGPoint(x: 0, y: 120))
     #expect(a.cornerBox?.radius == 10)
-    // A radius bigger than the box allows draws a pill rather than failing.
     _ = BoxShape.rectangle.path(in: CGRect(x: 0, y: 0, width: 10, height: 4), cornerRadius: 100)
 }
 
@@ -286,9 +269,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     #expect(decoded == shape && decoded.cornerRadius == 9)
 }
 
-// MARK: Rounded rectangles saved by older versions
-
-/// `annotation` as an older version saved it: the shape named `rounded`, and its radius under `cornerRadius`.
 private func legacyJSON(_ annotation: Annotation, radius: CGFloat?) throws -> Data {
     var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(annotation)) as? [String: Any])
     object["boxRadius"] = nil
@@ -309,7 +289,6 @@ private func legacyJSON(_ annotation: Annotation, radius: CGFloat?) throws -> Da
 @Test func aRoundedBoxWithNoRadiusKeepsItsOldLook() throws {
     let legacy = annotation(.shape(.rectangle, rect: box))
     let decoded = try JSONDecoder().decode(Annotation.self, from: legacyJSON(legacy, radius: nil))
-    // A fifth of the shorter side, as it was drawn.
     #expect(decoded.cornerBox?.radius == 20)
     let spotlight = annotation(.spotlight(box, style: SpotlightStyle(shape: .rectangle)))
     let decodedSpotlight = try JSONDecoder().decode(Annotation.self, from: legacyJSON(spotlight, radius: 14))
@@ -318,7 +297,6 @@ private func legacyJSON(_ annotation: Annotation, radius: CGFloat?) throws -> Da
 }
 
 @Test func aSquareShapeSavedByAnOlderVersionStaysSquare() throws {
-    // Older versions stored a radius of 12 on every shape, and drew only a rounded rectangle's.
     for shape in BoxShape.allCases {
         let saved = annotation(.shape(shape, rect: box))
         let decoded = try JSONDecoder().decode(Annotation.self, from: legacyJSON(saved, radius: 12).replacingRounded(with: shape))
@@ -328,7 +306,6 @@ private func legacyJSON(_ annotation: Annotation, radius: CGFloat?) throws -> Da
 }
 
 private extension Data {
-    /// This JSON with the shape `rounded` named `shape` instead.
     func replacingRounded(with shape: BoxShape) -> Data {
         Data(String(decoding: self, as: UTF8.self).replacingOccurrences(of: "\"rounded\"", with: "\"\(shape.rawValue)\"").utf8)
     }
@@ -349,8 +326,6 @@ private extension Data {
     #expect(throws: DecodingError.self) { try JSONDecoder().decode(BoxShape.self, from: Data("\"hexagon\"".utf8)) }
     #expect(!BoxShape.allCases.map(\.rawValue).contains("rounded") && !BoxShape.spotlightShapes.map(\.rawValue).contains("rounded"))
 }
-
-// MARK: Restyling
 
 @Test func changingTheLineWidthScalesTextAndKeepsOtherGeometry() {
     var text = annotation(.text("Hi", origin: CGPoint(x: 10, y: 10), fontSize: 24))
@@ -376,8 +351,6 @@ private extension Data {
     doc.grow(toFit: doc.annotations[0], margin: 10)
     #expect(doc.canvasRect.maxX >= doc.annotations[0].paintedBounds.maxX + 10)
 }
-
-// MARK: Editing text
 
 @Test func setTextReplacesTextAndKeepsItsPlace() {
     var text = annotation(.text("Hello", origin: CGPoint(x: 10, y: 20), fontSize: 24))

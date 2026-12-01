@@ -10,7 +10,6 @@ final class SelectionOverlayView: NSView {
     private var showMagnifier: Bool { controller.showMagnifier }
     private var showCrosshair: Bool { controller.showCrosshair }
     private var showSizeLabel: Bool { controller.showSizeLabel }
-    /// Whether the pointer is anywhere on the bar, which keeps the bar from going and the loupe and guides off it.
     var pointerIsOnBar: Bool {
         guard let pointer else {
             return false
@@ -22,9 +21,7 @@ final class SelectionOverlayView: NSView {
     private var selection: CGRect?
     private var isMoving = false
     private var lastDragPoint: CGPoint?
-    /// The selection was made with the arrow keys, so Return takes it and Option-arrows resize it.
     private var isKeyboardSelection = false
-    /// What a click on a button of the bar does, with where each was last drawn.
     private enum BarAction: Equatable {
         case mode(CaptureTarget)
         case pageOnly
@@ -38,34 +35,21 @@ final class SelectionOverlayView: NSView {
         case switchKind
     }
     private var barHits: [(rect: CGRect, action: BarAction)] = []
-    /// A press that landed on the bar: its release clicks the button under it, if any, unless it turns into dragging out an
-    /// area first. A press between buttons does nothing, rather than capturing what's under the bar.
     private var pressedChip: (action: BarAction?, point: CGPoint)?
-    /// Whether the bar sits at the bottom or top, or is hidden, so it stays off what's being picked.
     private var barPlacement = OverlayBarPlacement.bottom
-    /// Where the bar was last drawn, nil while it's hidden or faded, so the chips and loupe keep off it.
     private var barFrame: CGRect?
-    /// The picked mode and its box when the bar was last drawn, in the bar's own coordinates, so a new pick slides the ink
-    /// from there. Nil while the bar isn't drawn, so a mode picked while it's hidden doesn't slide when it comes back.
     private var pickedMode: (target: CaptureTarget, box: CGRect)?
-    /// The picked mode's ink sliding from `from`, in the bar's coordinates, since `start` (`CACurrentMediaTime`).
     private var modeSlide: (from: CGRect, start: CFTimeInterval)?
-    /// Redraws the bar every frame while the ink slides, and only then.
     private var modeSlideTask: Task<Void, Never>?
-    /// Where the bar was when it faded, so moving the pointer back onto that spot brings it back (#1370).
     private var fadedBarFrame: CGRect?
-    /// The bar's frame in AppKit global space, nil while it's hidden or faded, for the permission card to sit beside.
     var barScreenFrame: CGRect? {
         guard let barFrame, let window else {
             return nil
         }
         return window.convertToScreen(convert(barFrame, to: nil))
     }
-    /// Set by a click that closed the permission card, so its release doesn't capture.
     private var swallowsMouseUp = false
-    /// Where the bar's tooltip was last drawn, so the window pick's label keeps off it too.
     private var tipFrame: CGRect?
-    /// The button of the bar under the pointer, which shows its name and key.
     private var hoveredChip: BarAction?
     var magnifierImage: CGImage? {
         didSet { needsDisplay = true }
@@ -83,8 +67,6 @@ final class SelectionOverlayView: NSView {
         setAccessibilityRole(.group)
     }
 
-    /// Read when VoiceOver asks, so they follow the mode, ratio and kind as they change. The kind leads the label, since
-    /// the bar only draws it.
     override func accessibilityLabel() -> String? {
         controller.recording ? String(localized: "Record overlay") : String(localized: "Screenshot overlay")
     }
@@ -113,7 +95,6 @@ final class SelectionOverlayView: NSView {
         updateCursor(at: convert(event.locationInWindow, from: nil))
     }
 
-    /// The arrow over the whole bar, since a click there never captures, and the crosshair everywhere else.
     private func updateCursor(at point: CGPoint) {
         guard !controller.showsPermissionCard else {
             return
@@ -124,11 +105,9 @@ final class SelectionOverlayView: NSView {
     override func mouseEntered(with event: NSEvent) {
         window?.makeKey()
         window?.makeFirstResponder(self)
-        // The bar shows only on the screen with the pointer.
         needsDisplay = true
     }
 
-    /// Drops a half-made area when Tab or a click changes what the overlay picks.
     func targetChanged() {
         selection = nil
         dragStart = nil
@@ -149,7 +128,6 @@ final class SelectionOverlayView: NSView {
         pointer = point
         updateCursor(at: point)
         let hovered = barHits.first { $0.rect.contains(point) }?.action
-        // A faded bar draws nothing and has no buttons to hit, so its last frame stands in for it.
         let ontoFadedBar = barFrame == nil && dragStart == nil && fadedBarFrame?.contains(point) == true
         if barFrame?.contains(point) == true || ontoFadedBar {
             controller.revealBar()
@@ -167,7 +145,6 @@ final class SelectionOverlayView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        // A click beside the permission card closes it, like a popover, rather than capturing.
         if controller.showsPermissionCard {
             controller.closePermissionCard()
             swallowsMouseUp = true
@@ -180,7 +157,6 @@ final class SelectionOverlayView: NSView {
             return
         }
         if pressedChip != nil {
-            // Held back until the press turns into a drag, so a click on a chip keeps an area made with the arrow keys.
             dragStart = point
             lastDragPoint = point
             return
@@ -199,7 +175,6 @@ final class SelectionOverlayView: NSView {
         let point = clamped(convert(event.locationInWindow, from: nil))
         pointer = point
         if let chip = pressedChip {
-            // A drag from a chip starts an area there, so what's under the chips can still be picked.
             guard hypot(point.x - start.x, point.y - start.y) >= Self.orientationLockDistance else {
                 return
             }
@@ -242,7 +217,6 @@ final class SelectionOverlayView: NSView {
         return Geometry.normalized(from: start, to: point)
     }
 
-    /// The Ratio button's menu: the ratios, as they'd be turned now, then Turn. A native menu, so it reads and works like any other.
     private func showRatioMenu() {
         guard let box = barHits.first(where: { $0.action == .ratio })?.rect else {
             return
@@ -267,10 +241,8 @@ final class SelectionOverlayView: NSView {
         turn.target = self
         turn.isEnabled = shape.turns
         menu.addItem(turn)
-        // Clear of the bar, on the side away from the screen's edge, so every item shows without scrolling.
         let gap: CGFloat = 6
         let top = barPlacement == .top ? box.minY - gap : box.maxY + gap + menu.size.height
-        // The button's tooltip would show under the menu.
         hoveredChip = nil
         display()
         menu.popUp(positioning: nil, at: CGPoint(x: box.minX, y: top), in: self)
@@ -285,7 +257,6 @@ final class SelectionOverlayView: NSView {
         setShape { $0.turn() }
     }
 
-    /// Changes the ratio or its turn, reshapes an area being made to match, and says what it now is.
     private func setShape(_ change: (inout AreaShape) -> Void) {
         var shape = controller.areaShape
         change(&shape)
@@ -390,8 +361,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// Arrow keys draw and nudge an area without a mouse: the first press makes one at the pointer (a held arrow announces only its first press, so speech does not queue), then arrows move it,
-    /// Option-arrows resize it, and Shift takes single points instead of steps.
     private func nudgeSelection(keyCode: UInt16, _ flags: NSEvent.ModifierFlags) {
         let amount = flags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
         let dx: CGFloat = keyCode == 124 ? amount : keyCode == 123 ? -amount : 0
@@ -419,7 +388,6 @@ final class SelectionOverlayView: NSView {
         needsDisplay = true
     }
 
-    /// Reads out the window stepped to with the arrow keys: its name and size, as its label shows them.
     func announceWindow() {
         if let details = pickDetails {
             announce("\(details.name), \(details.size)")
@@ -447,18 +415,13 @@ final class SelectionOverlayView: NSView {
         CGPoint(x: min(max(point.x, 0), bounds.width), y: min(max(point.y, 0), bounds.height))
     }
 
-    // MARK: Drawing
-
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else {
             return
         }
         ctx.clear(dirtyRect)
 
-        // A light dim says the screen is frozen without hiding it; only the outside of an area being made or a highlighted
-        // window dims more.
         let hole = holeRect()
-        // A whole window keeps rounded corners like the window's own. A page and a screen are square.
         let radius = controller.target == .window && controller.hoveredPageFrame == nil ? Theme.Radius.panel : 0
         let dim = CGMutablePath()
         dim.addRect(bounds)
@@ -490,8 +453,6 @@ final class SelectionOverlayView: NSView {
         }
         let avoiding = barFrame.map { [$0.insetBy(dx: -8, dy: -8)] } ?? []
         let chips = selection.flatMap { drawChips(for: $0, avoiding: avoiding, in: ctx) }
-        // The guides and loupe follow the pointer before and while dragging, but not for an area made with the arrow keys,
-        // whose edges are elsewhere. Over the bar, they'd cover the buttons and their tooltip.
         let dragging = dragStart != nil && selection != nil && !isKeyboardSelection
         guard let pointer, selection == nil || dragging, !pointerIsOnBar else {
             return
@@ -500,7 +461,6 @@ final class SelectionOverlayView: NSView {
             drawGuides(at: pointer, in: ctx)
         }
         if showMagnifier {
-            // Away from the area, so it doesn't cover the edges being placed: below and right of the pointer to begin with.
             let start = dragging ? dragStart : nil
             let right = start.map { pointer.x >= $0.x } ?? true
             let up = start.map { pointer.y > $0.y } ?? false
@@ -508,11 +468,8 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// Outside an area being made: `rgba(12,12,16,0.42)`, from the board.
     private static let areaDim = CGColor(srgbRed: 12 / 255, green: 12 / 255, blue: 16 / 255, alpha: 0.42)
 
-    /// The area's edge from the board: a 1 pt white line just outside it, a 1 pt dark ring outside that, so it shows on light
-    /// and dark screens alike, and a round white handle with an ink edge at each corner and the middle of each long side.
     private func drawAreaEdge(_ area: CGRect, in ctx: CGContext) {
         ctx.setLineWidth(1)
         ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.35).cgColor)
@@ -532,9 +489,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    // MARK: Window pick
-
-    /// Outside a highlighted window or page: `rgba(12,12,16,0.34)`, from the board.
     private static let pickDim = CGColor(srgbRed: 12 / 255, green: 12 / 255, blue: 16 / 255, alpha: 0.34)
 
     private static func roundedPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
@@ -542,8 +496,6 @@ final class SelectionOverlayView: NSView {
         return CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
     }
 
-    /// The board's highlight on the window, page or screen a click would capture: the accent at 16% over it, a 3 pt accent
-    /// ring just inside its edge and a 1.5 pt ink ring inside that, so it shows on light and dark windows alike.
     private func drawPickHighlight(_ hole: CGRect, radius: CGFloat, in ctx: CGContext) {
         let ink = Theme.inkWidth(1.5, scale: window?.backingScaleFactor ?? 2)
         let ring: CGFloat = 3
@@ -566,8 +518,6 @@ final class SelectionOverlayView: NSView {
         ctx.fillPath(using: .evenOdd)
     }
 
-    /// What the label names: the window or screen, its size in pixels as the image will be, and whether the window's shadow
-    /// comes with it. Nil when nothing is highlighted.
     private var pickDetails: (name: String, size: String, shadow: Bool)? {
         if controller.screenMode {
             let name = NSScreen.screens.first { $0.frame == display.frame }?.localizedName ?? String(localized: "Screen")
@@ -581,8 +531,6 @@ final class SelectionOverlayView: NSView {
         return (window.pickName ?? String(localized: "Window"), sizeText(of: frame), page == nil && controller.windowShadow)
     }
 
-    /// The board's label in the middle of what's highlighted: a camera on a dark disc, the name and size on a dark panel, and
-    /// how to capture it on a light pill. A small window shows fewer parts, and the label keeps off the bar and its tooltip.
     private func drawPickLabel(in hole: CGRect, in ctx: CGContext) {
         guard let details = pickDetails else {
             return
@@ -606,7 +554,6 @@ final class SelectionOverlayView: NSView {
             .font: NSFont.systemFont(ofSize: textSize.points(12)), .foregroundColor: Self.ink,
         ])
 
-        // A long title is cut short rather than running past the window.
         let maxName = min(textSize.points(420), max(hole.width - 2 * WindowPickLabel.inset - 28, 80))
         let nameSize = CGSize(width: min(name.size().width.rounded(.up), maxName), height: name.size().height.rounded(.up))
         let sizeSize = CGSize(width: size.size().width.rounded(.up), height: size.size().height.rounded(.up))
@@ -670,8 +617,6 @@ final class SelectionOverlayView: NSView {
         return selection
     }
 
-    /// The crosshair toggle's guides across the screen, in the area edge's white over a faint dark line so they show on any
-    /// screen. They stop short of the pointer, so the cursor's own crosshair stays clear.
     private func drawGuides(at point: CGPoint, in ctx: CGContext) {
         let x = point.x.rounded() + 0.5
         let y = point.y.rounded() + 0.5
@@ -696,9 +641,6 @@ final class SelectionOverlayView: NSView {
         ctx.strokePath()
     }
 
-    /// The board's loupe: the pixels round the pointer, one per cell of an 11 × 11 grid, in a 132 pt circle with a 3 pt white
-    /// ring, a 1.5 pt ink ring and a soft shadow. The pointer's row and column are lit in the accent, its pixel is outlined
-    /// in ink, and a chip at the bottom gives its position in pixels, as the size chip gives the area's size.
     private func drawLoupe(at point: CGPoint, right: Bool, up: Bool, avoiding: [CGRect], in ctx: CGContext) {
         guard let image = display.image ?? magnifierImage else {
             return
@@ -712,7 +654,6 @@ final class SelectionOverlayView: NSView {
         let imageSize = CGSize(width: image.width, height: image.height)
         let pixel = Loupe.pixel(at: point, viewHeight: bounds.height, scale: display.scale, imageSize: imageSize)
 
-        // The rings, with the shadow under the outer one.
         ctx.saveGState()
         let shadow = NSShadow()
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.4)
@@ -738,7 +679,6 @@ final class SelectionOverlayView: NSView {
         let cell = side / CGFloat(Loupe.cells)
         let middle = CGFloat(Loupe.cells / 2)
         let centre = CGRect(x: loupe.minX + middle * cell, y: loupe.minY + middle * cell, width: cell, height: cell)
-        // The board's grid is ink at 7%, which vanishes over dark pixels, so it's mid-grey to show over both.
         ctx.setFillColor(NSColor(white: 0.5, alpha: 0.3).cgColor)
         let hairline = 1 / scale
         for step in 1..<Loupe.cells {
@@ -746,7 +686,6 @@ final class SelectionOverlayView: NSView {
             ctx.fill(CGRect(x: loupe.minX + offset - hairline / 2, y: loupe.minY, width: hairline, height: side))
             ctx.fill(CGRect(x: loupe.minX, y: loupe.minY + offset - hairline / 2, width: side, height: hairline))
         }
-        // The row and column lit, leaving the pointer's own pixel its true colour.
         ctx.setFillColor(Theme.yellowNS.withAlphaComponent(0.35).cgColor)
         ctx.fill([
             CGRect(x: centre.minX, y: loupe.minY, width: cell, height: centre.minY - loupe.minY),
@@ -754,7 +693,6 @@ final class SelectionOverlayView: NSView {
             CGRect(x: loupe.minX, y: centre.minY, width: centre.minX - loupe.minX, height: cell),
             CGRect(x: centre.maxX, y: centre.minY, width: loupe.maxX - centre.maxX, height: cell),
         ])
-        // The board's ink outline, with a hairline of white outside it so it still shows over a dark pixel.
         ctx.setStrokeColor(NSColor.white.cgColor)
         ctx.setLineWidth(hairline)
         ctx.stroke(centre.insetBy(dx: -hairline / 2, dy: -hairline / 2))
@@ -777,13 +715,9 @@ final class SelectionOverlayView: NSView {
     }
 
     private static let ink = Theme.inkNS
-    /// The capture bar is too tall for a pill, so it has its own radius.
     private static let barRadius: CGFloat = 16
-    /// The size, ratio and loupe position chips are a touch more solid than the bar, as the board draws them.
     private static let chipOpacity = 0.88
 
-    /// The board's crosshair cursor: white 3 pt lines under ink 1.2 pt ones, with a gap where they'd meet so the pixel under
-    /// the hot spot shows. It replaces the system crosshair, which is thin black and gets lost on dark screens.
     static let cursor: NSCursor = {
         let side = cursorSide
         let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
@@ -808,10 +742,6 @@ final class SelectionOverlayView: NSView {
 
     private static let cursorSide: CGFloat = 18
 
-    /// The size chip and, beside it, the ratio chip, above the area's top-left corner. The size is in pixels, as the image
-    /// will be, in bold SF Mono so it doesn't jitter while dragging. Size (I) shows both; a ratio other than Free shows on
-    /// its own even with Size off, since it changes what you get, and says X turns it, since the bar is hidden while
-    /// dragging. Returns where they went, for the loupe to keep off.
     private func drawChips(for area: CGRect, avoiding: [CGRect], in ctx: CGContext) -> CGRect? {
         let shape = controller.areaShape
         guard showSizeLabel || shape.ratio != .free else {
@@ -852,7 +782,6 @@ final class SelectionOverlayView: NSView {
         return frame
     }
 
-    /// Every key the overlay takes, for VoiceOver's help. The bar shows none of it, only each button's name and key on hover.
     private var hintText: String {
         var parts: [String]
         switch controller.target {
@@ -884,29 +813,22 @@ final class SelectionOverlayView: NSView {
         return parts.joined(separator: "   ·   ")
     }
 
-    /// One button of the bar. `label` shows beside the icon: the picked mode's name, the delay or the ratio while it's on.
     private struct BarButton {
         enum Look {
-            /// The picked mode: the one ink control on the overlay.
             case picked
-            /// A mode that isn't picked, Delay or Scroll: icon at 82% white, a 16% fill while on.
             case plain
-            /// The magnifier, crosshair and size toggles: icon at 55% white while off.
             case toggle
         }
         let symbol: String
-        /// Drawn in place of `symbol`: a rectangle of this width over height, for the Ratio button.
         var shape: CGFloat?
         let label: String?
         let on: Bool
         let look: Look
-        /// The name in its tooltip and for VoiceOver, and the key that does the same.
         let name: String
         let key: String
         let action: BarAction
     }
 
-    /// The bar's buttons in their three groups: the modes, then Delay, Scroll and the mode's own option, then the toggles.
     private var barGroups: [[BarButton]] {
         let picked = controller.target
         let modes = CaptureTarget.allCases.map { mode in
@@ -953,8 +875,6 @@ final class SelectionOverlayView: NSView {
         return [modes, options, aids]
     }
 
-    /// Switching to the other kind, when the overlay offers it: not drawn itself, but it names the kind's button for its tip,
-    /// the hint line and VoiceOver.
     private var kindSwitch: BarButton? {
         guard controller.offersKindSwitch else {
             return nil
@@ -974,10 +894,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// The capture bar (Foundations › Capture bar): whether this is a screenshot or a recording, the three modes, then Delay,
-    /// Scroll and the mode's own option (Leave out browser toolbars for Window, Ratio for Area), then the magnifier, crosshair and
-    /// size toggles. A click does what Tab, B, D, S, R, M, C and I do. It shows on the screen with the pointer only, at the
-    /// bottom unless what's being picked reaches it, and hides while an area is dragged out.
     private func drawBar(avoiding hole: CGRect?) {
         let previousFrame = barFrame
         barHits = []
@@ -996,7 +912,6 @@ final class SelectionOverlayView: NSView {
         let scale = window.backingScaleFactor
         let increased = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
         let modeFont = NSFont.systemFont(ofSize: textSize.points(13), weight: .semibold)
-        // Delay's seconds tick, so they take tabular figures.
         let optionFont = NSFont.monospacedDigitSystemFont(ofSize: textSize.points(12), weight: .semibold)
         let kindFont = NSFont.systemFont(ofSize: textSize.points(12), weight: .semibold)
         let symbolSize = textSize.points(14)
@@ -1019,12 +934,10 @@ final class SelectionOverlayView: NSView {
         }
         func width(_ button: BarButton) -> CGFloat {
             guard let label = button.label else {
-                // Icon only: a mode is a little wider than tall, and a toggle, Delay, Scroll, Ratio, Page or Shadow is square.
                 return button.look == .toggle || [.delay, .ratio, .pageOnly, .windowShadow, .scrolling, .switchKind].contains(button.action) ? height : textSize.points(38).rounded()
             }
             let iconWidth = icon(button, .white)?.size.width.rounded(.up) ?? 0
             let labelWidth = (label as NSString).size(withAttributes: [.font: font(button)]).width.rounded(.up)
-            // The board pads the picked mode 10 before its icon and 12 after its name, and Delay and Ratio 10 either side.
             let trailing: CGFloat = button.look == .picked ? 12 : 10
             let spacing: CGFloat = button.look == .picked ? 7 : 6
             return 10 + iconWidth + spacing + labelWidth + trailing
@@ -1034,14 +947,12 @@ final class SelectionOverlayView: NSView {
         let kindText = NSAttributedString(string: kind, attributes: [
             .font: kindFont, .foregroundColor: NSColor.white.withAlphaComponent(increased ? 1 : 0.8),
         ])
-        // The kind's own icon, a camera or the record button, in the accent or record red, before its name.
         let kindConfig = NSImage.SymbolConfiguration(pointSize: symbolSize, weight: .semibold)
             .applying(NSImage.SymbolConfiguration(paletteColors: [controller.recording ? FloatingPanel.recordNS : FloatingPanel.accentNS]))
         let kindIcon = NSImage(systemSymbolName: controller.recording ? "record.circle" : "camera", accessibilityDescription: nil)?.withSymbolConfiguration(kindConfig)
         let kindIconWidth = kindIcon?.size.width.rounded(.up) ?? 0
         let kindWidth = 10 + kindIconWidth + 7 + kindText.size().width.rounded(.up) + 10
         let widths = groups.map { $0.map(width) }
-        // With the switch, the kind is a button in a group of its own, so it doesn't read as a mode.
         let kindSwitch = kindSwitch
         let layout = CaptureBarLayout(
             groups: kindSwitch != nil ? [[kindWidth]] + widths : [[kindWidth] + widths[0]] + widths.dropFirst(), height: height
@@ -1064,7 +975,6 @@ final class SelectionOverlayView: NSView {
         }
         barFrame = frame
         fadedBarFrame = nil
-        // While fading, the bar draws into one layer so its shadow and fill fade together rather than showing through each other.
         if opacity < 1 {
             ctx.saveGState()
             ctx.setAlpha(opacity)
@@ -1081,7 +991,6 @@ final class SelectionOverlayView: NSView {
         func placed(_ rect: CGRect) -> CGRect {
             rect.offsetBy(dx: frame.minX, dy: frame.minY)
         }
-        // The kind: its icon, then its name. With the switch, the two are one button that switches to the other kind.
         let kindBox = placed(layout.frames[0][0])
         let switchHovered = kindSwitch != nil && hoveredChip == .switchKind
         if switchHovered {
@@ -1119,8 +1028,6 @@ final class SelectionOverlayView: NSView {
             }
         }
         if let slidingInk {
-            // The ink on its way, then the modes' icons and names again in ink wherever it covers them, as a segmented
-            // control's thumb does.
             drawPickedInk(in: slidingInk, scale: scale)
             ctx.saveGState()
             let radius = min(Theme.Radius.group, slidingInk.height / 2)
@@ -1141,12 +1048,9 @@ final class SelectionOverlayView: NSView {
         updateBarElements(drawn, frames: barHits.map(\.rect))
     }
 
-    /// Where the picked mode's ink is drawn, in the bar's coordinates, while it slides from the last pick to `picked`;
-    /// nil once it has arrived, when the picked button draws its own. Starts the slide when the pick has changed.
     private func slidingModeInk(picked: CGRect?) -> CGRect? {
         let target = controller.target
         if let picked, let last = pickedMode, last.target != target, !Motion.reduced {
-            // From wherever the ink is now, so a quick second Tab carries on from mid-slide.
             modeSlide = (slidingInkBox(to: last.box) ?? last.box, CACurrentMediaTime())
             startModeSlide()
         }
@@ -1162,7 +1066,6 @@ final class SelectionOverlayView: NSView {
         return box
     }
 
-    /// The ink's box at this moment of `modeSlide`, heading for `target`; nil when nothing is sliding or it has arrived.
     private func slidingInkBox(to target: CGRect) -> CGRect? {
         guard let modeSlide else {
             return nil
@@ -1179,7 +1082,6 @@ final class SelectionOverlayView: NSView {
         )
     }
 
-    /// Redraws the bar each frame for as long as the ink slides, then stops, so the overlay draws nothing extra otherwise.
     private func startModeSlide() {
         modeSlideTask?.cancel()
         modeSlideTask = Task { [weak self] in
@@ -1193,7 +1095,6 @@ final class SelectionOverlayView: NSView {
                 } else {
                     self.needsDisplay = true
                 }
-                // One more frame after the end, so the button draws its own ink in place of the sliding one.
                 guard CACurrentMediaTime() < end else {
                     return
                 }
@@ -1202,7 +1103,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// The ink control: the accent with a 1.5 pt black outline and a 2 pt black drop, on whole device pixels.
     private func drawPickedInk(in box: CGRect, scale: CGFloat) {
         let radius = min(Theme.Radius.group, box.height / 2)
         let line = Theme.inkWidth(1.5, scale: scale)
@@ -1217,9 +1117,6 @@ final class SelectionOverlayView: NSView {
         outline.stroke()
     }
 
-    /// One button. While the picked mode's ink slides (`drawsPickedInk` false), the picked button draws its content in
-    /// white like the others. `contentColor` draws only the icon and name, in that colour, with no fill, for the pass
-    /// that redraws the modes in ink under the sliding ink.
     private func drawButton(
         _ button: BarButton, in box: CGRect, hovered: Bool, increased: Bool, scale: CGFloat, font: NSFont, icon: (BarButton, NSColor) -> NSImage?,
         drawsPickedInk: Bool = true, contentColor: NSColor? = nil
@@ -1259,8 +1156,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// The Window shadow button's icon: the window symbol with a faint copy behind it, down and to the right, as its
-    /// drop shadow. SF Symbols' own `shadow` is a letter's text shadow, which doesn't read as a window's.
     private static func windowShadowIcon(side: CGFloat, color: NSColor) -> NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: side, weight: .medium).applying(NSImage.SymbolConfiguration(paletteColors: [color]))
         guard let window = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)?.withSymbolConfiguration(config) else {
@@ -1273,7 +1168,6 @@ final class SelectionOverlayView: NSView {
             color.withAlphaComponent(color.alphaComponent * 0.35).setFill()
             let body = front.offsetBy(dx: offset, dy: -offset).insetBy(dx: side * 0.08, dy: side * 0.1)
             NSBezierPath(roundedRect: body, xRadius: radius, yRadius: radius).fill()
-            // Clear behind the window, so the shadow shows only where it sticks out.
             NSGraphicsContext.current?.compositingOperation = .clear
             NSBezierPath(roundedRect: front.insetBy(dx: side * 0.08, dy: side * 0.1), xRadius: radius, yRadius: radius).fill()
             NSGraphicsContext.current?.compositingOperation = .sourceOver
@@ -1282,7 +1176,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// The Ratio button's icon: a rounded rectangle of the ratio's shape, wide or tall as it's turned, in a square of `side`.
     private static func ratioIcon(_ widthOverHeight: CGFloat, side: CGFloat, color: NSColor) -> NSImage {
         let line: CGFloat = 1.5
         let room = side - line
@@ -1299,8 +1192,6 @@ final class SelectionOverlayView: NSView {
         }
     }
 
-    /// A floating panel's fill and 0.5 pt edge, dark in both appearances and solid with Increase Contrast or Reduce
-    /// Transparency. The bar's shadow is drawn only outside it, so it doesn't darken the see-through fill.
     private func drawPanel(_ frame: CGRect, radius: CGFloat, opacity: Double, shadow: Bool, increased: Bool, in ctx: CGContext) {
         let shape = NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius)
         if shadow {
@@ -1323,8 +1214,6 @@ final class SelectionOverlayView: NSView {
         edge.stroke()
     }
 
-    /// The hovered button's tooltip, from Capture › Window pick and delay: its name and keycap on a small dark panel, on the
-    /// side of the bar away from the screen's edge.
     private func drawTip(_ button: BarButton, over box: CGRect, bar: CGRect, textSize: TextSize, increased: Bool) {
         guard let ctx = NSGraphicsContext.current?.cgContext else {
             return
@@ -1353,13 +1242,8 @@ final class SelectionOverlayView: NSView {
         key.draw(at: CGPoint(x: cap.minX + 5, y: cap.minY))
     }
 
-    /// The bar's tooltip is a touch more solid than the bar, as the board draws it.
     private static let tipOpacity = 0.92
 
-    // MARK: VoiceOver
-
-    /// The bar's buttons as VoiceOver sees them, rebuilt only when one changes. They stay while the bar is faded, since the
-    /// keys still work and a press through VoiceOver shows the bar again.
     private var barElements: [NSAccessibilityElement] = []
     private var barElementState: [String] = []
 
@@ -1399,7 +1283,6 @@ final class SelectionOverlayView: NSView {
         barElements
     }
 
-    /// What the bar keeps off: an area made with the arrow keys, or the highlighted window or page. A full screen is picked with a click anywhere.
     private func aim(_ hole: CGRect?) -> OverlayBarPlacement.Aim? {
         guard let hole else {
             return nil
@@ -1412,7 +1295,6 @@ final class SelectionOverlayView: NSView {
     }
 }
 
-/// A button of the capture bar for VoiceOver, which the overlay draws rather than holding as a view.
 private final class BarElement: NSAccessibilityElement {
     private let press: @MainActor @Sendable () -> Void
 

@@ -12,9 +12,7 @@ final class HotkeyCenter {
     private var refs: [EventHotKeyRef] = []
     private var handlerInstalled = false
     private var registered: [ShotAction: KeyCombo] = [:]
-    /// True while the shortcut recorder listens, so global hotkeys don't swallow the keystroke.
     private var isSuspended = false
-    /// Keys taken for a while, by id, counted down from the top so they never meet an action's index.
     private var temporaries: [UInt32: (ref: EventHotKeyRef, onPress: () -> Void)] = [:]
     private var nextTemporaryID = UInt32.max
     private static let firstTemporaryID = UInt32.max - 100_000
@@ -41,8 +39,6 @@ final class HotkeyCenter {
         reloadFromPreferences(force: true)
     }
 
-    /// Takes `combo` from every app until `unregisterTemporary()`, for a key that only means something briefly,
-    /// such as ⌘Z while a toast offers Undo. Replaces any earlier such key. False when it couldn't be registered.
     @discardableResult
     func registerTemporary(_ combo: KeyCombo, onPress: @escaping () -> Void) -> Bool {
         unregisterTemporary()
@@ -55,8 +51,6 @@ final class HotkeyCenter {
         toastKey = nil
     }
 
-    /// Takes `combos` from every app until the token is unregistered, as a scrolling capture takes Return and Esc.
-    /// `onPress` gets the combo pressed. `nil` when none could be registered; the rest are kept.
     func registerTemporary(combos: [KeyCombo], onPress: @escaping (KeyCombo) -> Void) -> TemporaryHotkeys? {
         installHandlerIfNeeded()
         let token = TemporaryHotkeys(center: self)
@@ -107,7 +101,6 @@ final class HotkeyCenter {
             }
         }
         if !failed.isEmpty {
-            // Usually another app owns the shortcut, or two Shot actions share it.
             Toast.error("Shortcut unavailable: \(failed.sorted().joined(separator: ", ")). Another app may use it, so choose a different one in Settings › Shortcuts.")
         }
         log.notice("Registered \(self.refs.count) hotkeys")
@@ -131,7 +124,6 @@ final class HotkeyCenter {
             var id = EventHotKeyID()
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
             let index = Int(id.id)
-            // Carbon dispatches hotkey events on the main thread.
             MainActor.assumeIsolated {
                 if id.id > HotkeyCenter.firstTemporaryID {
                     HotkeyCenter.shared.temporaries[id.id]?.onPress()
@@ -144,7 +136,6 @@ final class HotkeyCenter {
     }
 }
 
-/// Keys taken for a while; `unregister()` gives them back.
 @MainActor
 final class TemporaryHotkeys {
     fileprivate var ids: [UInt32] = []

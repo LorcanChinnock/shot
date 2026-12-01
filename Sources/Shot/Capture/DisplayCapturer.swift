@@ -4,7 +4,6 @@ import ShotCore
 
 struct FrozenDisplay: @unchecked Sendable {
     let displayID: CGDirectDisplayID
-    /// AppKit global frame in points.
     let frame: CGRect
     let scale: CGFloat
     let image: CGImage
@@ -19,7 +18,6 @@ extension NSScreen {
         MenuBar.height(screenFrame: frame, visibleFrame: visibleFrame, safeAreaTop: safeAreaInsets.top)
     }
 
-    /// The screen's frame, without the menu bar when the setting excludes it.
     var fullCaptureFrame: CGRect {
         Preferences().excludesMenuBar ? MenuBar.frameBelow(screenFrame: frame, height: menuBarHeight) : frame
     }
@@ -44,7 +42,6 @@ enum CaptureError: LocalizedError {
     }
 }
 
-/// SCK filter and configuration are not `Sendable`; each job is used by exactly one task.
 struct CaptureJob: @unchecked Sendable {
     let filter: SCContentFilter
     let config: SCStreamConfiguration
@@ -58,19 +55,15 @@ enum DisplayCapturer {
         let backingScale: CGFloat
     }
 
-    /// Captures every display (or only `screens`) concurrently.
     static func captureAll(screens: [NSScreen] = NSScreen.screens) async throws -> [FrozenDisplay] {
         let prefs = Preferences()
         return try await capture(targets(screens), showsCursor: prefs.captureShowsCursor, keeping: ShotWindows.capturable)
     }
 
-    /// Captures every display without Shot's windows or the cursor, for the live overlay's magnifier.
     static func captureForMagnifier() async throws -> [FrozenDisplay] {
         try await capture(targets(NSScreen.screens), showsCursor: false, keeping: ShotWindows.capturable)
     }
 
-    /// Captures every display as it looks, Shot's own windows included and without the cursor, for Pick Colour: the
-    /// editor's eyedropper picks colours from the image open in it.
     static func captureForColorPicking() async throws -> [FrozenDisplay] {
         try await capture(targets(NSScreen.screens), showsCursor: false, keeping: ShotWindows.capturable, excludingShot: false)
     }
@@ -87,7 +80,6 @@ enum DisplayCapturer {
                     throw CaptureError.displayNotFound
                 }
                 let ownApps = excludingShot ? content.applications.filter { $0.bundleIdentifier == Bundle.main.bundleIdentifier } : []
-                // Shot's overlays stay out of captures; the Shot window stays in, so it can be screenshotted.
                 let kept = content.windows.filter { keptIDs.contains($0.windowID) }
                 let filter = SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: kept)
                 let config = SCStreamConfiguration()

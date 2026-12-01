@@ -1,5 +1,3 @@
-// Holds every looping clip (video.loop) on its poster when the viewer asks for less motion, and loads and plays each
-// clip only while it's near the window. Used by Loop.astro and by the guide, whose GIFs play as these clips.
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seen = new IntersectionObserver((entries) => {
   for (const entry of entries) {

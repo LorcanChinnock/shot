@@ -2,8 +2,6 @@ import CoreGraphics
 import Foundation
 import Synchronization
 
-/// Images a render filtered or drew, each with where it's drawn, kept while their inputs stay the same.
-/// Each render sweeps out what wasn't used since the last one, so a 6K blur doesn't outlive its redaction.
 final class RenderCache: Sendable {
     enum Key: Equatable, Sendable {
         case dimBlur(Backdrop, radius: CGFloat)
@@ -20,7 +18,6 @@ final class RenderCache: Sendable {
 
     private let entries = Mutex<[(key: Key, value: Value, used: Bool)]>([])
 
-    /// The image cached for `key`, or else what `make` returns, cached.
     func value(for key: Key, make: () -> Value?) -> Value? {
         let hit = entries.withLock { entries -> Value? in
             guard let index = entries.firstIndex(where: { $0.key == key }) else {
@@ -39,14 +36,12 @@ final class RenderCache: Sendable {
         return value
     }
 
-    /// Drops every image not used since the last sweep.
     func sweep() {
         entries.withLock { entries in
             entries = entries.filter(\.used).map { ($0.key, $0.value, false) }
         }
     }
 
-    /// Drops every image, used or not.
     func removeAll() {
         entries.withLock { $0.removeAll() }
     }
@@ -54,16 +49,10 @@ final class RenderCache: Sendable {
     var count: Int { entries.withLock { $0.count } }
 }
 
-/// What a layer that reads what's under it acts on at `rect`: the screenshot with the annotations under it drawn over it,
-/// as they look by then. It reaches `outset` past `rect`, so the filter's edges sample what's really there. Two are
-/// equal when they'd draw the same image, which tells without drawing it.
 struct Backdrop: Equatable, Sendable {
     let base: CGImage
-    /// The annotations under it that can change what's drawn in `area`, back to front.
     let below: [Annotation]
-    /// How the screenshot itself is drawn.
     let look: CaptureLook
-    /// Where the drawn image goes; `.zero` with nothing under it there and a plain screenshot, when it's the screenshot itself.
     let area: CGRect
 
     init(_ base: CGImage, below: ArraySlice<Annotation>, around rect: CGRect, outset: CGFloat, look: CaptureLook = CaptureLook()) {
@@ -74,8 +63,6 @@ struct Backdrop: Equatable, Sendable {
         self.area = self.below.isEmpty && look.isPlain ? .zero : area
     }
 
-    /// Those of `annotations` that can change what's drawn in `area`: working down from the top, each one drawn in the
-    /// region that matters so far, which grows by how far the ones that read what's under them read.
     private static func annotations(_ annotations: [Annotation], reaching area: CGRect, base: CGImage) -> [Annotation] {
         var region = area
         var picked: [Annotation] = []
@@ -88,7 +75,6 @@ struct Backdrop: Equatable, Sendable {
         return picked.reversed()
     }
 
-    /// The image, drawn in a new bitmap context, and where its top-left pixel sits.
     func draw() -> (image: CGImage, origin: CGPoint) {
         guard area != .zero, let ctx = CGContext.bitmap(width: Int(area.width), height: Int(area.height), format: .matching(base)) else {
             return (base, .zero)
@@ -109,19 +95,14 @@ struct Backdrop: Equatable, Sendable {
     }
 }
 
-/// How the screenshot under the annotations is drawn: its corners, shadow and border, and the background that tints
-/// the shadows. A backdrop draws without the background itself, so the layer over it sees the padding as it did before.
 struct CaptureLook: Equatable, Sendable {
     var cornerRadius: CGFloat = 0
     var style = ObjectStyle()
     var background: RGBA?
 
-    /// True when the screenshot is drawn as it is, which a backdrop with nothing else in it needn't draw.
     var isPlain: Bool { cornerRadius == 0 && style.isEmpty }
 }
 
-/// An image whose edge colour is sampled or whose outline is grown, the same while it's the same image, so comparing
-/// never reads the pixels.
 struct SampledImage: Equatable, Sendable {
     let image: CGImage
 
@@ -130,13 +111,10 @@ struct SampledImage: Equatable, Sendable {
     }
 }
 
-/// What casts a shadow, and where, which tells whether a shadow drawn before is still the same without drawing it.
 enum ShadowCaster: Equatable, Sendable {
     case annotation(Annotation)
     case image(SampledImage, rect: CGRect, cornerRadius: CGFloat, style: ObjectStyle)
 
-    /// The caster with `origin` moved to zero and every position on a grid of 1/64 of a pixel, so the same caster
-    /// anywhere else, even moved by a fraction of a pixel, compares equal, and its shadow only needs moving.
     func relative(to origin: CGPoint) -> ShadowCaster {
         func snap(_ point: CGPoint) -> CGPoint {
             CGPoint(x: ((point.x - origin.x) * 64).rounded() / 64, y: ((point.y - origin.y) * 64).rounded() / 64)
@@ -151,7 +129,6 @@ enum ShadowCaster: Equatable, Sendable {
     }
 }
 
-/// A spotlight with a soft edge, which fades the dim rather than cutting it out.
 struct SoftSpotlight: Equatable, Sendable {
     let rect: CGRect
     let style: SpotlightStyle

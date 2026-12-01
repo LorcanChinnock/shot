@@ -5,8 +5,6 @@ import ImageIO
 import Testing
 @testable import ShotCore
 
-// Edge paths in the riskiest ShotCore logic that the behaviour tests beside it don't reach.
-
 private struct DiskFull: Error {}
 
 private func grey(width: Int, height: Int) -> CGImage {
@@ -15,8 +13,6 @@ private func grey(width: Int, height: Int) -> CGImage {
     context.fill(CGRect(x: 0, y: 0, width: width, height: height))
     return context.makeImage()!
 }
-
-// MARK: GIF
 
 @Test func aGIFWriterWhoseOutputFailsThrowsAndCountsNothing() {
     let writer = GIFStreamWriter { _ in throw DiskFull() }
@@ -50,10 +46,7 @@ private func grey(width: Int, height: Int) -> CGImage {
     }
 }
 
-// MARK: Trim and cuts
-
 @Test func aSliverBetweenTwoCutsIsNotKept() {
-    // 1 ms is less than a frame at any rate Shot records, and less than `shortestSection`.
     let cuts = CutList([1..<2, 2.001..<3])
     #expect(cuts.cuts.count == 2)
     let range = TrimRange(duration: 10)
@@ -66,8 +59,6 @@ private func grey(width: Int, height: Int) -> CGImage {
     #expect(cuts.playbackStart(from: 3, in: TrimRange(duration: 10)) == 3)
     #expect(cuts.playbackStart(from: 2.5, in: TrimRange(duration: 10)) == 3)
 }
-
-// MARK: Keyframes
 
 @Test func settingAKeyframeWithinToleranceReplacesItsValueAndKeepsItsEasing() {
     let keyframes = [Keyframe(time: 1, value: 0.5, easing: .spring)]
@@ -93,15 +84,11 @@ private func grey(width: Int, height: Int) -> CGImage {
     #expect(moved.animation(ofClip: id)?.opacity.map(\.time) == [0])
 }
 
-// MARK: File naming
-
 @Test func aFilePrefixCantMakeAHiddenFileOrAPathSeparator() {
     #expect(Preferences.sanitizedPrefix(".hidden") == "hidden")
     #expect(Preferences.sanitizedPrefix("a:b/c") == "a-b-c")
     #expect(Preferences.sanitizedPrefix("...") == Preferences.defaultFilePrefix)
 }
-
-// MARK: Preferences
 
 @Test func quickAccessNeverClosingIsKeptAndATileSizeOutOfRangeFallsBack() throws {
     let suite = try TestDefaults()

@@ -6,7 +6,6 @@ import Testing
 private let frame = CGRect(x: 0, y: 0, width: 200, height: 160)
 private let red = RGBA.presets[0]
 
-/// Whether `point` lies on the outline of `path`, within half a point.
 private func isOnOutline(_ point: CGPoint, of path: CGPath) -> Bool {
     path.copy(strokingWithWidth: 1, lineCap: .butt, lineJoin: .miter, miterLimit: 10).contains(point)
 }
@@ -35,27 +34,23 @@ private func isOnOutline(_ point: CGPoint, of path: CGPath) -> Bool {
             #expect(!isOnOutline(corner, of: path), "\(shape) kept a sharp corner")
         }
         #expect(frame.insetBy(dx: -0.001, dy: -0.001).contains(path.boundingBoxOfPath), "\(shape)")
-        // The arc is tangent to the edges, so the outline is still closed and reaches the middle of its sides.
         #expect(path.contains(CGPoint(x: frame.midX, y: frame.midY)))
     }
 }
 
 @Test func theRadiusIsCappedSoNeighbouringArcsNeverOverlap() {
-    // A thin triangle has a sharp apex, which an arc eats a long way along its edges.
     let thin = CGRect(x: 0, y: 0, width: 20, height: 200)
     let wide = CGRect(x: 0, y: 0, width: 200, height: 200)
     let thinCap = BoxShape.triangle.maxRadius(in: thin)
     #expect(thinCap > 0 && thinCap < BoxShape.triangle.maxRadius(in: wide))
     #expect(BoxShape.triangle.clampedRadius(1000, in: thin) == thinCap)
     #expect(BoxShape.triangle.clampedRadius(-5, in: thin) == 0 && BoxShape.triangle.clampedRadius(nil, in: thin) == 0)
-    // At the cap the arcs at the base meet the arc at the apex without crossing it: the outline stays inside the box.
     let path = BoxShape.triangle.path(in: thin, cornerRadius: 1000)
     #expect(thin.insetBy(dx: -0.001, dy: -0.001).contains(path.boundingBoxOfPath))
     #expect(path.boundingBoxOfPath == BoxShape.triangle.path(in: thin, cornerRadius: thinCap).boundingBoxOfPath)
 }
 
 @Test func theCapOnATriangleIsWhereTwoArcsMeetOnAnEdge() {
-    // For a square diamond, each edge holds two arcs of 90 degrees, which take r each: they meet when r is half the edge.
     let square = CGRect(x: 0, y: 0, width: 100, height: 100)
     let edge = (50.0 * 50.0 + 50.0 * 50.0).squareRoot()
     #expect(abs(BoxShape.diamond.maxRadius(in: square) - edge / 2) < 0.001)
@@ -70,14 +65,12 @@ private func isOnOutline(_ point: CGPoint, of path: CGPath) -> Bool {
     for (index, corner) in points.enumerated() {
         #expect(isOnOutline(corner, of: path) == !rounded.contains(index), "corner \(index)")
     }
-    // A rounded point no longer reaches its box edge.
     #expect(path.boundingBoxOfPath.minY > frame.minY)
     #expect(BoxShape.star.path(in: frame).boundingBoxOfPath.minY == frame.minY)
 }
 
 @Test func theStarsCapIsSetByItsPointsNotItsInnerCorners() {
     let cap = BoxShape.star.maxRadius(in: frame)
-    // Past the cap the path doesn't change, so the points' arcs never run past the inner corners.
     #expect(BoxShape.star.path(in: frame, cornerRadius: cap * 5) == BoxShape.star.path(in: frame, cornerRadius: cap))
     let thin = CGRect(x: 0, y: 0, width: 30, height: 200)
     #expect(BoxShape.star.maxRadius(in: thin) < cap)
@@ -92,13 +85,10 @@ private func isOnOutline(_ point: CGPoint, of path: CGPath) -> Bool {
 @Test func roundedPolygonsRenderAndHitTestWithTheirRadius() {
     var triangle = Annotation(kind: .shape(.triangle, rect: frame), color: red, lineWidth: 4)
     let apex = CGPoint(x: frame.midX, y: frame.minY)
-    // A little way in from the tip, where a sharp triangle still has a stroke and a rounded one doesn't.
     #expect(triangle.hitTest(CGPoint(x: apex.x, y: apex.y - 3), tolerance: 1))
     triangle.cornerRadius = 30
     #expect(!triangle.hitTest(CGPoint(x: apex.x, y: apex.y - 3), tolerance: 1))
 }
-
-// MARK: Copying and pasting a radius
 
 private func scene(_ shapes: [Annotation]) -> EditorDocument {
     EditorDocument(base: solidImage(width: 400, height: 300), annotations: shapes)
@@ -115,7 +105,6 @@ private func scene(_ shapes: [Annotation]) -> EditorDocument {
     #expect(copied.cornerRadius == 8 && copied.isFromShape)
     doc.pasteStyle(copied, to: [star, ellipse, arrow].map { .annotation($0.id) }, scale: 2, margin: 0)
     #expect(doc.annotations[1].cornerRadius == 16)
-    // An ellipse has no corners, an arrow isn't a shape, and neither takes a radius.
     #expect(doc.annotations[2].cornerRadius == nil)
     #expect(doc.annotations[3].cornerRadius == nil)
 }

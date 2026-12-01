@@ -13,7 +13,6 @@ import Testing
 }
 
 @Test func outOfRangeComponentsAreClamped() {
-    // Extended-range sRGB, as a P3 display's colours convert to, goes past 0...1.
     #expect(HexColor.string(red: 1.2, green: -0.1, blue: 0.5, alpha: 1.5) == "#FF0080")
 }
 

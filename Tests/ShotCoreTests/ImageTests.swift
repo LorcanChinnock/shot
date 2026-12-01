@@ -47,7 +47,6 @@ func pngDPIMatchesScale(scale: CGFloat) throws {
     #expect(ImageFormat(fileExtension: "png") == .png)
 }
 
-/// Random pixels, which compress about as badly as any capture can.
 private func noiseImage(width: Int, height: Int) throws -> CGImage {
     let ctx = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
     let words = try #require(ctx.data).bindMemory(to: UInt32.self, capacity: width * height)

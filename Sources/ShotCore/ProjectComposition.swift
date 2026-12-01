@@ -2,21 +2,17 @@ import AVFoundation
 import CoreImage
 import Synchronization
 
-/// A project as AVFoundation plays and exports it: its clips on composition tracks, and a compositor that draws the video layers.
 public struct ProjectComposition: @unchecked Sendable {
     public let asset: AVMutableComposition
     public let videoComposition: AVVideoComposition
     public let audioMix: AVAudioMix?
     public let duration: Double
-    /// What the compositor draws in place of the annotations the project has, while one is being edited.
     public let live: LiveAnnotations
 }
 
 extension CompositionBuilder {
-    /// Frame rates above this aren't kept, since the compositor draws every frame. It matches the fastest recording.
     static let maximumFrameRate: Float = 120
 
-    /// The project as one composition, with its annotations drawn over the video.
     public static func build(_ project: Project) async throws -> ProjectComposition {
         let composition = AVMutableComposition()
         var assets: [URL: AVURLAsset] = [:]
@@ -104,7 +100,6 @@ extension CompositionBuilder {
         return ProjectComposition(asset: composition, videoComposition: video, audioMix: audioMix, duration: duration.seconds, live: live)
     }
 
-    /// How loud a clip plays: its plain volume, or ramps through its keyframes, a tenth of a second at most to a step.
     private static func setVolume(of clip: Clip, in mix: AVMutableAudioMixInputParameters) {
         let keyframes = clip.animation.volume
         guard let first = keyframes.first, let last = keyframes.last else {
@@ -124,7 +119,6 @@ extension CompositionBuilder {
         mix.setVolume(Float(last.value), at: time(clip.start + last.time))
     }
 
-    /// H.264 wants even sides.
     static func evenSize(_ size: CGSize) -> CGSize {
         LayerGeometry.evenSize(size)
     }
@@ -140,9 +134,7 @@ extension CompositionBuilder {
 
 struct ClipLayer: Sendable {
     var trackID: CMPersistentTrackID
-    /// Turns the source frame as stored upright, with its origin at the top left.
     var orientation: CGAffineTransform
-    /// The clip, whose keyframes place the picture on the canvas at each frame.
     var clip: Clip
     var canvas: CGSize
 }
@@ -150,7 +142,6 @@ struct ClipLayer: Sendable {
 final class ProjectInstruction: NSObject, AVVideoCompositionInstructionProtocol, @unchecked Sendable {
     let timeRange: CMTimeRange
     let enablePostProcessing = false
-    /// Keyframes make a frame depend on its time within the instruction.
     let containsTweening = true
     let requiredSourceTrackIDs: [NSValue]?
     let passthroughTrackID = kCMPersistentTrackID_Invalid
@@ -159,11 +150,9 @@ final class ProjectInstruction: NSObject, AVVideoCompositionInstructionProtocol,
         case annotation(AnnotationClip)
     }
 
-    /// Bottom to top.
     let layers: [Layer]
     let live: LiveAnnotations
     let canvas: CGSize
-    /// The part of the canvas the frame shows, in canvas pixels with y down: all of it unless the frame is cropped.
     let output: CGRect
 
     init(timeRange: CMTimeRange, layers: [Layer], live: LiveAnnotations, canvas: CGSize, output: CGRect? = nil) {
@@ -178,8 +167,6 @@ final class ProjectInstruction: NSObject, AVVideoCompositionInstructionProtocol,
     }
 }
 
-/// What a compositor did with its requests, for a test to say why a frame never came (#414). It records nothing until
-/// `start` is called, so playback and export only pay for one uncontended lock per event.
 final class RequestLog: Sendable {
     enum Event: Equatable, Sendable, CustomStringConvertible {
         case started(Double)
@@ -201,7 +188,6 @@ final class RequestLog: Sendable {
 
     private let state = Mutex<[Event]?>(nil)
 
-    /// Starts recording, dropping whatever was recorded before.
     func start() {
         state.withLock { $0 = [] }
     }
@@ -215,21 +201,15 @@ final class RequestLog: Sendable {
     }
 }
 
-/// Draws each frame: the canvas background, then each layer bottom to top, a picture placed by its geometry or a run of annotations
-/// drawn together, so an effect acts on everything under it.
 final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     private static let pixelFormat = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
 
-    /// Pixels pass through as they come, with no colour conversion, and each frame takes the colour tags of the first
-    /// picture in it, so the composite looks as the recording does when it plays on its own.
     private let context = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
     private let queue = DispatchQueue(label: "Shot.compositor", attributes: .concurrent)
     private let overlays = OverlayCache()
     private let shadows = ClipShadowCache()
     private let edges = ClipEdgeCache()
-    /// Counts cancels, so a frame a seek left behind stops drawing, since AVFoundation throws it away.
     private let cancels = Mutex(0)
-    /// Every request from start to end, so a cancel can wait for them.
     private let drawing = DispatchGroup()
     let requests = RequestLog()
 
@@ -262,7 +242,6 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
             var image = CIImage(color: .black).cropped(to: canvas)
             var firstFrame: CVPixelBuffer?
             let (hidden, drawn, clipStyles) = instruction.live.snapshot()
-            // A picture whose frame didn't come isn't drawn, so the annotations either side of it draw together.
             let stack = instruction.layers.compactMap { layer -> FrameLayers.Source<(layer: ClipLayer, frame: CVPixelBuffer)>? in
                 switch layer {
                 case let .annotation(clip): .annotation(clip)
@@ -282,13 +261,10 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
                     let source = CIImage(cvPixelBuffer: frame)
                     var picture = source
                     var placed = clip
-                    // Fitted by the whole picture, so a crop masks it where it is.
                     let fit = placed.size.width > 0 && placed.size.height > 0 ? min(layer.canvas.width / placed.size.width, layer.canvas.height / placed.size.height) : 0
                     var geometry = LayerGeometry.transform(for: placed, canvas: layer.canvas)
                     let sourceHeight = CGFloat(CVPixelBufferGetHeight(frame))
                     if placed.crop != nil, placed.size.width > 0, placed.size.height > 0 {
-                        // Upright, y up, with its origin at the picture's bottom left, then cut to the part left, which
-                        // is then drawn as a picture of its own at the place it had.
                         let kept = LayerGeometry.keptRect(of: placed)
                         let flipSource = CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: sourceHeight))
                         let flipUpright = CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: placed.size.height))
@@ -320,7 +296,6 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
             if cancelled() {
                 return
             }
-            // A cropped frame shows only its part of the canvas, moved to the corner of a smaller picture.
             let shown = CGRect(x: instruction.output.minX, y: canvas.height - instruction.output.maxY, width: instruction.output.width, height: instruction.output.height)
             let framed = shown.origin == .zero ? image.cropped(to: shown) : image.cropped(to: shown).transformed(by: CGAffineTransform(translationX: -shown.minX, y: -shown.minY))
             self.context.render(framed, to: output, bounds: CGRect(origin: .zero, size: shown.size), colorSpace: nil)
@@ -332,9 +307,6 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
         }
     }
 
-    /// Returns only once every request has ended, as AVFoundation's header requires. Each request checks for the
-    /// cancel between layers and before the final render, so the wait is at most one of those steps.
-    /// AVFoundation starts and cancels requests on one queue, so none starts during the wait.
     func cancelAllPendingVideoCompositionRequests() {
         cancels.withLock { $0 += 1 }
         drawing.wait()

@@ -3,7 +3,6 @@ import ShotCore
 import Testing
 
 @Suite struct QuickAccessPreviewTests {
-    // 720 pt wide pictures the 1440 pt display at half size, and the height limit makes the preview 340 pt tall.
     private let size = CGSize(width: 720, height: 340)
 
     @Test func heightIsHalfTheWidthWithinLimits() {
@@ -15,7 +14,6 @@ import Testing
     @Test func placesTheCardAsThePanelDoesInTheBottomLeft() {
         let layout = QuickAccessPreviewLayout(size: size, position: .left)
         #expect(layout.scale == 0.5)
-        // 280 × 175 pt, its edge 30 pt in from the side and bottom: 20 for the panel and 10 for its padding.
         #expect(layout.card == CGRect(x: 15, y: 237.5, width: 140, height: 87.5))
         #expect(layout.cardRadius == 7)
         #expect(layout.slide == -160)

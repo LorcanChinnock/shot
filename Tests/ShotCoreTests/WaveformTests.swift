@@ -3,7 +3,6 @@ import Testing
 @testable import ShotCore
 
 @Test func peaksTrackTheLoudestAndQuietestSamplesPerSlice() {
-    // 1000 samples a second makes 10 samples a peak.
     let samples = (0..<30).map { Float($0 % 10 == 3 ? 0.5 : $0 % 10 == 7 ? -0.25 : 0.1) }
     let peaks = Waveform.peaks(of: samples, sampleRate: 1000)
     #expect(peaks == Array(repeating: WaveformPeak(min: -0.25, max: 0.5), count: 3))
@@ -30,7 +29,6 @@ extension MediaTests {
         try await writeScreenRecording(to: url, seconds: 2, audio: true)
         let waveform = try #require(try await Waveform.load(url))
         #expect(abs(waveform.duration - 2) < 0.1)
-        // 8000 / 32768 is about 0.24, and AAC lands within a few percent of it.
         let peaks = waveform.peaks(in: 0.2..<1.8, count: 8)
         #expect(peaks.allSatisfy { $0.max > 0.2 && $0.max < 0.3 && $0.min < -0.2 })
     }

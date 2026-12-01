@@ -1,14 +1,10 @@
 import AppKit
 import ShotCore
 
-/// The menu's Recent row: up to four thumbnails of the newest captures. Clicking one opens it in its editor, and dragging
-/// one drops the file into another app. A menu keeps the arrow keys to itself, so the keyboard reaches the captures through
-/// `StatusMenu`: Down highlights this row, and Right opens a native submenu listing them.
 @MainActor
 final class RecentRowView: NSView {
     static let thumbnailSize = NSSize(width: 60, height: 40)
     static let gap: CGFloat = 6
-    /// Lines the first thumbnail up with the icons in the rows above.
     static let inset: CGFloat = 14
     static let padding = NSEdgeInsets(top: 2, left: inset, bottom: 6, right: inset)
 
@@ -17,7 +13,6 @@ final class RecentRowView: NSView {
         didSet { layoutThumbnails() }
     }
 
-    /// Whether the keyboard has put the menu's highlight on this row, which draws it like a highlighted row.
     var isHighlighted = false {
         didSet { needsDisplay = true }
     }
@@ -65,14 +60,12 @@ final class RecentRowView: NSView {
         guard isHighlighted else {
             return
         }
-        // Behind the thumbnails, as far in as the menu's own row highlight sits.
         let highlight = NSRect(x: 5, y: Self.padding.bottom - 3, width: bounds.width - 10, height: Self.thumbnailSize.height + 6)
         NSColor.selectedContentBackgroundColor.setFill()
         NSBezierPath(roundedRect: highlight, xRadius: Theme.Radius.control, yRadius: Theme.Radius.control).fill()
     }
 }
 
-/// One capture in the Recent row: its picture cropped to fill, a hairline edge, and a badge with its type or length.
 @MainActor
 final class RecentThumbnailView: NSView, NSDraggingSource {
     var onOpen: ((GalleryItem) -> Void)?
@@ -114,9 +107,6 @@ final class RecentThumbnailView: NSView, NSDraggingSource {
         isHovered = false
     }
 
-    // MARK: Drawing
-
-    /// The thumbnail's hairline edge: ink at 12% in light, as the board draws it, and white at 12% in dark.
     private static let edge = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             ? NSColor(white: 1, alpha: 0.12)
@@ -139,7 +129,6 @@ final class RecentThumbnailView: NSView, NSDraggingSource {
         }
 
         if isHovered {
-            // The menu's own highlight colour, so the thumbnail under the pointer reads as picked the way a row does.
             NSColor.controlAccentColor.setStroke()
             let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: radius - 1, yRadius: radius - 1)
             ring.lineWidth = 2
@@ -147,7 +136,6 @@ final class RecentThumbnailView: NSView, NSDraggingSource {
         }
     }
 
-    /// `image` cropped to fill `rect` with rounded corners, or a placeholder while it's still decoding.
     static func drawPicture(_ image: NSImage?, in rect: NSRect, radius: CGFloat) {
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).addClip()
@@ -172,8 +160,6 @@ final class RecentThumbnailView: NSView, NSDraggingSource {
         label.draw(at: NSPoint(x: badge.minX + 3, y: badge.minY))
     }
 
-    // MARK: Accessibility
-
     private func describe() {
         guard let item = entry?.item else {
             return
@@ -190,8 +176,6 @@ final class RecentThumbnailView: NSView, NSDraggingSource {
         onOpen?(item)
         return true
     }
-
-    // MARK: Mouse
 
     override func mouseDown(with event: NSEvent) {
         mouseDownPoint = convert(event.locationInWindow, from: nil)
@@ -231,7 +215,6 @@ final class RecentThumbnailView: NSView, NSDraggingSource {
 }
 
 extension GalleryItem {
-    /// How the menu names a recent capture, for VoiceOver and the keyboard's list: its kind, then how long ago.
     var recentLabel: String {
         let kind = switch self.kind {
         case .image: String(localized: "Screenshot")

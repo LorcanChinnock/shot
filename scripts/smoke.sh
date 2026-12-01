@@ -1,7 +1,4 @@
 #!/bin/sh
-# Launches build/ShotDev.app, checks it is still running after a few seconds with no crash report, then quits it. It
-# catches startup failures such as a bad entitlement, a missing resource or a Sparkle misconfiguration. It needs no
-# Screen Recording permission, since nothing is captured. Build the app first with `make bundle`.
 set -eu
 cd "$(dirname "$0")/.."
 

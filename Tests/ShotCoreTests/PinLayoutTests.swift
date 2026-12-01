@@ -31,7 +31,6 @@ private let screen = CGRect(x: 0, y: 0, width: 1600, height: 1000)
     let image = CGSize(width: 400, height: 300)
     let second = PinLayout.initialFrame(for: image, in: screen, index: 1)
     #expect(second.origin == CGPoint(x: 628, y: 322))
-    // 350 points below the centred pin fit 12 more steps of 28 before it would leave the screen.
     #expect(PinLayout.initialFrame(for: image, in: screen, index: 13) == PinLayout.initialFrame(for: image, in: screen, index: 0))
     for index in 0..<40 {
         #expect(screen.contains(PinLayout.initialFrame(for: image, in: screen, index: index)))
@@ -44,10 +43,8 @@ private let screen = CGRect(x: 0, y: 0, width: 1600, height: 1000)
 
 @Test func aPinFromACardStartsInsideTheCardAtThePinsShape() {
     let card = CGRect(x: 1000, y: 30, width: 280, height: 175)
-    // A wide pin takes the card's width and is centred up and down.
     let wide = PinLayout.launchFrame(for: CGRect(x: 400, y: 300, width: 800, height: 400), from: card)
     #expect(wide == CGRect(x: 1000, y: 48, width: 280, height: 140))
-    // A tall pin takes the card's height and is centred across.
     let tall = PinLayout.launchFrame(for: CGRect(x: 0, y: 0, width: 300, height: 600), from: card)
     #expect(tall.height == 175)
     #expect(abs(tall.midX - card.midX) <= 0.5)

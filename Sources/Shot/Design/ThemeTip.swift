@@ -8,7 +8,6 @@ private struct HostsTipsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// True inside a `tipHost()`; elsewhere `themeTip` falls back to the system tooltip.
     var hostsTips: Bool {
         get { self[HostsTipsKey.self] }
         set { self[HostsTipsKey.self] = newValue }
@@ -16,21 +15,15 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Explains the view in a tip after a hover, or when it takes keyboard focus: `title`, then `key` on a keycap when the
-    /// view has a shortcut, with `detail` below them when there is one.
-    /// VoiceOver reads the tip as a hint, not a label, since most titles add a shortcut to a button's own text, so a
-    /// control without readable text, such as an icon, needs its own `accessibilityLabel`.
     func themeTip(_ title: LocalizedStringResource, key: String? = nil, detail: LocalizedStringResource? = nil) -> some View {
         modifier(TipTrigger(title: String(localized: title), key: key, detail: detail.map { String(localized: $0) }))
     }
 
-    /// A tip whose text is already localized, or needs no translating, as `Text` takes a string variable as is.
     @_disfavoredOverload
     func themeTip<S: StringProtocol>(_ title: S, key: String? = nil, detail: String? = nil) -> some View {
         modifier(TipTrigger(title: String(title), key: key, detail: detail))
     }
 
-    /// Draws the tips of the views inside over all of them, kept within its bounds. Glass windows install it on their content.
     func tipHost() -> some View {
         environment(\.hostsTips, true)
             .overlayPreferenceValue(TipKey.self) { tips in
@@ -65,13 +58,9 @@ private struct TipTrigger: ViewModifier {
     let detail: String?
     @Environment(\.hostsTips) private var hostsTips
     @State private var hovering = false
-    /// Set by a click or a key press while the tip is wanted, so it gets out of the way of the work, such as typing in a
-    /// search field. Moving the pointer away or focus to another control clears it.
     @State private var dismissed = false
     @State private var shows = false
-    /// Keyboard focus shows the tip too, so someone who doesn't use a pointer still learns the name and the key.
     @FocusState private var focused: Bool
-    /// A field keeps focus while its window is in the background, but its tip shouldn't show there.
     @Environment(\.appearsActive) private var appearsActive
 
     private var wanted: Bool { (hovering || (focused && appearsActive)) && !dismissed }
@@ -88,7 +77,6 @@ private struct TipTrigger: ViewModifier {
                         dismissed = true
                     }
                 }
-                // A Tab press dismisses the tip it leaves, then focus lands here and this tip shows.
                 .onChange(of: focused) { _, isFocused in
                     if isFocused || !hovering {
                         dismissed = false
@@ -128,7 +116,6 @@ private struct TipTrigger: ViewModifier {
     }
 }
 
-/// Shared by every tip, so moving between controls keeps tips warm, and a click or key press hides the tip showing.
 @MainActor
 private final class TipClock {
     static let shared = TipClock()
@@ -144,7 +131,6 @@ private final class TipClock {
     }
 }
 
-/// Sits below the view, or above it near the bottom of the window, and grows away from the nearer side edge.
 private struct TipBubble: View {
     private static let maxWidth: CGFloat = 280
     private static let gap: CGFloat = 6

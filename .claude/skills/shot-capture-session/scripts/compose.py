@@ -2,8 +2,6 @@ import sys
 from PIL import Image, ImageFilter
 src, out = sys.argv[1], sys.argv[2]
 width = int(sys.argv[3]) if len(sys.argv) > 3 else 1260
-# Scale multiplies the canvas, the window width and the shadow, so 2 gives a 3200 × 2000 image that is sharp on Retina.
-# Canvas (WxH, before scaling) defaults to 1600x1000; the welcome shot uses 1240x940.
 scale = float(sys.argv[4]) if len(sys.argv) > 4 else 1
 cw, ch = (int(v) for v in (sys.argv[5] if len(sys.argv) > 5 else '1600x1000').split('x'))
 W, H, width = round(cw * scale), round(ch * scale), round(width * scale)

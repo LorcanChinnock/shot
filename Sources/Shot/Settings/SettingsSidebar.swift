@@ -1,11 +1,8 @@
 import ShotCore
 import SwiftUI
 
-/// The settings pages' see-through sidebar: "‹ Library" back to the captures, then the sections, with About at the foot. The
-/// search is in the title bar, where the library has it.
 struct SettingsSidebar: View {
     let navigation: SettingsNavigation
-    /// While searching, the sections with a matching row. The others fade.
     let matching: Set<SettingsSection>?
 
     var body: some View {
@@ -21,8 +18,6 @@ struct SettingsSidebar: View {
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 14)
-        // With keyboard navigation on, Tab goes down the whole sidebar before the pane. Without a focus section, SwiftUI
-        // orders Tab stops across the window row by row, so it zig-zags between section rows and the pane's controls.
         .focusSection()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Settings sections"))
@@ -39,8 +34,6 @@ struct SettingsSidebar: View {
     }
 }
 
-/// The search field for settings. Esc clears it and gives the keyboard back to the window, so the arrow keys move between
-/// sections.
 struct SettingsSearchField: View {
     let navigation: SettingsNavigation
     var focus: FocusState<Bool>.Binding
@@ -56,7 +49,6 @@ struct SettingsSearchField: View {
     }
 }
 
-/// A section's icon: the glyph alone in one colour, ink when selected.
 struct SettingsSectionTile: View {
     let section: SettingsSection
     let selected: Bool
@@ -102,7 +94,6 @@ private struct SettingsSidebarRow: View {
     }
 }
 
-/// "‹ Library" at the top of the settings sidebar, back to the captures.
 private struct BackToLibraryRow: View {
     @State private var hovering = false
 

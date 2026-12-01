@@ -1,19 +1,12 @@
 import AVFoundation
 import Foundation
 
-/// What the video editor writes and how: picked once from the edit and the options, then run or estimated.
-///
-/// An edit that's only a trim and cuts of the recording is cut from the file, and passes through without re-encoding when
-/// it can; anything more is drawn from the project. A drawn MP4 ignores the speed, which the export bar doesn't offer for one.
 public enum VideoExportPlan: Equatable, Sendable {
-    /// The recording's `range` less `cuts`. `fileType` `nil` keeps the recording's own.
     case trimmed(source: URL, range: TrimRange, cuts: CutList, speed: Double, muted: Bool, fileType: AVFileType?)
     case trimmedGIF(source: URL, range: TrimRange, cuts: CutList, fps: Double, maxWidth: CGFloat?, speed: Double)
-    /// The whole project, drawn at the canvas size and re-encoded.
     case composite(Project, fileType: AVFileType)
     case compositeGIF(Project, fps: Double, maxWidth: CGFloat?, speed: Double)
 
-    /// Export: `project` with `options`' format, speed and sound.
     public init(project: Project, options: VideoExportOptions) {
         let fps = Double(options.gifFrameRate)
         guard let trim = project.trimEdit else {
@@ -37,8 +30,6 @@ public enum VideoExportPlan: Equatable, Sendable {
         }
     }
 
-    /// Copy and Save: `project` at its own speed and with its sound, in the recording's format, or `fileType` when it has to
-    /// be drawn.
     public static func copy(of project: Project, as fileType: AVFileType) -> VideoExportPlan {
         guard let trim = project.trimEdit else {
             return .composite(project, fileType: fileType)
@@ -46,17 +37,12 @@ public enum VideoExportPlan: Equatable, Sendable {
         return .trimmed(source: trim.source, range: trim.range, cuts: trim.cuts, speed: 1, muted: false, fileType: nil)
     }
 
-    /// What a run wrote.
     public struct Outcome: Equatable, Sendable {
-        /// The frames in a GIF; `nil` for a video.
         public var frameCount: Int?
-        /// True when a GIF stopped at `GIFExporter.maxDuration`.
         public var truncated: Bool
-        /// True when a trimmed video was copied without re-encoding.
         public var passthrough: Bool
     }
 
-    /// Writes the export to `output`. `progress` hears from 0 to 1 while a GIF is written.
     @discardableResult
     public func run(
         to output: URL,
@@ -79,8 +65,6 @@ public enum VideoExportPlan: Equatable, Sendable {
         }
     }
 
-    /// Roughly how many bytes `run` writes, from what it reads of the video. A GIF of a composite is estimated from frames
-    /// drawn as it draws them.
     public func estimate() async throws -> Int {
         switch self {
         case let .trimmed(source, range, cuts, speed, muted, _):
@@ -96,7 +80,6 @@ public enum VideoExportPlan: Equatable, Sendable {
 }
 
 extension VideoExportPlan {
-    /// Which of the four ways it writes, for logs.
     public enum Kind: String, Sendable {
         case trimmed, trimmedGIF, composite, compositeGIF
     }

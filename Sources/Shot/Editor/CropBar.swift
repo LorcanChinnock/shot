@@ -1,32 +1,23 @@
 import ShotCore
 import SwiftUI
 
-/// What the crop bar edits: the image editor's crop, or the video editor's crop of the frame or a clip.
 @MainActor
 protocol CropBarEditing: AnyObject, Observable {
-    /// Whether crop mode is on, with a crop to adjust.
     var showsCropBar: Bool { get }
-    /// The controls at the bottom left the bar keeps clear of, such as the image editor's zoom control.
     var cropBarFoot: CGSize { get }
-    /// How much of the bottom the bar covers, which the picture keeps clear of.
     var cropBarClearance: CGFloat { get set }
     var cropAspect: CropAspect { get }
     func chooseCropAspect(_ aspect: CropAspect)
-    /// The pixels applying the crop keeps, which the bar shows.
     var cropKeptSize: CGSize { get }
     var canResetCrop: Bool { get }
     func resetCrop()
     func cancelCrop()
     func applyCrop()
-    /// What VoiceOver calls the bar.
     var cropBarName: LocalizedStringResource { get }
-    /// What Reset's and Crop's tips say they do.
     var cropResetDetail: LocalizedStringResource { get }
     var cropApplyDetail: LocalizedStringResource { get }
 }
 
-/// Lays the crop bar over the canvas in crop mode, from Edit › Image editor · crop and combine: centred at the canvas's
-/// foot, clear of the controls there. `CropBar.origin` decides where, and the picture fits above it.
 struct CropBarOverlay<Model: CropBarEditing>: View {
     let model: Model
     @State private var barSize: CGSize = .zero
@@ -39,7 +30,6 @@ struct CropBarOverlay<Model: CropBarEditing>: View {
                 CropBarView(model: model)
                     .fixedSize()
                     .onGeometryChange(for: CGSize.self, of: \.size) { barSize = $0 }
-                    // Hidden for the one layout before its size is known, so it never shows in the wrong place.
                     .opacity(barSize == .zero ? 0 : 1)
                     .offset(x: origin.x, y: origin.y)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
@@ -57,7 +47,6 @@ struct CropBarOverlay<Model: CropBarEditing>: View {
     }
 }
 
-/// Aspect, the size the crop keeps, Reset, then Cancel and Crop ↩, the crop's one main button.
 private struct CropBarView<Model: CropBarEditing>: View {
     let model: Model
     @Environment(\.colorSchemeContrast) private var contrast
@@ -113,7 +102,6 @@ private struct CropBarView<Model: CropBarEditing>: View {
         .accessibilityLabel(Text(model.cropBarName))
     }
 
-    /// "1,480 × 560" in 11.5 pt bold mono, the pixels applying the crop keeps.
     private var size: some View {
         let kept = model.cropKeptSize
         let width = Int(kept.width.rounded()).formatted()
@@ -130,7 +118,6 @@ private struct CropBarView<Model: CropBarEditing>: View {
     private var solid: Bool { contrast == .increased || reduceTransparency }
 }
 
-/// The board's fill, a touch see-through over the canvas. File-level, since a generic view can't store a static.
 private let cropBarFill = Color(light: .white.opacity(0.96), dark: Color(hex: 0x2C2C30).opacity(0.96))
 
 extension EditorModel: CropBarEditing {

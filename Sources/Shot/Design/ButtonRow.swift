@@ -1,11 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// A card's buttons side by side in the board's proportions, such as Cancel and Move to Trash at equal widths. When a long
-/// translation or a larger text size leaves a name wider than its share, they go one above another at full width, the last
-/// (the main action) on top, as a macOS alert stacks its buttons (`ButtonRowFit`).
-///
-/// Give each button's label `.frame(maxWidth: .infinity)` so it fills the width it's given.
 struct ButtonRow: Layout {
     var shares: [CGFloat]
     var gap: CGFloat = 8

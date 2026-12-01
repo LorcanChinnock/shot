@@ -1,11 +1,8 @@
 import CoreGraphics
 
-/// Picks the page of a browser window out of the web areas its accessibility tree reports.
 public enum BrowserPage {
     public static let minimumSize: CGFloat = 100
 
-    /// The largest web area that lies inside `window` and is big enough to be a page, so an embedded frame or an
-    /// off-screen area is never taken for it. Nil when none qualifies.
     public static func page(among webAreas: [CGRect], inside window: CGRect) -> CGRect? {
         webAreas
             .map { $0.intersection(window) }
@@ -14,8 +11,6 @@ public enum BrowserPage {
     }
 }
 
-/// How far a browser's page sits in from the edges of its window. The toolbar keeps its size when the window is
-/// resized, so the page of a resized window is the window less these insets.
 public struct PageInsets: Equatable, Sendable {
     public let top: CGFloat
     public let left: CGFloat
@@ -29,7 +24,6 @@ public struct PageInsets: Equatable, Sendable {
         right = window.maxX - page.maxX
     }
 
-    /// The page of `window`, in the space `window` is in.
     public func page(in window: CGRect) -> CGRect {
         CGRect(
             x: window.minX + left,
@@ -41,7 +35,6 @@ public struct PageInsets: Equatable, Sendable {
 }
 
 public enum AspectFit {
-    /// The largest rect of `content`'s shape that fits centred in `container`, with origin at the container's top left.
     public static func rect(for content: CGSize, in container: CGSize) -> CGRect {
         guard content.width > 0, content.height > 0 else {
             return CGRect(origin: .zero, size: container)

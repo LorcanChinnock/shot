@@ -22,7 +22,6 @@ import Testing
 }
 
 @Test func exportPanelLengthIgnoresTheSpeedOfADrawnMP4() {
-    // A drawn MP4 plays at its own speed, as `VideoExportPlan` writes it.
     let options = VideoExportOptions(format: .mp4, speed: 2)
     #expect(VideoExportPanel.length(of: 10, options: options, isComposite: true) == .init(seconds: 10, truncated: false))
 }
@@ -30,11 +29,9 @@ import Testing
 @Test func exportPanelLengthStopsAGIFAtItsLongest() {
     let options = VideoExportOptions(format: .gif, speed: 1)
     #expect(VideoExportPanel.length(of: 90, options: options, isComposite: false) == .init(seconds: GIFExporter.maxDuration, truncated: true))
-    // At 2× the same 90 seconds plays in 45, which fits.
     var fast = options
     fast.speed = 2
     #expect(VideoExportPanel.length(of: 90, options: fast, isComposite: false) == .init(seconds: 45, truncated: false))
-    // An MP4 has no limit.
     #expect(VideoExportPanel.length(of: 90, options: VideoExportOptions(format: .mp4), isComposite: false).truncated == false)
 }
 

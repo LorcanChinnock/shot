@@ -1,7 +1,3 @@
-// Renders the 1200×630 social cards in the site's own look: public/og.png for the site, and public/og/<slug>.png for each guide page.
-// The cards load src/styles/global.css and reuse the hero scene's markup and styles from HeroStage.astro (its last frame, which is
-// what reduced motion shows) and the pastel panel from Window.astro, so they follow the site. Fonts are the system's, as on the site. Run after the brand, the hero or a
-// guide page's title changes: npm run og
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,12 +9,9 @@ const url = (path) => new URL(path, import.meta.url).href;
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const between = (text, start, end) => text.slice(text.indexOf(start) + start.length, text.indexOf(end));
 
-// Astro's scoped CSS marks unscoped selectors with :global(…), which plain CSS doesn't know.
 const unscope = (css) => css.replace(/:global\(([^)]*)\)/g, '$1');
 const hero = source('../src/components/HeroStage.astro');
-// HeroStage imports its screenshots and shows them with <Image src={name} … />; here each becomes a plain <img> of the file.
 const heroImages = Object.fromEntries([...hero.matchAll(/^import (\w+) from '([^']+\.png)';$/gm)].map(([, name, path]) => [name, new URL(path, new URL('../src/components/', import.meta.url)).href]));
-// The markup runs from the scene's first tag after the frontmatter (whose comment mentions both markers) to the style block.
 const stage = hero
   .slice(hero.indexOf('<div class="hero-scene ', hero.indexOf('---', 3)), hero.lastIndexOf('<style>'))
   .replace(/ role="img" aria-label="[^"]*"/, '')
@@ -34,8 +27,6 @@ const strip = (file) => `<div class="sc-strip"><img src="${media(file)}"></div>`
 const kbd = (keys) => keys.map((k) => `<kbd class="key">${k}</kbd>`).join('');
 const code = (lines) => `<div class="sc-code">${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
 
-// What each guide page's card shows beside its title: the page's own screenshot where the guide has one, otherwise a drawing of
-// what the page is about. Anything not listed shows the hero scene.
 const shortcuts = [['⇧⌘4', 'Area'], ['⇧⌘3', 'Whole screen'], ['⇧⌘5', 'Record'], ['A', 'Arrow'], ['B', 'Blur'], ['T', 'Text'], ['M', 'Highlight'], ['⌘C', 'Copy'], ['⌘Z', 'Undo']];
 const languages = ['English', 'Deutsch', 'Français', 'Español', 'Italiano', 'Português', '日本語', '한국어', '简体中文'];
 const scenes = {
@@ -60,14 +51,12 @@ const scenes = {
   privacy: `<div class="sc-list"><p class="no"><b>✕</b><span>No account</span></p><p class="no"><b>✕</b><span>No cloud</span></p><p class="no"><b>✕</b><span>No analytics</span></p><p class="fine">Goes online only to check for updates.</p></div>`,
   troubleshooting: `<div class="sc-list"><p class="q"><b>?</b><span>Captures fail after I turned on Screen Recording</span></p><p class="q"><b>?</b><span>Microphone says NOT ASKED</span></p><p class="q"><b>?</b><span>⇧⌘4 still opens the macOS tool</span></p></div>`,
   'removing-shot': code(['<b>$</b> curl -fsSL \\', '  shot.lorcanchinnock.com/uninstall.sh \\', '  | bash']),
-  // A chat with a general assistant: the marked-up order from editor.png pasted in with a question.
   'share-a-capture-with-an-ai-assistant': `<div class="sc-chat"><div class="msg">${shot('editor.png', [3200, 2000], [1564, 934, 920, 560])}<p>The code is valid, so why is the total the same?</p></div><p class="ask">Reply…</p></div>`,
 };
 
 const page = ({ chip, chipColor, tone, headline, size, keys, scene }) => `<!doctype html>
 <link rel="stylesheet" href="${url('../src/styles/global.css')}">
 <style>
-  /* The drawn scenes' bright fills. They're the cards' own, since the site keeps to its pastels. */
   :root { --og-pink: #ff7ab6; --og-mint: #4fe3b5; --og-sky: #6fc3ff; --og-violet: #9b8cff; --og-orange: #ff9f43; }
   @media (prefers-color-scheme: dark) {
     :root { --og-pink: #e58bb3; --og-mint: #62cdab; --og-sky: #80bbe6; --og-violet: #9c92e3; --og-orange: #e8a060; }
@@ -134,7 +123,6 @@ const render = (html, out) => {
   writeFileSync(file, html);
   execFileSync(chrome, [
     '--headless=new', '--hide-scrollbars', '--allow-file-access-from-files', '--force-device-scale-factor=1',
-    // Light, whatever the Mac running this is set to: the site's dark tokens would otherwise draw every card dark.
     '--force-prefers-reduced-motion', '--blink-settings=preferredColorScheme=1', '--window-size=1200,630', '--virtual-time-budget=3000',
     `--screenshot=${new URL(out, import.meta.url).pathname}`, `file://${file}`,
   ], { stdio: 'ignore' });
@@ -142,7 +130,6 @@ const render = (html, out) => {
 
 render(page({ chip: 'Free and open source', chipColor: 'accent', headline: 'A <span class="hl">better</span>', size: 100, keys: true }), '../public/og.png');
 
-// Cards of pages that no longer exist would otherwise stay behind.
 rmSync(new URL('../public/og/', import.meta.url), { recursive: true, force: true });
 mkdirSync(new URL('../public/og/', import.meta.url), { recursive: true });
 for (const { slug, title, group } of readGuide()) {
@@ -151,7 +138,6 @@ for (const { slug, title, group } of readGuide()) {
   const { color, tone } = groups.find((g) => g.name === group);
   render(page({ chip: `User guide · ${group}`, chipColor: color, tone, headline: title, size, scene: scenes[slug] }), `../public/og/${slug}.png`);
 }
-// The other pages, whose titles are in src/pages. Each takes the tone of the guide group closest to it.
 const pages = [
   { slug: 'changelog', title: 'Changelog', group: 'Reference' },
   { slug: 'privacy', title: 'Privacy', group: 'Help', scene: scenes.privacy },

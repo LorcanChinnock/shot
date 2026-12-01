@@ -21,7 +21,6 @@ private func item(_ name: String, minutesAgo: Double, kind: GalleryKind = .image
 }
 
 @Test func galleryLatestPrefersAnImagesNewestVersion() {
-    // Version 3 has the markup, even though version 2 was saved later, and the group is dated by its newest file.
     let versions = [item("Shot A.png", minutesAgo: 30), item("Shot A (2).png", minutesAgo: 1), item("Shot A (3).png", minutesAgo: 20)]
     #expect(Gallery.latest(in: versions)?.name == "Shot A (3).png")
     #expect(Gallery.latest(in: versions + [item("Shot B.png", minutesAgo: 10)])?.name == "Shot A (3).png")

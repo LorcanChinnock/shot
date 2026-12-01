@@ -14,7 +14,6 @@ import Testing
 }
 
 @Test func sliderSnapMeasuresTheThresholdAcrossTheRange() {
-    // 4% of 120...320 is 8.
     #expect(SliderSnap.value(197, default: 190, in: 120...320, threshold: 0.04) == 190)
     #expect(SliderSnap.value(199, default: 190, in: 120...320, threshold: 0.04) == 199)
 }

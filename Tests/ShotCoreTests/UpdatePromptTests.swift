@@ -15,7 +15,6 @@ private func offer(stage: UpdateOffer.Stage = .notDownloaded, critical: Bool = f
 }
 
 @Test func updatePromptHidesLaterWithoutAutomaticChecks() {
-    // Later means "at the next check", and there isn't one.
     let buttons = UpdatePromptButtons(offer: offer(), automaticallyChecks: false, allowsAutomaticUpdates: false)
     #expect(buttons.later == .hidden)
     #expect(buttons.showsSkip)
@@ -31,7 +30,6 @@ private func offer(stage: UpdateOffer.Stage = .notDownloaded, critical: Bool = f
     let critical = UpdatePromptButtons(offer: offer(critical: true), automaticallyChecks: true, allowsAutomaticUpdates: true)
     #expect(!critical.showsSkip)
     #expect(critical.later == .hidden)
-    // A critical major upgrade can still be skipped, as in Sparkle.
     let major = UpdatePromptButtons(offer: offer(critical: true, major: true), automaticallyChecks: true, allowsAutomaticUpdates: true)
     #expect(major.showsSkip)
     #expect(major.later == .later)

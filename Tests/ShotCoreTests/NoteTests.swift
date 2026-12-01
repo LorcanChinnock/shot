@@ -20,8 +20,6 @@ private func contrast(_ a: RGBA, _ b: RGBA) -> CGFloat {
 
 private let longText = "Sticky notes wrap their text to the width of the note, so a long comment stays readable."
 
-// MARK: Colour
-
 @Test func noteFillIsAPaleTintOfThePresetWithReadableText() {
     let fill = yellow.noteFill
     #expect(fill.r > 0.95 && fill.g > 0.9 && fill.b > 0.5 && fill.b < 0.8)
@@ -36,8 +34,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     #expect(RGBA(1, 1, 1).contrastingInk != RGBA(1, 1, 1))
     #expect(RGBA(1, 0.95, 0.6).contrastingInk.relativeLuminance < 0.05)
 }
-
-// MARK: Layout
 
 @Test func layoutWrapsToTheNoteWidth() throws {
     let wide = try layout(note(longText, CGRect(x: 10, y: 20, width: 600, height: 0)))
@@ -67,8 +63,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     #expect(try layout(large).frame.height > layout(small).frame.height)
     #expect(Annotation(kind: .shape(.rectangle, rect: .zero), color: yellow, lineWidth: 4).noteLayout == nil)
 }
-
-// MARK: Bounds and hit-testing
 
 @Test func boundsAreTheLaidOutFrame() throws {
     let n = note(longText, CGRect(x: 10, y: 20, width: 160, height: 0))
@@ -109,8 +103,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     #expect(r.kind == .shape(.rectangle, rect: .zero))
 }
 
-// MARK: Resize handles
-
 @Test func handlesSitOnTheCornersOfTheNote() {
     let n = note("Hello", CGRect(x: 100, y: 100, width: 200, height: 100))
     #expect(n.handle(at: CGPoint(x: 101, y: 99), tolerance: 4) == .topLeft)
@@ -145,11 +137,8 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     top.resize(.topLeft, to: CGPoint(x: 400, y: 400))
     #expect(top.bounds.maxX == 300 && top.bounds.maxY == 200)
     #expect(top.bounds.width == NoteLayout.minWidth(fontSize: font))
-    // The top edge stops where the text would no longer fit above the fixed bottom.
     #expect(top.bounds.height == (try layout(top)).lineHeight + (try layout(top)).padding * 2)
 }
-
-// MARK: Canvas and undo
 
 @Test func aNotePastTheImageEdgeGrowsTheCanvas() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
@@ -189,8 +178,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     #expect(doc.annotations.isEmpty)
 }
 
-// MARK: Rendering
-
 private func whiteImage(width: Int, height: Int) -> CGImage {
     let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
@@ -198,7 +185,6 @@ private func whiteImage(width: Int, height: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-/// Renders `doc` at `scale` the way the editor view does: a context scaled up from the export.
 private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     let size = doc.exportSize
     let ctx = try #require(CGContext(
@@ -221,12 +207,10 @@ func noteRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
         #expect(try pixel(flat, 150, 70) == pixel(image, 150, 70))
     }
 
-    // Paper in an empty part of the note.
     let paper = try pixel(image, l.frame.maxX - l.padding / 2, l.frame.maxY - l.padding / 2, scale: scale)
     let fill = yellow.noteFill
     #expect(abs(paper[0] - fill.r) < 0.03 && abs(paper[1] - fill.g) < 0.03 && abs(paper[2] - fill.b) < 0.03)
 
-    // Ink somewhere along the first line of text.
     let baseline = l.textRect.minY + l.ascent * 0.6
     var darkest: CGFloat = 1
     for x in stride(from: l.textRect.minX, to: l.textRect.minX + 60, by: 0.5) {
@@ -234,7 +218,6 @@ func noteRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     }
     #expect(darkest < 0.4)
 
-    // A soft shadow just under the bottom edge, at the same spot whatever the scale.
     let shadow = try pixel(image, l.frame.midX, l.frame.maxY + l.shadowOffset, scale: scale)
     #expect(shadow[0] < 0.97 && shadow[0] > 0.5)
     #expect(try pixel(image, l.frame.midX, l.frame.maxY + l.shadowOffset + l.shadowBlur + 4, scale: scale)[0] > 0.99)
@@ -255,7 +238,6 @@ func noteRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     let n = note("Hi", CGRect(x: 20, y: 20, width: 160, height: 80))
     let doc = EditorDocument(base: whiteImage(width: 240, height: 140), annotations: [Annotation(kind: n.kind, color: RGBA.presets[4], lineWidth: 4)])
     let image = try render(doc, scale: 1)
-    // The very corner is outside the rounding, so it isn't the blue paper.
     let corner = try pixel(image, 20.5, 20.5)
     let fill = RGBA.presets[4].noteFill
     #expect(abs(corner[0] - fill.r) > 0.05)
@@ -276,9 +258,6 @@ func noteRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     #expect(abs(paper[2] - yellow.noteFill.b) < 0.05)
 }
 
-// MARK: Alignment
-
-/// The leftmost and rightmost x in row `y` between `minX` and `maxX` whose green channel is dark, as red or near-black ink is.
 private func inkSpan(_ image: CGImage, y: CGFloat, from minX: CGFloat, to maxX: CGFloat) throws -> ClosedRange<CGFloat> {
     let inked = try stride(from: minX, to: maxX, by: 0.5).filter { try pixel(image, $0, y)[1] < 0.5 }
     let first = try #require(inked.first), last = try #require(inked.last)

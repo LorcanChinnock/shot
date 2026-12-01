@@ -8,7 +8,6 @@ private let folder = URL(fileURLWithPath: "/tmp/shots")
     #expect(VersionNaming.originalName(of: folder.appendingPathComponent("Shot 1 (2).png")) == "Shot 1.png")
     #expect(VersionNaming.originalName(of: folder.appendingPathComponent("Shot 1 (12).jpg")) == "Shot 1.jpg")
     #expect(VersionNaming.originalName(of: folder.appendingPathComponent("Shot 1.png")) == "Shot 1.png")
-    // Only the trailing " (n)" is a version; brackets elsewhere are part of the name.
     #expect(VersionNaming.originalName(of: folder.appendingPathComponent("Shot (draft).png")) == "Shot (draft).png")
 }
 
@@ -29,9 +28,7 @@ private let folder = URL(fileURLWithPath: "/tmp/shots")
 @Test func aCommandWritesBesideItsInputAndTakesTheNextVersionOnlyWhenItMust() {
     let none: (URL) -> Bool = { _ in false }
     let png = folder.appendingPathComponent("Shot 1.png")
-    // The same name would be the input itself, so it's a version.
     #expect(VersionNaming.commandOutputURL(for: png, pathExtension: "png", exists: none).lastPathComponent == "Shot 1 (2).png")
-    // A new extension is a new name, unless a file already has it.
     let heic = folder.appendingPathComponent("Photo.heic")
     #expect(VersionNaming.commandOutputURL(for: heic, pathExtension: "png", exists: none).lastPathComponent == "Photo.png")
     let taken: Set<String> = ["Photo.png", "Photo (2).png"]

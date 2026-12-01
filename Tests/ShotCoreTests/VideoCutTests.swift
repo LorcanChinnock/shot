@@ -3,9 +3,6 @@ import ImageIO
 import Testing
 @testable import ShotCore
 
-// MARK: Export
-
-/// Kept: 0–1 s (tone), 2–3.5 s (tone, then silence from 3), 4.5–6 s (tone to 5, then silence).
 private let twoCutRange = TrimRange(duration: 6)
 private let twoCuts = CutList([1..<2, 3.5..<4.5])
 
@@ -25,7 +22,6 @@ extension MediaTests {
         let audio = try #require(try await asset.loadTracks(withMediaType: .audio).first)
         #expect(abs(try await video.load(.timeRange).duration.seconds - 4) < 0.1)
         #expect(abs(try await audio.load(.timeRange).duration.seconds - 4) < 0.1)
-        // Each output time shows the source frame it maps to, and plays the sound from that same moment.
         for (outputTime, sourceTime) in [(0.5, 0.5), (1.25, 2.25), (2.25, 3.25), (2.75, 4.75), (3.75, 5.75)] {
             let (shown, expected) = try await (grayLevel(in: asset, at: outputTime), grayLevel(in: AVURLAsset(url: input), at: sourceTime))
             #expect(abs(shown - expected) <= 4, "video at \(outputTime) s: level \(shown), source \(expected)")
@@ -70,7 +66,6 @@ extension MediaTests {
 
         let result = try await GIFExporter.export(videoURL: input, to: gif, range: twoCutRange, cuts: twoCuts, fps: 10, maxWidth: nil, speed: 2)
 
-        // 4 s kept at 2× is 2 s: 20 frames, frame i from output time i × 0.2 s.
         #expect(result.frameCount == 20)
         let source = try #require(CGImageSourceCreateWithURL(gif as CFURL, nil))
         #expect(CGImageSourceGetCount(source) == 20)
@@ -89,7 +84,6 @@ extension MediaTests {
 }
 
 extension MediaTests {
-    // GIF estimates sample frames from the plan, whose cut handling is covered above.
     @Test(arguments: [1.0, 2.0])
     func mp4SizeEstimateWithCutsIsWithinAQuarterOfTheResult(speed: Double) async throws {
         let folder = try temporaryFolder()
@@ -119,9 +113,6 @@ extension MediaTests {
     }
 }
 
-// MARK: Helpers
-
-/// The gray level of the frame shown at `time`; neighbouring source frames differ by about one level.
 private func grayLevel(in asset: AVAsset, at time: Double) async throws -> Int {
     let generator = AVAssetImageGenerator(asset: asset)
     generator.requestedTimeToleranceBefore = .zero
@@ -129,7 +120,6 @@ private func grayLevel(in asset: AVAsset, at time: Double) async throws -> Int {
     return try await grayLevel(of: generator.image(at: CMTime(seconds: time, preferredTimescale: 600)).image)
 }
 
-/// Whether the audio in the 0.1 s around `time` carries the tone rather than silence.
 private func isLoud(_ asset: AVAsset, at time: Double) async throws -> Bool {
     let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
     let reader = try AVAssetReader(asset: asset)

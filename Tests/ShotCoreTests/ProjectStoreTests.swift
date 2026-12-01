@@ -4,12 +4,10 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-/// Stands in for an editor's layers, which the store keeps without knowing their shape.
 private struct Layers: Codable, Equatable, Sendable {
     var marks: [String]
 }
 
-/// A PNG at `url` with `id` stamped in it.
 private func writePNG(to url: URL, id: String?) throws {
     try #require(ImageCodec.data(from: solidImage(width: 20, height: 10), scale: 1, projectID: id)).write(to: url)
 }
@@ -125,7 +123,6 @@ func theProjectIDGoesInTheImagesXMP(format: ImageFormat) throws {
     try FileManager.default.removeItem(at: deleted)
     try FileManager.default.removeItem(at: gif)
     try writePNG(to: replaced, id: nil)
-    // An entry it can't read, perhaps from a newer Shot, stays.
     try Data("{}".utf8).write(to: projects.appendingPathComponent("\(ProjectKey.newID()).json"))
 
     #expect(store.prune() == 3)
@@ -170,7 +167,6 @@ extension MediaTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let source = folder.appendingPathComponent("Source.mp4"), movie = folder.appendingPathComponent("Recording.\(fileExtension)")
         try await writeSyntheticVideo(to: source, seconds: 1, fps: 30, width: 320, height: 180)
-        // A real QuickTime movie for MOV, not an MP4 under another name.
         let export = try #require(AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetPassthrough))
         try await export.export(to: movie, as: fileExtension == "mov" ? .mov : .mp4)
         try FileManager.default.removeItem(at: source)
@@ -182,7 +178,6 @@ extension MediaTests {
         #expect(ProjectStamp.id(ofFileAt: movie) == id)
         #expect(try FileManager.default.attributesOfItem(atPath: movie.path)[.size] as? Int == size + MovieStampBox.box(id: id).count)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["Recording.\(fileExtension)"])
-        // AVFoundation still reads the whole movie, frames included.
         let asset = AVURLAsset(url: movie)
         let track = try #require(await asset.loadTracks(withMediaType: .video).first)
         #expect(try await track.load(.naturalSize) == CGSize(width: 320, height: 180))
@@ -197,7 +192,6 @@ extension MediaTests {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let movie = folder.appendingPathComponent("Open.mp4")
-        // An ftyp box, then an mdat of size 0, which means "to the end of the file", so nothing may follow it.
         let ftyp: [UInt8] = [0, 0, 0, 16] + Array("ftypisom".utf8) + [0, 0, 2, 0]
         let mdat: [UInt8] = [0, 0, 0, 0] + Array("mdat".utf8) + [1, 2, 3, 4]
         try Data(ftyp + mdat).write(to: movie)

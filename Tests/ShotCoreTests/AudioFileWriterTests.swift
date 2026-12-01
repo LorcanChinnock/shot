@@ -71,7 +71,6 @@ extension MediaTests {
     }
 }
 
-/// Feeds a mono sine to `writer` in tenth-second buffers timed from `start` seconds.
 private func writeTone(to writer: AudioFileWriter, from start: Double, seconds: Double, amplitude: Float, frequency: Double) async throws {
     let rate = 48000, chunk = 4800
     var pcm = AudioStreamBasicDescription(

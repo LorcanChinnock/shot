@@ -10,7 +10,6 @@ import Testing
 }
 
 @Test func flipOnSecondaryDisplayAtNegativeOffset() {
-    // Secondary 1920 × 1080 display left of a 1440 × 900 primary, bottom edge 180 pt lower.
     let secondary = CGRect(x: -1920, y: -180, width: 1920, height: 1080)
     #expect(Geometry.flip(secondary, primaryHeight: 900) == CGRect(x: -1920, y: 0, width: 1920, height: 1080))
     let rect = CGRect(x: -1800, y: -100, width: 200, height: 50)

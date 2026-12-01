@@ -1,20 +1,15 @@
 import ShotCore
 import SwiftUI
 
-/// What the style sections edit: the image editor's selection or screenshot in its Style panel, or the video editor's
-/// selected clip or annotation in its Inspector. Sizes are in points, which `scale` turns into the target's pixels.
 @MainActor
 protocol StyleEditing: AnyObject, Observable {
     var targetStyleKind: StyleKind? { get }
     var targetHasTransparency: Bool { get }
-    /// Whether the target is a window captured with the macOS shadow, which takes no shadow of its own.
     var targetHasWindowShadow: Bool { get }
     var targetStyle: ObjectStyle { get }
     var targetCornerRadius: CGFloat { get }
     var scale: CGFloat { get }
-    /// A style the pointer is on, shown in place of the target's until it moves off.
     var stylePreview: ObjectStyle? { get set }
-    /// The colour last picked for a border in the custom colour editor; `nil` until one is.
     var lastBorderColor: RGBA? { get }
     func newBorder(_ kind: Border.Kind) -> Border
     func setTargetStyle(_ style: ObjectStyle)
@@ -24,15 +19,10 @@ protocol StyleEditing: AnyObject, Observable {
     func setBorderColor(_ color: RGBA)
     func pickBorderColor(_ color: RGBA)
     func setTargetCornerRadius(_ points: CGFloat)
-    /// Puts the target's shadow, border and corners back to how a new one of its kind starts, as one undo step, and
-    /// remembers that for the next one.
     func resetTargetStyle()
     func setDraggingStyle(_ dragging: Bool)
-    /// Whether new captures get the screenshot's style; `nil` hides the switch, as the video editor has no screenshot.
     var newCaptureStyle: Binding<Bool>? { get }
-    /// Whether new captures get a saved style other than this screenshot's, so the switch is off but they're still styled.
     var newCapturesHaveOtherStyle: Bool { get }
-    /// Call as the colour editor opens, so its picks start a new undo step.
     func beginColorPick()
 }
 
@@ -42,7 +32,6 @@ extension StyleEditing {
     var newCapturesHaveOtherStyle: Bool { false }
 }
 
-/// The style Copy Style took last, in any editor window, photo or video, which Paste Style puts on the selection.
 @MainActor
 enum StyleClipboard {
     static var copied: CopiedStyle?
@@ -64,7 +53,6 @@ extension Border.Kind {
     }
 }
 
-/// A white card with a preset's shadow or border, as a tile's picture; an outline's is a cut-out disc with a white rim.
 struct StylePresetSwatch: View {
     var shadow: ShadowPreset?
     var border: Border.Kind?

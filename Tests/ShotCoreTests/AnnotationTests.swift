@@ -76,7 +76,6 @@ private func annotation(_ kind: Annotation.Kind) -> Annotation {
         let offset = y * image.bytesPerRow + x * 4
         return (pixels[offset], pixels[offset + 1], pixels[offset + 2])
     }
-    // Row 10 from the top is blue; row 10 from the bottom stays white.
     #expect(pixel(x: 50, y: 10) == (0, 0, 255))
     #expect(pixel(x: 50, y: 89) == (255, 255, 255))
 }
@@ -133,7 +132,6 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
         #expect(!tool.showsHandles(of: arrow, hoveredAt: nil, tolerance: 6))
         #expect(!tool.showsHandles(of: arrow, hoveredAt: CGPoint(x: 50, y: 40), tolerance: 6))
         #expect(tool.showsHandles(of: arrow, hoveredAt: CGPoint(x: 50, y: 3), tolerance: 6))
-        // Just off the end, outside the stroke, the end handle's tolerance still counts.
         #expect(tool.showsHandles(of: arrow, hoveredAt: CGPoint(x: 105, y: 5), tolerance: 6))
     }
     for tool in [EditorTool.select, .text, .note] {
@@ -159,18 +157,14 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
 @Test func drawingToolsAdjustOnlyAHandleShowingWhenPressed() {
     let arrow = annotation(.arrow(from: .zero, to: CGPoint(x: 100, y: 0)))
     let end = CGPoint(x: 100, y: 0)
-    // Pressed on the end without having hovered the arrow: the handle is hidden, so the press draws.
     #expect(EditorTool.line.pressedHandle(of: arrow, at: end, hoveredAt: nil, tolerance: 6) == nil)
     #expect(EditorTool.line.pressedHandle(of: arrow, at: end, hoveredAt: CGPoint(x: 100, y: 30), tolerance: 6) == nil)
-    // Hovered over the arrow first: its handles show, so the end resizes and the middle bends it.
     #expect(EditorTool.line.pressedHandle(of: arrow, at: end, hoveredAt: CGPoint(x: 60, y: 2), tolerance: 6) == .end)
     #expect(EditorTool.arrow.pressedHandle(of: arrow, at: CGPoint(x: 50, y: 0), hoveredAt: CGPoint(x: 50, y: 0), tolerance: 6) == .mid)
-    // Showing, but pressed away from every handle: it draws.
     #expect(EditorTool.arrow.pressedHandle(of: arrow, at: CGPoint(x: 25, y: 0), hoveredAt: CGPoint(x: 25, y: 0), tolerance: 6) == nil)
     var locked = arrow
     locked.isLocked = true
     #expect(EditorTool.arrow.pressedHandle(of: locked, at: end, hoveredAt: end, tolerance: 6) == nil)
-    // The select tool resizes from a handle wherever the pointer was.
     #expect(EditorTool.select.pressedHandle(of: arrow, at: end, hoveredAt: nil, tolerance: 6) == .end)
 }
 
@@ -184,18 +178,14 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     #expect(EditorTool.spotlight.pressMoves(spotlight, at: inside, hoveredAt: inside, tolerance: 6))
     for mark in [blur, pixelate] {
         #expect(EditorTool.redact.pressMoves(mark, at: inside, hoveredAt: inside, tolerance: 6))
-        // Handles hidden, as the pointer never hovered the mark: the press draws.
         #expect(!EditorTool.redact.pressMoves(mark, at: inside, hoveredAt: nil, tolerance: 6))
         #expect(!EditorTool.redact.pressMoves(mark, at: inside, hoveredAt: CGPoint(x: 400, y: 400), tolerance: 6))
-        // Picked in the Layers panel, its handles show wherever the pointer is.
         #expect(EditorTool.redact.pressMoves(mark, at: inside, hoveredAt: nil, tolerance: 6, revealed: true))
-        // Outside the mark: the press draws.
         #expect(!EditorTool.redact.pressMoves(mark, at: CGPoint(x: 300, y: 50), hoveredAt: inside, tolerance: 6))
     }
     var locked = blur
     locked.isLocked = true
     #expect(!EditorTool.redact.pressMoves(locked, at: inside, hoveredAt: inside, tolerance: 6))
-    // A shape is hit on its outline only, so pressing inside it still draws.
     let box = annotation(.shape(.rectangle, rect: rect))
     #expect(!EditorTool.shape.pressMoves(box, at: inside, hoveredAt: inside, tolerance: 6))
 }
@@ -282,7 +272,6 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
     let image = try #require(AnnotationRenderer.flatten(EditorDocument(base: base, annotations: [line])))
     let pixels = try #require(image.dataProvider?.data as Data?)
     func green(x: Int, y: Int) -> UInt8 { pixels[y * image.bytesPerRow + x * 4 + 1] }
-    // The curve passes through the dragged midpoint, not along the chord.
     #expect(green(x: 50, y: 50) < 100)
     #expect(green(x: 50, y: 10) > 200)
 }
@@ -291,7 +280,6 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
     let frame = CGRect(x: 0, y: 0, width: 100, height: 100)
     for shape in BoxShape.allCases {
         let outline = annotation(.shape(shape, rect: frame))
-        // Every shape's outline touches the top edge's midpoint.
         #expect(outline.hitTest(CGPoint(x: 50, y: 1), tolerance: 2), "\(shape)")
         #expect(!outline.hitTest(CGPoint(x: 50, y: 60), tolerance: 2), "\(shape)")
         #expect(Annotation(kind: outline.kind, color: red, fill: red, lineWidth: 4).hitTest(CGPoint(x: 50, y: 60), tolerance: 2), "\(shape)")
@@ -326,14 +314,11 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
 }
 
 @Test func aRedactionWithoutAnAmountShowsTheOneThatDrawsItAsBefore() {
-    // Before the amount, a pixelate's blocks were a 20th of its width, at least 8, and a blur's radius a quarter of its
-    // shorter side, at least 12.
     let wide = CGRect(x: 0, y: 0, width: 300, height: 40)
     #expect(annotation(.pixelate(wide)).redactionAmount(imageLength: 1500) == 0.01)
     #expect(annotation(.blur(wide)).redactionAmount(imageLength: 1500) == 0.008)
     #expect(AnnotationRenderer.redactionSize(annotation(.pixelate(wide)), base: solidImage(width: 1500, height: 900)) == 15)
     #expect(AnnotationRenderer.redactionSize(annotation(.blur(wide)), base: solidImage(width: 1500, height: 900)) == 12)
-    // Past the slider's range, it's the nearest end.
     #expect(annotation(.pixelate(wide)).redactionAmount(imageLength: 4000) == Redaction.amounts.lowerBound)
     #expect(annotation(.pixelate(CGRect(x: 0, y: 0, width: 900, height: 40))).redactionAmount(imageLength: 1000) == Redaction.amounts.upperBound)
 }
@@ -373,7 +358,6 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
     coloured.noteTextColor = RGBA.presets[4]
     #expect(coloured.noteLayout?.ink == RGBA.presets[4])
     #expect(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(coloured)) == coloured)
-    // Only a note has a text colour, and a note without one saves no key for it.
     let encoded = try String(decoding: JSONEncoder().encode(decoded), as: UTF8.self)
     #expect(!encoded.contains("noteTextColor"))
     var arrow = annotation(.arrow(from: .zero, to: CGPoint(x: 10, y: 0)))

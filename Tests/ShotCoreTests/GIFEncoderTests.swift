@@ -2,12 +2,10 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-/// A pixel as `GIFEncoder` takes it: red, green, blue and alpha bytes in that order in memory.
 private func rgba(_ r: UInt8, _ g: UInt8, _ b: UInt8, _ a: UInt8 = 255) -> UInt32 {
     (UInt32(r) | UInt32(g) << 8 | UInt32(b) << 16 | UInt32(a) << 24).littleEndian
 }
 
-/// A `width` by `height` frame of `background`, with `box` (x, y, width, height from the top left) in `color`.
 private func frame(width: Int, height: Int, background: UInt32, box: (Int, Int, Int, Int)? = nil, color: UInt32 = 0) -> [UInt32] {
     var pixels = [UInt32](repeating: background, count: width * height)
     if let (x, y, w, h) = box {
@@ -18,7 +16,6 @@ private func frame(width: Int, height: Int, background: UInt32, box: (Int, Int, 
     return pixels
 }
 
-/// The same numbers on every run.
 private struct SplitMix: RandomNumberGenerator {
     var state: UInt64
     mutating func next() -> UInt64 {
@@ -30,14 +27,12 @@ private struct SplitMix: RandomNumberGenerator {
     }
 }
 
-/// Test-only GIF decoder: the file's frames as a viewer shows them, each drawn over the one before.
 private struct DecodedGIF {
     struct Frame {
         var x, y, width, height: Int
         var delay: Int
         var transparentIndex: Int?
         var colorCount: Int
-        /// The whole canvas after this frame; pixels no frame has drawn are 0.
         var canvas: [UInt32]
     }
 
@@ -186,14 +181,12 @@ private func encode(_ frames: [[UInt32]], width: Int, height: Int, delays: [Doub
     let frames = [frame(width: 20, height: 10, background: grey), second]
     let gif = try #require(DecodedGIF(try encode(frames, width: 20, height: 10, delays: [0.1, 0.1]).data))
     #expect(gif.frames[0].transparentIndex == nil)
-    // The second frame covers the whole canvas but holds one color, green, and the transparent index after it.
     #expect(gif.frames[1].transparentIndex == 1)
     #expect(gif.frames[1].colorCount == 2)
     #expect(gif.frames.map(\.canvas) == frames)
 }
 
 @Test func aFrameWithManyColorsGetsAFullTableCloseToTheOriginal() throws {
-    // Every 6-bit-per-channel color, far more than one table holds.
     let width = 512, height = 512
     let pixels = (0..<width * height).map { (i: Int) -> UInt32 in
         let r = UInt8(i & 63) << 2, g = UInt8(i >> 6 & 63) << 2, b = UInt8(i >> 12 & 63) << 2
@@ -209,12 +202,10 @@ private func encode(_ frames: [[UInt32]], width: Int, height: Int, delays: [Doub
         }
     }
     let mean = Double(error) / Double(pixels.count * 3)
-    // ImageIO's encoder, which Shot used before, averaged 10.7 on this frame.
     #expect(mean < 11, "mean error per channel \(mean)")
 }
 
 @Test func aFewColorsKeepTheirExactValues() {
-    // Colors less than 8 apart in every channel share a histogram bin and merge, as ImageIO's encoder merged them.
     let colors = [rgba(9, 2, 3), rgba(250, 128, 7), rgba(0, 0, 0), rgba(255, 255, 255)]
     let frame = ColorQuantizer.quantize((0..<400).map { colors[$0 % 4] })
     #expect(frame.colorCount == 4)

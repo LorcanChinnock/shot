@@ -1,15 +1,11 @@
 import CoreGraphics
 import Foundation
 
-/// The outline a shape annotation, or a spotlight's lit area, takes within its rect.
 public enum BoxShape: String, CaseIterable, Codable, Sendable {
     case rectangle, ellipse, triangle, diamond, star
 
-    /// The shapes a spotlight can light.
     public static let spotlightShapes: [BoxShape] = [.rectangle, .ellipse]
 
-    /// Reads `rounded`, which an older version saved for a rounded rectangle, as a rectangle; `Annotation` gives it the
-    /// radius it had.
     public init(from decoder: Decoder) throws {
         let name = try decoder.singleValueContainer().decode(String.self)
         guard let shape = name == "rounded" ? .rectangle : BoxShape(rawValue: name) else {
@@ -18,7 +14,6 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         self = shape
     }
 
-    /// The SF Symbol the toolbar and the layers show for it.
     public var symbol: String {
         switch self {
         case .rectangle: "rectangle"
@@ -29,11 +24,8 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Whether it has corners to round: every shape but the ellipse.
     public var hasCorners: Bool { self != .ellipse }
 
-    /// The outline stretched to fill `rect`, its corners rounded by `cornerRadius` (square for `nil`). A star rounds only
-    /// its points.
     public func path(in rect: CGRect, cornerRadius: CGFloat? = nil) -> CGPath {
         switch self {
         case .rectangle:
@@ -47,8 +39,6 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The corners of the outline within `rect`, clockwise from the top left or top, and which of them a radius rounds;
-    /// none for an ellipse.
     public func vertices(in rect: CGRect) -> (points: [CGPoint], rounded: Set<Int>) {
         switch self {
         case .rectangle:
@@ -60,7 +50,6 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         case .diamond:
             return ([CGPoint(x: rect.midX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.midY), CGPoint(x: rect.midX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.midY)], [0, 1, 2, 3])
         case .star:
-            // Five points, scaled so the star's tips touch every side of the rect.
             let angles = (0..<10).map { -CGFloat.pi / 2 + CGFloat($0) * .pi / 5 }
             let unit = angles.enumerated().map { index, angle in
                 let radius: CGFloat = index.isMultiple(of: 2) ? 1 : 0.4
@@ -71,13 +60,10 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
             let points = unit.map {
                 CGPoint(x: rect.minX + ($0.x - minX) / (maxX - minX) * rect.width, y: rect.minY + ($0.y - minY) / (maxY - minY) * rect.height)
             }
-            // The inner corners between the points stay sharp.
             return (points, Set(stride(from: 0, to: 10, by: 2)))
         }
     }
 
-    /// `radius` within what this shape can take in `rect`, 0 for `nil`: half the shorter side makes a rectangle a pill,
-    /// and a triangle, diamond or star stops where the arcs of neighbouring corners would meet.
     public func clampedRadius(_ radius: CGFloat?, in rect: CGRect) -> CGFloat {
         guard hasCorners else {
             return 0
@@ -85,15 +71,12 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         return min(max(radius ?? 0, 0), maxRadius(in: rect))
     }
 
-    /// The largest radius that rounds every rounded corner of the shape in `rect` without two arcs overlapping. An arc of
-    /// radius `r` in a corner of angle `a` takes `r / tan(a / 2)` of each edge it meets.
     public func maxRadius(in rect: CGRect) -> CGFloat {
         if self == .rectangle {
             return max(0, min(rect.width, rect.height) / 2)
         }
         let (points, rounded) = vertices(in: rect)
         let count = points.count
-        // Per edge, from a point to the next, how much of it each unit of radius uses up, summed over its rounded ends.
         var use = [CGFloat](repeating: 0, count: count)
         for index in rounded {
             let before = (index + count - 1) % count
@@ -108,8 +91,6 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         return limits.min() ?? 0
     }
 
-    /// How far along each of its two edges an arc of radius 1 in the corner at `point` runs, `1 / tan(a / 2)`; 0 when the
-    /// corner is flat or degenerate.
     private static func tangentPerRadius(at point: CGPoint, from previous: CGPoint, to next: CGPoint) -> CGFloat {
         let a = CGPoint(x: previous.x - point.x, y: previous.y - point.y), b = CGPoint(x: next.x - point.x, y: next.y - point.y)
         let lengths = hypot(a.x, a.y) * hypot(b.x, b.y)
@@ -120,13 +101,10 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
         return half > 0 && half < .pi / 2 ? 1 / tan(half) : 0
     }
 
-    /// `radius` within what `rect` can take as a rounded rectangle, which half its shorter side makes a pill; `nil` is
-    /// square. Also the limit on a placed image's and the screenshot's corners.
     public static func cornerRadius(_ radius: CGFloat?, in rect: CGRect) -> CGFloat {
         BoxShape.rectangle.clampedRadius(radius, in: rect)
     }
 
-    /// The closed outline through `points`, with an arc of `radius` tangent to both edges at each of `roundedIndices`.
     private static func polygon(_ points: [CGPoint], rounding radius: CGFloat, roundedIndices: Set<Int>) -> CGPath {
         let path = CGMutablePath()
         let count = points.count
@@ -139,7 +117,6 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
             let next = points[(index + 1) % count]
             if roundedIndices.contains(index) {
                 if index == 0 {
-                    // Starts where the arc at the first corner does, on the edge into it.
                     let corner = points[0], before = points[count - 1]
                     let distance = hypot(before.x - corner.x, before.y - corner.y)
                     let along = radius * tangentPerRadius(at: corner, from: before, to: next)
@@ -157,33 +134,25 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// How a redaction hides what's under it.
 public enum Redaction: String, CaseIterable, Codable, Sendable {
     case blur, pixelate
 
-    /// How strongly a redaction can hide: its block size or blur radius as a fraction of the image's longer side.
-    /// The default is about the strength a line of text got before the amount existed.
     public static let amounts: ClosedRange<CGFloat> = 0.004...0.016
     public static let defaultAmount: CGFloat = 0.008
-    /// The smallest block size or blur radius in image pixels, whatever the amount and image, so even the weakest
-    /// redaction of a small capture hides body text.
     public static let minimumSize: CGFloat = 6
 
     public static func clamped(_ amount: CGFloat) -> CGFloat {
         min(max(amount, amounts.lowerBound), amounts.upperBound)
     }
 
-    /// The block size or blur radius in pixels that `amount` gives on an image whose longer side is `imageLength` pixels.
     public static func size(amount: CGFloat, imageLength: CGFloat) -> CGFloat {
         max(minimumSize, amount * imageLength)
     }
 }
 
-/// Whether a pen stroke is evened out when the drag ends, or kept as drawn.
 public enum PenLine: String, CaseIterable, Codable, Sendable {
     case smooth, asDrawn
 
-    /// The SF Symbol the style bar shows for it.
     public var symbol: String {
         switch self {
         case .smooth: "point.topleft.down.to.point.bottomright.curvepath"
@@ -192,11 +161,9 @@ public enum PenLine: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// How the lines of a text annotation or note line up within it.
 public enum TextAlign: String, CaseIterable, Codable, Sendable {
     case left, center, right
 
-    /// The SF Symbol the toolbar shows for it.
     public var symbol: String {
         switch self {
         case .left: "text.alignleft"
@@ -205,14 +172,11 @@ public enum TextAlign: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// How far right of the left edge of a box `width` wide `line` starts. Trailing spaces don't count,
-    /// so a wrapped line lines up by its last word.
     public func offset(of line: CoreTextLine, in width: CGFloat) -> CGFloat {
         let visible = line.width - line.trailingWhitespaceWidth
         return (width - visible) * fraction
     }
 
-    /// The share of the spare width that goes before a line.
     public var fraction: CGFloat {
         switch self {
         case .left: 0
@@ -222,11 +186,9 @@ public enum TextAlign: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Where a note's text sits between its top and bottom when the note is taller than the text.
 public enum VerticalTextAlign: String, CaseIterable, Codable, Sendable {
     case top, middle, bottom
 
-    /// The SF Symbol the toolbar shows for it.
     public var symbol: String {
         switch self {
         case .top: "align.vertical.top"
@@ -235,7 +197,6 @@ public enum VerticalTextAlign: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The share of the spare height that goes above the text.
     public var fraction: CGFloat {
         switch self {
         case .top: 0
@@ -245,14 +206,11 @@ public enum VerticalTextAlign: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// A spotlight's lit shape and edge, and how it treats the image outside it. Every spotlight in an image
-/// shares one dim, drawn with the lowest spotlight's effect and strength.
 public struct SpotlightStyle: Equatable, Hashable, Codable, Sendable {
     public enum Effect: String, CaseIterable, Codable, Sendable {
         case darken, blur
     }
 
-    /// The strengths the slider offers. Each is also the darken effect's alpha.
     public static let strengths: ClosedRange<Double> = 0.1...0.9
     public static let defaultStrength = 0.5
     public static let defaultSoftEdge = 0.0
@@ -260,7 +218,6 @@ public struct SpotlightStyle: Equatable, Hashable, Codable, Sendable {
     public var shape: BoxShape
     public var effect: Effect
     public var strength: Double
-    /// How far the lit shape fades into the dim, from 0 (a hard edge) to 1 (the softest).
     public var softEdge: Double
 
     public init(shape: BoxShape = .rectangle, effect: Effect = .darken, strength: Double = defaultStrength, softEdge: Double = defaultSoftEdge) {
@@ -274,22 +231,17 @@ public struct SpotlightStyle: Equatable, Hashable, Codable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         shape = try container.decode(BoxShape.self, forKey: .shape)
         effect = try container.decode(Effect.self, forKey: .effect)
-        // Strength used to be a preset stored as 0, 1 or 2 (light, medium, strong). None of those is in `strengths`.
         let stored = try container.decode(Double.self, forKey: .strength)
         strength = [0: 0.3, 1: 0.5, 2: 0.7][stored] ?? stored
         softEdge = try container.decodeIfPresent(Double.self, forKey: .softEdge) ?? 0
     }
 
-    /// The blur radius of the edge of a spotlight lighting `rect`, relative to its size so it looks the same at any zoom.
     public func softEdgeRadius(in rect: CGRect) -> CGFloat {
         softEdge * 0.2 * min(rect.width, rect.height)
     }
 
-    /// How dark the darken effect makes the image outside the spotlights.
     public var dimAlpha: CGFloat { strength }
 
-    /// The blur effect's radius on an image whose longer side is `length` pixels. It doubles with every 0.2 of
-    /// strength, so 0.3, 0.5 and 0.7 match the old light, medium and strong presets.
     public func blurRadius(forImageLength length: CGFloat) -> CGFloat {
         max(4, length * 0.008 * pow(2, (strength - 0.5) / 0.2))
     }

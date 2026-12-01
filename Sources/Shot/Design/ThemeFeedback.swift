@@ -1,27 +1,18 @@
 import ShotCore
 import SwiftUI
 
-// MARK: Fields
-
 extension Theme {
-    /// A quiet badge, such as Edited, and a keycap's face.
     static let badgeFill = Color(light: Color(hex: 0x16161A).opacity(0.08), dark: .white.opacity(0.1))
-    /// A keycap's bottom edge.
     static let keycapEdge = Color(light: Color(hex: 0x16161A).opacity(0.12), dark: .white.opacity(0.14))
-    /// A progress bar's track.
     static let progressTrack = Color(light: Color(hex: 0x16161A).opacity(0.08), dark: .white.opacity(0.12))
 }
 
 enum ThemeFieldKind {
-    /// A box for typing a name or a number: the group fill with the Rest edge.
     case text
-    /// A search field, or a field inside a row: the field fill with no edge.
     case search
 }
 
 extension View {
-    /// Draws the box around a `.plain` text field, with the accent focus halo while `focused`. Pass the field's own
-    /// `@FocusState`, since a modifier can't see the focus of the field inside it.
     func themeField(_ kind: ThemeFieldKind = .text, focused: Bool) -> some View {
         modifier(ThemeField(kind: kind, focused: focused))
     }
@@ -56,7 +47,6 @@ private struct ThemeField: ViewModifier {
 
     private var increased: Bool { contrast == .increased }
 
-    /// The Rest edge for a text field. A search field has none, except with Increase Contrast, which edges both at 60% ink.
     private var edgeWidth: CGFloat {
         if increased { return 1 }
         guard kind == .text else { return 0 }
@@ -85,13 +75,10 @@ private struct FieldEdge<S: InsettableShape>: ViewModifier {
     }
 }
 
-/// A search field: a magnifying glass, the prompt in tertiary text, and a button that clears it once there's text.
 struct ThemeSearchField: View {
     let prompt: LocalizedStringResource
     @Binding var text: String
     var focus: FocusState<Bool>.Binding
-    /// A tip for the field. It covers the field but not its clear button: the tip tracks focus for the views it wraps,
-    /// and around the button that swallowed the click, so the search never cleared (#1375).
     var tip: LocalizedStringResource?
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -120,8 +107,6 @@ struct ThemeSearchField: View {
                 .font(.scaled(12, weight: .medium))
                 .foregroundStyle(Theme.tertiaryText)
                 .accessibilityHidden(true)
-            // The prompt is drawn behind the field rather than as its placeholder, which AppKit clips mid-letter when a
-            // long translation doesn't fit; this one ends in "…".
             TextField(text: $text, prompt: Text(verbatim: "")) {
                 Text(prompt)
             }
@@ -142,7 +127,6 @@ struct ThemeSearchField: View {
     }
 }
 
-/// `themeTip(tip)` when there is one.
 private struct OptionalTip: ViewModifier {
     let tip: LocalizedStringResource?
 
@@ -155,10 +139,6 @@ private struct OptionalTip: ViewModifier {
     }
 }
 
-// MARK: Tags and badges
-
-/// A Finder tag: its name on a field-fill pill, after a dot in the tag's colour when it has one. While `isOn`, as a filter
-/// that's on, it's tinted in selection blue.
 struct TagChip: View {
     let name: String
     var color: Color?
@@ -183,25 +163,20 @@ struct TagChip: View {
     }
 }
 
-/// A small label on a tile or beside a title, such as GIF, Edited or a version number.
 struct ThemeBadge: View {
     enum Style {
-        /// A faint fill with secondary text, beside titles and in rows.
         case quiet
-        /// Near-black with white text, for badges over a thumbnail or a picture.
         case strong
     }
 
     let text: String
     var style: Style = .quiet
-    /// A status dot before the text, such as success green for a permission that's allowed.
     var dot: Color?
 
     init(text: LocalizedStringResource, style: Style = .quiet, dot: Color? = nil) {
         self.init(text: String(localized: text), style: style, dot: dot)
     }
 
-    /// A badge whose text is already localized, or is a number or name.
     @_disfavoredOverload
     init<S: StringProtocol>(text: S, style: Style = .quiet, dot: Color? = nil) {
         self.text = String(text)
@@ -233,7 +208,6 @@ struct ThemeBadge: View {
     }
 }
 
-/// A key, such as M or ⌘Z, in SF Mono on a field-fill cap with a 1 pt bottom edge.
 struct Keycap: View {
     let key: String
 
@@ -259,9 +233,6 @@ struct Keycap: View {
     }
 }
 
-// MARK: Progress
-
-/// A 6 pt bar filled in ink to `value`, from 0 to 1. VoiceOver reads it as a progress indicator with its percentage.
 struct ThemeProgressBar: View {
     let value: Double
     @Environment(\.colorSchemeContrast) private var contrast
@@ -286,9 +257,6 @@ struct ThemeProgressBar: View {
     }
 }
 
-// MARK: Empty states
-
-/// What a list or grid shows with nothing in it: an accent tile in ink, a title, what to do next and any buttons.
 struct EmptyState<Actions: View>: View {
     let symbol: String
     let title: String
@@ -299,7 +267,6 @@ struct EmptyState<Actions: View>: View {
         self.init(symbol: symbol, title: String(localized: title), message: message.map { String(localized: $0) }, actions: actions)
     }
 
-    /// An empty state whose text is already localized, such as a message with a path in it.
     @_disfavoredOverload
     init<S: StringProtocol>(symbol: String, title: S, message: String? = nil, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
         self.symbol = symbol
@@ -330,7 +297,6 @@ struct EmptyState<Actions: View>: View {
     }
 }
 
-/// The 44 pt accent tile with a 1.5 pt ink outline and a 2 pt drop.
 private struct EmptyStateTile: View {
     let symbol: String
     @Environment(\.displayScale) private var scale

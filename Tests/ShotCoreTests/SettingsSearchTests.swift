@@ -19,7 +19,6 @@ private let login = ["General", "Behaviour", "Open Shot at login", "Start Shot w
 }
 
 @Test func settingsSearchNeedsEveryWord() {
-    // Words can come from different fields, in any order.
     #expect(SettingsSearch.matches("mac login", in: login))
     #expect(!SettingsSearch.matches("login camera", in: login))
 }

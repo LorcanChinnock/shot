@@ -11,16 +11,13 @@ export function getStaticPaths() {
 }
 const { page, previous, next } = Astro.props;
 const group = groups.find((g) => g.name === page.group)!;
-// The pastel panel's token, which for the sky tone is named --sky-panel.
 const panel = group.tone === 'sky' ? 'sky-panel' : group.tone;
 const links = pages.map((p) => ({ href: `/docs/${p.slug}/`, title: p.title, current: p === page, group: p.group, color: groups.find((g) => g.name === p.group)?.color }));
 
-// The highlighter goes under the title's last word.
 const words = page.title.split(' ');
 const lead = words.slice(0, -1).join(' ');
 const last = words.at(-1);
 
-// The "Try it now" card, on pages about something a global shortcut starts.
 const screenshot = { keys: ['⇧', '⌘', '4'], label: 'takes a screenshot' };
 const record = { keys: ['⇧', '⌘', '5'], label: 'starts a recording' };
 const tries: Record<string, typeof screenshot> = {
@@ -74,7 +71,6 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
 <script>
   import '../../scripts/loops.ts';
 
-  // A Copy button on each code block. It says Copied ✓, or selects the code and says Press ⌘C when the clipboard is blocked.
   const status = document.getElementById('copy-status');
   for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-code')) {
     const code = button.previousElementSibling as HTMLElement;
@@ -105,7 +101,6 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
 </script>
 
 <style is:global>
-  /* The guide's article, from the board's "Site · guide page". The long-form pages get theirs in Prose.astro. */
   .guide-article { display: grid; gap: 22px; }
   .prose .guide-body { display: grid; gap: 22px; min-width: 0; color: var(--ink); }
   .prose .guide-body > * { margin: 0; min-width: 0; }
@@ -121,12 +116,10 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .prose .guide-body h3 { margin: 8px 0 0; font-size: 21px; }
   .prose .guide-body h2 + *, .prose .guide-body h3 + * { margin-top: -8px; }
 
-  /* Screenshots stand on the group's pastel panel, tilted a little, straightening on hover (rehypeFigures in src/lib/guide.ts). */
   .prose .guide-body figure.shot { display: grid; place-items: center; margin: 8px 0; padding: clamp(14px, 3.5vw, 28px); }
   .prose .guide-body figure.shot :is(img, video) { border-radius: 14px; box-shadow: 0 24px 50px rgb(40 30 90 / 0.22); transform: rotate(-0.8deg); transition: transform var(--hover-ease); }
   .prose .guide-body figure.shot :is(img, video):hover { transform: rotate(0deg) translateY(-3px); }
 
-  /* Steps: each a white card on a red numbered badge. */
   .prose .guide-body > ol { display: grid; gap: 12px; }
   .prose .guide-body > ol > li { padding: 14px 16px 14px 60px; min-height: 58px; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--hairline); }
   .prose .guide-body > ol > li::before { left: 16px; top: 14px; width: 30px; height: 30px; box-shadow: 0 0 0 2.5px #fff, 0 3px 8px rgb(0 0 0 / 0.15); }
@@ -134,7 +127,6 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .prose .guide-body > ol > li:nth-child(n + 3)::before { --delay: 300ms; }
   .prose .guide-body li > ul, .prose .guide-body li > ol { margin-top: 6px; }
 
-  /* Callouts: the Tip is a tilted sticky note, the Note a blue callout, Watch out a red one. */
   .prose .guide-body .callout { display: grid; gap: 6px; margin: 4px 0; padding: 16px 18px; font-size: 16px; }
   .prose .guide-body .callout > p { margin: 0; }
   .prose .guide-body .callout-tip { margin-inline: 6px; padding: 18px 20px 20px; border-radius: 0; box-shadow: 0 10px 22px rgb(22 22 26 / 0.12); transform: rotate(-0.6deg); }
@@ -144,7 +136,6 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .prose .guide-body .callout-icon { flex: none; width: 28px; height: 28px; padding: 6px; border-radius: 8px; background: #fff; }
   .prose .guide-body .callout-warning .callout-icon { background: var(--surface); }
 
-  /* Tables: quiet cards, and an ink outline on key tables (a key cap in the first column). */
   .prose .guide-body .table { overflow-x: auto; background: var(--surface); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--edge); }
   .prose .guide-body .table:has(td:first-child > kbd:first-child) { box-shadow: var(--ink-ring), var(--ink-drop); margin-bottom: 4px; }
   .prose .guide-body .table table { display: table; width: 100%; margin: 0; font-size: 15.5px; border-collapse: collapse; }
@@ -152,11 +143,9 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .prose .guide-body .table th { padding-block: 12px; border-top: 0; border-bottom: 1.5px solid var(--edge); }
   .prose .guide-body .table thead + tbody tr:first-child td { border-top: 0; }
   .prose .guide-body .table td:first-child { white-space: nowrap; }
-  /* On a phone a long key description ("Shift / Option / Space while dragging a handle") would push Action out of sight, so it wraps. */
   @media (max-width: 560px) { .prose .guide-body .table td:first-child { white-space: normal; min-width: 6.5em; } }
   .prose .guide-body .code { margin: 0; }
 
-  /* The end of the page: a way to report a gap, then the previous page and the next one, which is the page's ink control. */
   .guide-article .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 22px; padding: 16px 20px; }
   .guide-article .feedback p { margin: 0; font-size: 15px; font-weight: 700; }
   .guide-article .feedback a { font-weight: 600; font-size: 14.5px; }
@@ -169,7 +158,6 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .guide-article .pager .next span { color: #3a3010; }
   .guide-article .pager .prev:hover { box-shadow: 0 0 0 1px var(--edge), var(--float-shadow); }
 
-  /* "Try it now": the keys that start what this page is about, on the dark band. Touch screens have no keys to press. */
   .try { display: grid; gap: 10px; margin-top: 20px; padding: 14px; border-radius: 16px; }
   @media (prefers-color-scheme: dark) { .try { box-shadow: 0 0 0 1px var(--edge); } }
   .try p { margin: 0; font-size: 13px; font-weight: 700; }
@@ -179,7 +167,6 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
 
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-      /* The timeline in its own rule, so the minifier can't fold it into the shorthand (see .reveal in global.css). */
       .prose .guide-body > :is(figure, ol, .callout, .table, .code) { animation: rise linear both; }
       .prose.prose .guide-body > :is(figure, ol, .callout, .table, .code) { animation-timeline: view(); animation-range: entry 0% cover 20%; }
     }

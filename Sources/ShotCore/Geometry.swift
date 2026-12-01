@@ -1,7 +1,6 @@
 import Foundation
 
 public enum Geometry {
-    /// Converts between AppKit global space (bottom-left origin) and CoreGraphics global space (top-left origin); the conversion is its own inverse.
     public static func flip(_ rect: CGRect, primaryHeight: CGFloat) -> CGRect {
         CGRect(x: rect.minX, y: primaryHeight - (rect.minY + rect.height), width: rect.width, height: rect.height)
     }
@@ -14,7 +13,6 @@ public enum Geometry {
         CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
     }
 
-    /// The largest square with a corner at `anchor` that extends toward `point`.
     public static func square(from anchor: CGPoint, to point: CGPoint) -> CGRect {
         let side = min(abs(point.x - anchor.x), abs(point.y - anchor.y))
         let corner = CGPoint(
@@ -24,7 +22,6 @@ public enum Geometry {
         return normalized(from: anchor, to: corner)
     }
 
-    /// The rect of `ratio` (width over height) with a corner at `anchor` whose opposite corner lies as close to `point` as `bounds` allows.
     public static func fitted(from anchor: CGPoint, to point: CGPoint, ratio: CGFloat, in bounds: CGRect) -> CGRect {
         let right = point.x >= anchor.x, up = point.y >= anchor.y
         let size = fitted(CGSize(width: abs(point.x - anchor.x), height: abs(point.y - anchor.y)), ratio: ratio)
@@ -34,13 +31,11 @@ public enum Geometry {
         return normalized(from: anchor, to: corner)
     }
 
-    /// The size of `ratio` (width over height) whose far corner is nearest the far corner of `size`.
     public static func fitted(_ size: CGSize, ratio: CGFloat) -> CGSize {
         let height = (size.width * ratio + size.height) / (ratio * ratio + 1)
         return CGSize(width: height * ratio, height: height)
     }
 
-    /// `point` moved onto the nearest of the eight directions 45° apart from `anchor`, keeping its distance.
     public static func snapped(from anchor: CGPoint, to point: CGPoint) -> CGPoint {
         let dx = point.x - anchor.x, dy = point.y - anchor.y
         let step = CGFloat.pi / 4
@@ -49,12 +44,10 @@ public enum Geometry {
         return CGPoint(x: anchor.x + length * cos(angle), y: anchor.y + length * sin(angle))
     }
 
-    /// Converts a global AppKit rect to display-local, top-left-origin points.
     public static func displayLocalTopLeft(_ rect: CGRect, screenFrame: CGRect) -> CGRect {
         CGRect(x: rect.minX - screenFrame.minX, y: screenFrame.maxY - rect.maxY, width: rect.width, height: rect.height)
     }
 
-    /// Converts a rect in a bottom-left-origin view (points) to a top-left-origin pixel rect for cropping.
     public static func pixelRect(forViewRect rect: CGRect, viewHeight: CGFloat, scale: CGFloat) -> CGRect {
         CGRect(
             x: (rect.minX * scale).rounded(),
@@ -70,15 +63,11 @@ public enum Geometry {
     }
 }
 
-/// An on-screen window in CoreGraphics global space.
 public struct WindowInfo: Equatable, Sendable {
-    /// A `CGWindowID`.
     public let windowID: UInt32
     public let frame: CGRect
     public let ownerPID: pid_t
-    /// The owning app's name, as the window list gives it.
     public let ownerName: String?
-    /// The window's title, which the window list gives only to a process with Screen Recording access.
     public let title: String?
 
     public init(windowID: UInt32, frame: CGRect, ownerPID: pid_t, ownerName: String? = nil, title: String? = nil) {
@@ -89,7 +78,6 @@ public struct WindowInfo: Equatable, Sendable {
         self.title = title
     }
 
-    /// `windows` must be ordered front to back, as `CGWindowListCopyWindowInfo` returns them.
     public static func topmost(at point: CGPoint, in windows: [WindowInfo]) -> WindowInfo? {
         windows.first { $0.frame.contains(point) }
     }

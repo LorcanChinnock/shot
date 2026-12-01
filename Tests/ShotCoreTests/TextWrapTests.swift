@@ -79,7 +79,6 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
     fromTop.resize(.top, to: CGPoint(x: 0, y: 130), tolerance: 4)
     #expect(fromTop.bounds == CGRect(x: 40, y: 130, width: 160, height: 100))
 
-    // Neither side goes past the text, and the box never flips.
     let line = TextLayout(string: "Hi", fontSize: 20, color: black, width: 160).size.height
     var squashed = tall
     squashed.resize(.bottom, to: CGPoint(x: 0, y: 0), tolerance: 4)
@@ -95,7 +94,6 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
     #expect(resized.bounds == CGRect(x: 40, y: 30, width: 360, height: 300))
     #expect(resized.textSize == 20)
 
-    // Shift keeps its proportions, as a shape's corner does.
     var constrained = box("Hi", width: 160, height: 200)
     constrained.resize(.bottomRight, to: CGPoint(x: 360, y: 260), tolerance: 4, constrain: true)
     #expect(constrained.bounds == CGRect(x: 40, y: 30, width: 320, height: 400))
@@ -185,7 +183,6 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
     let doc = EditorDocument(base: solidImage(width: 300, height: 400), annotations: [boxed])
     let image = try #require(AnnotationRenderer.flatten(doc))
     let bounds = boxed.bounds
-    // The last line's band holds dark ink somewhere; past the box's right side there's none.
     let lastLine = (Int(bounds.minX)..<Int(bounds.maxX)).map { try? pixel(image, CGFloat($0), bounds.maxY - 10) }
     #expect(lastLine.contains { ($0?[0] ?? 1) < 0.5 })
     let pastRight = (Int(bounds.maxX + 4)..<Int(bounds.maxX + 60)).map { try? pixel(image, CGFloat($0), bounds.minY + 10) }

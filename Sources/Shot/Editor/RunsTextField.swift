@@ -2,35 +2,19 @@ import AppKit
 import Carbon.HIToolbox
 import ShotCore
 
-/// The field the image and video editors type a text or a note into. It shows each part of the text in its own size, and
-/// keeps those sizes, in image pixels, in an attribute of its own, so they last through typing, pasting, undo and any
-/// zoom. Typing takes the size of the text before the caret, as any Mac text field does. While it's open, the text and
-/// sizes it holds are the ones being typed; `text` and `sizes` read them.
-///
-/// Return and Shift-Return start a new line; Esc and ⌘Return call `onFinish`. Clicking another field, such as the style
-/// bar's size box, leaves it open with what was selected, rather than ending the edit, so the size box can size the
-/// selection.
 final class RunsTextField: NSTextField {
     private static let sizeKey = NSAttributedString.Key("dev.lorcan.Shot.textSize")
 
-    /// Bold for text, regular for a note.
     private var bold = true
-    /// View points per image pixel.
     private var viewScale: CGFloat = 1
     private var ink = NSColor.black
     private var textAlignment = NSTextAlignment.left
-    /// The size, in pixels, that text typed into the empty field takes.
     private var emptySize: CGFloat = 12
-    /// What was selected when the keyboard last went elsewhere, put back when it comes back.
     private var savedSelection: NSRange?
-    /// Called as the selection changes while typing.
     var onSelectionChange: (() -> Void)?
-    /// Called when undo or redo puts back sizes, once the field shows them.
     var onSizesChange: (() -> Void)?
-    /// Called when Esc or ⌘Return finishes typing.
     var onFinish: (() -> Void)?
 
-    /// A field holding `annotation`'s text in its sizes, for a text in bold or a note in regular.
     init(annotation: Annotation) {
         super.init(frame: .zero)
         bold = if case .note = annotation.kind { false } else { true }
@@ -49,35 +33,28 @@ final class RunsTextField: NSTextField {
 
     private var editor: NSTextView? { currentEditor() as? NSTextView }
 
-    /// What's typed so far, with its attributes.
     private var content: NSAttributedString { editor?.textStorage ?? attributedStringValue }
 
     var text: String { content.string }
 
-    /// The size of each part of what's typed, in pixels. Text pasted in without one takes the size before it.
     var sizes: TextRuns {
         Self.sizes(of: content, fallback: emptySize)
     }
 
-    /// What's selected while typing, or was when the keyboard went elsewhere, in UTF-16 code units.
     var selection: Range<Int>? {
         let range = editor?.selectedRange() ?? savedSelection
         return range.flatMap { Range($0) }
     }
 
-    /// Shows the text at `viewScale`, in `color` and lined up by `alignment`; text typed into the empty field takes
-    /// `emptySize`. Nothing changes while an input method is composing.
     func restyle(emptySize: CGFloat, color: NSColor, alignment: NSTextAlignment, viewScale: CGFloat) {
         self.emptySize = emptySize
         ink = color
         textAlignment = alignment
         self.viewScale = viewScale
-        // The field's own font and alignment would replace the text's, so they're set only for the placeholder.
         if text.isEmpty {
             font = font(size: emptySize)
             self.alignment = alignment
         }
-        // A note's placeholder is in the note's text colour, as what's typed will be.
         if let placeholder = placeholderAttributedString?.string ?? placeholderString, !placeholder.isEmpty {
             let paragraph = NSMutableParagraphStyle()
             paragraph.alignment = alignment
@@ -91,8 +68,6 @@ final class RunsTextField: NSTextField {
         apply(sizes)
     }
 
-    /// Gives the text these sizes as one undo step of the field's typing. If the keyboard went to another field, such as
-    /// the size box, the field takes it back afterwards, with the selection it had, once that field has let it go.
     func setSizes(_ newSizes: TextRuns) {
         let old = sizes
         guard newSizes.length == old.length, !newSizes.isClose(to: old) else {
@@ -114,7 +89,6 @@ final class RunsTextField: NSTextField {
         }
     }
 
-    /// Makes this the field typed in, with what was selected before the keyboard went elsewhere.
     func takeKeyboard() {
         let selected = savedSelection
         window?.makeFirstResponder(self)
@@ -123,9 +97,6 @@ final class RunsTextField: NSTextField {
         }
     }
 
-    /// Handles a command the field editor is about to perform, from the delegate's `control(_:textView:doCommandBy:)`:
-    /// Esc and ⌘Return finish, and Return starts a new line rather than ending the edit. An input method takes the Return
-    /// that confirms its text, but if one reaches here mid-composition it confirms the text rather than adding a line.
     func perform(_ command: Selector, in textView: NSTextView) -> Bool {
         switch command {
         case #selector(NSResponder.cancelOperation(_:)):
@@ -146,8 +117,6 @@ final class RunsTextField: NSTextField {
     }
 
 
-    /// Finishes the typing in `window` on ⌘Return. It's a key equivalent, which the window takes before the field editor
-    /// sees the key, so the editors' windows offer it here first.
     static func finishTyping(on event: NSEvent, in window: NSWindow) -> Bool {
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         guard flags == .command, [kVK_Return, kVK_ANSI_KeypadEnter].contains(Int(event.keyCode)),
@@ -162,7 +131,6 @@ final class RunsTextField: NSTextField {
         return true
     }
 
-    /// Keeps the text an input method is composing as typed and ends its session.
     private static func confirmComposition(in editor: NSTextView) {
         editor.unmarkText()
         editor.inputContext?.discardMarkedText()
@@ -184,7 +152,6 @@ final class RunsTextField: NSTextField {
 
     override func textDidEndEditing(_ notification: Notification) {
         savedSelection = (notification.object as? NSTextView)?.selectedRange()
-        // A click in another field moves the keyboard without ending the edit.
         guard notification.userInfo?["NSTextMovement"] as? Int == NSTextMovement.other.rawValue, let cell else {
             super.textDidEndEditing(notification)
             return
@@ -203,8 +170,6 @@ final class RunsTextField: NSTextField {
         onSelectionChange?()
     }
 
-    // MARK: Attributes
-
     private func font(size: CGFloat) -> NSFont {
         let points = max(1, size * viewScale)
         return bold ? .boldSystemFont(ofSize: points) : .systemFont(ofSize: points)
@@ -222,7 +187,6 @@ final class RunsTextField: NSTextField {
         return string
     }
 
-    /// Puts `sizes` on `string`, with nothing else but the font, colour and alignment they're shown in.
     private func set(_ sizes: TextRuns, on string: NSMutableAttributedString) {
         var start = 0
         for run in sizes.runs where start + run.length <= string.length {
@@ -231,7 +195,6 @@ final class RunsTextField: NSTextField {
         }
     }
 
-    /// Shows `sizes`, in the field editor while typing, else in the field.
     private func apply(_ sizes: TextRuns) {
         if let editor, let storage = editor.textStorage {
             guard sizes.length == storage.length else {
@@ -253,7 +216,6 @@ final class RunsTextField: NSTextField {
         }
     }
 
-    /// The sizes in `content`'s attribute; a part without one takes the size before it, or after it at the start.
     private static func sizes(of content: NSAttributedString, fallback: CGFloat) -> TextRuns {
         var runs: [(length: Int, size: CGFloat?)] = []
         content.enumerateAttribute(sizeKey, in: NSRange(location: 0, length: content.length)) { value, range, _ in

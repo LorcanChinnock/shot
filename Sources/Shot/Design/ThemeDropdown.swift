@@ -5,7 +5,6 @@ import SwiftUI
 struct ThemeMenuItem {
     let title: String
     var symbol: String?
-    /// Shown only; the shortcut itself is handled elsewhere.
     var shortcut: String?
     var isSelected = false
     var isEnabled = true
@@ -21,7 +20,6 @@ enum ThemeMenuEntry {
         item(String(localized: title), symbol: symbol, shortcut: shortcut, selected: selected, enabled: enabled, action: action)
     }
 
-    /// An item whose title is already localized, or is a name such as a device's.
     @_disfavoredOverload
     static func item<S: StringProtocol>(_ title: S, symbol: String? = nil, shortcut: String? = nil, selected: Bool = false, enabled: Bool = true, action: @escaping () -> Void) -> Self {
         .button(ThemeMenuItem(title: String(title), symbol: symbol, shortcut: shortcut, isSelected: selected, isEnabled: enabled, action: action))
@@ -35,10 +33,7 @@ enum ThemeMenuEntry {
     }
 }
 
-/// A button that opens a menu in the app's style of `entries` under it. Style the button with `buttonStyle`, as for any button.
-/// The menu is its own window, so it draws over everything in the window and is never clipped.
 struct ThemeDropdown<Label: View>: View {
-    /// What the menu is for, which VoiceOver reads as the button's label.
     let title: LocalizedStringResource
     let entries: [ThemeMenuEntry]
     @ViewBuilder let label: Label
@@ -68,15 +63,11 @@ struct ThemeDropdown<Label: View>: View {
     }
 }
 
-/// A pop-up menu, from Components › Choice: the secondary button's look with the chosen value and up and down chevrons,
-/// opening a menu of `entries` with the chosen one ticked. For a menu of commands rather than a choice, use `ThemeDropdown`.
 struct ThemePopUp: View {
     let title: LocalizedStringResource
     let entries: [ThemeMenuEntry]
-    /// The chosen value's title, already localized.
     let value: String
     var maxWidth: CGFloat?
-    /// Where a value too long for `maxWidth` is shortened; device names differ at their ends, so they keep both.
     var truncation: Text.TruncationMode = .tail
 
     var body: some View {
@@ -90,8 +81,6 @@ struct ThemePopUp: View {
             }
         }
         .buttonStyle(ThemeButtonStyle(.popUp))
-        // With a maximum width, the value shortens with an ellipsis when its row runs out of room, such as at a larger
-        // text size, rather than pushing the row's title onto two lines.
         .fixedSize(horizontal: maxWidth == nil, vertical: true)
     }
 }
@@ -120,8 +109,6 @@ private final class DropdownState {
     var highlighted: Int?
 }
 
-/// The open menu: a child window under the anchor that takes the keyboard and closes on a click anywhere else, like a
-/// system menu, while its parent stays key.
 @MainActor
 private final class DropdownMenu {
     private static let gap = Theme.minGap + 3
@@ -153,14 +140,12 @@ private final class DropdownMenu {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 800, height: 800), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        // The system draws the menu's shadow, as for a native menu, so it needs no room around the list.
         panel.hasShadow = true
         panel.isReleasedWhenClosed = false
         let screenHeight = window.screen?.visibleFrame.height ?? 800
         let list = DropdownList(title: title, state: state, minWidth: anchor?.bounds.width ?? 0, maxHeight: screenHeight - Self.gap * 2, pick: { [weak self] in self?.pick($0) }, resize: { [weak self] in self?.place($0) })
         panel.contentView = NSView(hosting: list)
         self.panel = panel
-        // Lays the list out now, so it reports its size and is placed before it shows.
         panel.contentView?.layoutSubtreeIfNeeded()
         window.addChildWindow(panel, ordered: .above)
 
@@ -209,18 +194,15 @@ private final class DropdownMenu {
             return
         }
         close()
-        // After the menu has gone and the event that picked it has finished, as a modal panel may open.
         Task { item.action() }
     }
 
-    /// Returns the event to pass it on, or nil to swallow it.
     private func handle(_ event: NSEvent) -> NSEvent? {
         guard event.type == .keyDown else {
             if event.window === panel {
                 return event
             }
             close()
-            // A click outside only closes the menu, as for a system menu; scrolling carries on.
             return event.type == .scrollWheel ? event : nil
         }
         if !event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
@@ -263,8 +245,6 @@ private final class DropdownMenu {
         }
     }
 
-    /// Says the highlighted row, and on opening the menu's name first. VoiceOver may never move into the menu's panel, which
-    /// doesn't take focus, so this is posted on the button that opened it, where VoiceOver already is.
     private func announceHighlight(opening: Bool = false) {
         let row = state.highlighted.flatMap { state.entries[$0].pickable }
         var parts: [String] = []
@@ -285,19 +265,16 @@ private final class DropdownMenu {
 }
 
 private struct DropdownList: View {
-    /// The list's inset from the menu's edge.
     private static let inset: CGFloat = 5
 
     let title: String
     let state: DropdownState
     let minWidth: CGFloat
-    /// The tallest the panel may be, shadow room included; a longer list scrolls.
     let maxHeight: CGFloat
     let pick: (Int) -> Void
     let resize: (CGSize) -> Void
     @State private var contentSize = CGSize.zero
 
-    /// What's left for the rows once the surface's padding and the shadow's room are taken off.
     private var rowsHeight: CGFloat {
         maxHeight - Self.inset * 2
     }
@@ -365,7 +342,6 @@ private struct DropdownList: View {
     }
 }
 
-/// A native menu's surface: the group fill and the Float depth's 0.5 pt edge. The window draws the shadow.
 private struct MenuSurface: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -412,7 +388,6 @@ private struct DropdownRow: View {
             .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
             .inkOnFill(lit ? Theme.accent : nil)
             .background {
-                // The highlighted row, as the menu bar menu draws it: the accent with a faint ink inner edge.
                 if lit {
                     let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .circular)
                     shape.fill(Theme.accent)

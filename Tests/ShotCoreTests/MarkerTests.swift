@@ -29,7 +29,6 @@ private func marker(_ points: [CGPoint], lineWidth: CGFloat = 4) -> Annotation {
 @Test func aMarkerMultipliesIntoTheImageWithFlatEnds() throws {
     let doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [marker([CGPoint(x: 40, y: 50), CGPoint(x: 160, y: 50)])])
     let image = try #require(AnnotationRenderer.flatten(doc))
-    // Blue multiplied into red leaves a darker red with no blue; painted over it would show blue.
     let inked = try pixel(image, 100, 50 + 7)
     #expect(inked[0] < 0.6 && inked[1] < 0.05 && inked[2] < 0.05, "multiplied, got \(inked)")
     #expect(try pixel(image, 100, 50 + 12) == [1, 0, 0, 1], "past the marker's width")
@@ -58,7 +57,6 @@ private func marker(_ points: [CGPoint], lineWidth: CGFloat = 4) -> Annotation {
 }
 
 @Test func anOldHighlightBoxStillOpens() throws {
-    // How earlier versions saved a highlight in a video project.
     let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":{"highlight":{"_0":[[20,20],[100,40]]}},"color":{"r":1,"g":0.23,"b":0.19,"a":1},"lineWidth":4}"#
     let old = try JSONDecoder().decode(Annotation.self, from: Data(json.utf8))
     #expect(old.kind == .highlight(CGRect(x: 20, y: 20, width: 100, height: 40)))

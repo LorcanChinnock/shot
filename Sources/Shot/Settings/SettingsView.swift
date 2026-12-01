@@ -40,26 +40,19 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 final class SettingsNavigation {
     static let shared = SettingsNavigation()
     var section: SettingsSection = .general
-    /// What's typed in the sidebar's search. While it holds a word, the content lists matching rows from every section.
     var query = ""
-    /// Set while a shortcut recorder is listening, so the arrow keys reach it rather than moving between sections.
     var recordingShortcut = false
-    /// Bumped by ⌘F to put the keyboard in the search field.
     var searchFocusRequest = 0
-    /// Bumped to take the keyboard out of the search field, so the arrow keys move between sections. The window opens this
-    /// way too, since SwiftUI would otherwise give its first text field the keyboard.
     var searchBlurRequest = 0
 
     var isSearching: Bool { !SettingsSearch.terms(query).isEmpty }
 
-    /// Shows a section, ending any search.
     func open(_ section: SettingsSection) {
         query = ""
         self.section = section
         searchBlurRequest += 1
     }
 
-    /// The section above or below the one shown, for the arrow keys.
     func step(by offset: Int) {
         let sections = SettingsSection.allCases
         let index = sections.firstIndex(of: section) ?? 0
@@ -76,12 +69,10 @@ struct SettingsView: View {
     @FocusState private var searchFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let mainWindow = MainWindowNavigation.shared
-    /// The sections with a row that matches the search, which the sidebar keeps at full strength.
     @State private var matchingSections: Set<SettingsSection> = []
 
     var body: some View {
         HStack(spacing: 0) {
-            // The see-through sidebar runs the window's full height, under the traffic lights.
             if sidebarShown {
                 sidebar
             }
@@ -105,7 +96,6 @@ struct SettingsView: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            // In a narrow window the sidebar hides, and this button brings it back, as on the library.
             if !mainWindow.sidebarFits(width: shownSidebarWidth) {
                 sidebarToggle
                     .frame(height: GlassWindow.titlebarHeight)
@@ -121,11 +111,9 @@ struct SettingsView: View {
             blurSearch()
         }
         .onAppear {
-            // A turn later, once SwiftUI has handed the search field the keyboard.
             DispatchQueue.main.async(execute: blurSearch)
         }
         .background {
-            // ⌘F, as in other Mac apps' sidebars with a search field.
             Button("Search") { navigation.searchFocusRequest += 1 }
                 .keyboardShortcut("f")
                 .hidden()
@@ -150,7 +138,6 @@ struct SettingsView: View {
             .zIndex(1)
     }
 
-    /// Whether the sidebar shows: while it fits, or the sidebar button brings it back (#1460).
     private var sidebarShown: Bool {
         mainWindow.showsSidebar(wanted: true, width: shownSidebarWidth)
     }
@@ -188,7 +175,6 @@ struct SettingsView: View {
         min(max(sidebarWidth, Self.sidebarWidths.lowerBound), Self.sidebarWidths.upperBound)
     }
 
-    /// The section's name in the title bar beside the sidebar, over a separator, with Shortcuts' Restore Defaults on the right.
     private var header: some View {
         HStack(spacing: 12) {
             Group {
@@ -208,7 +194,6 @@ struct SettingsView: View {
                 RestoreShortcutsButton()
                     .padding(.trailing, -8)
             }
-            // The window's search, which finds captures as well as settings, where the library has it.
             SettingsSearchField(navigation: navigation, focus: $searchFocused, prompt: "Search captures and settings",
                                 tip: "Search settings, and captures by name or text (⌘F)")
                 .frame(minWidth: 120, idealWidth: 290, maxWidth: 290, minHeight: 28, maxHeight: 28)
@@ -223,7 +208,6 @@ struct SettingsView: View {
     }
 }
 
-/// One section's groups of rows.
 private struct SettingsSectionContent: View {
     let section: SettingsSection
 
@@ -239,7 +223,6 @@ private struct SettingsSectionContent: View {
     }
 }
 
-/// The sections with a row matching the search, gathered from each section's results.
 struct MatchingSections: SwiftUI.PreferenceKey {
     static let defaultValue: Set<SettingsSection> = []
 
@@ -248,13 +231,11 @@ struct MatchingSections: SwiftUI.PreferenceKey {
     }
 }
 
-/// One section's rows that match the search, under its name and a Show All link, or nothing when none match.
 struct SectionResults: View {
     let section: SettingsSection
     let open: () -> Void
 
     var body: some View {
-        // The section's groups hide when none of their rows match, so no groups left means the section has no results.
         Group(subviews: SettingsSectionContent(section: section)) { groups in
             ZStack(alignment: .topLeading) {
                 Color.clear
@@ -287,8 +268,6 @@ struct SectionResults: View {
     }
 }
 
-/// Whether any setting matches `query`, without showing them: every section's rows, filtered and hidden, for the one Shot
-/// window to decide whether its library shows search results.
 struct SettingsMatchProbe: View {
     let query: String
     let found: (Bool) -> Void
@@ -308,7 +287,6 @@ struct SettingsMatchProbe: View {
     }
 }
 
-/// The bundle's app icon, which already carries its own soft shadow.
 struct AppIconView: View {
     let size: CGFloat
 
@@ -320,8 +298,6 @@ struct AppIconView: View {
             .accessibilityLabel("Shot")
     }
 }
-
-// MARK: General
 
 private struct GeneralSettings: View {
     @Setting(PreferenceKey.playSound) private var playSound: Bool
@@ -415,7 +391,6 @@ private struct GeneralSettings: View {
                 saveFolder = url.path
             }
         }
-        // A sheet on the Shot window, as the gallery's chooser opens, so the window stays put while you pick.
         if let window = NSApp.keyWindow {
             panel.beginSheetModal(for: window, completionHandler: picked)
         } else {
@@ -438,8 +413,6 @@ private struct GeneralSettings: View {
     }
 }
 
-// MARK: Capture
-
 private struct CaptureSettings: View {
     @Setting(PreferenceKey.saveAfterCapture) private var save: Bool
     @Setting(PreferenceKey.copyAfterCapture) private var copy: Bool
@@ -452,14 +425,12 @@ private struct CaptureSettings: View {
     @Setting(PreferenceKey.windowShadow) private var windowShadow: Bool
     @Setting(PreferenceKey.browserPageOnly) private var browserPageOnly: Bool
     @Environment(\.settingsQuery) private var query
-    /// Two columns, as on the board, while the content is wide enough for them, and one in a narrow window.
     @State private var twoColumns = true
 
     var body: some View {
         if SettingsSearch.terms(query).isEmpty {
             columns
         } else {
-            // Search results list each section's groups one under another, so they hide one by one when nothing matches.
             afterCapture
             capturedImage
             whileSelecting
@@ -523,16 +494,11 @@ private struct CaptureSettings: View {
     }
 }
 
-/// A miniature of picking an area over a sample window (Library & Settings › Settings · Capture): the area with its
-/// handles, and the magnifier, crosshair and size label that are switched on, drawn as the overlay draws them. Moving the
-/// mouse over it drags the area, so you can try the aids before a capture. It hides while searching, and VoiceOver skips
-/// it, since the rows above say the same.
 private struct SelectionAidsPreview: View {
     let magnifier: Bool
     let crosshair: Bool
     let sizeLabel: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Where the mouse is over the preview, or nil while it's elsewhere and the pointer rests.
     @State private var hover: CGPoint?
     @State private var cursorPushed = false
 
@@ -603,7 +569,6 @@ private struct SelectionAidsPreview: View {
         }
     }
 
-    /// Outside the area dimmed, and the overlay's 1 pt white line and dark ring around it.
     private func areaDim(_ layout: SelectionAidsPreviewLayout) -> some View {
         Canvas { context, size in
             var dim = Path(CGRect(origin: .zero, size: size))
@@ -615,7 +580,6 @@ private struct SelectionAidsPreview: View {
         .allowsHitTesting(false)
     }
 
-    /// The overlay's round white handles with ink edges, at the corners and the middle of each long side, at a smaller size.
     private func handles(_ layout: SelectionAidsPreviewLayout) -> some View {
         Canvas { context, _ in
             let radius: CGFloat = 3.5
@@ -628,7 +592,6 @@ private struct SelectionAidsPreview: View {
         .allowsHitTesting(false)
     }
 
-    /// The overlay's guides: a 1 pt white line over a 3 pt shadow, across the whole preview, with a gap at the pointer.
     private func guides(_ layout: SelectionAidsPreviewLayout) -> some View {
         Canvas { context, size in
             let x = layout.pointer.x.rounded(.down) + 0.5
@@ -649,7 +612,6 @@ private struct SelectionAidsPreview: View {
         .allowsHitTesting(false)
     }
 
-    /// The overlay's crosshair cursor while the mouse is elsewhere: white 3 pt lines under ink ones, open in the middle.
     private func pointer(at point: CGPoint) -> some View {
         Canvas { context, _ in
             let x = point.x.rounded(.down) + 0.5
@@ -668,7 +630,6 @@ private struct SelectionAidsPreview: View {
         .allowsHitTesting(false)
     }
 
-    /// The size in pixels and the ratio, above the area's top left corner, as the overlay's chips.
     private func sizeChips(_ layout: SelectionAidsPreviewLayout) -> some View {
         let size = layout.pixelSize
         return HStack(spacing: 4) {
@@ -691,9 +652,6 @@ private struct SelectionAidsPreview: View {
         .allowsHitTesting(false)
     }
 
-    /// The overlay's loupe: the sample window magnified six times, 11 points across, ruled per point, with the pointer's row
-    /// and column lit yellow, its own point outlined in ink, and its position in pixels underneath, in a white ring and an
-    /// ink one with a soft shadow.
     private func loupe(_ layout: SelectionAidsPreviewLayout) -> some View {
         let side = SelectionAidsPreviewLayout.loupeSide
         let zoom = SelectionAidsPreviewLayout.magnification
@@ -748,9 +706,6 @@ private struct SelectionAidsPreview: View {
     }
 }
 
-/// The desktop the Capture preview pictures: warm wallpaper and the sample window, so the area, guides and loupe have
-/// something to land on. A Quick Access card in the Quick Access preview shows it too, as its capture. It stays light in
-/// dark mode, as a screenshot of another app would.
 private struct PreviewScene: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -763,7 +718,6 @@ private struct PreviewScene: View {
     }
 }
 
-/// A light sample window with a sidebar, a heading, lines of text and a yellow tag, 270 × 170 pt.
 private struct PreviewSampleWindow: View {
     static let size = CGSize(width: 270, height: 170)
 
@@ -817,8 +771,6 @@ private struct PreviewSampleWindow: View {
     }
 }
 
-// MARK: Quick Access
-
 private struct QuickAccessSettings: View {
     @Setting(PreferenceKey.quickAccessPosition) private var position: QuickAccessPosition
     @Setting(PreferenceKey.quickAccessDuration) private var duration: Double
@@ -836,22 +788,15 @@ private struct QuickAccessSettings: View {
     }
 }
 
-/// A desktop with a Quick Access card in the chosen corner, drawn as the real card is (Library & Settings › Settings ·
-/// Quick Access). The card slides in from its edge, the caption under the panel counts down the auto-close time, and the
-/// card slides out when it runs out and comes back after a moment. Hovering the card holds it under the real card's
-/// hover buttons, and the timer starts again when the pointer leaves, as it does after a capture. It hides while
-/// searching, and VoiceOver skips it, since the rows above say the same.
 private struct QuickAccessPreview: View {
     let position: QuickAccessPosition
     let duration: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width: CGFloat = 0
     @State private var shown = false
-    /// Set when the timer closed the card, until the next one arrives.
     @State private var closed = false
     @State private var hovering = false
     @State private var secondsLeft = 0
-    /// The corner the card last arrived in, so changing corners brings it in from the new edge.
     @State private var shownIn: QuickAccessPosition?
 
     private static let ink = Color(hex: 0x16161A)
@@ -904,8 +849,6 @@ private struct QuickAccessPreview: View {
         return Text("Closes in \(secondsLeft)s. Hover over the card to keep it open.")
     }
 
-    /// The real card at the preview's scale: a capture filling a white card with a hairline edge and a window shadow,
-    /// sliding in from its edge as the real one does, or fading under Reduce Motion.
     private func card(_ layout: QuickAccessPreviewLayout) -> some View {
         let shape = RoundedRectangle(cornerRadius: layout.cardRadius, style: .circular)
         let away = !shown && !reduceMotion
@@ -937,11 +880,8 @@ private struct QuickAccessPreview: View {
     private var arrive: Animation { reduceMotion ? Motion.fade : .spring(response: 0.45, dampingFraction: 0.82) }
     private var leave: Animation { reduceMotion ? Motion.fade : .easeIn(duration: 0.3) }
 
-    /// Brings the card in, counts down while the pointer is off it, sends it out when the time runs out and brings it
-    /// back, until the corner, the duration or the hover changes and this starts again.
     private func run() async {
         if shownIn != position {
-            // The first showing, or a new corner: the card comes in from that corner's edge.
             var still = Transaction()
             still.disablesAnimations = true
             withTransaction(still) { shown = false }
@@ -983,8 +923,6 @@ private struct QuickAccessPreview: View {
     }
 }
 
-/// The real card's hover state at the preview's scale: the scrim, Copy and Save As… in the middle, Close and Annotate at
-/// the top and Pin at the bottom right. The Copy button is ink, as on the real card.
 private struct QuickAccessPreviewHover: View {
     let scale: CGFloat
 
@@ -1032,8 +970,6 @@ private struct QuickAccessPreviewHover: View {
     }
 }
 
-/// The desktop behind the card, as wide as the pane: the Capture preview's warm wallpaper, a menu bar, and its sample
-/// window in the middle at the pictured display's scale. It stays light in dark mode, as a screenshot would.
 private struct QuickAccessDesktop: View {
     let layout: QuickAccessPreviewLayout
 
@@ -1070,8 +1006,6 @@ private struct QuickAccessDesktop: View {
     }
 }
 
-// MARK: Recording
-
 private struct RecordingSettings: View {
     @Setting(PreferenceKey.recordingFPS) private var fps: Int
     @Setting(PreferenceKey.recordShowsCursor) private var showsCursor: Bool
@@ -1079,14 +1013,11 @@ private struct RecordingSettings: View {
     @Setting(PreferenceKey.showRecordingBorder) private var border: Bool
     @Setting(PreferenceKey.copyAfterRecording) private var copy: Bool
     @Setting(PreferenceKey.adjustBeforeRecording) private var adjust: Bool
-    // Read only so the GIF summary updates when the video editor changes them.
     @Setting(PreferenceKey.gifFrameRate) private var gifFrameRate: Int
     @Setting(PreferenceKey.gifWidth) private var gifWidth: Int
     @Environment(\.settingsQuery) private var query
-    /// Two columns, as on the board, while the content is wide enough for them, and one in a narrow window.
     @State private var twoColumns = true
 
-    /// 120 fps shows only with a display that fast, or when it's already chosen so the selection never disappears.
     private var frameRates: [Int] {
         RecordingFrameRate.selectable(maximumDisplayRate: NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 0, current: fps)
     }
@@ -1099,7 +1030,6 @@ private struct RecordingSettings: View {
         if SettingsSearch.terms(query).isEmpty {
             columns
         } else {
-            // Search results list each section's groups one under another, so they hide one by one when nothing matches.
             SoundSettings()
             pointer
             afterRecording
@@ -1201,7 +1131,6 @@ private struct SoundSettings: View {
         }
     }
 
-    /// Names the microphone Shot records with when the picker doesn't: System default, or a saved one that's unplugged.
     private var inputSubtitle: String? {
         let choice = DeviceChoice(savedID: deviceID, savedName: deviceName, connectedIDs: devices.map(\.uniqueID))
         guard let fallback = AVCaptureDevice.default(for: .audio)?.localizedName else {
@@ -1215,9 +1144,6 @@ private struct SoundSettings: View {
     }
 }
 
-/// The dark card over the Camera group (Library & Settings › Settings · Recording): the camera in a circle with the camera
-/// bubble's 3 pt white ring, live and mirrored while Preview runs, beside the camera's name and the Preview button. It
-/// hides while searching, since it isn't a row.
 private struct CameraPreviewCard: View {
     @Setting(PreferenceKey.cameraDeviceID) private var deviceID: String
     @State private var name = ""
@@ -1272,10 +1198,8 @@ private struct CameraPreviewCard: View {
         .hiddenWhileSearching()
     }
 
-    /// The camera in its ring: live while Preview runs, otherwise a quiet figure in its place.
     private var bubble: some View {
         ZStack {
-            // Opaque, since the ring is a white disc behind the circle, as it is on the bubble.
             Circle().fill(Color(hex: 0x3A3A3F))
             Image(systemName: "person.fill")
                 .font(.system(size: 34))
@@ -1327,7 +1251,6 @@ private struct CameraSettings: View {
     }
 }
 
-/// A running preview follows the device picked in Settings.
 @MainActor
 private func restart(_ preview: DevicePreview, deviceID: String) {
     if preview.isRunning {
@@ -1336,11 +1259,9 @@ private func restart(_ preview: DevicePreview, deviceID: String) {
 }
 
 private struct DevicePicker: View {
-    /// The kind of device, which VoiceOver reads as the pop-up's name.
     let title: LocalizedStringResource
     let devices: [AVCaptureDevice]
     @Binding var selection: String
-    /// The picked device's name, saved with it so it can still be named once it's unplugged.
     @Binding var selectionName: String
     var maxWidth: CGFloat = 150
 
@@ -1368,7 +1289,6 @@ private struct DevicePicker: View {
         selection = id
     }
 
-    /// A saved device that's unplugged, which Shot goes back to once it's connected again.
     private var missingName: String {
         selectionName.isEmpty ? String(localized: "Saved device (not connected)") : String(localized: "\(selectionName) (not connected)")
     }
@@ -1382,11 +1302,6 @@ private struct DevicePicker: View {
     }
 }
 
-// MARK: Shortcuts
-
-/// Settings › Shortcuts (Library & Settings › Settings · Shortcuts): the switch that takes ⇧⌘4 and ⇧⌘5 from macOS, each
-/// action's global shortcut with its icon, and a reference of the keys that work while picking what to capture. Restore
-/// Defaults sits in the title bar (`RestoreShortcutsButton`).
 private struct ShortcutSettings: View {
     @Setting(PreferenceKey.replacesSystemScreenshots) private var replacesSystemScreenshots: Bool
     @State private var macOSOwnsKeys = SystemShortcuts.macOSOwnsKeys
@@ -1427,19 +1342,15 @@ private struct ShortcutSettings: View {
         PickingKeysCard()
     }
 
-    /// The menu bar menu's icon for the action, with Record in record red as it is there.
     private func icon(for action: ShotAction) -> SettingRow<ShortcutRecorderView>.Icon {
         action.isRecording ? .init(symbol: action.symbol, tint: Theme.record) : .init(symbol: action.symbol)
     }
 }
 
 extension Notification.Name {
-    /// Posted after Restore Defaults puts the shortcuts back, so the pane checks again whether macOS still owns the keys.
     fileprivate static let shortcutsRestored = Notification.Name("ShotShortcutsRestored")
 }
 
-/// Restore Defaults in the title bar while Shortcuts shows: it puts every shortcut back and gives the ⇧⌘4 and ⇧⌘5 keys
-/// to Shot again, as the button under the shortcuts did before.
 private struct RestoreShortcutsButton: View {
     var body: some View {
         Button("Restore Defaults") {
@@ -1453,8 +1364,6 @@ private struct RestoreShortcutsButton: View {
     }
 }
 
-/// "While picking what to capture": the overlay's keys from `PickingKey.all` as keycaps, three to a row (two in a narrow
-/// window), on a group panel. It isn't a row, so it hides while searching.
 private struct PickingKeysCard: View {
     @State private var columns = 3
 
@@ -1484,18 +1393,14 @@ private struct PickingKeysCard: View {
     }
 }
 
-// MARK: About
-
 private struct AboutSettings: View {
     @Environment(\.settingsQuery) private var query
-    /// Two columns, as on the board, while the content is wide enough for them, and one in a narrow window.
     @State private var twoColumns = true
 
     var body: some View {
         if SettingsSearch.terms(query).isEmpty {
             columns
         } else {
-            // Search results list each section's groups one under another, so they hide one by one when nothing matches.
             UpdatesCard()
             PermissionsCard()
             DataCard()
@@ -1524,7 +1429,6 @@ private struct AboutSettings: View {
     }
 }
 
-/// Shot's icon, name and version over what the last update check found.
 private struct AboutHeader: View {
     @Bindable private var updater = Updater.shared
 
@@ -1558,7 +1462,6 @@ private struct AboutHeader: View {
     }
 }
 
-/// "Up to date" beside a success dot only after a check in this session found nothing, and otherwise what Shot does know.
 private struct UpdateStatusLine: View {
     let status: UpdateStatus
 
@@ -1604,7 +1507,6 @@ private struct UpdatesCard: View {
     }
 }
 
-/// The links to the guide, the code, bug reports, the acknowledgements and sponsoring, each a whole row.
 private struct ProjectCard: View {
     var body: some View {
         SettingsCard(title: "Project") {
@@ -1627,8 +1529,6 @@ private struct ProjectCard: View {
     private static let sponsors = URL(string: "https://github.com/sponsors/LorcanChinnock")!
 }
 
-/// A row that opens something outside Settings: its icon and name, with an arrow on the right. It has no description, so
-/// `words` carries what a search might use instead, such as "sponsor" for Support Shot.
 private struct LinkRow: View {
     let title: String
     let words: String
@@ -1638,7 +1538,6 @@ private struct LinkRow: View {
     @Environment(\.settingsContext) private var context
 
     var body: some View {
-        // Matched here as well as in the row, so a row that doesn't match leaves no button behind for the group to count.
         if SettingsSearch.matches(query, in: context + [title, words]) {
             Button(action: action) {
                 SettingRow(title: title, icon: SettingRow.Icon(symbol: symbol)) {
@@ -1658,8 +1557,6 @@ private struct LinkRow: View {
     }
 }
 
-/// Each permission Shot uses, with Allowed or a button that asks for it. It re-reads them every two seconds while it shows,
-/// since macOS doesn't say when one changes in System Settings.
 private struct PermissionsCard: View {
     @State private var screenGranted = Permissions.hasScreenCapture
     @State private var screenRequested = Permissions.requestedScreenCapture
@@ -1675,7 +1572,6 @@ private struct PermissionsCard: View {
         cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
     }
 
-    /// macOS applies a new Screen Recording grant only after a relaunch, so once Shot has asked, the row says so.
     private var screenSubtitle: String {
         screenGranted || !screenRequested
             ? String(localized: "Needed for every capture.")
@@ -1694,7 +1590,6 @@ private struct PermissionsCard: View {
                                 .buttonStyle(ThemeButtonStyle())
                                 .fixedSize()
                         }
-                        // Asking a second time would wipe a grant macOS hasn't applied yet, so after the first it opens System Settings.
                         AllowButton(opensSettings: screenRequested) {
                             if screenRequested {
                                 Permissions.openSettings()
@@ -1710,15 +1605,12 @@ private struct PermissionsCard: View {
                 if accessibilityGranted {
                     AllowedTag()
                 } else {
-                    // macOS's own prompt has a button straight to System Settings.
                     AllowButton(opensSettings: false) { Permissions.requestAccessibility() }
                 }
             }
             MediaPermissionRow(title: "Microphone", subtitle: "Only to record your voice.", mediaType: .audio, status: $microphoneStatus, pane: "Privacy_Microphone")
             MediaPermissionRow(title: "Camera", subtitle: "Only for the camera bubble.", mediaType: .video, status: $cameraStatus, pane: "Privacy_Camera")
         }
-        // A menu bar app may not become active when Settings opens or regains focus, so also re-read when the window
-        // appears and when it becomes key, and every two seconds for a change made in System Settings.
         .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
@@ -1743,7 +1635,6 @@ private struct MediaPermissionRow: View {
             if status == .authorized {
                 AllowedTag()
             } else {
-                // macOS asks only while the status is not determined; after a denial only System Settings can change it.
                 AllowButton(opensSettings: status != .notDetermined) {
                     if status == .notDetermined {
                         Task {
@@ -1759,7 +1650,6 @@ private struct MediaPermissionRow: View {
     }
 }
 
-/// A permission that's allowed: a check and "Allowed" in success green on a pale green pill.
 private struct AllowedTag: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -1779,7 +1669,6 @@ private struct AllowedTag: View {
     }
 }
 
-/// Asks macOS for a permission, or opens its list in System Settings once macOS won't ask again.
 private struct AllowButton: View {
     let opensSettings: Bool
     let action: () -> Void
@@ -1792,8 +1681,6 @@ private struct AllowButton: View {
     }
 }
 
-/// The save folder, the originals kept for undo after Save, and resetting every setting. Clearing and resetting each take a
-/// second click to confirm.
 private struct DataCard: View {
     @State private var confirmingReset = false
     @State private var confirmingClear = false
@@ -1803,7 +1690,6 @@ private struct DataCard: View {
         ByteCountFormatter.string(fromByteCount: keptBytes, countStyle: .file)
     }
 
-    /// The board's shorter line, with the size, or what Shot keeps while there's nothing to clear.
     private var keptSubtitle: LocalizedStringResource {
         keptBytes == 0
             ? "None yet. Shot keeps a screenshot’s original when Save goes over it, so you can undo."

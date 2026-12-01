@@ -5,7 +5,6 @@ import Testing
 
 private let blue = RGBA(0, 0, 1)
 
-// The test images use device RGB, so sRGB annotation colours can land a step off their exact values.
 private func isBlue(_ p: [UInt8]) -> Bool { p[0] < 30 && p[1] < 30 && p[2] > 225 && p[3] == 255 }
 private func isRed(_ p: [UInt8]) -> Bool { p[0] > 225 && p[1] < 30 && p[2] < 30 && p[3] == 255 }
 private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
@@ -20,7 +19,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
 @Test func paintedBoundsCoverStrokesAndArrowheads() {
     let line = Annotation(kind: .line(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 110, y: 10)), color: blue, lineWidth: 4)
     #expect(line.paintedBounds == CGRect(x: 8, y: 8, width: 104, height: 4))
-    // The head is max(12, 4 × 4) = 16 long and 16 × 0.45 = 7.2 wide on each side.
     let arrow = Annotation(kind: .arrow(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 110, y: 10)), color: blue, lineWidth: 4)
     #expect(arrow.paintedBounds.contains(CGRect(x: 8, y: 2.8, width: 104, height: 14.4)))
     let highlight = Annotation(kind: .highlight(CGRect(x: 0, y: 0, width: 50, height: 20)), color: blue, lineWidth: 4)
@@ -47,17 +45,14 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
 
 @Test func growingGrowsTheContentNotTheCropAndIgnoresAStrokeOnTheEdge() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
-    // A rect drawn along the image edge only pokes its stroke past it.
     doc.grow(toFit: Annotation(kind: .shape(.rectangle, rect: CGRect(x: 0, y: 0, width: 200, height: 100)), color: blue, lineWidth: 8), margin: 10)
     #expect(doc.canvasRect == doc.fullRect)
 
-    // Cropped to the middle, a shape past every side leaves the crop as it is.
     doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
     doc.grow(toFit: Annotation(kind: .shape(.rectangle, rect: CGRect(x: 40, y: 10, width: 120, height: 80)), color: blue, lineWidth: 4), margin: 10)
     #expect(doc.canvasRect == CGRect(x: 50, y: 20, width: 100, height: 60))
     #expect(doc.contentRect == doc.fullRect)
 
-    // A line out past the right edge grows the padding, which the crop doesn't show but uncropping does.
     doc.grow(toFit: Annotation(kind: .line(from: CGPoint(x: 90, y: 50), to: CGPoint(x: 250, y: 50)), color: blue, lineWidth: 4), margin: 10)
     #expect(doc.contentRect == CGRect(x: 0, y: 0, width: 262, height: 100))
     #expect(doc.canvasRect == CGRect(x: 50, y: 20, width: 100, height: 60))
@@ -77,7 +72,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     let expected = doc.fullRect.union(arrow.paintedBounds.insetBy(dx: -10, dy: -10)).union(note.paintedBounds.insetBy(dx: -10, dy: -10)).integral
     #expect(doc.canvasRect == expected)
 
-    // Fit shrinks too, once the annotations move back inside.
     doc.annotations = [Annotation(kind: .shape(.rectangle, rect: CGRect(x: 20, y: 20, width: 40, height: 40)), color: blue, lineWidth: 4)]
     doc.fitToContent(margin: 10)
     #expect(doc.canvasRect == doc.fullRect)
@@ -89,13 +83,11 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     doc.trimToImage()
     #expect(doc.canvasRect == doc.fullRect)
 
-    // A crop reaching into the padding is cut back to the image.
     doc.contentRect = CGRect(x: -50, y: -20, width: 400, height: 200)
     doc.crop(to: CGRect(x: 150, y: 50, width: 150, height: 100))
     doc.trimToImage()
     #expect(doc.canvasRect == CGRect(x: 150, y: 50, width: 50, height: 50))
 
-    // A crop that lies wholly in the padding has nothing left, so trim takes it off.
     doc.contentRect = CGRect(x: -50, y: -20, width: 400, height: 200)
     doc.crop(to: CGRect(x: 250, y: 0, width: 50, height: 50))
     doc.trimToImage()
@@ -118,11 +110,9 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
 @Test func aCropCanGrowBackOutToTheWholeContent() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
     doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
-    // Widening it past the image is limited to the content, and covering all of it is no crop.
     doc.crop(to: CGRect(x: -500, y: -500, width: 2000, height: 2000))
     #expect(doc.frameCrop == nil)
     #expect(doc.canvasRect == doc.fullRect)
-    // A sliver, or one with nothing in the content, changes nothing.
     doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
     doc.crop(to: CGRect(x: 900, y: 900, width: 50, height: 50))
     #expect(doc.frameCrop == CGRect(x: 50, y: 20, width: 100, height: 60))
@@ -137,7 +127,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     #expect(doc.visibleCrop == nil)
     #expect(doc.frameCrop == CGRect(x: 50, y: 20, width: 100, height: 60))
     #expect(doc.snapshot != cropped)
-    // Cropping again puts it back in effect.
     doc.crop(to: CGRect(x: 60, y: 20, width: 100, height: 60))
     #expect(!doc.isFrameCropHidden)
     #expect(doc.canvasRect == CGRect(x: 60, y: 20, width: 100, height: 60))
@@ -171,7 +160,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
     let image = try #require(AnnotationRenderer.flatten(doc))
     #expect(image.width == 100 && image.height == 60)
-    // The box reaches into the crop's first ten columns only.
     #expect(isBlue(try pixelBytes(image, 5, 30)))
     #expect(isRed(try pixelBytes(image, 20, 30)))
     doc.isFrameCropHidden = true
@@ -238,7 +226,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
 }
 
 @Test func exportRendersAnArrowIntoALabelOutsideTheImage() throws {
-    // A 100 × 100 red image, an arrow from its middle to a counter 60 px to its right.
     var doc = EditorDocument(base: solidImage(width: 100, height: 100))
     let arrow = Annotation(kind: .arrow(from: CGPoint(x: 50, y: 50), to: CGPoint(x: 150, y: 50)), color: blue, lineWidth: 4)
     let label = Annotation(kind: .counter(1, center: CGPoint(x: 160, y: 50)), color: blue, lineWidth: 4)
@@ -251,7 +238,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     #expect(image.width > 170)
     let origin = doc.canvasRect.origin
     func at(_ x: CGFloat, _ y: CGFloat) throws -> [UInt8] { try pixelBytes(image, Int(x - origin.x), Int(y - origin.y)) }
-    // Arrow shaft inside the image, the label outside it, untouched image, and transparent padding.
     #expect(isBlue(try at(70, 50)))
     #expect(isBlue(try at(160, 32)))
     #expect(isRed(try at(20, 20)))
@@ -293,7 +279,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     let right = Annotation(kind: .note("Right", rect: CGRect(x: 180, y: 20, width: 80, height: 40)), color: blue, lineWidth: 4)
     let top = Annotation(kind: .text("Top", origin: CGPoint(x: 20, y: -10), fontSize: 20), color: blue, lineWidth: 4)
     doc.annotations = [right, top]
-    // Past the image but with no padding, as when the editor draws a canvas of its own: nothing to shrink.
     doc.shrinkPadding(margin: 10)
     #expect(doc.canvasRect == doc.fullRect)
 

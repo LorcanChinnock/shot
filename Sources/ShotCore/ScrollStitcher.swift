@@ -1,8 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// One frame of the scrolling area as the screen shows it: 4 bytes a pixel with alpha last in memory (BGRA or RGBA),
-/// top row first. The pointer is only read while `process` runs.
 public struct ScrollFrame {
     public let width: Int
     public let height: Int
@@ -17,46 +15,28 @@ public struct ScrollFrame {
     }
 }
 
-/// Builds one image out of the frames of an area the person scrolls themselves, in any direction.
-///
-/// Each new frame is lined up with the last one: phase correlation on a small grey copy proposes the likely moves, and
-/// each is checked tile by tile against the pixels, so a repeating table or a sticky header can't fool it. The frame
-/// is then anchored to the canvas at device resolution, so every join is within a pixel and the text stays sharp.
-/// Tiles that don't follow the content on an axis, such as a sticky header, a pinned column or a floating button, are
-/// painted once at the edge of the image they stick to, and the content under them is filled in as it comes into view.
-///
-/// One instance belongs to one queue: frames go in on it, and the preview and result are read on it.
 public final class ScrollStitcher {
     public enum ByteOrder: Sendable {
         case bgra
         case rgba
     }
 
-    /// What the panel shows after a frame.
     public struct Update: Sendable {
         public let status: ScrollCaptureStatus
-        /// The image so far, in pixels.
         public let size: CGSize
-        /// Where the area is within the image, in pixels from its top left.
         public let viewport: CGRect
-        /// Whether the image changed.
         public let changed: Bool
-        /// Frames the image is built from so far.
         public let framesKept: Int
-        /// Whether a header that stays at the top of the area was found, which the image shows once.
         public let hasStickyHeader: Bool
     }
 
     let width: Int
     let height: Int
-    /// Device pixels per point: the box the greys average.
     let scale: Int
     let byteOrder: ByteOrder
-    /// Tiles are `tile` device pixels square, 8 points, so a sticky band's edge is placed within half a line of text.
     let tile: Int
     let columns: Int
     let rows: Int
-    /// The grey copies: level 1 at a pixel a point, level 2 at half that.
     private let width1: Int, height1: Int, width2: Int, height2: Int
     private let correlator: PhaseCorrelator
 
@@ -66,88 +46,64 @@ public final class ScrollStitcher {
     private var current1: [Float]
     private var previous2: [Float]
     private var current2: [Float]
-    /// Per tile: whether the current frame has enough detail there to line up on.
     private var textured: [Bool]
     private var texturedCount = 0
     private var residuals: [Float]
 
-    /// Per tile, from -1 (stays put) to 1 (follows the content) on each axis, and how often it changed in place.
     private var followX: [Float]
     private var followY: [Float]
     private var changing: [Float]
-    /// Per tile, the edges it sticks to, as `Anchor` flags; 0 for content.
     private var flags: [UInt8]
     private var previousFlags: [UInt8]
     private var bands: [Band]
     private var previousBands: [Band]
 
     let canvas: ScrollCanvas
-    /// Where the previous frame sits, in world pixels: the first frame is at the origin.
     private(set) var position = (x: 0, y: 0)
     private var previousPosition = (x: 0, y: 0)
-    /// How far the view has been on each side, which sticky edges anchor to.
     private(set) var extremes = (minX: 0, maxX: 0, minY: 0, maxY: 0)
     private var lastShift = (x: 0, y: 0)
     private var overshoot = ScrollOvershoot()
-    /// Whether the image is built at the end from the frames kept along the way, which is more robust than the
-    /// canvas painted as they came; off, it's the canvas.
     public var composes = ProcessInfo.processInfo.environment["NOCOMPOSE"] == nil
     private var keys: [ScrollKeyFrame] = []
-    /// Tiles of the image that kept frames cover.
     private var keyCoverage = Set<Int>()
-    /// The frame furthest left, right, up and down.
     private var furthest: [ScrollKeyFrame?] = [nil, nil, nil, nil]
     private var reachingBefore = [true, true, true, true]
     private var reach = (minX: 0, maxX: 0, minY: 0, maxY: 0)
     private var bandVotes: ScrollBandVotes
-    /// The frame the next pair of votes is against, and where the area was for it.
     private let voteReference: UnsafeMutablePointer<UInt8>
     private var voteReferencePosition = (x: 0, y: 0)
     private var keyBytes = 0
-    /// How far the area moves, as a share of its size, before another frame is kept.
     private var keySpacing = 6
-    /// Set when the frames kept can't be thinned to the budget and still cover the image.
     private var keysIncomplete = false
-    /// Bytes in one frame.
     var frameBytes: Int { width * height * 4 }
-    /// Bytes of frames kept for the final pass.
     var keyBudget = 400_000_000
     private var excludesPinned = false
-    /// Per tile: whether it has detail and is identical in this frame and the last, which marks it as pinned.
     private var stayPut: [Bool]
-    /// Frames in a row that didn't line up.
     private var failures = 0
     private static let sweepFailures = 4
     private var lastReceived1: [Float] = []
     private var stillSinceLastFrame = false
     private var frames = 0
-    /// Frames that lined up and were painted, the first included.
     private var linedUp = 0
-    /// Set once any tile sticks to the top edge, and kept: the header is in the image once from then on.
     public private(set) var hasStickyHeader = false
     private var hitLimit = false
     public private(set) var status: ScrollCaptureStatus = .ready
-    /// Set to collect `diagnostics` for each frame: what lined up and how well, for logs and tests.
     public var collectsDiagnostics = false
     public private(set) var diagnostics = ""
 
-    // Thresholds on the 0–255 grey scale.
     private static let textureThreshold: Float = 8
     private static let agree2: Float = 10, cap2: Float = 24
     private static let agree1: Float = 14, cap1: Float = 32
     private static let agreeDevice: Float = 28, capDevice: Float = 56, gateDevice: Float = 14
     private static let voteMargin: Float = 8
     private static let peakCount = 5
-    /// How many well-separated moves are settled at the device pixel and judged against each other.
     private static let rivalCount = 12
-    /// Points the area moves before another pair votes on what's pinned.
     private static let voteSpacing = 12
     private static let partsMargin: Float = 0.08
     private static let stayPutLimit: Float = 3
-    /// Points at each side of the area where a fading scroll bar can lie.
     private static let barWidth = 16
 
-    /// `scale` is device pixels per point. Frames must be `width` × `height` device pixels.
     public init(width: Int, height: Int, scale: Int, byteOrder: ByteOrder, limits: ScrollCaptureLimits = .standard) {
         precondition(width >= 16 && height >= 16 && scale >= 1)
         self.width = width
@@ -191,20 +147,15 @@ public final class ScrollStitcher {
         voteReference.deallocate()
     }
 
-    /// The image so far, in pixels.
     public var size: CGSize {
         canvas.seen.map { CGSize(width: $0.width, height: $0.height) } ?? .zero
     }
 
-    /// Where the area is within the image, in pixels from its top left.
     public var viewport: CGRect {
         let seen = canvas.seen ?? ScrollCanvas.Bounds(x0: position.x, y0: position.y, x1: position.x + width, y1: position.y + height)
         return CGRect(x: position.x - seen.x0, y: position.y - seen.y0, width: width, height: height)
     }
 
-    // MARK: Frames
-
-    /// Lines `frame` up with the last one and paints it. A frame of another size is ignored.
     public func process(_ frame: ScrollFrame) -> Update {
         guard frame.width == width, frame.height == height else {
             return update(changed: false)
@@ -213,8 +164,6 @@ public final class ScrollStitcher {
         lapMark = ContinuousClock.now
         copy(frame, into: current)
         greys()
-        // Whether the frame is the same as the one before it, whether or not that one lined up, which tells a scroll
-        // that went too far and stopped from something that keeps changing.
         stillSinceLastFrame = frames > 0 && Self.meanDifference(current1, lastReceived1) < 1.5
         lastReceived1 = current1
         lap("copy+greys")
@@ -229,7 +178,6 @@ public final class ScrollStitcher {
             swapFrames()
             return update(changed: true)
         }
-        // Until this frame says otherwise, each tile sticks where it did.
         flags = previousFlags
         bands = previousBands
         texturedCount = measureTexture()
@@ -243,8 +191,6 @@ public final class ScrollStitcher {
         }
         var lined = bestShift()
         if lined == nil || lined == .ambiguous {
-            // Bars that haven't been told apart yet can outweigh a big move, or a move across them, so once more
-            // without the tiles that haven't moved.
             excludesPinned = true
             let again = bestShift()
             excludesPinned = false
@@ -253,13 +199,10 @@ public final class ScrollStitcher {
             }
         }
         if lined == nil, failures < Self.sweepFailures {
-            // The correlation can miss on flat or sparse pages and short moves, so before giving up on a frame every move
-            // along each axis is tried on the half-size greys.
             lined = bestShift(sweeping: true)
         }
         lap("bestShift")
         guard let lined else {
-            // Nothing lined up: the content moved too far, or too much of it keeps changing in place.
             fail()
             return update(changed: false)
         }
@@ -307,15 +250,12 @@ public final class ScrollStitcher {
         return update(changed: changed)
     }
 
-    /// Frames the image is built from so far: those kept for the final pass, or every frame painted when they had to
-    /// be given up.
     public var framesKept: Int {
         composes && !keysIncomplete ? keys.count : linedUp
     }
 
     private func update(changed: Bool) -> Update {
         note("frame \(frames) → \(status) at \(position) size \(size)")
-        // After a frame, `previousFlags` holds its flags, whether it was swapped in or the frame failed.
         if !hasStickyHeader {
             hasStickyHeader = previousFlags.contains { $0 & Anchor.top != 0 }
         }
@@ -330,7 +270,6 @@ public final class ScrollStitcher {
 
     private var lapMark = ContinuousClock.now
 
-    /// Notes how long since the last lap, for the diagnostics.
     private func lap(_ name: String) {
         if collectsDiagnostics {
             let now = ContinuousClock.now
@@ -361,14 +300,12 @@ public final class ScrollStitcher {
     private func fail() {
         failures += 1
         if stillSinceLastFrame {
-            // Nothing is moving or changing: the content is simply further than a frame can follow.
             for t in 0..<changing.count {
                 changing[t] *= 0.5
             }
             status = .tooFar
             return
         }
-        // While nothing lines up, the last frame that did stays the reference, so scrolling back recovers.
         let shifts: [(Int, Int)] = [(0, 0), (lastShift.x, lastShift.y)]
         var unmatched = 0
         for t in 0..<(columns * rows) where textured[t] {
@@ -403,7 +340,6 @@ public final class ScrollStitcher {
         }
     }
 
-    /// The grey copies of the current frame: level 1 averages `scale` × `scale` device pixels, level 2 twice that.
     private func greys() {
         let scale = scale, width = width, width1 = width1, height1 = height1
         let divisor = Float(3 * scale * scale)
@@ -437,7 +373,6 @@ public final class ScrollStitcher {
         }
     }
 
-    /// Marks the tiles with enough detail to line up on: their mean absolute deviation at level 1 is above the threshold.
     private func measureTexture() -> Int {
         var count = 0
         let tile1 = 8, width1 = width1, height1 = height1
@@ -475,8 +410,6 @@ public final class ScrollStitcher {
         return count
     }
 
-    // MARK: Lining up
-
     private enum Coarse: Equatable {
         case value((x: Int, y: Int))
         case ambiguous
@@ -497,23 +430,11 @@ public final class ScrollStitcher {
         let evaluable: Int
     }
 
-    /// The device-pixel move that lines the frame up with the canvas. The correlation's peaks are each refined on
-    /// the level-1 greys, which rank them; the best two well apart are then settled on the frame and the canvas
-    /// themselves, to the device pixel, and judged there, where a move is exact and a table's digits can be told
-    /// apart. The grey level only ranks: a move half a grey pixel off scores much worse there than its true, finer
-    /// match does. Settling against the canvas rather than the last frame also anchors each frame to what's already
-    /// painted, so small errors never add up. `nil` when nothing lines up, and `.ambiguous` when two moves well
-    /// apart line up about as well, as on a pattern that repeats. A move over three quarters of the area is too far:
-    /// the sliver left can match the wrong line.
     private func bestShift(sweeping: Bool = false) -> Coarse? {
-        // The peaks come first, strongest first: a nearby guess that's tried first would stand in for a peak that's a
-        // grey pixel off it, and the half-size greys can't tell them apart.
         var shifts: [(x: Int, y: Int)] = []
         for peak in correlator.peaks(from: previous2, to: current2, count: Self.peakCount) {
             shifts.append((peak.dx * 2, peak.dy * 2))
         }
-        // On rows that look alike the peaks are a ladder one row apart and the true move can be a rung that isn't
-        // among them. The rung between two peaks, and the one past each, are tried too; the scoring picks the right one.
         let found = shifts
         var rungs: [(x: Int, y: Int)] = []
         for (i, a) in found.enumerated() where !sweeping {
@@ -525,8 +446,6 @@ public final class ScrollStitcher {
         }
         shifts.append(contentsOf: rungs)
         shifts.append(contentsOf: [(0, 0), (lastShift.x / scale, lastShift.y / scale)])
-        // A pinned bar or a still part of the page makes a strong peak at no move that hides the small moves beside it,
-        // such as the tail of a wheel notch, so a few small moves along each axis are tried too.
         for k in [2, 4, 6] {
             shifts.append(contentsOf: [(0, k), (0, -k), (k, 0), (-k, 0)])
         }
@@ -543,11 +462,9 @@ public final class ScrollStitcher {
         var ranked: [Candidate] = []
         var seen = Set<Int>()
         let minimum = max(10, texturedCount / 5)
-        // The peaks ranked cheaply on the half-size greys, so only the likeliest few are refined.
         var coarse: [Candidate] = []
         var tried: [(x: Int, y: Int)] = []
         for around in shifts where abs(around.x) * 4 <= width1 * 3 && abs(around.y) * 4 <= height1 * 3 {
-            // A peak within a pixel of one already tried lands on the same answer, since refining reaches a pixel.
             guard !tried.contains(where: { abs($0.x - around.x) <= 1 && abs($0.y - around.y) <= 1 }) else {
                 continue
             }
@@ -557,11 +474,7 @@ public final class ScrollStitcher {
                 coarse.append(candidate)
             }
         }
-        // The best three, and also the strongest peak and the last move: the half-size greys can't hold an odd move,
-        // so these rank lower than they should, and the cut would otherwise lose the true one.
         var toRefine = coarse.sorted(by: { $0.score < $1.score }).prefix(3).map(\.shift)
-        // The likeliest rungs of a ladder go too, for the same reason: the true move may be an odd one.
-        // They're ranked on the level-1 greys themselves, one move at a time, since the half-size ones can't hold an odd move.
         var rungScores: [Candidate] = []
         for rung in rungs where abs(rung.x) * 4 <= width1 * 3 && abs(rung.y) * 4 <= height1 * 3 && !rungScores.contains(where: { abs($0.shift.x - rung.x) <= 1 && abs($0.shift.y - rung.y) <= 1 }) {
             levelResiduals(level: 1, shift: rung, rowStep: 4, every: 3)
@@ -572,8 +485,6 @@ public final class ScrollStitcher {
         for rung in rungScores.sorted(by: { $0.score < $1.score }).prefix(3) where !toRefine.contains(where: { abs($0.x - rung.shift.x) <= 1 && abs($0.y - rung.shift.y) <= 1 }) {
             toRefine.append(rung.shift)
         }
-        // Every peak is refined, not only the strongest: on rows that look alike the peaks are close, and the true one
-        // can be a grey pixel off one that ranks low for it.
         let musts: [(x: Int, y: Int)] = (sweeping ? [shifts.first].compactMap { $0 } : found) + [(lastShift.x / scale, lastShift.y / scale)]
         for must in musts.map({ ($0.x, $0.y) }) {
             if let candidate = coarse.first(where: { abs($0.shift.x - must.0) <= 1 && abs($0.shift.y - must.1) <= 1 }), !toRefine.contains(where: { abs($0.x - candidate.shift.x) <= 1 && abs($0.y - candidate.shift.y) <= 1 }) {
@@ -597,10 +508,6 @@ public final class ScrollStitcher {
             return nil
         }
         var settled = [settle((x: first.shift.x * scale, y: first.shift.y * scale))]
-        // Rivals well apart that score nearly as well are settled too, to tell a repeating pattern; one that scores
-        // far worse can't be the answer. Several are settled, not only the next, since the grey level scores a true
-        // odd move worse than it deserves: on flat rows that look alike, such as tinted list rows, it can rank behind
-        // two wrong ones, and settling is the cheaper step.
         var picked = [first.shift]
         for rival in ranked.dropFirst() where picked.count < Self.rivalCount && rival.score < first.score * 3 + 12 {
             guard picked.allSatisfy({ max(abs($0.x - rival.shift.x), abs($0.y - rival.shift.y)) >= 6 }) else {
@@ -611,14 +518,9 @@ public final class ScrollStitcher {
         }
         lap("settle ×\(settled.count)")
         var judged: [Candidate] = []
-        // Two settled moves less than a few grey pixels apart are one answer found twice; the better stands.
         for candidate in settled.compactMap({ $0 }).sorted(by: { $0.score < $1.score }) where !judged.contains(where: { max(abs($0.shift.x - candidate.shift.x), abs($0.shift.y - candidate.shift.y)) < 6 * scale }) {
             judged.append(candidate)
         }
-        // A pinned column or bar moves on one axis only, so on a diagonal move it fits the move's parts but not the
-        // move; and the move across the content then scores worse than a move along one axis that the pinned part and
-        // the page's lines fit. Crediting each tile with the better of the move and its parts tells them apart, and
-        // where the parts explain just as much, as in a plain vertical scroll, the plain score decides.
         var decidedByParts = false
         if judged.count > 1, (judged[0].shift.x != 0 && judged[0].shift.y != 0) || (judged[1].shift.x != 0 && judged[1].shift.y != 0) {
             let first = agreementWithParts(judged[0].shift), second = agreementWithParts(judged[1].shift)
@@ -630,8 +532,6 @@ public final class ScrollStitcher {
         guard let best = judged.first, best.agreement >= 0.5, best.evaluable >= minimum else {
             return nil
         }
-        // Just over the gate is still a match when it carries on the move before it, which a wrong line seldom does,
-        // and the rest line up clearly worse.
         let continues = lastShift != (0, 0) && abs(best.shift.x - lastShift.x) <= scale && abs(best.shift.y - lastShift.y) <= scale
         let clearlyBest = best.agreement >= 0.65 && judged.dropFirst().allSatisfy { $0.agreement + 0.25 <= best.agreement }
         guard best.score <= Self.gateDevice || (continues && clearlyBest && best.score <= Self.gateDevice * 1.5) else {
@@ -643,8 +543,6 @@ public final class ScrollStitcher {
         return .value(best.shift)
     }
 
-    /// The share of textured tiles that fit a move of `shift` device pixels, or one of its two single-axis parts, as
-    /// when a pinned column stays put in x on a diagonal move.
     private func agreementWithParts(_ shift: (x: Int, y: Int)) -> Float {
         var fitting = 0, counted = 0
         for t in 0..<(columns * rows) where textured[t] {
@@ -667,8 +565,6 @@ public final class ScrollStitcher {
         return counted > 0 ? Float(fitting) / Float(counted) : 0
     }
 
-    /// The level-1 shift within a pixel of `around` with the least residual, searched on a third of the tiles and
-    /// every fourth row, then scored on all of them.
     private func refine(_ around: (x: Int, y: Int)) -> Candidate? {
         var best = around
         var bestScore: Float = .infinity
@@ -686,15 +582,11 @@ public final class ScrollStitcher {
         return score(shift: best, agree: Self.agree1, cap: Self.cap1)
     }
 
-    /// The device-pixel shift within a grey pixel of `around` that fits the canvas best where the frame would land,
-    /// over the tiles that follow the content. Where little of that is painted, as past the size limit, the previous
-    /// frame stands in for the canvas.
     private func settle(_ around: (x: Int, y: Int)) -> Candidate? {
         var best: Candidate?
         let reach = scale - 1
         let minimum = max(10, texturedCount / 5)
         for againstCanvas in [true, false] {
-            // The search runs on a fifth of the tiles; the winner is then scored on all of them.
             func residuals(shift: (x: Int, y: Int), every: Int) {
                 let at = (position.x + shift.x, position.y + shift.y)
                 for t in 0..<(columns * rows) {
@@ -728,14 +620,10 @@ public final class ScrollStitcher {
         return nil
     }
 
-    /// The candidate's score over the textured tiles whose match lies inside the previous frame: the mean of the
-    /// capped residuals, so a sticky header or a changing patch counts a bounded amount against it.
     private func score(shift: (x: Int, y: Int), agree: Float, cap: Float, unit: Int? = nil) -> Candidate? {
         var sum: Float = 0
         var evaluable = 0
         var agreed = 0
-        // A tile with detail that's pixel for pixel the same in both frames isn't following a move of a tile or more:
-        // it's pinned, such as a bar that hasn't been told apart yet, and counts neither for nor against.
         let far = excludesPinned && max(abs(shift.x), abs(shift.y)) * (unit ?? scale) >= tile
         let move = (x: shift.x * (unit ?? scale), y: shift.y * (unit ?? scale))
         for t in 0..<(columns * rows) where textured[t] && !(far && (stayPut[t] || pinnedBehind(t, move: move))) {
@@ -755,8 +643,6 @@ public final class ScrollStitcher {
         return Candidate(shift: shift, score: sum / Float(evaluable), agreement: Float(agreed) / Float(evaluable), evaluable: evaluable)
     }
 
-    /// Whether the part of the last frame that tile `t` is matched with, after a move of `move` device pixels, is a
-    /// pinned bar: the bar scrolled into the middle of this frame is just content, so it can't be matched.
     private func pinnedBehind(_ t: Int, move: (x: Int, y: Int)) -> Bool {
         func floorDivide(_ a: Int, _ b: Int) -> Int { a >= 0 ? a / b : -((-a + b - 1) / b) }
         let x = t % columns * tile + move.x, y = t / columns * tile + move.y
@@ -769,7 +655,6 @@ public final class ScrollStitcher {
         return false
     }
 
-    /// The level-1 shift within a pixel of `around` with the least residual.
     private func refine(_ around: (x: Int, y: Int)) -> (x: Int, y: Int) {
         var best = around
         var bestScore: Float = .infinity
@@ -786,8 +671,6 @@ public final class ScrollStitcher {
         return best
     }
 
-    /// Per-tile mean absolute differences between the current and previous grey copies at `level`, with the
-    /// previous one moved by `shift`; NaN where the moved tile leaves the frame.
     private func levelResiduals(level: Int, shift: (x: Int, y: Int), rowStep: Int, every: Int = 1) {
         let (w, h, tileSize) = level == 1 ? (width1, height1, 8) : (width2, height2, 4)
         let cur = level == 1 ? current1 : current2
@@ -825,9 +708,6 @@ public final class ScrollStitcher {
         }
     }
 
-    // MARK: Sticky parts
-
-    /// Flags for the edges a tile sticks to.
     enum Anchor {
         static let top: UInt8 = 1
         static let bottom: UInt8 = 2
@@ -835,15 +715,11 @@ public final class ScrollStitcher {
         static let right: UInt8 = 8
     }
 
-    /// Votes, per textured tile, on whether it followed the content on each axis this frame, and notes the tiles that
-    /// matched nothing. Returns whether there was any evidence to vote on.
     private func classify(shift: (x: Int, y: Int)) -> Bool {
         let hypotheses: [(x: Int, y: Int)] = [(shift.x, shift.y), (0, 0), (shift.x, 0), (0, shift.y)]
         var voted = false
         let far = max(abs(shift.x), abs(shift.y)) >= tile
         for t in 0..<(columns * rows) where textured[t] {
-            // After a big move a pinned bar from the last frame lies in the middle of this one; what a tile there
-            // matches is the bar, which says nothing about whether the tile is pinned.
             if far, pinnedBehind(t, move: shift) {
                 continue
             }
@@ -851,7 +727,6 @@ public final class ScrollStitcher {
             let rZ = deviceResidual(tile: t, shift: hypotheses[1])
             let rX = deviceResidual(tile: t, shift: hypotheses[2])
             let rY = deviceResidual(tile: t, shift: hypotheses[3])
-            // Without the move itself to test against, as at the edge the content came in from, there's nothing to say.
             guard !rS.isNaN else {
                 continue
             }
@@ -861,9 +736,6 @@ public final class ScrollStitcher {
                 continue
             }
             changing[t] *= 0.5
-            // Moved in x: the hypotheses whose x component is the shift, S and X; stayed: Y and Z. Likewise for y.
-            // A vote needs one hypothesis to fit and the other to fit clearly worse; a tile with a faint line in it
-            // fits both about as well and says nothing.
             if shift.x != 0 {
                 let follows = min(rS.orInfinite, rX.orInfinite), stays = min(rY.orInfinite, rZ.orInfinite)
                 if min(follows, stays) <= Self.agreeDevice, abs(stays - follows) >= Self.voteMargin {
@@ -882,8 +754,6 @@ public final class ScrollStitcher {
         return voted
     }
 
-    /// The mean absolute difference, over every other row and fourth column of tile `t`, between the current frame and the previous
-    /// one moved by `shift`; NaN where the moved tile leaves the frame.
     private func deviceResidual(tile t: Int, shift: (x: Int, y: Int)) -> Float {
         let rect = tileRect(t)
         let x0 = rect.x, y0 = rect.y, x1 = rect.x + rect.width, y1 = rect.y + rect.height
@@ -915,20 +785,12 @@ public final class ScrollStitcher {
         return (x, y, min(tile, width - x), min(tile, height - y))
     }
 
-    /// Settles each tile's edges from its votes. A tile without a vote of its own takes its row's vertical verdict and
-    /// its column's horizontal one, from the nearest tiles that have one, since sticky parts are bands: a header's
-    /// blank stretches scroll with its text, and a pinned column's empty cells stay with its full ones. A blank row
-    /// or column with no verdict of its own sides with a sticky neighbour across it, since a band painted a little too
-    /// wide costs nothing, while a band's blank edge painted as content would smear it over the page.
     private func assignFlags() {
         func settled(_ votes: [Float], _ t: Int) -> Float? {
             abs(votes[t]) >= 0.2 ? votes[t] : nil
         }
-        /// The nearest settled votes before and after `t`, stepping by `step` within `range`.
         let all = 0..<(columns * rows)
         let unknown = Float.nan
-        /// `values` with each unsettled entry filled from the nearest settled ones before and after it along `step`,
-        /// within runs of `length`, combined by `combine`; a single sweep each way.
         func fill(_ values: [Float], step: Int, length: Int, runs: Int, runStride: Int, combine: (Float, Float) -> Float) -> [Float] {
             var before = [Float](repeating: unknown, count: values.count), after = before
             for run in 0..<runs {
@@ -957,13 +819,10 @@ public final class ScrollStitcher {
             }
         }
         let ownY = all.map { settled(followY, $0) ?? unknown }, ownX = all.map { settled(followX, $0) ?? unknown }
-        // First by a tile's own vote or its band's: the row for vertical behaviour, the column for horizontal.
         var vertical = fill(ownY, step: 1, length: columns, runs: rows, runStride: columns) { ($0 + $1) / 2 }
         var horizontal = fill(ownX, step: columns, length: rows, runs: columns, runStride: 1) { ($0 + $1) / 2 }
-        // Then blank rows and columns from the nearest settled ones across them, siding with a sticky one.
         vertical = fill(vertical, step: columns, length: rows, runs: columns, runStride: 1) { min($0, $1) }
         horizontal = fill(horizontal, step: 1, length: columns, runs: rows, runStride: columns) { min($0, $1) }
-        // Turning sticky takes a clear verdict; staying sticky takes less, so a tile on the fence doesn't flip each frame.
         for r in 0..<rows {
             for c in 0..<columns {
                 let t = r * columns + c
@@ -981,10 +840,6 @@ public final class ScrollStitcher {
         }
     }
 
-    // MARK: Painting
-
-    /// How many pixel rows or columns of a tile belong to a sticky band on each side: all of them for a tile that
-    /// sticks, none for content, and the rows up to the band's edge for a tile the edge runs through.
     struct Band: Equatable {
         var top: UInt8 = 0
         var bottom: UInt8 = 0
@@ -992,7 +847,6 @@ public final class ScrollStitcher {
         var right: UInt8 = 0
     }
 
-    /// The x a part with `flags` lands at in the world, before its offset in the frame.
     private func anchorX(_ flag: UInt8, extremes: (minX: Int, maxX: Int, minY: Int, maxY: Int), position: (x: Int, y: Int)) -> Int {
         flag & Anchor.left != 0 ? extremes.minX : flag & Anchor.right != 0 ? extremes.maxX : position.x
     }
@@ -1001,11 +855,6 @@ public final class ScrollStitcher {
         flag & Anchor.top != 0 ? extremes.minY : flag & Anchor.bottom != 0 ? extremes.maxY : position.y
     }
 
-    /// Each tile's bands from its flags, then the edge of every band found to the pixel row across the tiles it runs
-    /// through, so the tile on either side of the edge is painted in two parts. A band ends at the last strip that
-    /// stays put: its border, shadow or colour step. A blank strip past that is painted as content, which costs
-    /// nothing when it's the page's own colour; painted as the band it would land wherever the band's edge is, which
-    /// is wrong once the view has moved away from it. When a frame can't tell, the edge found before stands.
     private func splitBands(shift: (x: Int, y: Int)) {
         for t in 0..<(columns * rows) {
             let rect = tileRect(t)
@@ -1025,8 +874,6 @@ public final class ScrollStitcher {
             }
             bands[t] = band
         }
-        // Vertical edges, between a tile and the one below it, over runs of columns where the same pair of classes
-        // meets; only a move with a vertical part says anything about them.
         for r in 0..<(rows - 1) where shift.y != 0 {
             var c = 0
             while c < columns {
@@ -1059,7 +906,6 @@ public final class ScrollStitcher {
                 c = end + 1
             }
         }
-        // Horizontal edges, between a tile and the one to its right, over runs of rows.
         for c in 0..<(columns - 1) where shift.x != 0 {
             var r = 0
             while r < rows {
@@ -1098,10 +944,6 @@ public final class ScrollStitcher {
         case stays, follows, unsure
     }
 
-    /// For each two-pixel strip of the frame rect, across its rows or its columns, whether what's there stayed put or
-    /// followed the content this frame, or whether both fit, as they do where the strip is blank in both frames. A
-    /// strip needs no detail of its own: a border that fills it still differs from what the content would have put
-    /// there.
     private func stripVerdicts(x0: Int, x1: Int, y0: Int, y1: Int, acrossRows: Bool, shift: (x: Int, y: Int)) -> [Verdict] {
         let count = acrossRows ? (y1 - y0) / 2 : (x1 - x0) / 2
         var verdicts: [Verdict] = []
@@ -1115,7 +957,6 @@ public final class ScrollStitcher {
             }
             let stays = acrossRows ? min(rZ.orInfinite, rX.orInfinite) : min(rZ.orInfinite, rY.orInfinite)
             let follows = acrossRows ? min(rS.orInfinite, rY.orInfinite) : min(rS.orInfinite, rX.orInfinite)
-            // A clear margin either way; a tiny move leaves the two close, and then the edge found before stands.
             if stays <= Self.agreeDevice, stays * 1.5 + 2 < follows {
                 verdicts.append(.stays)
             } else if follows <= Self.agreeDevice, follows * 1.5 + 2 < stays {
@@ -1127,8 +968,6 @@ public final class ScrollStitcher {
         return verdicts
     }
 
-    /// The mean absolute difference over a strip between the current frame and the previous one moved by `shift`,
-    /// sampling every other pixel; NaN where the moved strip leaves the frame.
     private func stripResidual(_ rect: (x0: Int, y0: Int, x1: Int, y1: Int), shift: (x: Int, y: Int)) -> Float {
         guard rect.x0 + shift.x >= 0, rect.x1 + shift.x <= width, rect.y0 + shift.y >= 0, rect.y1 + shift.y <= height else {
             return .nan
@@ -1149,8 +988,6 @@ public final class ScrollStitcher {
         return n > 0 ? Float(sum) / Float(3 * n) : .nan
     }
 
-    /// Calls `body` for each run of pixels in tile `t` that land together: per pixel row, the columns of its left
-    /// band, its middle and its right band, each with the flags of the edges they stick to, 0 for content.
     private func forEachRun(of t: Int, bands band: Band, _ body: (_ y: Int, _ x0: Int, _ x1: Int, _ flags: UInt8) -> Void) {
         let rect = tileRect(t)
         for row in 0..<rect.height {
@@ -1166,16 +1003,10 @@ public final class ScrollStitcher {
         }
     }
 
-    /// Paints the current frame: content where the view is, sticky parts at their edges, after clearing sticky paint
-    /// whose edge moved. Returns whether the image changed.
     private func paint(movedAnchors before: (minX: Int, maxX: Int, minY: Int, maxY: Int)) -> Bool {
-        // A tile that just turned sticky was painted as content last frame; that paint becomes sticky paint, which the
-        // moved-edge clearing below takes away if it's in the wrong place. One that stops being sticky, or sticks to
-        // another edge, loses its sticky paint, and the content under it fills in as it's seen.
         for t in 0..<(columns * rows) where flags[t] != previousFlags[t] {
             if previousFlags[t] != 0 {
                 guard flags[t] == 0 else {
-                    // Still sticky, to other edges: its old paint stays until the edge it was anchored to moves.
                     continue
                 }
                 forEachRun(of: t, bands: previousBands[t]) { y, x0, x1, runFlags in
@@ -1186,7 +1017,6 @@ public final class ScrollStitcher {
                     canvas.releasePinned(rect: (at.x + x0, at.y + y, x1 - x0, 1), flags: runFlags)
                 }
             } else {
-                // Only what this tile painted as content last frame: a part that was a band already went elsewhere.
                 let rect = tileRect(t), was = previousBands[t]
                 forEachRun(of: t, bands: bands[t]) { y, x0, x1, runFlags in
                     let row = y - rect.y
@@ -1208,8 +1038,6 @@ public final class ScrollStitcher {
         if movedFlags != 0 {
             canvas.clearPinned(anchoredTo: movedFlags)
         }
-        // The canvas must hold the view and the edges its sticky parts go to; what doesn't fit within the limits is
-        // left out.
         var needed = ScrollCanvas.Bounds(x0: position.x, y0: position.y, x1: position.x + width, y1: position.y + height)
         var used: UInt8 = 0
         for t in 0..<(columns * rows) {
@@ -1222,8 +1050,6 @@ public final class ScrollStitcher {
         if !canvas.ensure(needed) {
             hitLimit = true
         }
-        // Each pixel row is painted in runs of pixels that land together: content with the view, and each sticky
-        // part at its edges.
         var content: ScrollCanvas.Bounds?
         var pinned: ScrollCanvas.Bounds?
         for r in 0..<rows {
@@ -1273,7 +1099,6 @@ public final class ScrollStitcher {
             }
         }
         if let content {
-            // Where the last frame already painted, the preview changes too little to redraw every time.
             canvas.painted(content, refreshingOutside: ScrollCanvas.Bounds(x0: previousPosition.x, y0: previousPosition.y, x1: previousPosition.x + width, y1: previousPosition.y + height))
         }
         if let pinned {
@@ -1282,14 +1107,10 @@ public final class ScrollStitcher {
         return content != nil || pinned != nil
     }
 
-    // MARK: Output
-
-    /// The image so far at an eighth of its size, with unseen parts clear, for the panel's preview.
     public func preview() -> CGImage? {
         canvas.previewImage(byteOrder: byteOrder)
     }
 
-    /// The stitched image: every pixel seen, with the rest clear. `colorSpace` is the frames'.
     public func image(colorSpace: CGColorSpace? = nil) -> CGImage? {
         overshoot.finish(width: width, height: height)
         let space = colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
@@ -1297,8 +1118,6 @@ public final class ScrollStitcher {
             return nil
         }
         if composes, !keysIncomplete, frames > 1 {
-            // A bounce is cut when what it pulled in is flat in the frame that went furthest, which has the background
-            // and nothing else past the page's end; frames that went past where the area rested are then left out.
             let kept = overshoot.kept(of: seen) { edge, base, reach in flatBeyond(edge: edge, base: base, reach: reach) }
             if let composed = composed(over: kept, excludingBeyond: kept) {
                 return croppedImage(composed, over: kept, to: kept, colorSpace: space)
@@ -1307,8 +1126,6 @@ public final class ScrollStitcher {
         return canvas.image(byteOrder: byteOrder, colorSpace: space, keeping: overshoot.kept(of: seen) { edge, base, reach in canvas.isBlank(ScrollOvershoot.region(edge, base: base, reach: reach)) })
     }
 
-    /// Votes on what's pinned between the last reference and this frame once the area has moved a little from it, then
-    /// this frame becomes the reference.
     private func collectBandVotes() {
         let move = (x: position.x - voteReferencePosition.x, y: position.y - voteReferencePosition.y)
         guard max(abs(move.x), abs(move.y)) >= Self.voteSpacing * scale else {
@@ -1319,21 +1136,16 @@ public final class ScrollStitcher {
         voteReferencePosition = position
     }
 
-    /// Keeps the frame being processed, if the area has moved far enough from the last one kept.
     private func recordKey(force: Bool = false) {
         guard !keysIncomplete else {
             return
         }
-        // The frame furthest each way is held as well, in case it's the only one to see a corner. It's the last frame
-        // while the area keeps going that way, which is always in, so it's only copied when the next one doesn't go as far.
         let reaching = [position.x < reach.minX, position.x > reach.maxX, position.y < reach.minY, position.y > reach.maxY]
         for i in 0..<4 where reachingBefore[i] && !reaching[i] && frames > 1 {
             furthest[i] = ScrollKeyFrame(x: previousPosition.x, y: previousPosition.y, pixels: Array(UnsafeBufferPointer(start: previous, count: width * height * 4)))
         }
         reachingBefore = reaching
         reach = (min(reach.minX, position.x), max(reach.maxX, position.x), min(reach.minY, position.y), max(reach.maxY, position.y))
-        // A frame is kept once the area has moved a fair way from the last one kept, or if it's the first to see a good
-        // part of the image, as at a corner reached by a diagonal move.
         let tile = 16
         func floorDivide(_ a: Int, _ b: Int) -> Int { a >= 0 ? a / b : -((-a + b - 1) / b) }
         let tx0 = floorDivide(position.x, tile), tx1 = floorDivide(position.x + width - 1, tile)
@@ -1356,15 +1168,12 @@ public final class ScrollStitcher {
         appendKey()
     }
 
-    /// Keeps the frame being processed as it is, and keeps what's kept within the budget.
     private func appendKey() {
         guard !keysIncomplete, !keys.contains(where: { $0.x == position.x && $0.y == position.y }) else {
             return
         }
         keys.append(ScrollKeyFrame(x: position.x, y: position.y, pixels: Array(UnsafeBufferPointer(start: current, count: width * height * 4))))
         keyBytes += width * height * 4
-        // Past the budget, frames go whose neighbours still overlap by a good part, oldest first. When none can go,
-        // what's left wouldn't cover the image, so the image is built from the canvas painted along the way instead.
         while keyBytes > keyBudget {
             let droppable = (1..<max(1, keys.count - 1)).first { i in
                 abs(keys[i + 1].x - keys[i - 1].x) * 10 <= width * 6 && abs(keys[i + 1].y - keys[i - 1].y) * 10 <= height * 6
@@ -1380,20 +1189,14 @@ public final class ScrollStitcher {
         }
     }
 
-    /// The image over `bounds` from the frames kept, pinned parts found from all of them; nil when it can't be built.
     private func composed(over bounds: ScrollCanvas.Bounds, excludingBeyond limit: ScrollCanvas.Bounds) -> Data? {
         var all = keys
         for held in (0..<4).compactMap({ extremeFrame($0) }) where !all.contains(where: { $0.x == held.x && $0.y == held.y }) {
             all.append(held)
         }
-        // The last frame that lined up is always in, wherever it falls between the spacing. It takes the place of a
-        // frame kept at the same spot: the area has rested there since, and an overlay scroll bar that was over the
-        // last screenful on the way in has faded by then, so it is the one that shows the screenful clean.
         let last = ScrollKeyFrame(x: position.x, y: position.y, pixels: Array(UnsafeBufferPointer(start: previous, count: width * height * 4)))
-        // It goes first, as the composer keeps only the first few samples of a pixel.
         all.removeAll { $0.x == position.x && $0.y == position.y }
         all.insert(last, at: 0)
-        // Frames that went past where the area came to rest are the bounce, and their bars may have moved with it.
         let rested = all.filter { $0.x >= limit.x0 - 1 && $0.y >= limit.y0 - 1 && $0.x + width <= limit.x1 + 1 && $0.y + height <= limit.y1 + 1 }
         if !rested.isEmpty {
             all = rested
@@ -1406,7 +1209,6 @@ public final class ScrollStitcher {
         return ScrollComposer.compose(keys: all, width: width, height: height, bounds: bounds, bands: bands, blobs: blobs, edge: Self.barWidth * scale)
     }
 
-    /// The frame furthest left, right, up or down (0 to 3): the last one while the area is still going that way.
     private func extremeFrame(_ i: Int) -> ScrollKeyFrame? {
         if reachingBefore[i] {
             return ScrollKeyFrame(x: position.x, y: position.y, pixels: Array(UnsafeBufferPointer(start: previous, count: width * height * 4)))
@@ -1414,8 +1216,6 @@ public final class ScrollStitcher {
         return furthest[i]
     }
 
-    /// Whether the rows or columns `base..<reach` past the origin on `edge` are flat in the frame that went furthest
-    /// that way.
     private func flatBeyond(edge: Int, base: Int, reach: Int) -> Bool {
         guard let frame = extremeFrame(edge < 2 ? (edge == 0 ? 2 : 3) : (edge == 2 ? 0 : 1)) else {
             return false
@@ -1428,14 +1228,12 @@ public final class ScrollStitcher {
         }
     }
 
-    /// The part of the composed image `pixels`, which covers `bounds`, that lies in `kept`.
     private func croppedImage(_ pixels: Data, over bounds: ScrollCanvas.Bounds, to kept: ScrollCanvas.Bounds, colorSpace: CGColorSpace) -> CGImage? {
         let area = kept.intersection(bounds)
         guard !area.isEmpty else {
             return nil
         }
         if area == bounds {
-            // The whole of it: the image wraps the pixels without a second copy of them.
             return ScrollCanvas.makeImage(pixels, width: area.width, height: area.height, byteOrder: byteOrder, colorSpace: colorSpace)
         }
         var data = Data(count: area.width * area.height * 4)

@@ -8,8 +8,6 @@ import Testing
     #expect(range.duration == CMTime(value: 1500, timescale: 600))
 }
 
-// MARK: Export
-
 extension MediaTests {
     @Test func trimsWithoutReencoding() async throws {
         let folder = try temporaryFolder()

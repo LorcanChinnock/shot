@@ -3,22 +3,12 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Encodes and decodes captures as PNG or JPEG with ImageIO, preserving the Retina scale as DPI, with `ImageMetadata`
-/// beside it: whether it has the window shadow and its project ID. HEIC and GIF decode too.
 extension ImageCodec {
-    /// What a window capture that includes the macOS window shadow says in its Exif comment, so the editor opened on it
-    /// later knows not to offer a second shadow.
     static let windowShadowMarker = ImageMetadata.windowShadowComment
 
-    /// The XMP namespace of the project ID.
     static let projectNamespace = ImageMetadata.xmpNamespace
-    /// Where the ID of the file's project in Shot's own store goes.
     static let projectPath = "shot:project"
 
-    /// Encodes with DPI = 72 × scale so Retina captures open at point size. `windowShadow` marks a window capture that
-    /// includes the macOS window shadow. `projectID` keys the file's project in `ProjectStore` and goes in the file's
-    /// XMP, written in the same pass: copying the image again with metadata added would be cheaper, but ImageIO then
-    /// empties a PNG's Exif comment. `quality` is a JPEG's, from 0 to 1.
     public static func data(from image: CGImage, scale: CGFloat, format: ImageFormat = .png, quality: Double = 0.9, windowShadow: Bool = false, projectID: String? = nil) -> Data? {
         let data = NSMutableData()
         let type = format == .png ? UTType.png : UTType.jpeg
@@ -57,7 +47,6 @@ extension ImageCodec {
         return metadata
     }
 
-    /// The project ID stamped in the image file at `url`, or `nil` when it has none or isn't an image.
     public static func projectID(ofFileAt url: URL) -> String? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil),
@@ -68,7 +57,6 @@ extension ImageCodec {
         return CGImageMetadataTagCopyValue(tag) as? String
     }
 
-    /// An independent bitmap at most `maxPixelSize` on its long edge, decoded from encoded image data.
     public static func thumbnail(from data: Data, maxPixelSize: Int) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             return nil
@@ -81,9 +69,6 @@ extension ImageCodec {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    /// A JPEG of the image file at `url` for an AI agent: at most `maxPixelSize` on its long edge, never enlarged, and
-    /// at most `maxBytes`, lowering the quality and then halving the size until it fits. 1568 pixels is what vision
-    /// models scale to anyway. Transparency, such as a window shadow, goes white, since JPEG has none.
     public static func previewJPEG(at url: URL, maxPixelSize: Int = 1568, maxBytes: Int = 1_000_000) -> Data? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
@@ -91,7 +76,6 @@ extension ImageCodec {
         return previewJPEG(of: source, maxPixelSize: maxPixelSize, maxBytes: maxBytes)
     }
 
-    /// `previewJPEG(at:)` for an image already in memory, such as a video's poster frame.
     public static func previewJPEG(of image: CGImage, maxPixelSize: Int = 1568, maxBytes: Int = 1_000_000) -> Data? {
         guard let png = data(from: image, scale: 1), let source = CGImageSourceCreateWithData(png as CFData, nil) else {
             return nil
@@ -129,7 +113,6 @@ extension ImageCodec {
                     return data as Data
                 }
             }
-            // Halve what it is, not what was asked for, or a small image would take several rounds to shrink at all.
             size = min(size, max(thumbnail.width, thumbnail.height)) / 2
         }
         return nil
@@ -142,7 +125,6 @@ extension ImageCodec {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    /// Decodes the first image in `data` now, so it doesn't decode again each time it's drawn.
     public static func image(from data: Data) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             return nil
@@ -164,7 +146,6 @@ extension ImageCodec {
         return scale(of: source)
     }
 
-    /// Whether the image file at `url` is a window capture that includes the macOS window shadow.
     public static func hasWindowShadow(ofFileAt url: URL) -> Bool {
         CGImageSourceCreateWithURL(url as CFURL, nil).map(hasWindowShadow) ?? false
     }

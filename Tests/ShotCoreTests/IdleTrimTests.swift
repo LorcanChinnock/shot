@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-/// Samples 4 a second over `duration`, with the picture changing between `changes`' samples and still elsewhere.
 private func sampled(_ duration: Double, changing changes: Range<Double>?) -> (differences: [Double], times: [Double]) {
     let times = stride(from: 0, through: duration, by: 0.25).map { $0 }
     let differences = times.enumerated().map { index, time in
@@ -11,7 +10,6 @@ private func sampled(_ duration: Double, changing changes: Range<Double>?) -> (d
     return (differences, times)
 }
 
-/// Peaks 100 a second over `duration`, loud during `loud` and near silent elsewhere.
 private func audio(_ duration: Double, loud: [Range<Double>]) -> [WaveformPeak] {
     (0 ..< Int(duration * 100)).map { index in
         let time = Double(index) / 100
@@ -23,7 +21,6 @@ private func audio(_ duration: Double, loud: [Range<Double>]) -> [WaveformPeak] 
 @Test func aStillStartAndEndAreTrimmedWithPadding() throws {
     let (differences, times) = sampled(12, changing: 3 ..< 9)
     let range = try #require(IdleTrim.range(differences: differences, times: times, duration: 12))
-    // The first change is between 2.75 and 3, the last at 8.75; 0.4 s of padding either side.
     #expect(abs(range.start - 2.35) < 0.001)
     #expect(abs(range.end - 9.15) < 0.001)
 }
@@ -48,7 +45,6 @@ private func audio(_ duration: Double, loud: [Range<Double>]) -> [WaveformPeak] 
 }
 
 @Test func anEndIsLeftAloneWhenTrimmingItWouldSaveLittle() throws {
-    // The action runs to 0.25 s from the end, which with the padding saves nothing worth a trim.
     let (differences, times) = sampled(10, changing: 4 ..< 9.8)
     let range = try #require(IdleTrim.range(differences: differences, times: times, duration: 10))
     #expect(range.start > 3)
@@ -65,7 +61,6 @@ private func audio(_ duration: Double, loud: [Range<Double>]) -> [WaveformPeak] 
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
     let url = folder.appendingPathComponent("idle.mp4")
-    // Still grey for 2 s, changing from 2 s to 5 s, then still again until 7 s.
     try await writeSyntheticVideo(to: url, seconds: 7, fps: 10, width: 160, height: 90) { frame in
         frame < 20 ? 40 : frame < 50 ? 40 + (frame - 20) * 6 : 220
     }
@@ -80,7 +75,6 @@ private func recording() -> Project {
 }
 
 @Test(arguments: [
-    // Already trimmed, then the action found past the old end, before the old start, around it and inside it.
     ((0.0, 3.0), (5.0, 10.0)),
     ((7.0, 10.0), (0.0, 5.0)),
     ((2.0, 8.0), (1.0, 9.0)),
@@ -96,21 +90,16 @@ func bothHandlesLandWhereverTheTrimWas(_ was: (Double, Double), _ found: (Double
 
 @Test func theHandlesOnlyEverMoveIn() throws {
     let current = TrimRange(start: 3, end: 5, duration: 10)
-    // The action spans more than what's kept: nothing to trim, and nothing comes back.
     #expect(IdleTrim.tightening(current, to: TrimRange(start: 1, end: 9, duration: 10)) == nil)
-    // Idle time at the start of what's kept is trimmed; the end stays where the user put it.
     let tighter = try #require(IdleTrim.tightening(current, to: TrimRange(start: 3.6, end: 9, duration: 10)))
     #expect(tighter.start == 3.6 && tighter.end == 5)
-    // Action wholly outside what's kept leaves too little.
     #expect(IdleTrim.tightening(current, to: TrimRange(start: 6, end: 9, duration: 10)) == nil)
 }
 
 @Test func anEndInsideACutLandsAtTheCutsEdge() throws {
-    // 1–4 s cut: the clips are 0–1 and 4–10 of the recording.
     let cut = try #require(recording().deleting(range: 1 ..< 4))
     let start = try #require(cut.trimmingMain(to: TrimRange(start: 2.6, end: 10, duration: 10))?.trimEdit?.range)
     #expect(abs(start.start - 4) < 0.01 && abs(start.end - 10) < 0.01)
-    // 6–9 s cut: an end found at 7.5 keeps what ends at 6.
     let late = try #require(recording().deleting(range: 6 ..< 9))
     let end = try #require(late.trimmingMain(to: TrimRange(start: 0, end: 7.5, duration: 10))?.trimEdit?.range)
     #expect(abs(end.start) < 0.01 && abs(end.end - 6) < 0.01)

@@ -12,7 +12,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // First, before anything below saves a setting and makes a new user look like an earlier one.
         let saved = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain(forName:)) ?? [:]
         WelcomeWindow.loadProgress()
         Preferences.keepEarlierSelectionAids(saved: saved)
@@ -54,7 +53,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = Updater.shared
         statusMenu = StatusMenu(state: state, coordinator: coordinator)
         Task.detached(priority: .utility) {
-            // A loupe left by a run that quit or died mid-pick would otherwise swallow every click.
             ColorSampler.endLoupe()
             await Recorder.recoverLeftoverSegments()
             let swept = TemporaryCaptures.sweep()
@@ -67,17 +65,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         WelcomeWindow.showIfNeeded()
-        // Someone new hasn't been told about the takeover yet; the welcome window's setup step takes the keys.
         if Permissions.hasScreenCapture, WelcomeWindow.progress == .done {
             SystemShortcuts.takeKeys()
         }
         log.notice("Shot launched")
     }
 
-    /// A recording in progress is stopped and saved first, so quitting, or logging out, doesn't lose it.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // Editors are asked too when the session ends or Sparkle relaunches to update: Cancel stops either, and nothing
-        // is lost silently. A recording is saved first so it isn't lost while the sheets wait.
         let recording = coordinator.isRecording
         guard recording || EditorWindowController.hasUnsavedChanges || VideoEditorWindowController.hasUnsavedChanges else {
             return .terminateNow
@@ -108,9 +102,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SystemShortcuts.giveBackKeys()
     }
 
-    /// Opening Shot again from the Dock, Finder or Spotlight brings back the window used last, such as an editor. With
-    /// none open it shows Settings, the way back when the menu bar icon is hidden behind the notch or pushed off a
-    /// crowded bar. Floating panels, such as Quick Access and pins, don't count.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if GlassWindow.showMostRecent() {
             log.notice("Reopened; showing the window used last")
@@ -164,9 +155,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Shown while a glass window puts Shot in the Dock; otherwise only routes ⌘W to the key window,
-    /// ⌘X/⌘C/⌘V/⌘A/⌘Z to text fields and ⌥⌘C/⌥⌘V to the image editor.
-    /// Settings › General › Appearance, for every window and panel that doesn't set its own.
     private func applyAppearance() {
         let appearance: NSAppearance? = switch Preferences().appearance {
         case .system: nil
@@ -200,8 +188,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edit.addItem(withTitle: String(localized: "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: String(localized: "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-        // The editors' actions, named after one editor that answers each; elsewhere nothing answers them, so they're greyed out. Apply Style to All Images is the image
-        // editor's, and Trim Idle Time the video editor's.
         edit.addItem(.separator())
         edit.addItem(withTitle: String(localized: "Copy Style"), action: #selector(EditorWindowController.copyStyle(_:)), keyEquivalent: "c").keyEquivalentModifierMask = [.command, .option]
         edit.addItem(withTitle: String(localized: "Paste Style"), action: #selector(EditorWindowController.pasteStyle(_:)), keyEquivalent: "v").keyEquivalentModifierMask = [.command, .option]

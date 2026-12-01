@@ -6,7 +6,6 @@ import Testing
 
 private let yellow = RGBA(1, 0.8, 0)
 
-/// The text of each of `lines`, laid out from `string`: a line that starts its paragraph begins at 0.
 private func texts(_ lines: [CoreTextLine], of string: String) -> [String] {
     var paragraphs = string.components(separatedBy: "\n").map { Array($0.utf16) }[...]
     var paragraph: [UInt16] = []
@@ -20,7 +19,6 @@ private func texts(_ lines: [CoreTextLine], of string: String) -> [String] {
     }
 }
 
-/// The font and colour of `line`'s first glyph run.
 private func style(of line: CoreTextLine) throws -> (font: CTFont, color: CGColor) {
     let runs = CTLineGetGlyphRuns(line.line) as? [CTRun] ?? []
     let attributes = try #require(runs.first.map { CTRunGetAttributes($0) as NSDictionary })
@@ -28,8 +26,6 @@ private func style(of line: CoreTextLine) throws -> (font: CTFont, color: CGColo
     let color = try #require(attributes[kCTForegroundColorAttributeName] as! CGColor?)
     return (font, color)
 }
-
-// MARK: Text
 
 @Test func textHasOneBoldLinePerParagraphSizedToTheWidest() throws {
     let layout = TextLayout(string: "Hi there\nA", fontSize: 10, color: yellow)
@@ -74,14 +70,10 @@ private func style(of line: CoreTextLine) throws -> (font: CTFont, color: CGColo
     #expect(TextMetrics(ascent: 8, descent: 2, leading: 1).lineHeight == 11)
 }
 
-// MARK: Notes
-
-/// A note at font size 10: 6 of padding on each side, so a 72 wide note wraps at 60.
 private func note(_ string: String, width: CGFloat = 72, height: CGFloat = 0) -> NoteLayout {
     NoteLayout(string: string, rect: CGRect(x: 5, y: 7, width: width, height: height), fontSize: 10, color: yellow)
 }
 
-/// Every line fits the note's text width, not counting the spaces it ends with.
 private func expectEachLineFits(_ layout: NoteLayout) {
     for line in layout.lines {
         #expect(line.width - line.trailingWhitespaceWidth <= layout.textRect.width)
@@ -94,7 +86,6 @@ private func expectEachLineFits(_ layout: NoteLayout) {
     let lines = texts(layout.lines, of: string)
     #expect(lines.count > 1)
     #expect(lines.joined() == string)
-    // Each line but the last ends at a space, so no word is split.
     #expect(lines.dropLast().allSatisfy { $0.hasSuffix(" ") })
     expectEachLineFits(layout)
     let (font, color) = try style(of: try #require(layout.lines.first))

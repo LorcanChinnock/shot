@@ -1,7 +1,5 @@
 import Foundation
 
-/// Where each track's lane sits in the panel, top to bottom: the annotation and picture tracks above the main one, in the order
-/// they're drawn, top-most first, then the main track, then the sound tracks.
 public struct LaneLayout: Equatable, Sendable {
     public struct Lane: Equatable, Sendable {
         public var track: Int
@@ -18,7 +16,6 @@ public struct LaneLayout: Equatable, Sendable {
     public let lanes: [Lane]
     public let height: CGFloat
 
-    /// Lanes start `top` points down, below the ruler.
     public init(_ project: Project, top: CGFloat) {
         var lanes: [Lane] = []
         var y = top
@@ -37,8 +34,6 @@ public struct LaneLayout: Equatable, Sendable {
         height = y - Self.gap
     }
 
-    /// How tall the panel may be when only `available` points are left for it: the lanes scroll rather than squeeze the preview,
-    /// but never below `minimum`, which keeps the ruler and the main lane in view.
     public func visibleHeight(available: CGFloat, minimum: CGFloat) -> CGFloat {
         min(height, max(available, minimum))
     }
@@ -51,11 +46,8 @@ public struct LaneLayout: Equatable, Sendable {
         lanes.first { $0.track == track }
     }
 
-    /// How close to a lane's edge a clip dragged up or down drops between lanes, onto a new track of its own.
     public static let insertReach: CGFloat = 5
 
-    /// Where a clip dragged to `y` lands among the lanes above the main one, which are `project`'s: onto the lane under it,
-    /// or onto a new track near the edge between two lanes, above the top one, or anywhere below the bottom one.
     public func laneDrop(at y: CGFloat, in project: Project) -> LaneDrop? {
         let stacked = lanes.filter { $0.track != 0 && project.tracks[$0.track].kind != .audio }
         guard let top = stacked.first, let bottom = stacked.last else {
@@ -75,11 +67,8 @@ public struct LaneLayout: Equatable, Sendable {
 }
 
 extension Project {
-    /// How much was trimmed off the front of the main track, which the lanes leave room for before time 0.
     public var trimmedLead: Double { main.clips.first?.sourceStart ?? 0 }
 
-    /// The trimmed-off ends of the clips in track `index`, as far as they reach into empty space and no further back than
-    /// `trimmedLead` before 0, each as the clip narrowed to that stretch and placed where it would play.
     public func trimmedEnds(ofTrack index: Int) -> [Clip] {
         let clips = tracks[index].clips.sorted { $0.start < $1.start }
         var ends: [Clip] = []
@@ -106,7 +95,6 @@ extension Project {
         return ends
     }
 
-    /// Where on the timeline the main track jumps over a cut section of the same file.
     public var mainCuts: [Double] {
         zip(main.clips, main.clips.dropFirst()).compactMap { previous, next in
             next.source == previous.source && abs(next.sourceStart - previous.sourceEnd) > Self.shortestClip ? next.start : nil

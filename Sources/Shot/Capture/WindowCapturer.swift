@@ -10,13 +10,11 @@ enum WindowCapturer {
         let scale: CGFloat
     }
 
-    /// Other apps' normal windows on screen, front to back. Their titles need the Screen Recording permission.
     static func onScreenWindows() -> [WindowInfo] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         return WindowInfo.parse(list, excludingPID: ProcessInfo.processInfo.processIdentifier)
     }
 
-    /// Live capture of one window, so occluding windows do not appear.
     static func capture(windowID: CGWindowID, includeShadow: Bool) async throws -> Result {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let window = content.windows.first(where: { $0.windowID == windowID }) else {
@@ -24,7 +22,6 @@ enum WindowCapturer {
         }
         let filter = SCContentFilter(desktopIndependentWindow: window)
         let scale = CGFloat(filter.pointPixelScale)
-        // At window size SCK shrinks the window to fit its shadow; pad, then trim the unused transparent space.
         let padding: CGFloat = includeShadow ? 150 : 0
         let config = SCStreamConfiguration()
         config.width = Int((filter.contentRect.width + padding * 2) * scale)
@@ -38,7 +35,6 @@ enum WindowCapturer {
         return Result(image: image, scale: scale)
     }
 
-    /// Live capture of just the page of a browser window.
     static func capturePage(of info: WindowInfo, insets: PageInsets) async throws -> Result {
         let window = try await capture(windowID: info.windowID, includeShadow: false)
         let page = insets.page(in: CGRect(origin: .zero, size: info.frame.size))

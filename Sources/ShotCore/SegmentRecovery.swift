@@ -1,9 +1,6 @@
 import Foundation
 
-/// Decides what to do with the files a recording that never finished leaves in the segments folder: which to try to
-/// recover, which to leave alone because another copy of Shot may still be writing them, and which to sweep.
 public enum SegmentRecovery {
-    /// How long a file must have gone unchanged before it's treated as left over, in case another copy of Shot is recording into the same folder.
     public static let settleTime: TimeInterval = 600
 
     public struct File: Equatable, Sendable {
@@ -16,7 +13,6 @@ public enum SegmentRecovery {
         }
     }
 
-    /// One segment's video and, when the microphone and system audio were both on, the two files they were written to apart.
     public struct Segment: Equatable, Sendable {
         public let id: String
         public let video: String
@@ -28,19 +24,14 @@ public enum SegmentRecovery {
     }
 
     public struct Plan: Equatable, Sendable {
-        /// Segments whose video is old enough to recover, in the order they were recorded.
         public let segments: [Segment]
-        /// Old files that can't be recovered: audio whose video is gone, or files Shot didn't write.
         public let orphans: [String]
     }
 
-    /// A recording that never finished, as the recovery dialog describes it: its parts and how long they run together.
     public struct Leftover: Equatable, Sendable {
         public let segments: [Segment]
-        /// Whole seconds across every part, to the nearest second and never under one, so a short clip doesn't read "0:00".
         public let seconds: Int
 
-        /// `durations` holds each segment's length in seconds, in the same order.
         public init(segments: [Segment], durations: [TimeInterval]) {
             self.segments = segments
             let total = durations.filter(\.isFinite).reduce(0, +)
@@ -48,9 +39,7 @@ public enum SegmentRecovery {
         }
 
         public var parts: Int { segments.count }
-        /// "1:42", as the recording timer would have shown it.
         public var length: String { RecordingClock.label(seconds) }
-        /// Every file the parts were written to, their audio included, to delete when the recording is discarded.
         public var files: [String] { segments.flatMap(\.files) }
     }
 
@@ -84,7 +73,6 @@ public enum SegmentRecovery {
         return Plan(segments: segments, orphans: orphans.sorted())
     }
 
-    /// The segments' own audio files, one pair per segment, or nil unless every segment has both: a join takes all or none of them.
     public static func audio(of segments: [Segment]) -> [(system: String, microphone: String)]? {
         var pairs: [(system: String, microphone: String)] = []
         for segment in segments {

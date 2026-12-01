@@ -1,6 +1,5 @@
 import Foundation
 
-/// The system's interface font at `size` points, bold or regular.
 public struct TextFont: Hashable, Sendable {
     public var size: CGFloat
     public var bold: Bool
@@ -22,6 +21,5 @@ public struct TextMetrics: Equatable, Sendable {
         self.leading = leading
     }
 
-    /// The distance from one baseline to the next, rounded up to a whole point.
     public var lineHeight: CGFloat { (ascent + descent + leading).rounded(.up) }
 }

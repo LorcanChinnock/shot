@@ -1,8 +1,6 @@
 import Charts
 import SwiftUI
 
-/// A revenue report whose chart grows in and whose order list fills in, so a recording has something moving.
-/// Tickets in the sidebar opens a ticket list and Reports comes back, so a recording has a detour to cut.
 struct DashboardScene: View {
     @State private var page = Sidebar.Item.reports
     @State private var shown = false

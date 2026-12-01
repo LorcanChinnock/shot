@@ -16,8 +16,6 @@ final class Thumbnail: @unchecked Sendable {
     }
 }
 
-/// The gallery's decoded previews, keeping only the most recently shown. Tiles read them from here rather than
-/// holding them, so dropping one frees it however many tiles the grid keeps built.
 @MainActor
 final class ThumbnailStore {
     @MainActor
@@ -63,8 +61,6 @@ final class ThumbnailStore {
 }
 
 enum Thumbnails {
-    /// Decodes off the main actor, at most `maxPixels` on the longer side. Cancelling the caller skips the decode if it hasn't
-    /// started yet, and a video's frame if its duration was still loading; an image already decoding finishes.
     static func make(_ item: GalleryItem, maxPixels: Int = 640) async -> Thumbnail? {
         let task = Task.detached(priority: .utility) { await decode(item, maxPixels: maxPixels) }
         return await withTaskCancellationHandler {

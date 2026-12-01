@@ -1,27 +1,19 @@
 import ShotCore
 import SwiftUI
 
-/// The surfaces under the video editor's title bar, from Edit › Video editor and export.
 enum VideoEditorSurface {
-    /// The well the video sits in.
     static let well = Color(light: Color(hex: 0xECEAE5), dark: Color(hex: 0x151517))
-    /// The controls area: the playback row and the lanes.
     static let controls = Color(light: .white, dark: Color(hex: 0x1F1F22))
-    /// The hairline over the controls area.
     static let hairline = ContrastAware(standard: Theme.hairline, increased: Theme.ink.opacity(0.6))
 }
 
-/// The row over the lanes, from Edit › Video editor and export: Play, the playhead's time, Split, Cut, Trim idle and Add
-/// media, then snapping and zoom. In a narrow window, or at a larger text size, the actions drop their names.
 struct PlaybackControls: View {
     static let height: CGFloat = 30
-    /// The controls area's padding: 10 above, 14 at the sides and below, with 10 between the row and the lanes.
     static let top: CGFloat = 10
     static let side: CGFloat = 14
     static let bottom: CGFloat = 14
     static let gap: CGFloat = 10
 
-    /// The controls area's height with a plain recording's lanes: its hairline, padding, this row and the lanes.
     static let areaHeight: CGFloat = 1 + top + height + gap + TracksView.baseHeight + bottom
 
     let model: VideoEditorModel
@@ -57,7 +49,6 @@ struct PlaybackControls: View {
                 .font(.scaled(12, weight: .semibold))
                 .frame(width: 16, height: 24)
         }
-        // Export is the screen's ink button, so Play is a plain bordered one in light and dark (rule 1).
         .buttonStyle(ThemeButtonStyle(.popUp))
         .themeTip(model.isPlaying ? "Pause" : "Play", key: "Space")
         .accessibilityLabel(Text(model.isPlaying ? "Pause" : "Play"))
@@ -153,7 +144,6 @@ struct PlaybackControls: View {
     }
 }
 
-/// "0:02.40 / 0:10.50": the playhead and the edit's length. It alone reads the playhead, so playback redraws just it.
 private struct PlaybackTime: View {
     let model: VideoEditorModel
 
@@ -175,7 +165,6 @@ private struct PlaybackTime: View {
     }
 }
 
-/// Add media: puts video or sound files on the timeline, on new lanes at the playhead or at the end of the recording.
 private struct AddMediaMenu: View {
     let model: VideoEditorModel
     let named: Bool

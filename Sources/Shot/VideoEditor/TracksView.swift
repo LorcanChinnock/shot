@@ -1,16 +1,10 @@
 import ShotCore
 import SwiftUI
 
-/// The project's lanes in timeline time, from Edit › Video editor and export: a mono ruler, then each lane under its name
-/// in a column on the left. Annotation and picture lanes sit above the Video lane, whose clips show as a filmstrip, and sound
-/// lanes below it as waveforms. Drag to scrub; drag a clip to move it and its edges to trim it; drag the yellow handles at
-/// the Video lane's ends to trim; Shift-drag to select a section.
 struct TracksView: View {
     static let rulerHeight: CGFloat = 14
-    /// The ruler and the Video lane, which the window always has room for.
     static let baseHeight: CGFloat = rulerHeight + LaneLayout.gap + LaneLayout.mainHeight
 
-    /// What the project's lanes add to the window's height over a recording's Video lane alone.
     static func extraHeight(for project: Project) -> CGFloat {
         layout(for: project).height - baseHeight
     }
@@ -26,7 +20,6 @@ struct TracksView: View {
         case move(UUID, grab: Double)
         case trim(UUID, TrimHandle)
         case keyframe(UUID, time: Double)
-        /// A press on the lane names, which does nothing.
         case ignored
     }
 
@@ -39,38 +32,30 @@ struct TracksView: View {
     }
 
     let model: VideoEditorModel
-    /// How much of the lanes show; they scroll when it's less than all of them.
     let height: CGFloat
     @State private var scroll = ScrollPosition()
     @State private var scrollX: CGFloat = 0
     @State private var gesture: (kind: Gesture, startX: CGFloat, pointsPerSecond: CGFloat)?
     @State private var pinchStart: Double?
     @State private var hoveredTrack: Int?
-    /// The lane switch Tab has focused, which shows that lane's switches as the pointer would.
     @FocusState private var focusedSwitch: LaneSwitch?
-    /// The annotation clip under the pointer, which right-clicking offers to rename.
     @State private var hoveredAnnotation: UUID?
-    /// The annotation clip whose name is being edited in place.
     @State private var renaming: UUID?
     @Environment(\.textSize) private var textSize
 
     var body: some View {
         let layout = Self.layout(for: model.project)
         GeometryReader { geometry in
-            // The lanes start right of the names; `viewWidth` is the part of the view they show in.
             let viewWidth = max(1, geometry.size.width - LaneLayout.labelWidth)
             let width = viewWidth * model.zoom
             let timeline = TrimTimeline(duration: model.fitDuration, minX: 0, width: width)
             let pointsPerSecond = width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
-            // What was trimmed off the front shows before 0, so the lanes start that far in.
             let lead = model.project.trimmedLead
             let leadX = CGFloat(lead) * pointsPerSecond
-            // Where time 0 sits in the scrolling content: past the names and what was trimmed off the front.
             let originX = LaneLayout.labelWidth + leadX
             let reach = model.project.tracks.indices.flatMap(model.project.trimmedEnds).map(\.end).max() ?? 0
             ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 lanes(timeline, layout: layout, leadX: leadX)
-                    // Each clip, keyframe and cut is its own VoiceOver element, and the playhead adjusts the time.
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(Text("Timeline"))
                     .offset(x: originX)
@@ -91,7 +76,6 @@ struct TracksView: View {
                     .gesture(drag(timeline, layout: layout, originX: originX))
                     .contextMenu { laneMenu }
                     .task(id: thumbnailRequests(width: width)) {
-                        // Zooming and resizing change the requests many times a second, so wait for them to settle.
                         try? await Task.sleep(for: .milliseconds(150))
                         guard !Task.isCancelled else {
                             return
@@ -106,7 +90,6 @@ struct TracksView: View {
                 scrollX = new
             }
             .onChange(of: model.zoom) { old, new in
-                // Zoom around the playhead if it's in view, or the middle of the view if not.
                 let oldWidth = viewWidth * CGFloat(old)
                 let oldX = oldWidth * CGFloat((model.playhead + lead) / max(model.fitDuration, .leastNonzeroMagnitude)) - scrollX
                 let anchor = (0...viewWidth).contains(oldX) ? oldX : viewWidth / 2
@@ -132,7 +115,6 @@ struct TracksView: View {
         for (index, track) in model.project.tracks.enumerated() where track.kind == .video {
             for clip in track.clips where clip.size.height > 0 && !requests.contains(where: { $0.source == clip.source }) {
                 let height = index == 0 ? LaneLayout.mainHeight : LaneLayout.pictureHeight
-                // The thumbnails are spread over the whole file, so size them for it, not for the part that's showing.
                 let wholeWidth = width * clip.sourceDuration / max(model.fitDuration, .leastNonzeroMagnitude)
                 let aspect = clip.size.width / clip.size.height
                 requests.append(ThumbnailRequest(source: clip.source, duration: clip.sourceDuration, aspectRatio: aspect, count: min(300, TrimTimeline.thumbnailCount(width: wholeWidth, height: height, aspectRatio: aspect)), height: height))
@@ -141,9 +123,6 @@ struct TracksView: View {
         return requests
     }
 
-    // MARK: Lanes
-
-    /// `leadX` is where time 0 sits in the lanes.
     private func lanes(_ timeline: TrimTimeline, layout: LaneLayout, leadX: CGFloat) -> some View {
         let pointsPerSecond = timeline.width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
         let project = model.project
@@ -153,7 +132,6 @@ struct TracksView: View {
             ForEach(layout.lanes, id: \.track) { lane in
                 ForEach(project.tracks[lane.track].annotations) { clip in
                     annotationClip(clip, height: lane.height, pointsPerSecond: pointsPerSecond)
-                        // Faded while it's dragged to another lane, where the marker shows it'll land.
                         .opacity(model.laneDrop?.clip == clip.id ? 0.4 : 1)
                         .offset(x: CGFloat(clip.start) * pointsPerSecond, y: lane.y)
                 }
@@ -185,7 +163,6 @@ struct TracksView: View {
                 ForEach(animation.times, id: \.self) { time in
                     let selected = model.selectedKeyframe.map { abs($0 - time) <= Keyframes.tolerance } ?? false
                     diamond(selected: selected)
-                        // On the lane's bottom edge, clear of the clip's name.
                         .offset(x: timeline.x(for: start + time) - 6, y: lane.y + lane.height - 6)
                         .accessibilityElement()
                         .accessibilityLabel(Text("Keyframe"))
@@ -195,13 +172,11 @@ struct TracksView: View {
                 }
             }
             if let main = layout.lane(ofTrack: 0), let first = project.main.clips.first, let last = project.main.clips.last {
-                // The Inspector trims for VoiceOver, so the handles stay out of its way.
                 handle(.start, height: main.height).offset(x: timeline.x(for: first.start), y: main.y)
                     .accessibilityHidden(true)
                 handle(.end, height: main.height).offset(x: timeline.x(for: last.end) - TrimTimeline.handleWidth, y: main.y)
                     .accessibilityHidden(true)
                 ForEach(project.mainCutMarks, id: \.time) { mark in
-                    // Centred on the cut in a fixed frame; an alignment guide would move the whole stack's origin.
                     CutBadge(length: mark.length)
                         .frame(width: 120)
                         .offset(x: CGFloat(mark.time) * pointsPerSecond - 60, y: main.y + 4)
@@ -211,12 +186,10 @@ struct TracksView: View {
             Playhead(model: model, timeline: timeline, height: layout.height - Self.rulerHeight + 8)
                 .offset(y: Self.rulerHeight - 6)
                 .modifier(TimelineAccessibility(model: model, label: Text("Playhead")))
-                // First, so VoiceOver lands on the time before the clips.
                 .accessibilitySortPriority(1)
         }
     }
 
-    /// Where a clip dragged to another lane will land: a ghost on that lane, or a bar between lanes where it'll get a new one.
     @ViewBuilder
     private func laneDropMarker(_ preview: LaneDropPreview, layout: LaneLayout, pointsPerSecond: CGFloat) -> some View {
         let project = model.project
@@ -235,7 +208,6 @@ struct TracksView: View {
             case let .onto(track): track + 1
             case let .insert(track): track
             }
-            // A new track at `index` goes just over the lane of the stacked track below it, or the main one.
             let below = project.stackedTrackIndices.last { $0 < index } ?? 0
             let y = layout.lane(ofTrack: below)?.y ?? 0
             Capsule().fill(Theme.pink)
@@ -246,8 +218,6 @@ struct TracksView: View {
         }
     }
 
-    /// What right-clicking a lane offers: renaming the annotation under the pointer, deleting an annotation track, and the
-    /// lane's own switches.
     @ViewBuilder
     private var laneMenu: some View {
         if let id = hoveredAnnotation, model.project.annotationClip(id) != nil {
@@ -269,11 +239,8 @@ struct TracksView: View {
         }
     }
 
-    /// Each lane's name in the column left of the lanes, pinned there as they scroll sideways, with its lock, hide and mute
-    /// switches: the ones that are on, and every one while the pointer is over the lane.
     private func laneNames(_ layout: LaneLayout) -> some View {
         ZStack(alignment: .topLeading) {
-            // Short of the lanes by half the playhead's cap, so the cap shows whole at 0:00.
             VideoEditorSurface.controls
                 .frame(width: LaneLayout.labelWidth - 6, height: layout.height)
             ForEach(layout.lanes, id: \.track) { lane in
@@ -285,8 +252,6 @@ struct TracksView: View {
                         .lineLimit(1)
                         .fixedSize()
                     Spacer(minLength: 2)
-                    // The name always shows whole; at a larger text size the switches give way, and the lane's
-                    // right-click menu and VoiceOver actions still have them.
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 0) {
                             ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
@@ -318,13 +283,10 @@ struct TracksView: View {
         }
     }
 
-    /// A switch shows while it's on, and every switch on a lane shows while the pointer is over it or Tab is on one of them.
-    /// The ones that don't show are still there, see-through, so Tab can reach a switch that's off.
     private func showsControl(_ control: LaneControl, onTrack index: Int) -> Bool {
         hoveredTrack == index || focusedSwitch?.track == index || model.project.tracks[index][keyPath: control.flag]
     }
 
-    /// The lane's switches and Delete Track, as VoiceOver actions on its name, since the right-click menu needs a pointer.
     @ViewBuilder
     private func laneActions(onTrack index: Int) -> some View {
         if model.project.tracks.indices.contains(index) {
@@ -374,7 +336,6 @@ struct TracksView: View {
         return clip.id == selected || clip.linkedID == selected
     }
 
-    /// A clip in its lane; `trimmed` greys out a stretch that was trimmed off it.
     private func clip(_ clip: Clip, in lane: LaneLayout.Lane, pointsPerSecond: CGFloat, trimmed: Bool = false) -> some View {
         Group {
             if model.project.tracks[lane.track].kind == .audio {
@@ -385,7 +346,6 @@ struct TracksView: View {
         }
         .saturation(trimmed ? 0 : 1)
         .opacity(trimmed ? 0.35 : 1)
-        // A point in from each end, so clips that meet, at a split or a cut, show a gap between them.
         .offset(x: CGFloat(clip.start) * pointsPerSecond + Self.clipGap, y: lane.y)
         .accessibilityElement()
         .accessibilityLabel(Text(Self.title(model.project.laneName(ofTrack: lane.track))))
@@ -394,14 +354,12 @@ struct TracksView: View {
         .accessibilityAction { model.selectClip(clip.id) }
     }
 
-    /// Half the gap between clips that meet.
     private static let clipGap: CGFloat = 1
 
     private func clipShape() -> RoundedRectangle {
         RoundedRectangle(cornerRadius: Theme.Radius.control, style: .circular)
     }
 
-    /// A clip's edge: selection blue while it's selected, a hairline otherwise.
     private func clipEdge(selected: Bool) -> (width: CGFloat, color: Color) {
         selected ? (2, Theme.selection) : (1, Color(light: Theme.line.opacity(0.12), dark: .white.opacity(0.2)))
     }
@@ -460,7 +418,6 @@ struct TracksView: View {
         .task(id: clip.source) { await model.loadWaveform(for: clip.source) }
     }
 
-    /// An annotation's span on its lane: purple with its symbol and name, or selection blue while it's selected.
     private func annotationClip(_ clip: AnnotationClip, height: CGFloat, pointsPerSecond: CGFloat) -> some View {
         let width = max(1, CGFloat(clip.duration) * pointsPerSecond - Self.clipGap * 2)
         let selected = model.selectedClipID == clip.id
@@ -483,7 +440,6 @@ struct TracksView: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.selectClip(clip.id) }
         .offset(x: Self.clipGap)
-        // Over the clip rather than in it, so a short clip doesn't squeeze the field.
         .overlay(alignment: .leading) {
             if isRenaming {
                 LayerNameField(name: clip.annotation.layerName, fontSize: 11, onCommit: { name in
@@ -500,7 +456,6 @@ struct TracksView: View {
         model.project.tracks.firstIndex { $0.clips.contains { $0.id == id } || $0.annotations.contains { $0.id == id } } ?? 0
     }
 
-    /// A keyframe on the lane's bottom edge: the accent with an ink edge, or selection blue with a white edge once it's selected.
     private func diamond(selected: Bool) -> some View {
         Rectangle()
             .fill(selected ? Theme.selection : Theme.yellow)
@@ -511,7 +466,6 @@ struct TracksView: View {
             .allowsHitTesting(false)
     }
 
-    /// A yellow trim handle at one end of the Video lane, rounded on its outer side, with an ink edge in light.
     private func handle(_ edge: TrimHandle, height: CGFloat) -> some View {
         let r = Theme.Radius.control
         let shape = UnevenRoundedRectangle(topLeadingRadius: edge == .start ? r : 0, bottomLeadingRadius: edge == .start ? r : 0,
@@ -522,15 +476,11 @@ struct TracksView: View {
             .allowsHitTesting(false)
     }
 
-    // MARK: Gestures
-
-    /// `originX` is where time 0 sits in the scrolling content.
     private func drag(_ timeline: TrimTimeline, layout: LaneLayout, originX: CGFloat) -> some SwiftUI.Gesture {
         let pointsPerSecond = timeline.width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
         return DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if gesture == nil {
-                    // The names are pinned over the content's left edge, so a press on them isn't on a lane.
                     let onNames = value.startLocation.x - scrollX < LaneLayout.labelWidth
                     let point = CGPoint(x: value.startLocation.x - originX, y: value.startLocation.y)
                     gesture = (onNames ? .ignored : start(point, timeline: timeline, layout: layout), value.startLocation.x, pointsPerSecond)
@@ -571,7 +521,6 @@ struct TracksView: View {
             }
     }
 
-    /// What a press at `point` starts, with its side effects of pausing and selecting.
     private func start(_ point: CGPoint, timeline: TrimTimeline, layout: LaneLayout) -> Gesture {
         let pointsPerSecond = timeline.width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
         let time = Double(point.x / pointsPerSecond)
@@ -583,7 +532,6 @@ struct TracksView: View {
         }
         model.beginDrag()
         model.clearSelection()
-        // A diamond on the selected clip is grabbed before the clip under it.
         if let id = model.selectedClipID, let animation = model.selectedAnimation, let start = project.clipStart(id), let keyed = layout.lane(ofTrack: trackIndex(of: id)) {
             for time in animation.times where abs(point.x - timeline.x(for: start + time)) <= 8 && abs(point.y - (keyed.y + keyed.height)) <= 9 {
                 model.selectKeyframe(time)
@@ -596,7 +544,6 @@ struct TracksView: View {
         let clip = project.tracks[lane.track].clips.first { point.x >= timeline.x(for: $0.start) && point.x <= timeline.x(for: $0.end) }
         let note = project.tracks[lane.track].annotations.first { point.x >= timeline.x(for: $0.start) && point.x <= timeline.x(for: $0.end) }
         if let note {
-            // The second click of a double-click renames it; the first has selected it.
             if NSApp.currentEvent?.clickCount == 2 {
                 renaming = note.id
             }
@@ -627,7 +574,6 @@ struct TracksView: View {
         return startEditing(clip.id, start: clip.start, end: clip.end, point: point, timeline: timeline, time: time)
     }
 
-    /// Selects a clip that isn't on the main track and starts moving it, or trimming it if the press is on an edge.
     private func startEditing(_ id: UUID, start: Double, end: Double, point: CGPoint, timeline: TrimTimeline, time: Double) -> Gesture {
         model.selectClip(id)
         let pointsPerSecond = timeline.width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
@@ -643,8 +589,6 @@ struct TracksView: View {
     }
 }
 
-/// The playhead: a 2 pt line with a cap in the ruler, white in dark and ink in light. It alone reads the time, so playback
-/// redraws just it rather than the lanes it's over.
 struct Playhead: View {
     let model: VideoEditorModel
     let timeline: TrimTimeline
@@ -668,8 +612,6 @@ struct Playhead: View {
     }
 }
 
-/// "CUT 1.2s" on the Video lane where a cut was made: ink with light text, since a cut can be undone and record red is kept
-/// for recording (rule 6).
 private struct CutBadge: View {
     let length: Double
 
@@ -689,14 +631,10 @@ private struct CutBadge: View {
     }
 }
 
-/// Sound clips' waveform and tint.
 private let soundGreen = Color(light: Color(hex: 0x248A3D), dark: Color(hex: 0x34C759))
-/// Annotation clips' fill and text, as on the board.
 private let annotationFill = Color(light: Color(hex: 0xDCD6F2), dark: Color(hex: 0x4A3D7A))
 private let annotationText = Color(light: Color(hex: 0x2E2660), dark: Color(hex: 0xEDEBE6))
 
-/// A timeline as one VoiceOver element whose value is the playhead. A modifier re-runs without re-running the view it's on,
-/// so reading the time here doesn't redraw the timeline on every tick.
 struct TimelineAccessibility: ViewModifier {
     let model: VideoEditorModel
     let label: Text
@@ -710,7 +648,6 @@ struct TimelineAccessibility: ViewModifier {
     }
 }
 
-/// Scrolls the lanes to keep the playhead in view while playing, as a modifier for the same reason as `TimelineAccessibility`.
 private struct FollowPlayhead: ViewModifier {
     let model: VideoEditorModel
     @Binding var scroll: ScrollPosition
@@ -729,13 +666,11 @@ private struct FollowPlayhead: ViewModifier {
     }
 }
 
-/// One lane's switch, for keyboard focus.
 private struct LaneSwitch: Hashable {
     let track: Int
     let control: LaneControl
 }
 
-/// A switch on a lane, for the kinds of track it means something on.
 private enum LaneControl: CaseIterable {
     case lock, hide, mute
 

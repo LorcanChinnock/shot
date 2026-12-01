@@ -15,10 +15,8 @@ private let arrow = Annotation(kind: .arrow(from: CGPoint(x: 10, y: 10), to: CGP
 @Test func aVersionSavedInAnotherFormatTakesThatFormatsExtension() {
     let folder = URL(fileURLWithPath: "/tmp/shots")
     let none: (URL) -> Bool = { _ in false }
-    // Shot writes only PNG and JPEG, so a HEIC or TIFF saves as PNG and its version must say so.
     #expect(VersionWriter.nextVersionURL(of: folder.appendingPathComponent("Photo.heic"), savedAs: .png, exists: none).lastPathComponent == "Photo (2).png")
     #expect(VersionWriter.nextVersionURL(of: folder.appendingPathComponent("Scan (2).tiff"), savedAs: .png, exists: none).lastPathComponent == "Scan (2).png")
-    // An extension that already names the format is kept as written.
     #expect(VersionWriter.nextVersionURL(of: folder.appendingPathComponent("Photo.jpeg"), savedAs: .jpeg, exists: none).lastPathComponent == "Photo (2).jpeg")
     #expect(VersionWriter.nextVersionURL(of: folder.appendingPathComponent("Photo.JPG"), savedAs: .jpeg, exists: none).lastPathComponent == "Photo (2).JPG")
     let taken: Set<String> = ["Photo (2).png"]
@@ -154,7 +152,6 @@ private let arrow = Annotation(kind: .arrow(from: CGPoint(x: 10, y: 10), to: CGP
     let store = ProjectStore(folder: folder.appendingPathComponent("Projects"))
     let original = folder.appendingPathComponent("Shot.png")
     try #require(ImageCodec.data(from: plainImage(), scale: 2)).write(to: original)
-    // A placed image, a spotlight, a hidden and a styled layer, a styled screenshot.
     var document = EditorDocument(base: plainImage(), annotations: [arrow])
     document.addImage(plainImage(width: 20, height: 20), scale: 2, documentScale: 2, centeredAt: CGPoint(x: 30, y: 30), margin: 16)
     document.annotations.append(Annotation(kind: .spotlight(CGRect(x: 5, y: 5, width: 40, height: 30), style: SpotlightStyle()), color: RGBA(0, 0, 0), lineWidth: 0))
@@ -182,9 +179,7 @@ private let arrow = Annotation(kind: .arrow(from: CGPoint(x: 10, y: 10), to: CGP
     try FileManager.default.moveItem(at: original, to: moved)
     #expect(VersionWriter.layers(of: saved.url, in: store)?.original.resolvingSymlinksInPath() == moved.resolvingSymlinksInPath())
 
-    // Another image put where the original was, and the original gone, isn't what the layers were drawn on.
     try FileManager.default.removeItem(at: moved)
-    // JPEG bytes, so it can't be the same size as the original, which with the same path and second would pass for it.
     try #require(ImageCodec.data(from: plainImage(width: 200, height: 50), scale: 1, format: .jpeg)).write(to: original)
     #expect(VersionWriter.layers(of: saved.url, in: store) == nil)
 }
@@ -198,10 +193,6 @@ private let arrow = Annotation(kind: .arrow(from: CGPoint(x: 10, y: 10), to: CGP
     #expect(ImageCodec.projectID(ofFileAt: saved.url) == nil)
 }
 
-// MARK: Video projects
-
-/// A recording with an import beside it, the import on its own track with a keyframe, its border and corners styled,
-/// and an arrow over both: more than a trim, so it's drawn and re-encoded.
 private func editedProject(recording: URL, overlay: URL) throws -> Project {
     var project = Project(source: recording, duration: 2, canvasSize: CGSize(width: 160, height: 90), hasAudio: false)
     let imported = try #require(project.importing(ImportedMedia(source: overlay, duration: 1, size: CGSize(width: 80, height: 45), hasAudio: false), at: 0.5))
@@ -214,7 +205,6 @@ private func editedProject(recording: URL, overlay: URL) throws -> Project {
     return project
 }
 
-/// `project` with its sources' symlinks resolved, since the bookmark that finds the recording gives /private/var for /var.
 private func resolved(_ project: Project) -> Project {
     var project = project
     for track in project.tracks.indices {
@@ -231,10 +221,8 @@ private func resolved(_ project: Project) -> Project {
     let media = ImportedMedia(source: gone, duration: 4, size: CGSize(width: 640, height: 360), hasAudio: true)
     let overlaid = try #require(base.importing(media, at: 3)).project
     #expect(overlaid.removingClips(from: [gone]) == base)
-    // On the main track, its gap closes.
     let appended = try #require(base.appending(media)).project
     #expect(appended.removingClips(from: [gone]) == base)
-    // The recording itself gone leaves nothing to play.
     #expect(base.removingClips(from: [recording]) == nil)
 }
 
@@ -257,13 +245,11 @@ extension CompositingMediaTests {
         #expect(resolved(reopened.project) == resolved(project))
         #expect(reopened.missing.isEmpty)
 
-        // A GIF can't hold a stamp, so its project is found by the file's identity.
         let gif = folder.appendingPathComponent("Shot.gif")
         let options = VideoExportOptions(format: .gif)
         try await VersionWriter.writeVideo(VideoExportPlan(project: project, options: options), of: project, original: recording, to: gif, projects: store)
         #expect(resolved(try #require(VersionWriter.project(of: gif, in: store)).project) == resolved(project))
 
-        // The recording itself has no project, so it opens as itself.
         #expect(VersionWriter.project(of: recording, in: store) == nil)
     }
 
@@ -280,7 +266,6 @@ extension CompositingMediaTests {
         let copy = folder.appendingPathComponent("Copy.mp4")
         try await VersionWriter.writeVideo(VersionWriter.videoPlan(for: project, of: recording), of: project, original: recording, to: copy, projects: store)
 
-        // The whole folder moved: the recording by its bookmark, the import by where it was beside the recording.
         let moved = root.appendingPathComponent("Moved")
         try FileManager.default.moveItem(at: folder, to: moved)
         let followed = try #require(VersionWriter.project(of: moved.appendingPathComponent("Copy.mp4"), in: store))
@@ -288,14 +273,12 @@ extension CompositingMediaTests {
         #expect(sources == Set(["Recording.mp4", "Clips/Overlay.mp4"].map { moved.appendingPathComponent($0).resolvingSymlinksInPath().path }))
         #expect(followed.missing.isEmpty)
 
-        // With the import gone, its clip is left out and the rest, the arrow included, is kept.
         try FileManager.default.removeItem(at: moved.appendingPathComponent("Clips"))
         let partial = try #require(VersionWriter.project(of: moved.appendingPathComponent("Copy.mp4"), in: store))
         #expect(partial.missing.map(\.lastPathComponent) == ["Overlay.mp4"])
         #expect(partial.project.tracks.flatMap(\.clips).count == 1)
         #expect(partial.project.tracks.flatMap(\.annotations).count == 1)
 
-        // Another recording where the original was isn't what the edit was made over, so the copy opens as itself.
         try FileManager.default.removeItem(at: moved.appendingPathComponent("Recording.mp4"))
         try await writeSyntheticVideo(to: moved.appendingPathComponent("Recording.mp4"), seconds: 3, fps: 10, width: 160, height: 90)
         #expect(VersionWriter.project(of: moved.appendingPathComponent("Copy.mp4"), in: store) == nil)

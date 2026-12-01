@@ -1,5 +1,4 @@
 ---
-// Searches the guide with the static Pagefind index that astro.config.mjs builds into /pagefind/.
 ---
 
 <div class="guide-search" role="search" hidden>
@@ -15,7 +14,6 @@
 </div>
 
 <style>
-  /* In the header, between "Shot guide" and the links, as the board draws it. On phones it takes a row of its own. */
   .guide-search { position: relative; flex: 0 1 380px; min-width: 0; }
   .guide-search[hidden] { display: none; }
   :global(.site-header .bar:has(.guide-search)) { flex-wrap: wrap; }
@@ -42,10 +40,8 @@
     pointer-events: none;
   }
   input:focus ~ .hint, input:not(:placeholder-shown) ~ .hint { display: none; }
-  /* Touch screens have no slash key to press. */
   @media (hover: none) { .hint { display: none; } }
 
-  /* The results open under the field, over the page. */
   .panel-results {
     position: absolute; z-index: 20; left: 0; top: calc(100% + 8px);
     width: max(100%, min(440px, calc(100vw - 32px))); max-height: min(70vh, 560px); overflow-y: auto;
@@ -81,10 +77,8 @@
   const list = box?.querySelector<HTMLOListElement>('.results');
 
   if (box && input && panel && status && list) {
-    // The box needs this script, so it shows only once the script runs.
     box.hidden = false;
 
-    // Load the index on first use, so pages that nobody searches never fetch it.
     let pagefind: Promise<Pagefind> | undefined;
     const load = () => {
       const url = '/pagefind/pagefind.js';
@@ -104,10 +98,8 @@
         s.textContent = text;
         return s;
       };
-      // A section is labelled with its page; the page's own intro needs no label.
       if (sub.title !== page) a.append(span('page', page));
       const excerpt = span('excerpt', '');
-      // Pagefind escapes the page text in an excerpt and adds only <mark> around the matched words.
       excerpt.innerHTML = sub.excerpt;
       a.append(span('title', sub.title), excerpt);
       const li = document.createElement('li');
@@ -128,16 +120,13 @@
       try {
         found = await (await load()).debouncedSearch(query);
       } catch {
-        // `npm run dev` has no index; it's built with the site.
         status.textContent = 'Search works on the built site only.';
         panel.hidden = false;
         return;
       }
       if (!found) return;
       const pages = await Promise.all(found.results.slice(0, 6).map((r) => r.data()));
-      // A newer search, or clearing the box, replaced this one while its pages loaded.
       if (input.value.trim() !== query) return;
-      // Each page lists its best-matching sections, at most two, so one long page can't fill the list.
       const items = pages.flatMap((page) =>
         [...page.sub_results]
           .sort((a, b) => b.locations.length - a.locations.length)
@@ -150,7 +139,6 @@
 
     input.addEventListener('focus', load, { once: true });
     input.addEventListener('input', search);
-    // The results close when focus or a click leaves the search, and come back when you return to a query.
     box.addEventListener('focusout', (event) => {
       if (!box.contains(event.relatedTarget as Node | null)) panel.hidden = true;
     });
@@ -159,7 +147,6 @@
     });
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        // The first Escape closes the results; the next clears the box.
         if (!panel.hidden) panel.hidden = true;
         else {
           input.value = '';
@@ -174,7 +161,6 @@
       }
     });
 
-    // Up and down move through the results; Escape goes back to the box.
     list.addEventListener('keydown', (event) => {
       const links = [...list.querySelectorAll('a')];
       const at = links.indexOf(document.activeElement as HTMLAnchorElement);
@@ -187,7 +173,6 @@
       }
     });
 
-    // Slash jumps to the search box from anywhere on the page, unless you're already typing somewhere.
     document.addEventListener('keydown', (event) => {
       const typing = (event.target as HTMLElement).closest('input, textarea, [contenteditable]');
       if (event.key !== '/' || typing || event.metaKey || event.ctrlKey || event.altKey) return;

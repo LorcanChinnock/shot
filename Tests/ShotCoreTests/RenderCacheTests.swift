@@ -5,7 +5,6 @@ import Testing
 
 private let red = RGBA.presets[0]
 
-/// A different grey in every pixel, so any change to a filter's output changes the bytes.
 private func pattern(width: Int, height: Int) -> CGImage {
     let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     for x in 0..<width {
@@ -25,8 +24,6 @@ private func placed(_ rect: CGRect) -> Annotation {
     annotation(.image(AnnotationImage(pattern(width: Int(rect.width), height: Int(rect.height))), rect: rect))
 }
 
-/// A document with every kind of cached image: redactions and a blurred dim over a placed image, and soft spotlights.
-/// Each call makes new images with the same pixels, so a render of it never hits what an earlier one cached.
 private func document(effect: SpotlightStyle.Effect) -> EditorDocument {
     EditorDocument(base: pattern(width: 200, height: 120), annotations: [
         placed(CGRect(x: 30.4, y: 20.3, width: 60, height: 50)),
@@ -69,7 +66,6 @@ func aCachedRenderMatchesAnUncachedOneByteForByte(effect: SpotlightStyle.Effect)
     let image = placed(CGRect(x: 10, y: 10, width: 20, height: 20))
     let rect = CGRect(x: 15, y: 15, width: 30, height: 30)
     #expect(Backdrop(base, below: [image], around: rect, outset: 4) == Backdrop(base, below: [image], around: rect, outset: 4))
-    // With no image under it, it's the screenshot wherever it is.
     #expect(Backdrop(base, below: [image], around: CGRect(x: 60, y: 60, width: 10, height: 10), outset: 4) == Backdrop(base, below: [], around: rect, outset: 4))
 
     var moved = image
@@ -90,14 +86,11 @@ func aCachedRenderMatchesAnUncachedOneByteForByte(effect: SpotlightStyle.Effect)
     #expect(Backdrop(base, below: [arrow], around: rect, outset: 4) != Backdrop(base, below: [], around: rect, outset: 4))
     #expect(Backdrop(base, below: [far], around: rect, outset: 4) == Backdrop(base, below: [], around: rect, outset: 4))
     #expect(Backdrop(base, below: [hidden], around: rect, outset: 4) == Backdrop(base, below: [], around: rect, outset: 4))
-    // A redaction there reads past its rect, so what it reads counts too.
     let blur = Annotation(kind: .blur(CGRect(x: 40, y: 40, width: 30, height: 30)), color: RGBA(1, 0, 0), lineWidth: 4)
     let nearBlur = Annotation(kind: .shape(.rectangle, rect: CGRect(x: 54, y: 42, width: 4, height: 4)), color: RGBA(1, 0, 0), lineWidth: 4)
     #expect(Backdrop(base, below: [nearBlur], around: rect, outset: 4).below.isEmpty)
     #expect(Backdrop(base, below: [nearBlur, blur], around: rect, outset: 4).below == [nearBlur, blur])
-    // Only what's under the redaction counts; what's over it is drawn after.
     #expect(Backdrop(base, below: [blur, nearBlur], around: rect, outset: 4).below == [blur])
-    // Every spotlight counts, since their one dim covers the whole canvas.
     let spotlight = Annotation(kind: .spotlight(CGRect(x: 80, y: 80, width: 10, height: 10), style: SpotlightStyle()), color: RGBA(1, 0, 0), lineWidth: 4)
     #expect(Backdrop(base, below: [spotlight], around: rect, outset: 4).below == [spotlight])
 }
@@ -126,7 +119,6 @@ func aCachedRenderMatchesAnUncachedOneByteForByte(effect: SpotlightStyle.Effect)
     var arrow = Annotation(kind: .arrow(from: CGPoint(x: 10.3, y: 20.7), to: CGPoint(x: 80.1, y: 45.9)), color: RGBA(1, 0, 0), lineWidth: 4)
     arrow.style = ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 1))
     let origin = arrow.paintedBounds.origin
-    // Moved by fractions of a pixel, as a keyframed move does, which leaves its points rounded differently.
     for delta in [CGSize(width: 0.37, height: 1.21), CGSize(width: 123.456, height: -7.89), CGSize(width: 1e-9, height: 0)] {
         let moved = arrow.moved(by: delta)
         #expect(ShadowCaster.annotation(moved).relative(to: moved.paintedBounds.origin) == ShadowCaster.annotation(arrow).relative(to: origin))
@@ -147,11 +139,9 @@ func aCachedRenderMatchesAnUncachedOneByteForByte(effect: SpotlightStyle.Effect)
         AnnotationRenderer.draw(annotation, base: base, in: ctx)
         return try #require(ctx.makeImage())
     }
-    // Drawn here first, so the moved one comes from the cache.
     let first = try render(line)
     let moved = try render(line.moved(by: CGSize(width: 100, height: 70)))
     let a = try bytes(first), b = try bytes(moved), row = first.bytesPerRow
-    // Under the line, where only the shadow is, the shadow moved with it.
     for (x, y) in [(70, 52), (40, 60), (100, 48)] {
         let before = a[y * row + x * 4 + 3], after = b[(y + 70) * row + (x + 100) * 4 + 3]
         #expect(before > 0)

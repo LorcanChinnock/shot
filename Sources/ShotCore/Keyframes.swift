@@ -1,11 +1,9 @@
 import CoreGraphics
 import Foundation
 
-/// How a value eases from one keyframe to the next.
 public enum Easing: String, Codable, CaseIterable, Sendable {
     case linear, easeIn, easeOut, easeInOut, spring
 
-    /// How far along the move from 0 to 1 a fraction `t` of the time has got; 0 at 0 and 1 at 1. A spring overshoots on the way.
     public func progress(_ t: Double) -> Double {
         let t = min(max(t, 0), 1)
         switch self {
@@ -18,7 +16,6 @@ public enum Easing: String, Codable, CaseIterable, Sendable {
         case .easeInOut:
             return t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
         case .spring:
-            // A damped oscillation of one and a half turns, scaled so it ends exactly on 1.
             let raw = { (x: Double) in 1 - exp(-6 * x) * cos(3 * .pi * x) }
             return raw(t) / raw(1)
         }
@@ -41,7 +38,6 @@ extension CGSize: Interpolatable {
     }
 }
 
-/// A value at a time, in seconds from the start of its clip; `easing` shapes the move to the next keyframe.
 public struct Keyframe<Value: Interpolatable & Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
     public var time: Double
     public var value: Value
@@ -55,11 +51,8 @@ public struct Keyframe<Value: Interpolatable & Codable & Equatable & Sendable>: 
 }
 
 public enum Keyframes {
-    /// Keyframes closer in time than this are the same one.
     public static let tolerance = 1.0 / 600
 
-    /// The value at `time`: `base` with no keyframes, the first or last one's outside them, and between two the first's
-    /// value eased towards the second's.
     public static func value<V>(_ keyframes: [Keyframe<V>], at time: Double, base: V) -> V {
         guard let first = keyframes.first, let last = keyframes.last else {
             return base
@@ -80,7 +73,6 @@ public enum Keyframes {
         keyframes.firstIndex { abs($0.time - time) <= tolerance }
     }
 
-    /// Sets the value at `time`, keeping the easing of a keyframe already there.
     public static func setting<V>(_ keyframes: [Keyframe<V>], at time: Double, to value: V) -> [Keyframe<V>] {
         var result = keyframes
         if let existing = index(of: result, at: time) {
@@ -100,8 +92,6 @@ public enum Keyframes {
         keyframes.map { Keyframe(time: $0.time + delta, value: $0.value, easing: $0.easing) }
     }
 
-    /// The keyframes of the first part, and of the second with its times counted from the cut, each holding the value
-    /// the curve has at the cut so the move carries on across it.
     public static func splitting<V>(_ keyframes: [Keyframe<V>], at time: Double) -> (before: [Keyframe<V>], after: [Keyframe<V>]) {
         guard !keyframes.isEmpty else {
             return ([], [])
@@ -115,7 +105,6 @@ public enum Keyframes {
         return (before, after)
     }
 
-    /// Sets how the keyframe at `time`, if there is one, eases towards the next.
     public static func settingEasing<V>(_ keyframes: [Keyframe<V>], _ easing: Easing, at time: Double) -> [Keyframe<V>] {
         var result = keyframes
         if let index = index(of: result, at: time) {
@@ -124,7 +113,6 @@ public enum Keyframes {
         return result
     }
 
-    /// Moves the keyframe at `time`, if there is one, to `new`, replacing one already there.
     public static func moving<V>(_ keyframes: [Keyframe<V>], from time: Double, to new: Double) -> [Keyframe<V>] {
         guard let index = index(of: keyframes, at: time) else {
             return keyframes
@@ -139,14 +127,11 @@ public enum Keyframes {
     }
 }
 
-/// What a clip can animate.
 public enum AnimatedProperty: String, Codable, CaseIterable, Sendable {
     case position, scale, rotation, opacity, volume
-    /// How much of an arrow or pen stroke is drawn.
     case reveal
 }
 
-/// The animated values of a clip at one moment.
 public struct PropertyValues: Equatable, Sendable {
     public var position: CGSize
     public var scale: Double
@@ -155,9 +140,7 @@ public struct PropertyValues: Equatable, Sendable {
     public var volume: Double
     public var reveal: Double
 
-    /// The scale a clip can take, from the canvas handles and the Inspector alike.
     public static let scaleRange = 0.05...20
-    /// `scaleRange` in doublings, so a slider gives each doubling equal travel and puts 1× in the middle.
     public static let scaleDoublings = log2(scaleRange.lowerBound)...log2(scaleRange.upperBound)
 
     public init(position: CGSize = .zero, scale: Double = 1, rotation: Double = 0, opacity: Double = 1, volume: Double = 1, reveal: Double = 1) {
@@ -169,19 +152,16 @@ public struct PropertyValues: Equatable, Sendable {
         self.reveal = reveal
     }
 
-    /// True when every property is what a new clip starts with, within a rounding error.
     public var isDefault: Bool {
         let plain = PropertyValues()
         return AnimatedProperty.allCases.allSatisfy { !self[$0].differs(from: plain[$0]) }
     }
 }
 
-/// One property's value, typed as the property is: a position is a size, everything else a number.
 public enum PropertyValue: Equatable, Sendable {
     case size(CGSize)
     case number(Double)
 
-    /// False within a rounding error.
     public func differs(from other: PropertyValue) -> Bool {
         switch (self, other) {
         case let (.size(a), .size(b)): abs(a.width - b.width) > 1e-9 || abs(a.height - b.height) > 1e-9
@@ -192,7 +172,6 @@ public enum PropertyValue: Equatable, Sendable {
 }
 
 extension PropertyValues {
-    /// The value of `property`. Setting a value of the wrong type leaves it as it was.
     public subscript(property: AnimatedProperty) -> PropertyValue {
         get {
             switch property {
@@ -219,7 +198,6 @@ extension PropertyValues {
     }
 }
 
-/// One property's keyframes, typed as the property is, so `ClipAnimation` can go through its properties in a loop.
 public enum PropertyKeyframes: Equatable, Sendable {
     case size([Keyframe<CGSize>])
     case number([Keyframe<Double>])
@@ -245,7 +223,6 @@ public enum PropertyKeyframes: Equatable, Sendable {
         }
     }
 
-    /// The easing of the keyframe at `time`, if there is one.
     public func easing(at time: Double) -> Easing? {
         switch self {
         case let .size(keyframes): Keyframes.index(of: keyframes, at: time).map { keyframes[$0].easing }
@@ -253,7 +230,6 @@ public enum PropertyKeyframes: Equatable, Sendable {
         }
     }
 
-    /// The value at `time`, or `base` with no keyframes.
     public func value(at time: Double, base: PropertyValue) -> PropertyValue {
         switch (self, base) {
         case let (.size(keyframes), .size(base)): .size(Keyframes.value(keyframes, at: time, base: base))
@@ -262,7 +238,6 @@ public enum PropertyKeyframes: Equatable, Sendable {
         }
     }
 
-    /// With the value at `time` set to `value`; a value of the wrong type changes nothing.
     public func setting(at time: Double, to value: PropertyValue) -> PropertyKeyframes {
         switch (self, value) {
         case let (.size(keyframes), .size(value)): .size(Keyframes.setting(keyframes, at: time, to: value))
@@ -311,7 +286,6 @@ public enum PropertyKeyframes: Equatable, Sendable {
     }
 }
 
-/// Keyframes for each property of a clip, in seconds from the clip's start. A property with none keeps its plain value.
 public struct ClipAnimation: Codable, Equatable, Sendable {
     public var position: [Keyframe<CGSize>] = []
     public var scale: [Keyframe<Double>] = []
@@ -322,8 +296,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
 
     public init() {}
 
-    /// The keyframes of `property`: the one place that names each property's storage. Setting keyframes of the wrong
-    /// type leaves them as they were.
     public subscript(property: AnimatedProperty) -> PropertyKeyframes {
         get {
             switch property {
@@ -349,7 +321,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         }
     }
 
-    /// Applies `change` to each property's keyframes.
     private func mapped(_ change: (PropertyKeyframes) -> PropertyKeyframes) -> ClipAnimation {
         var result = self
         for property in AnimatedProperty.allCases {
@@ -362,7 +333,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         AnimatedProperty.allCases.allSatisfy { self[$0].isEmpty }
     }
 
-    /// Every time that has a keyframe of any property, in order.
     public var times: [Double] {
         let all = AnimatedProperty.allCases.flatMap { self[$0].times }.sorted()
         return all.reduce(into: []) { result, time in
@@ -380,7 +350,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         self[property].hasKeyframe(at: time)
     }
 
-    /// The values at `time`, with `base` for any property that has no keyframes.
     public func values(at time: Double, base: PropertyValues) -> PropertyValues {
         var result = base
         for property in AnimatedProperty.allCases {
@@ -389,7 +358,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         return result
     }
 
-    /// Adds a keyframe of `property` at `time` holding what it is there now, or takes the one that's there away.
     public func togglingKeyframe(_ property: AnimatedProperty, at time: Double, current: PropertyValues) -> ClipAnimation {
         var result = self
         if hasKeyframe(property, at: time) {
@@ -404,7 +372,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         self[property] = self[property].removing(at: time)
     }
 
-    /// Takes away every keyframe at `time`.
     public func removingKeyframes(at time: Double) -> ClipAnimation {
         mapped { $0.removing(at: time) }
     }
@@ -413,17 +380,14 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         self[property] = self[property].setting(at: time, to: values[property])
     }
 
-    /// Sets how the keyframes at `time` ease towards the next.
     public func settingEasing(_ easing: Easing, at time: Double) -> ClipAnimation {
         mapped { $0.settingEasing(easing, at: time) }
     }
 
-    /// The easing of a keyframe at `time`, if there is one.
     public func easing(at time: Double) -> Easing? {
         AnimatedProperty.allCases.lazy.compactMap { self[$0].easing(at: time) }.first
     }
 
-    /// Moves every keyframe at `time` to `new`.
     public func movingKeyframes(from time: Double, to new: Double) -> ClipAnimation {
         mapped { $0.moving(from: time, to: new) }
     }
@@ -432,7 +396,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         mapped { $0.shifted(by: delta) }
     }
 
-    /// The animation of the part of a clip before `time`, and of the part after it with times counted from the cut.
     public func splitting(at time: Double) -> (before: ClipAnimation, after: ClipAnimation) {
         var before = self, after = self
         for property in AnimatedProperty.allCases {
@@ -441,7 +404,6 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
         return (before, after)
     }
 
-    /// Takes the keyframes of `property` in `other`.
     public func replacing(_ property: AnimatedProperty, with other: ClipAnimation) -> ClipAnimation {
         var result = self
         result[property] = other[property]

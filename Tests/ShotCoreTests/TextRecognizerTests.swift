@@ -5,7 +5,6 @@ import Synchronization
 import Testing
 @testable import ShotCore
 
-/// A white image, for tests that read text, with each line of text drawn in black at its point from the top left.
 func textImage(width: Int, height: Int, _ lines: [(text: String, x: CGFloat, top: CGFloat)], size: CGFloat = 28) throws -> CGImage {
     let context = try #require(CGContext(
         data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -19,7 +18,6 @@ func textImage(width: Int, height: Int, _ lines: [(text: String, x: CGFloat, top
             NSAttributedString.Key(kCTFontAttributeName as String): font,
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 0, green: 0, blue: 0, alpha: 1),
         ])
-        // CoreGraphics' origin is the bottom left, and a line draws up from its baseline.
         context.textPosition = CGPoint(x: line.x, y: CGFloat(height) - line.top - CTFontGetAscent(font))
         CTLineDraw(CTLineCreateWithAttributedString(string), context)
     }
@@ -35,11 +33,8 @@ func textImage(width: Int, height: Int, _ lines: [(text: String, x: CGFloat, top
     #expect(text.width == 800 && text.height == 300)
     #expect(text.lines.map(\.text) == ["Invoice settings", "Billing email"])
     let first = try #require(text.lines.first)
-    // Drawn 30 pixels from the top: a bottom-left origin would put it near the bottom.
     #expect(first.box.minY >= 20 && first.box.maxY <= 75)
     #expect(first.box.minX >= 30 && first.box.minX <= 50)
-    // Accurate recognition gives this clean text 1. CI's macOS 27 virtual machine can't run it, so it reads with the fast
-    // model, which always says 0.5.
     #expect(first.confidence >= 0.5)
     #expect(first.words.map(\.text) == ["Invoice", "settings"])
     let invoice = try #require(first.words.first?.box), settings = try #require(first.words.last?.box)

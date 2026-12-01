@@ -1,6 +1,5 @@
 import Foundation
 
-/// The loudest and quietest samples in one slice of audio, from -1 to 1.
 public struct WaveformPeak: Equatable, Sendable {
     public var min: Float
     public var max: Float
@@ -11,7 +10,6 @@ public struct WaveformPeak: Equatable, Sendable {
     }
 }
 
-/// An audio file's shape as min/max peaks at a fixed resolution, merged down to whatever width is drawn.
 public struct Waveform: Equatable, Sendable {
     public static let peaksPerSecond = 100
 
@@ -23,7 +21,6 @@ public struct Waveform: Equatable, Sendable {
         self.duration = duration
     }
 
-    /// `count` peaks covering `range` seconds, each the extremes of the stored peaks it spans.
     public func peaks(in range: Range<Double>, count: Int) -> [WaveformPeak] {
         guard count > 0, !peaks.isEmpty, range.upperBound > range.lowerBound else {
             return []
@@ -38,14 +35,12 @@ public struct Waveform: Equatable, Sendable {
         }
     }
 
-    /// Reduces `samples` (mono, `sampleRate` per second) to `peaksPerSecond` peaks per second.
     public static func peaks(of samples: some Sequence<Float>, sampleRate: Double) -> [WaveformPeak] {
         var reducer = PeakReducer(sampleRate: sampleRate)
         samples.forEach { reducer.add($0) }
         return reducer.finish()
     }
 
-    /// Reads the first audio track of `url`; nil when there's none. Runs off the main thread.
     public static func load(_ url: URL) async throws -> Waveform? {
         let media = try await AVVideoReader.info(of: url)
         guard media.hasAudio else {

@@ -9,12 +9,10 @@ private func timelineRecording() -> Project {
 }
 
 @Test func videoWellCentresTheVideoInsideItsInsets() {
-    // A 16:9 video in a wide well is limited by the height left after 20 pt above and below.
     let wide = VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: CGSize(width: 1000, height: 400))
     #expect(wide.height == 360)
     #expect(wide.width == 640)
     #expect(wide.midX == 500 && wide.midY == 200)
-    // A tall video in a narrow well is limited by the width left after the drawing tools' room either side.
     let tall = VideoWell.videoRect(showing: CGSize(width: 720, height: 1280), in: CGSize(width: 400, height: 2000))
     #expect(tall.width == 400 - VideoWell.sideInset * 2)
     #expect(tall.minX == VideoWell.sideInset)
@@ -22,19 +20,16 @@ private func timelineRecording() -> Project {
 }
 
 @Test func videoWellKeepsTheDrawToolsClearOfTheVideo() {
-    // The column floats 16 pt in and is 4 + 32 + 4 wide.
     let rect = VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: CGSize(width: 880, height: 2000))
     #expect(rect.minX >= 16 + 40)
 }
 
 @Test func videoWellFitsTheVideoAboveTheCropBar() {
     let well = CGSize(width: 1000, height: 400)
-    // The bar covers the bottom 60 pt, so the video fits between 20 pt above and 60 + 8 pt below.
     let rect = VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: well, bottomClearance: 60)
     #expect(rect.minY == VideoWell.verticalInset)
     #expect(abs(rect.maxY - (400 - 68)) < 0.001)
     #expect(rect.midX == 500)
-    // A bar lower than the inset leaves the video where it was.
     let low = VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: well, bottomClearance: 4)
     #expect(low == VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: well))
 }

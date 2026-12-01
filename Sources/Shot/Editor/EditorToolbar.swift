@@ -1,8 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// The title bar's one group of tools, from Edit › Image editor · annotate: the eleven drawing tools, a divider, then
-/// Add image and Crop. The selected tool is the ink button; the hand tool has no button of its own.
 struct EditorToolGroup: View {
     @Bindable var model: EditorModel
     @Namespace private var toolSlide
@@ -26,7 +24,6 @@ struct EditorToolGroup: View {
                     model.showsImagePicker = false
                     model.addImageFiles(urls)
                 }
-                // The picker keeps its usual buttons when the title bar's are narrowed.
                 .environment(\.tightToolbar, false)
             }
             ForEach(EditorToolbarLayout.afterDivider) { toolTile($0) }
@@ -48,7 +45,6 @@ struct EditorToolGroup: View {
     }
 }
 
-/// The names of `RGBA.presets`, for swatches. Not `RGBA.presetNames`, which agents read and so stays English.
 enum PresetColorNames {
     static let all = [
         String(localized: "Red"), String(localized: "Orange"), String(localized: "Yellow"), String(localized: "Green"),
@@ -56,7 +52,6 @@ enum PresetColorNames {
     ]
 }
 
-/// The names of the three widths, for text sizes in the style bar and border widths in the style sections.
 enum WidthOptions {
     static let sizeNames = [String(localized: "Small"), String(localized: "Medium"), String(localized: "Large")]
 }
@@ -72,7 +67,6 @@ extension TextAlign {
 }
 
 extension CropAspect {
-    /// What the crop bar's segment shows. Ratios aren't translated.
     var label: String {
         switch self {
         case .free: String(localized: "Free")

@@ -1,8 +1,6 @@
 import Foundation
 
 extension Gallery {
-    /// The line under a tile's name: the file's type, then what the sort is by. Date sorts group tiles by day, so they
-    /// show the time; Largest first shows the size; Name shows the date.
     public static func tileDetail(for item: GalleryItem, sort: GallerySort, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         let type = item.url.pathExtension.uppercased()
         let detail: String

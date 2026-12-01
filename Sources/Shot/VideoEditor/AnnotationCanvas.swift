@@ -2,8 +2,6 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// Sits over the player while a tool is picked: draws new annotations at the playhead, and selects, moves and resizes
-/// the ones showing there. The compositor draws them live through `VideoEditorModel.previewAnnotation`.
 struct AnnotationCanvas: NSViewRepresentable {
     let model: VideoEditorModel
 
@@ -12,12 +10,9 @@ struct AnnotationCanvas: NSViewRepresentable {
     }
 
     func updateNSView(_ view: AnnotationCanvasView, context: Context) {
-        // Reading these makes SwiftUI call this again when they change, so the handles follow the selection and playhead.
-        // Only while annotating: otherwise there are no handles, and playback would redraw the canvas every tick.
         if model.isAnnotating {
             _ = (model.selectedClipID, model.playhead, model.project, model.zoom)
         }
-        // The palette recolours and resizes the text being typed.
         _ = model.editingText
         view.layoutField()
         view.needsDisplay = true
@@ -30,13 +25,11 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private var dragStart: CGPoint?
     private var lastPoint: CGPoint?
     private var draft: Annotation?
-    /// The selected annotation as it's being moved or resized, before it's committed.
     private var editing: Annotation?
     private var resizeHandle: AnnotationHandle?
     private var resizeStart: Annotation?
     private var field: RunsTextField?
     private var fieldIsNew = false
-    /// The text or note the field is editing. The model holds it so the palette can recolour and resize it.
     private var fieldAnnotation: Annotation? {
         get { model.editingText }
         set { model.editingText = newValue }
@@ -57,7 +50,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     override var mouseDownCanMoveWindow: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// Clicks pass through to what's under the canvas unless a tool is picked.
     override func hitTest(_ point: NSPoint) -> NSView? {
         model.isAnnotating ? super.hitTest(point) : nil
     }
@@ -69,10 +61,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         addCursorRect(bounds, cursor: tool == .select ? .arrow : .crosshair)
     }
 
-    // MARK: Canvas and view
-
-    /// The part of the canvas the player shows, aspect-fitted and centred in the view, matching the player under it, so
-    /// no inset.
     private var viewport: Viewport {
         let frame = model.shownFrame
         guard frame.width > 0, frame.height > 0 else {
@@ -90,14 +78,12 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         return CGPoint(x: min(max(point.x, 0), canvas.width), y: min(max(point.y, 0), canvas.height))
     }
 
-    /// How near, in canvas pixels, a press must be to grab a handle.
     private var handleTolerance: CGFloat { 6 / fit }
 
     private func viewRect(_ rect: CGRect) -> CGRect {
         viewport.viewRect(rect)
     }
 
-    /// The annotation clip showing at the playhead that the selection is, if it is one.
     private var selected: AnnotationClip? {
         guard let clip = model.selectedAnnotation, clip.start <= model.playhead, model.playhead < clip.end else {
             return nil
@@ -105,16 +91,12 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         return clip
     }
 
-    // MARK: Accessibility
-
     private var annotationElements: [UUID: VideoAnnotationElement] = [:]
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
     override func accessibilityLabel() -> String? { String(localized: "Annotations") }
 
-    /// The annotations showing at the playhead, top layer first, as the image canvas lists them. Pressing one selects its
-    /// clip, so the Inspector and the timeline act on it.
     override func accessibilityChildren() -> [Any]? {
         let shown = Array(model.project.annotationClips(at: model.playhead).reversed())
         annotationElements = shown.reduce(into: [:]) { elements, clip in
@@ -137,15 +119,12 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         return model.selectedClipID.flatMap { annotationElements[$0] }.map { [$0] }
     }
 
-    /// All of a text's or note's words, which its name cuts short.
     private static func accessibilityText(of annotation: Annotation) -> String? {
         switch annotation.kind {
         case let .text(string, _, _), let .note(string, _): string
         case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .counter, .freehand, .marker, .image: nil
         }
     }
-
-    // MARK: Drawing the handles
 
     override func draw(_ dirtyRect: NSRect) {
         guard model.isAnnotating, let clip = selected, field == nil else {
@@ -165,12 +144,8 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Mouse
-
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
-        // With the text or note tool, the press that finishes one text goes on to start the next, or opens the note it
-        // lands on; with any other tool it only finishes it.
         if field != nil {
             commitField()
             guard model.annotationTool == .text || model.annotationTool == .note else {
@@ -210,7 +185,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             beginField(for: text, isNew: true)
             dragStart = nil
         case .note:
-            // Clicking a note with the note tool edits it rather than stacking another on top.
             if let hit = model.project.annotationClips(at: model.playhead).last(where: { clip in
                 if case .note = clip.annotation.kind { clip.annotation.hitTest(point, tolerance: tolerance) } else { false }
             }) {
@@ -250,7 +224,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         case .crop, .hand, .counter, .text:
             return
         case .arrow, .line, .shape, .highlight, .redact, .spotlight, .pen, .note:
-            // Shift keeps shapes square and lines and highlights at 45° steps; Option draws a shape out from where it started.
             guard let drawn = AnnotationDraft.annotation(
                 tool: tool, from: start, to: point, previous: draft,
                 constrain: event.modifierFlags.contains(.shift), fromCenter: event.modifierFlags.contains(.option),
@@ -283,7 +256,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             beginField(for: draft, isNew: true)
             return
         }
-        // A spotlight with no area would light nothing, so it isn't added.
         if case .spotlight = draft.kind, draft.bounds.isEmpty {
             model.previewAnnotation(nil)
             return
@@ -295,9 +267,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Text and notes
-
-    /// Opens a text field over a text or note annotation, which is either new or already on the timeline.
     private func beginField(for annotation: Annotation, isNew: Bool) {
         let field = RunsTextField(annotation: annotation)
         field.isBordered = false
@@ -328,14 +297,12 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         layoutField()
         window?.makeFirstResponder(field)
         syncField()
-        // The preview hides the annotation being edited, since its field is drawn over where it was.
         if !isNew {
             model.previewAnnotation(nil)
             model.hideAnnotation(annotation.id)
         }
     }
 
-    /// The text or note being edited, with what's typed so far in its sizes.
     private var editedField: Annotation? {
         guard let field, var annotation = fieldAnnotation else {
             return nil
@@ -344,7 +311,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         return annotation
     }
 
-    /// Tells the model the text being typed, in its sizes, and what's selected in it, for the style bar.
     private func syncField() {
         if let edited = editedField, edited != fieldAnnotation {
             fieldAnnotation = edited
@@ -358,7 +324,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         guard let field, let annotation = fieldAnnotation else {
             return
         }
-        // The palette may have resized what's typed; the field takes its sizes first.
         if let runs = annotation.textRuns {
             field.setSizes(runs)
         }
@@ -375,7 +340,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 emptySize: layout.fontSize, color: NSColor(srgbRed: ink.r, green: ink.g, blue: ink.b, alpha: 1),
                 alignment: annotation.alignment.textAlignment, viewScale: fit
             )
-            // A borderless field insets its text 2 pt on each side.
             field.frame = viewRect(layout.alignedTextRect).insetBy(dx: -2, dy: 0)
         case let .text(_, origin, fontSize):
             field.restyle(
@@ -383,7 +347,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 alignment: annotation.alignment.textAlignment, viewScale: fit
             )
             let layout = TextLayout(string: field.text, fontSize: fontSize, color: annotation.color, runs: field.sizes)
-            // A borderless field insets its text 2 pt on each side.
             let box = viewRect(CGRect(origin: origin, size: layout.size)).insetBy(dx: -2, dy: 0)
             field.frame = TextLayout.fieldFrame(unwrapping: box, isEmpty: field.text.isEmpty, alignment: annotation.alignment, minWidth: 200)
         default:
@@ -396,7 +359,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         layoutField()
     }
 
-    /// Esc and ⌘Return keep the text, as they do in the image editor; an empty new label goes away. Return starts a new line.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         (control as? RunsTextField)?.perform(commandSelector, in: textView) ?? false
     }
@@ -415,7 +377,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 model.addAnnotation(annotation)
             }
         } else {
-            // An unchanged label isn't a new project, so committing leaves it hidden; show it again instead.
             let unchanged = model.project.annotationClip(annotation.id)?.annotation == annotation
             model.commitAnnotation(annotation, id: annotation.id)
             if unchanged {
@@ -440,7 +401,6 @@ private extension Annotation {
     var isEditableText: Bool { text != nil }
 }
 
-/// An annotation over the video as VoiceOver sees it. Pressing it selects its clip, as clicking it with the select tool does.
 private final class VideoAnnotationElement: NSAccessibilityElement {
     let id: UUID
     private let select: (UUID) -> Void

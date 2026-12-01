@@ -19,7 +19,6 @@ import Testing
 
 @Test func paddingNeverCutsOffWhatReachesFurther() {
     let image = CGRect(x: 0, y: 0, width: 200, height: 100)
-    // A mark reaches 100 px past the right edge, further than the padding.
     let canvas = CGRect(x: 0, y: 0, width: 300, height: 100)
     let framed = CanvasFrame(padding: 40).framing(canvas, image: image)
     #expect(framed.minX == -40)
@@ -52,7 +51,6 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     let framed = CanvasFrame(padding: 20, aspect: .wide).framing(image, image: image)
     #expect(framed.height == 140)
     #expect(framed.minY == -20)
-    // Both edges round outward to whole pixels.
     #expect(abs(framed.width - 140.0 * 16 / 9) <= 2)
 }
 
@@ -75,7 +73,6 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
     doc.frame = CanvasFrame(padding: 10)
     #expect(doc.canvasRect == CGRect(x: 40, y: 10, width: 120, height: 80))
-    // The crop can still only be adjusted within what the document holds, not the padding.
     #expect(doc.contentRect == doc.fullRect)
 }
 
@@ -116,7 +113,6 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     #expect(abs(topLeft[1] - start.g) < 0.05)
     #expect(abs(bottomRight[1] - end.g) < 0.05)
     #expect(topLeft[3] == 1)
-    // The screenshot, red, is still drawn over it.
     let middle = try pixel(image, 50, 50)
     #expect(middle[0] > 0.9 && middle[1] < 0.1)
 }
@@ -138,7 +134,6 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
 }
 
 @Test func theDesktopPictureStandsTheRightWayUp() throws {
-    // Top half green, bottom half blue, as a person sees it.
     let ctx = try #require(CGContext(data: nil, width: 10, height: 10, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
     ctx.fill(CGRect(x: 0, y: 0, width: 10, height: 5))
@@ -160,8 +155,6 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     #expect(!BackgroundSwatches.contains(RGBA(0.1, 0.2, 0.3)))
     #expect(!BackgroundSwatches.contains(nil))
 }
-
-// MARK: Use for new captures
 
 @Test func aPlainCanvasIsntSavedForNewCaptures() throws {
     var doc = EditorDocument(base: solidImage(width: 100, height: 60), background: RGBA(1, 1, 1))
@@ -218,8 +211,6 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     nearly.canvas?.padding = 10.0001
     #expect(padded.isSameStyle(as: nearly))
 }
-
-// MARK: Layout
 
 @Test func theScreenshotsPanelIsOneListInTheBoardsOrder() {
     let sections = StylePanelLayout.sections(kind: .capture, windowShadow: false, borders: true)

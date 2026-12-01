@@ -1,12 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Where the gallery grid puts each section header and row of tiles. Each section starts a new row and, when `titled`,
-/// opens with a header; headers and rows are `spacing` apart. The gallery builds only the rows near the view and places
-/// them from this, so rows and the scroll bar hold still as you scroll, which a lazy grid's estimated height doesn't.
-/// It keeps one value per section, so finding the rows in view doesn't cost more as the gallery grows.
 public struct GalleryGridLayout: Equatable, Sendable {
-    /// A section's header, or one row of its tiles. `items` are positions in the section, and nil for a header.
     public struct Block: Equatable, Sendable {
         public let section: Int
         public let items: Range<Int>?
@@ -39,7 +34,6 @@ public struct GalleryGridLayout: Equatable, Sendable {
         height = sectionSizes.isEmpty ? 0 : y - spacing
     }
 
-    /// The headers and rows that overlap `range`, top to bottom.
     public func blocks(in range: Range<CGFloat>) -> [Block] {
         let pitch = rowHeight + spacing
         guard pitch > 0 else {
@@ -59,7 +53,6 @@ public struct GalleryGridLayout: Equatable, Sendable {
                 blocks.append(Block(section: section, items: nil, top: top))
             }
             let rowsTop = top + headerRoom
-            // Row r spans rowsTop + r * pitch ..< that + rowHeight.
             let first = max(0, Int(((range.lowerBound - rowsTop - rowHeight) / pitch).rounded(.down)) + 1)
             let last = min(rows - 1, Int(((range.upperBound - rowsTop) / pitch).rounded(.up)) - 1)
             if first <= last {
@@ -71,7 +64,6 @@ public struct GalleryGridLayout: Equatable, Sendable {
         return blocks
     }
 
-    /// The span of the row holding the item at `index` among all the sections' items, or nil when there's no such item.
     public func rowSpan(ofItem index: Int) -> Range<CGFloat>? {
         var start = 0
         for (section, size) in sectionSizes.enumerated() {
@@ -84,8 +76,6 @@ public struct GalleryGridLayout: Equatable, Sendable {
         return nil
     }
 
-    /// The item, among all the sections' items, whose tile is in the row at `y` and the column `column`, so zooming can keep
-    /// the tile under the pointer in place. A column past the row's last tile gives that tile. Nil over a header or a gap.
     public func item(at y: CGFloat, column: Int) -> Int? {
         for block in blocks(in: y..<y + 1) {
             guard let items = block.items, y < block.top + rowHeight else {

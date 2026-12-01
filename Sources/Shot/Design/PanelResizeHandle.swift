@@ -1,19 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// A strip on the edge of a side panel that resizes it when dragged. Double-click puts it back to its usual width.
-/// Dragging well past the narrowest width collapses the panel, when `onCollapse` is given. It sits in the gap beside the
-/// panel, for a panel on the left; the caller places it.
 struct PanelResizeHandle: View {
     @Binding var width: Double
-    /// The narrowest and widest the panel can be dragged to.
     let range: ClosedRange<Double>
     let defaultWidth: Double
     var onCollapse: (() -> Void)?
     @State private var startWidth: Double?
     @State private var hovering = false
 
-    /// How far past the narrowest width a drag has to go to collapse the panel.
     private static let collapseDistance: Double = 50
 
     var body: some View {

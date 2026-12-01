@@ -8,7 +8,6 @@ struct CountdownRingTests {
     }
 
     @Test func showsTheShareOfSecondsLeft() {
-        // The board's panel shows 3 of a 5 s delay with 60% of the ring left.
         #expect(CountdownRing.fraction(remaining: 3, of: 5) == 0.6)
     }
 

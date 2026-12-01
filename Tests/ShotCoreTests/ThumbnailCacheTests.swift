@@ -18,12 +18,10 @@ struct ThumbnailCacheTests {
     }
 
     @Test func fewerSlotsReuseFramesNearTheirMiddles() {
-        // Slots at 1.25, 3.75, 6.25, 8.75 becoming 2.5 and 7.5.
         #expect(cache(count: 4).frames(for: timeline.thumbnailTimes(count: 2), spacing: 5) == [1.25, 6.25])
     }
 
     @Test func aFrameNeverStandsInForTwoSlots() {
-        // Slots at 2.5 and 7.5 split into four, each a half slot from the old middles.
         #expect(cache(count: 2).frames(for: timeline.thumbnailTimes(count: 4), spacing: 2.5) == [nil, nil, nil, nil])
     }
 

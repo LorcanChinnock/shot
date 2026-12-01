@@ -62,7 +62,6 @@ private func rect(_ x: CGFloat = 10) -> Annotation {
 
 @Test func anAnnotationJustBeforeACutLeavesNoGapBetweenSegments() throws {
     let cut = try #require(project().cutting(source: 4.1462..<6.0946))
-    // The playhead, on the player's 1/600 s grid, sits less than a tick before the cut at 4.1462.
     let arrow = Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 100, y: 0)), color: RGBA.presets[0], lineWidth: 4)
     let segments = cut.adding(annotation: arrow, at: 4.145).project.videoSegments()
     #expect(segments.first?.range.lowerBound == 0)
@@ -102,8 +101,6 @@ private func rect(_ x: CGFloat = 10) -> Annotation {
 }
 
 @Test func theImageTransformPutsTheTopLeftOfTheSourceAtTheTopLeftOfItsFrame() {
-    // A 100 × 50 source, shown at half scale in the top left of a 200 × 100 canvas: in y-up terms the
-    // source's top-left corner is (0, 50) and should land at (0, 100) of the canvas.
     let geometry = CGAffineTransform(scaleX: 0.5, y: 0.5)
     let matrix = LayerGeometry.imageTransform(orientation: .identity, geometry: geometry, sourceHeight: 50, canvasHeight: 100)
     let topLeft = CGPoint(x: 0, y: 50).applying(matrix)

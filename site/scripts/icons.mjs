@@ -1,4 +1,3 @@
-// Generates the favicons from docs/icon.png. Run after the icon changes: npm run icons (the social card is npm run og)
 import sharp from 'sharp';
 
 const icon = new URL('../../docs/icon.png', import.meta.url).pathname;

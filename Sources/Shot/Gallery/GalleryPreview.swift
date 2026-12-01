@@ -6,9 +6,6 @@ import Observation
 import ShotCore
 import SwiftUI
 
-/// The board's preview: one capture large over the grid, with Back, its name, where it is in the grid, Edit and Copy in
-/// the toolbar, and a details panel beside it. ← and → step through the grid's captures and Space goes back
-/// (`GalleryController`).
 struct GalleryPreviewView: View {
     let model: GalleryModel
     @State private var loader = GalleryPreviewLoader()
@@ -25,7 +22,6 @@ struct GalleryPreviewView: View {
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(Text("Details"))
                 }
-                // Not into the title bar's safe area, where it would cover the toolbar.
                 .background(Theme.window, ignoresSafeAreaEdges: [])
             }
             .task(id: GalleryPreviewLoader.Request(item: item, query: query, revision: model.textRevision)) {
@@ -35,10 +31,6 @@ struct GalleryPreviewView: View {
     }
 }
 
-// MARK: Loading
-
-/// What the preview shows of the capture: the image at full size, its size in pixels, the text the search index read from
-/// it, and where the search's matches are in it. It reads the index `TextIndexer` keeps and never adds to it.
 @MainActor
 @Observable
 final class GalleryPreviewLoader {
@@ -48,12 +40,9 @@ final class GalleryPreviewLoader {
         let revision: Int
     }
 
-    /// The text panel's state for a screenshot.
     enum Text: Equatable {
         case loading
-        /// The index has nothing for this screenshot yet.
         case unread
-        /// The index read it and found no text.
         case empty
         case read(String)
     }
@@ -62,16 +51,13 @@ final class GalleryPreviewLoader {
     private(set) var image: NSImage?
     private(set) var pixels: CGSize?
     private(set) var text = Text.loading
-    /// Where the search matches in the image, in the pixels of `matchSpace`.
     private(set) var matches: [CGRect] = []
     private(set) var matchSpace: CGSize?
 
     @ObservationIgnored private var index: TextIndex?
     @ObservationIgnored private var indexRevision: Int?
-    /// The text read with positions for the search's highlights, kept while the same screenshot is shown.
     @ObservationIgnored private var located: (url: URL, text: CaptureText?)?
 
-    /// The largest an image is decoded to, which still fills a 5K display.
     private static let maxPixels = 5120
 
     func load(_ item: GalleryItem, query: String, revision: Int) async {
@@ -98,7 +84,6 @@ final class GalleryPreviewLoader {
             }
             await loadText(item, query: query, revision: revision)
         case .gif:
-            // NSImage plays a GIF's frames; ImageIO's decode would keep only the first.
             if image == nil {
                 image = NSImage(contentsOf: item.url)
                 pixels = Self.imagePixels(item.url)
@@ -120,8 +105,6 @@ final class GalleryPreviewLoader {
         }
         let read = index?.text(of: item.textFile)
         text = read.map { $0.isEmpty ? .empty : .read($0) } ?? .unread
-        // Highlights need to know where the text is, which the index doesn't keep, so the screenshot shown is read again
-        // with Vision, on this Mac, only while there's a search and the index found it in this screenshot's text.
         guard case let .read(string) = text, !TextSearch.ranges(of: query, in: string).isEmpty else {
             matches = []
             return
@@ -160,9 +143,6 @@ final class GalleryPreviewLoader {
     }
 }
 
-// MARK: Toolbar
-
-/// Back, the capture's name and "3 of 248", then Edit and Copy as the one ink button, in the title bar.
 private struct GalleryPreviewToolbar: View {
     let model: GalleryModel
     let item: GalleryItem
@@ -192,12 +172,10 @@ private struct GalleryPreviewToolbar: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            // The title bar behind them moves the window.
             .allowsHitTesting(false)
             Spacer(minLength: 8)
             Button("Edit") { model.edit([item]) }
                 .buttonStyle(ThemeButtonStyle())
-                // Whether a GIF has a project is read from the store only on a click, so one never greys it out.
                 .disabled(!Gallery.canEdit([item]) { _ in true })
                 .themeTip("Open in the editor", key: "↩")
             Button("Copy") { model.copy([item]) }
@@ -214,17 +192,12 @@ private struct GalleryPreviewToolbar: View {
     }
 }
 
-// MARK: Stage
-
-/// The capture as large as fits, on the well colour, with the search's matches highlighted and the keys along the foot.
 private struct GalleryPreviewStage: View {
     let item: GalleryItem
     let loader: GalleryPreviewLoader
-    /// The grid's thumbnail, shown until the full image has decoded.
     let placeholder: NSImage?
 
     private static let padding: CGFloat = 24
-    /// Room along the foot for the keys.
     private static let hintRoom: CGFloat = 20
 
     var body: some View {
@@ -247,7 +220,6 @@ private struct GalleryPreviewStage: View {
         .background(Theme.well, ignoresSafeAreaEdges: [])
     }
 
-    /// The capture's shape scaled to fit `room`, and no larger than its pixels shown at 2x.
     private func fitted(in room: CGSize) -> CGSize {
         let pixels = loader.url == item.url ? loader.pixels : nil
         let aspect = pixels ?? placeholder?.size ?? CGSize(width: 4, height: 3)
@@ -295,7 +267,6 @@ private struct GalleryPreviewStage: View {
         }
     }
 
-    /// A selection-blue wash over each place the search matches, as the board marks "Discount SPRING20".
     @ViewBuilder
     private func highlights(in size: CGSize) -> some View {
         if loader.url == item.url, let space = loader.matchSpace, space.width > 0, !loader.matches.isEmpty {
@@ -314,7 +285,6 @@ private struct GalleryPreviewStage: View {
         }
     }
 
-    /// "← → next · Space close" on keycaps along the foot.
     private var hints: some View {
         HStack(spacing: 6) {
             Keycap("←")
@@ -331,7 +301,6 @@ private struct GalleryPreviewStage: View {
     }
 }
 
-/// A GIF, playing.
 private struct AnimatedImage: NSViewRepresentable {
     let image: NSImage
 
@@ -352,8 +321,6 @@ private struct AnimatedImage: NSViewRepresentable {
     }
 }
 
-/// A recording with the system's playback controls, in AppKit's `AVPlayerView`: SwiftUI's `VideoPlayer` crashes in
-/// AVKit's SwiftUI overlay on macOS 27. It stops when the preview moves on or closes.
 private struct GalleryVideoPlayer: NSViewRepresentable {
     let url: URL
 
@@ -379,15 +346,10 @@ private struct GalleryVideoPlayer: NSViewRepresentable {
     }
 }
 
-/// Takes the keyboard only when Tab moves to it with keyboard navigation on, so Space plays and the arrows scrub there. A click
-/// on its controls leaves the focus where it was, so Space still closes the preview and the arrows still step through captures.
 private final class FocusablePlayerView: AVPlayerView {
     override var acceptsFirstResponder: Bool { NSApp.isFullKeyboardAccessEnabled }
 }
 
-// MARK: Details
-
-/// When it was taken, its size, folder and versions; its tags; the text search read in it; and two ways to hand the file on.
 private struct GalleryPreviewDetails: View {
     let model: GalleryModel
     let item: GalleryItem
@@ -438,7 +400,6 @@ private struct GalleryPreviewDetails: View {
                 .font(.scaled(12, weight: .medium))
                 .foregroundStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink))
                 .accessibilityHidden(true)
-            // Wraps rather than shrinking or truncating, so a larger text size or a long translation still reads in full.
             Text(title)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -446,8 +407,6 @@ private struct GalleryPreviewDetails: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    // MARK: Facts
 
     private var facts: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -463,7 +422,6 @@ private struct GalleryPreviewDetails: View {
         }
     }
 
-    /// How many times the search appears in the screenshot's text, while there's a search and it does.
     private var matchCount: Int? {
         guard loader.url == item.url, case let .read(text) = loader.text else {
             return nil
@@ -485,8 +443,6 @@ private struct GalleryPreviewDetails: View {
         }
         .accessibilityElement(children: .combine)
     }
-
-    // MARK: Tags
 
     private var tagSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -525,9 +481,6 @@ private struct GalleryPreviewDetails: View {
                     GalleryTagPopover(model: model, targets: [item.url])
                 }
                 .onChange(of: tagging) {
-                    // The popover's field stays in the window after it closes and keeps the keyboard, so Space and the
-                    // arrows would type into it. The search field is hidden under the preview, so no other field can
-                    // have the keyboard here.
                     if !tagging, let window = NSApp.keyWindow, window.firstResponder is NSText {
                         window.makeFirstResponder(nil)
                     }
@@ -535,8 +488,6 @@ private struct GalleryPreviewDetails: View {
             }
         }
     }
-
-    // MARK: Text
 
     private var textSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -569,7 +520,6 @@ private struct GalleryPreviewDetails: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The text's lines joined with dots, as the board shows them, with each match on a selection-blue wash.
     private func highlighted(_ text: String) -> AttributedString {
         let joined = text.split(separator: "\n").joined(separator: " · ")
         var attributed = AttributedString(joined)
@@ -584,7 +534,6 @@ private struct GalleryPreviewDetails: View {
     }
 }
 
-/// Lays its views out in rows, starting a new row when the next won't fit, as tag chips wrap.
 private struct FlowLayout: Layout {
     var spacing: CGFloat
 

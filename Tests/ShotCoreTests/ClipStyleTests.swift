@@ -6,7 +6,6 @@ import Testing
 private let float = ShadowPreset.float.shadow(scale: 1)
 private let context = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
 
-/// A square clip of 100 pixels on a square `canvas`, scaled by `scale`, with `style` and `cornerRadius`.
 private func square(scale: Double, offset: CGSize = .zero, opacity: Double = 1, style: ObjectStyle = ObjectStyle(), cornerRadius: CGFloat = 0) -> Clip {
     var clip = Clip(source: URL(fileURLWithPath: "/clip.mp4"), sourceDuration: 1, size: CGSize(width: 100, height: 100), transform: ClipTransform(offset: offset, scale: scale, opacity: opacity))
     clip.style = style
@@ -14,8 +13,6 @@ private func square(scale: Double, offset: CGSize = .zero, opacity: Double = 1, 
     return clip
 }
 
-/// `clip`'s picture, red unless `color` says otherwise, placed on a grey canvas of `side` pixels as the compositor places
-/// it, with its style.
 private func composite(_ clip: Clip, side: CGFloat, lift: Double = 1, color: CIColor = .red, shadows: ClipShadowCache = ClipShadowCache()) -> CIImage {
     let canvas = CGSize(width: side, height: side)
     let placement = LayerGeometry.imageTransform(orientation: .identity, geometry: LayerGeometry.transform(for: clip, canvas: canvas), sourceHeight: 100, canvasHeight: side)
@@ -27,7 +24,6 @@ private func composite(_ clip: Clip, side: CGFloat, lift: Double = 1, color: CIC
     )
 }
 
-/// The red and green of the pixel at (`x`, `y`) from the top left of an image of `side` pixels.
 private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (r: Int, g: Int) {
     var bytes = [UInt8](repeating: 0, count: 4)
     context.render(image, toBitmap: &bytes, rowBytes: 4, bounds: CGRect(x: x, y: side - y - 1, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
@@ -66,7 +62,6 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
 }
 
 @Test func theCompositorRoundsAClipsCornersToShowWhatIsUnderThem() {
-    // At half scale the 200 pixel clip sits from 50 to 150, its 40 pixel radius halved with it.
     let image = composite(square(scale: 0.5, cornerRadius: 40), side: 200)
     #expect(pixel(image, x: 51, y: 51, side: 200).r < 160, "the corner shows the grey under it")
     #expect(pixel(image, x: 148, y: 148, side: 200).r < 160)
@@ -75,7 +70,6 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
 }
 
 @Test func aClipsShadowFallsBelowItAndNotAbove() {
-    // The clip sits from 100 to 300.
     let image = composite(square(scale: 0.5, style: ObjectStyle(shadow: float)), side: 400)
     let above = pixel(image, x: 200, y: 88, side: 400), below = pixel(image, x: 200, y: 312, side: 400)
     #expect(abs(above.r - 128) <= 4, "nothing above, got \(above)")
@@ -84,7 +78,6 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
 }
 
 @Test func aClipsShadowGrowsAndShrinksWithIt() {
-    // A quarter of 800 pixels ends at 500 and a half at 600, so each is sampled the same distance below its edge.
     let small = pixel(composite(square(scale: 0.25, style: ObjectStyle(shadow: float)), side: 800), x: 400, y: 524, side: 800)
     let large = pixel(composite(square(scale: 0.5, style: ObjectStyle(shadow: float)), side: 800), x: 400, y: 624, side: 800)
     #expect(large.r < small.r - 4, "the larger clip's shadow reaches further, got \(large) and \(small)")
@@ -95,7 +88,6 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
     let style = ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 1))
     _ = composite(square(scale: 0.5, style: style), side: 400, shadows: shadows)
     #expect(shadows.count == 3, "one mask per layer")
-    // Moving, fading or scaling a little only moves, fades or scales the masks.
     _ = composite(square(scale: 0.5, offset: CGSize(width: 40, height: -30), opacity: 0.6, style: style), side: 400, shadows: shadows)
     _ = composite(square(scale: 0.51, style: style), side: 400, shadows: shadows)
     #expect(shadows.count == 3)
@@ -134,18 +126,15 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
 }
 
 @Test func aClipsHairlineAndGlowTakeTheirColourFromTheFramesEdge() {
-    // On a white frame the hairline is the dark rim, so it darkens the grey just outside the clip, from 50 to 150.
     let light = pixel(composite(square(scale: 0.5, style: ObjectStyle(border: .hairline)), side: 200, color: .white), x: 49, y: 100, side: 200)
     let dark = pixel(composite(square(scale: 0.5, style: ObjectStyle(border: .hairline)), side: 200, color: .black), x: 49, y: 100, side: 200)
     #expect(light.r < 128, "dark rim on a light frame, got \(light)")
     #expect(dark.r > 128, "light rim on a dark frame, got \(dark)")
-    // A glow around a red frame is red.
     let glow = pixel(composite(square(scale: 0.5, style: ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 1))), side: 200), x: 100, y: 46, side: 200)
     #expect(glow.r > 140 && glow.g < 120, "a red glow, got \(glow)")
 }
 
 @Test func theEdgeColourIsTheAverageNearTheEdgeNotTheMiddle() throws {
-    // A white frame with a black middle, inside its outer eighth.
     let middle = CIImage(color: .black).cropped(to: CGRect(x: 20, y: 20, width: 60, height: 60))
     let frame = middle.composited(over: CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 100, height: 100)))
     let edge = try #require(ClipStyler.edgeColor(of: frame, context: context))

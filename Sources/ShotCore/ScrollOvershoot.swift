@@ -1,17 +1,8 @@
 import Foundation
 
-/// Finds the rubber-band bounce at the end of a scroll: the content is pulled past its end, which shows the background
-/// beyond it, and springs back. The frames of the pull line up like any others, so the background lands in the image
-/// as a few more rows. A bounce is the image's edge being pushed out and the area then coming back and settling short
-/// of it; what lies beyond where it settles is the bounce if it's a small, flat stretch. Nothing is taken out while
-/// capturing, since the person may scroll on and make those rows content; the ones that are still the image's
-/// outermost rows when it's done are cut.
 struct ScrollOvershoot {
-    /// Edges in this order: top, bottom, left, right.
     private struct Run {
-        /// How far the image reaches on this edge now.
         var reach: Int
-        /// The last frame that pushed it out.
         var lastPush: Int
         var returning = false
         var stillFrames = 0
@@ -21,18 +12,13 @@ struct ScrollOvershoot {
     private var pending: [Run?] = Array(repeating: nil, count: 4)
     private var trims: [[(base: Int, reach: Int)]] = Array(repeating: [], count: 4)
 
-    /// A bounce settles within about a second of its peak: this many frames at most after the last push.
     private static let settling = 36
-    /// Frames the area must hold still to have settled, and how far it can drift in one and still count as still.
     private static let stillNeeded = 3
-    /// In points: 1.5, which is 3 pixels at 2x.
     private static let drift = 1.5
-    /// How much of the area a bounce can pull past the end.
     private static let share = 4
 
     typealias Extremes = (minX: Int, maxX: Int, minY: Int, maxY: Int)
 
-    /// How far the image reaches past the origin on `edge`, in pixels.
     private static func reach(_ extremes: Extremes, edge: Int, width: Int, height: Int) -> Int {
         switch edge {
         case 0: -extremes.minY
@@ -42,7 +28,6 @@ struct ScrollOvershoot {
         }
     }
 
-    /// How far the area itself reaches on `edge`.
     private static func view(_ position: (x: Int, y: Int), edge: Int, width: Int, height: Int) -> Int {
         switch edge {
         case 0: -position.y
@@ -52,7 +37,6 @@ struct ScrollOvershoot {
         }
     }
 
-    /// The world rectangle that rows `base..<reach` past the origin on `edge` take up.
     static func region(_ edge: Int, base: Int, reach: Int) -> ScrollCanvas.Bounds {
         let huge = 1 << 30
         switch edge {
@@ -63,8 +47,6 @@ struct ScrollOvershoot {
         }
     }
 
-    /// Takes one frame: the image's extremes before and after it, and where the area is now.
-    /// Whether a bounce settled with this frame, the frame the area rested on.
     @discardableResult
     mutating func update(frame: Int, before: Extremes, after: Extremes, position: (x: Int, y: Int), width: Int, height: Int, scale: Int) -> Bool {
         var settled = false
@@ -103,7 +85,6 @@ struct ScrollOvershoot {
         return settled
     }
 
-    /// Settles the bounces still under way when the capture ends, as the person pressing Return does while one is.
     mutating func finish(width: Int, height: Int) {
         for edge in 0..<4 {
             guard let run = pending[edge], run.returning else {
@@ -117,8 +98,6 @@ struct ScrollOvershoot {
         }
     }
 
-    /// What of the image to keep: `seen` without the bounced rows that are still its outermost and have nothing in
-    /// them, as `isBlank` says of the image as it would be without cutting.
     func kept(of seen: ScrollCanvas.Bounds, isBlank: (_ edge: Int, _ base: Int, _ reach: Int) -> Bool) -> ScrollCanvas.Bounds {
         var kept = seen
         func settle(_ edge: Int, _ start: Int) -> Int {

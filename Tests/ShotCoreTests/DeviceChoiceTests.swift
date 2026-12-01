@@ -11,7 +11,6 @@ import Testing
 }
 
 @Test func aSavedDeviceThatIsUnpluggedStaysChosenAsMissing() {
-    // Not System default: the saved device comes back as soon as it's plugged in again.
     #expect(DeviceChoice(savedID: "USB-1", savedName: "Blue Yeti", connectedIDs: ["BuiltIn"]) == .missing(name: "Blue Yeti"))
     #expect(DeviceChoice(savedID: "USB-1", savedName: "", connectedIDs: []) == .missing(name: ""))
 }

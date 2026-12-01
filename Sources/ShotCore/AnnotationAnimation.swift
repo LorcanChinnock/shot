@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 
 extension Annotation {
-    /// Arrows, lines and pen strokes can be drawn a bit at a time.
     public var canReveal: Bool {
         switch kind {
         case .arrow, .line, .freehand: true
@@ -10,15 +9,12 @@ extension Annotation {
         }
     }
 
-    /// Every point of it moved by `delta`.
     public func moved(by delta: CGSize) -> Annotation {
         var copy = self
         copy.offset(by: CGVector(dx: delta.width, dy: delta.height))
         return copy
     }
 
-    /// The annotation scaled by `factor` about the centre of its bounds; strokes, text, counters, corners, shadows and
-    /// borders grow with it.
     public func scaled(by factor: Double) -> Annotation {
         guard abs(factor - 1) > 1e-9, factor > 0 else {
             return self
@@ -60,7 +56,6 @@ extension Annotation {
         return copy
     }
 
-    /// Only the first `progress` of an arrow, line, pen or highlighter stroke, from its start; anything else whole.
     public func revealed(_ progress: Double) -> Annotation {
         let p = min(max(progress, 0), 1)
         guard p < 1 else {
@@ -84,7 +79,6 @@ extension Annotation {
         return copy
     }
 
-    /// The first `fraction` of the way along `points`, by length, ending exactly there.
     static func prefix(of points: [CGPoint], fraction: Double) -> [CGPoint] {
         guard points.count > 1 else {
             return points
@@ -108,8 +102,6 @@ extension Annotation {
 }
 
 extension AnnotationClip {
-    /// What to draw at timeline `time`: the annotation with its keyframes applied, its shadow lifted while it comes in,
-    /// and the turn and fade to give the result.
     public func rendered(atTimeline time: Double) -> (annotation: Annotation, rotation: Double, opacity: Double) {
         let values = values(atTimeline: time)
         var drawn = annotation.revealed(values.reveal).scaled(by: values.scale).moved(by: values.position)

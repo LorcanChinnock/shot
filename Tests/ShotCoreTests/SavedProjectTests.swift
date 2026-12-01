@@ -3,12 +3,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-// Projects and copied annotations as an earlier Shot saved them, so a change to how they're coded can't break old
-// files. The files in Tests/Fixtures were written by main at e089aa5: `project.json` by `ProjectStore`,
-// `project-legacy.json` is the same project with its rectangle saved as an older version saved a rounded one, and
-// `annotation.json` by `AnnotationClipboard`. Each holds a bent arrow and a 3×2 placed image with a clear and a
-// half-clear pixel.
-
 private func fixture(_ name: String) throws -> Data {
     try Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Fixtures/\(name)"))
 }
@@ -16,7 +10,6 @@ private func fixture(_ name: String) throws -> Data {
 private let arrowID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
 private let imageID = UUID(uuidString: "22222222-2222-2222-2222-222222222222")!
 
-/// The placed image's pixels, as the fixtures hold them.
 private func expectFixturePicture(_ annotation: Annotation?) throws {
     guard case let .image(placed, rect) = try #require(annotation).kind else {
         Issue.record("not an image")
@@ -54,7 +47,6 @@ private func expectFixturePicture(_ annotation: Annotation?) throws {
     let copied = try fixture("annotation.json")
     let annotation = try AnnotationClipboard.annotation(from: copied)
     try expectFixturePicture(annotation)
-    // The pasteboard's JSON doesn't sort its keys, so the order changes from run to run; what it says doesn't.
     let again = try AnnotationClipboard.data(for: annotation)
     #expect(try JSONSerialization.jsonObject(with: again) as? NSDictionary == JSONSerialization.jsonObject(with: copied) as? NSDictionary)
 }
@@ -86,11 +78,9 @@ private func expectFixturePicture(_ annotation: Annotation?) throws {
     try expectFixturePicture(pasted)
 }
 
-/// Which pixels of an 80×60 image aren't opaque.
 private enum Clearing: String, CaseIterable {
     case none, corner, edgeRow, faintPixel, allHalfClear
 
-    /// Each as x, y and alpha.
     var pixels: [(x: Int, y: Int, alpha: UInt8)] {
         switch self {
         case .none: []

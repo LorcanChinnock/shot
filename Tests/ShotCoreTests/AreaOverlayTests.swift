@@ -4,8 +4,6 @@ import Testing
 
 private let screen = CGRect(x: 0, y: 0, width: 1280, height: 800)
 
-// MARK: Handles
-
 @Test func aLargeAreaHasHandlesAtItsCornersAndMiddles() {
     let points = AreaHandles.points(around: CGRect(x: 100, y: 100, width: 400, height: 200))
     #expect(points.count == 8)
@@ -15,7 +13,6 @@ private let screen = CGRect(x: 0, y: 0, width: 1280, height: 800)
 
 @Test func aNarrowAreaDropsTheMiddleHandlesOfItsShortSides() {
     let points = AreaHandles.points(around: CGRect(x: 0, y: 0, width: 30, height: 200))
-    // Corners, plus the middles of the long left and right sides only.
     #expect(points.count == 6)
     #expect(!points.contains(CGPoint(x: 15, y: 0)))
     #expect(points.contains(CGPoint(x: 0, y: 100)))
@@ -24,8 +21,6 @@ private let screen = CGRect(x: 0, y: 0, width: 1280, height: 800)
 @Test func aTinyAreaHasNoHandles() {
     #expect(AreaHandles.points(around: CGRect(x: 0, y: 0, width: 6, height: 10)).isEmpty)
 }
-
-// MARK: Chips
 
 @Test func chipsSitAboveTheAreasTopLeftCorner() {
     let area = CGRect(x: 622, y: 238, width: 496, height: 220)
@@ -60,8 +55,6 @@ private let screen = CGRect(x: 0, y: 0, width: 1280, height: 800)
     #expect(frame.maxY == 586)
 }
 
-// MARK: Loupe
-
 @Test func theLoupeCentresOnTheDevicePixelUnderThePointer() {
     let pixel = Loupe.pixel(at: CGPoint(x: 10.3, y: 790.2), viewHeight: 800, scale: 2, imageSize: CGSize(width: 2560, height: 1600))
     #expect(pixel.x == 20)
@@ -77,11 +70,9 @@ private let screen = CGRect(x: 0, y: 0, width: 1280, height: 800)
 
 @Test func aLoupeAtTheImagesCornerKeepsItsPixelsInTheirCells() throws {
     let loupe = CGRect(x: 0, y: 0, width: 132, height: 132)
-    // Centred on the top-left pixel: the five pixels above and to the left are off the image.
     let source = Loupe.source(around: (0, 0))
     let placed = try #require(Loupe.destination(of: source, imageSize: CGSize(width: 100, height: 100), in: loupe))
     #expect(placed.crop == CGRect(x: 0, y: 0, width: 6, height: 6))
-    // Cells are 12 pt, so the image starts 60 pt in from the left and stops 60 pt down from the top.
     #expect(placed.rect == CGRect(x: 60, y: 0, width: 72, height: 72))
 }
 

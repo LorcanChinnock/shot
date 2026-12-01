@@ -1,16 +1,10 @@
 import ShotCore
 import SwiftUI
 
-/// The Inspector beside the video, in the side panel the Export panel uses, from Edit › Video editor and export. With a
-/// clip or annotation selected it shows each property the selection can key, as `Project.keyableProperties` lists them,
-/// with a diamond that keys it at the playhead; then the selected keyframe's easing, the one-click animations, the
-/// corners, shadow and border, and a clip's crop. With nothing selected it shows the video's frame. Changing a keyed
-/// property at another time adds a keyframe there. `VideoInspectorPanel` in ShotCore decides the sections.
 struct InspectorPanel: View {
     let model: VideoEditorModel
 
     static let width: CGFloat = 272
-    /// The panel's width less its 16 pt sides, which the sliders fill.
     private static let inner: CGFloat = width - 32
 
     var body: some View {
@@ -32,8 +26,6 @@ struct InspectorPanel: View {
         .accessibilityLabel(Text("Inspector"))
     }
 
-    /// "Inspector" in 13 pt bold, and Reset as an accent-text link: it puts the selection back, or takes off the frame's
-    /// crop with nothing selected, and greys out when there's nothing to put back.
     private var header: some View {
         HStack {
             Text("Inspector")
@@ -75,8 +67,6 @@ struct InspectorPanel: View {
             "Puts the position, scale, turn and opacity back and clears the keyframes. The crop and style stay."
         }
     }
-
-    // MARK: Sections
 
     private var selection: VideoInspectorPanel.Selection? {
         guard let id = model.selectedClipID else {
@@ -137,7 +127,6 @@ struct InspectorPanel: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The video's size and Crop, with nothing selected.
     private var frame: some View {
         let output = model.project.outputRect
         return VStack(alignment: .leading, spacing: 18) {
@@ -158,8 +147,6 @@ struct InspectorPanel: View {
         }
     }
 
-    // MARK: Properties
-
     private static func name(_ property: AnimatedProperty) -> LocalizedStringResource {
         switch property {
         case .position: "Position"
@@ -179,7 +166,6 @@ struct InspectorPanel: View {
                 defaultValue: VideoInspectorPanel.sliderDefault(property),
                 shown: VideoInspectorPanel.label(property, of: values), width: Self.inner,
                 set: { slider in
-                    // Read afresh, since a drag changes the values under the closure the slider holds.
                     if let current = model.selectedValues {
                         model.setValues(VideoInspectorPanel.setting(property, slider: slider, in: current))
                     }
@@ -193,7 +179,6 @@ struct InspectorPanel: View {
         }
     }
 
-    /// "Position" over two fields, X and Y, sharing the panel's width.
     private func position(_ values: PropertyValues, _ animation: ClipAnimation) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -226,8 +211,6 @@ struct InspectorPanel: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Accent with an ink diamond when there's a keyframe of the property at the playhead, an outline with a dot when it
-    /// has others, and a faint outline when it has none.
     private func diamond(_ property: AnimatedProperty, _ animation: ClipAnimation) -> some View {
         let name = String(localized: Self.name(property))
         let start = model.selectedClipID.flatMap { model.project.clipStart($0) } ?? 0
@@ -257,9 +240,6 @@ struct InspectorPanel: View {
         .accessibilityLabel(Text(here ? "Remove \(name) keyframe" : "Add \(name) keyframe"))
     }
 
-    // MARK: Keyframes and animations
-
-    /// The selected keyframe's easing, or how to pick one, and Clear Keyframes.
     private func keyframes(_ animation: ClipAnimation) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Keyframes").panelHeading()
@@ -284,7 +264,6 @@ struct InspectorPanel: View {
         }
     }
 
-    /// The one-click animations the selection suits, two to a row.
     private func animations(_ id: UUID, isNote: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Animations").panelHeading()
@@ -312,9 +291,6 @@ struct InspectorPanel: View {
         }
     }
 
-    // MARK: Style and crop
-
-    /// A separator, "Style" with its own Reset, then the corners, shadow and border the image editor's Style panel has.
     @ViewBuilder
     private var style: some View {
         if let kind = model.targetStyleKind {
@@ -337,7 +313,6 @@ struct InspectorPanel: View {
         }
     }
 
-    /// Crop, and Reset Crop once the clip has one.
     private func crop(_ id: UUID) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Crop").panelHeading()
@@ -355,7 +330,6 @@ struct InspectorPanel: View {
     }
 }
 
-/// A whole number typed into a field, such as a clip's position.
 private struct NumberField: View {
     @Binding var value: Double
     let label: LocalizedStringResource

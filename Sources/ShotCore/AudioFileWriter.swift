@@ -1,7 +1,5 @@
 import AVFoundation
 
-/// Writes one live audio source to its own AAC file, which starts at the time given to `start(at:)`.
-/// Samples arrive on a capture queue and `finish` on another, so `lock` guards every stored property.
 public final class AudioFileWriter: @unchecked Sendable {
     public enum WriteError: LocalizedError {
         case unsupportedFormat
@@ -25,8 +23,6 @@ public final class AudioFileWriter: @unchecked Sendable {
     private var finished = false
     private var _failure: Error?
 
-    /// Why the file couldn't be written, so it's missing or incomplete; `nil` while all is well. A source that never
-    /// sent a sample isn't a failure.
     public var failure: Error? {
         lock.withLock { _failure }
     }
@@ -35,7 +31,6 @@ public final class AudioFileWriter: @unchecked Sendable {
         self.url = url
     }
 
-    /// Samples ending before `time` are dropped; only the first call counts.
     public func start(at time: CMTime) {
         lock.withLock {
             if origin == nil {
@@ -63,7 +58,6 @@ public final class AudioFileWriter: @unchecked Sendable {
         }
     }
 
-    /// Later samples are dropped. Safe to call more than once.
     public func finish() async {
         let (writer, input) = lock.withLock {
             finished = true
@@ -95,7 +89,6 @@ public final class AudioFileWriter: @unchecked Sendable {
         }
     }
 
-    /// Called with `lock` held.
     private func open(format: CMFormatDescription?, at origin: CMTime) {
         guard let source = format?.audioStreamBasicDescription else {
             finished = true

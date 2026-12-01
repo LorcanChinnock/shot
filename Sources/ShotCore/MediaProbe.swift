@@ -13,7 +13,6 @@ public enum MediaProbe {
         }
     }
 
-    /// What AVFoundation finds in `url`: how long it plays, the size of its picture as it plays, and whether it has sound.
     public static func probe(_ url: URL) async throws -> ImportedMedia {
         let name = url.lastPathComponent
         let media: ImportedMedia

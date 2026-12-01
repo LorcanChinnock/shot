@@ -1,13 +1,9 @@
 import CoreGraphics
 import Foundation
 
-/// How a video clip sits on the canvas. At rest it's scaled to fit the canvas and centred.
 public struct ClipTransform: Equatable, Hashable, Codable, Sendable {
-    /// How far the clip's centre is from the canvas centre, in canvas pixels, y down.
     public var offset: CGSize
-    /// 1 is scaled to fit the canvas.
     public var scale: Double
-    /// Clockwise, in radians.
     public var rotation: Double
     public var opacity: Double
 
@@ -21,43 +17,29 @@ public struct ClipTransform: Equatable, Hashable, Codable, Sendable {
     }
 }
 
-/// A stretch of one source file placed on a track, in seconds.
 public struct Clip: Equatable, Codable, Sendable, Identifiable {
     public var id: UUID
     public var source: URL
-    /// Length of the whole source, so a trimmed edge can be dragged back out to it.
     public var sourceDuration: Double
     public var sourceStart: Double
     public var sourceEnd: Double
-    /// Where the clip begins on the timeline.
     public var start: Double
-    /// The clip that moves with this one, such as a video's own audio.
     public var linkedID: UUID?
-    /// The picture's size as it plays, after any rotation the file asks for; zero for sound alone.
     public var size: CGSize
     public var transform: ClipTransform
-    /// 1 plays the sound as recorded.
     public var volume: Double
-    /// Keyframes for the properties above, in seconds from `start`.
     public var animation: ClipAnimation
-    /// The shadow and border of its picture, in canvas pixels at scale 1, so they grow and shrink with it. Stored only
-    /// when set, so projects saved before it still decode.
     public var style: ObjectStyle {
         get { objectStyle ?? ObjectStyle() }
         set { objectStyle = newValue.isEmpty ? nil : newValue }
     }
     private var objectStyle: ObjectStyle?
-    /// How round its picture's corners are, in canvas pixels at scale 1. Stored only when set.
     public var cornerRadius: CGFloat {
         get { radius ?? 0 }
         set { radius = newValue > 0 ? newValue : nil }
     }
     private var radius: CGFloat?
-    /// Whether its picture has rounded corners, a shadow or a border. A plain one is drawn as it always was.
     public var isStyled: Bool { cornerRadius > 0 || !style.isEmpty }
-    /// What its own crop trims off its picture; `nil` for the whole picture. It masks the picture where it is, so it
-    /// still moves, scales and turns about the whole picture's centre and cropping never moves what's on screen.
-    /// Stored only when set.
     public var crop: ImageCrop? {
         get { pictureCrop }
         set { pictureCrop = newValue?.isEmpty == false ? newValue : nil }
@@ -78,17 +60,14 @@ public struct Clip: Equatable, Codable, Sendable, Identifiable {
         self.animation = animation
     }
 
-    /// The plain values of its animatable properties.
     public var propertyValues: PropertyValues {
         PropertyValues(position: transform.offset, scale: transform.scale, rotation: transform.rotation, opacity: transform.opacity, volume: volume)
     }
 
-    /// Its properties at timeline `time`, with the keyframes applied.
     public func values(atTimeline time: Double) -> PropertyValues {
         animation.values(at: time - start, base: propertyValues)
     }
 
-    /// Its transform at timeline `time`.
     public func transform(atTimeline time: Double) -> ClipTransform {
         let values = values(atTimeline: time)
         return ClipTransform(offset: values.position, scale: values.scale, rotation: values.rotation, opacity: values.opacity)
@@ -98,18 +77,14 @@ public struct Clip: Equatable, Codable, Sendable, Identifiable {
     public var end: Double { start + length }
 }
 
-/// An annotation shown over the video from `start` for `duration` seconds.
 public struct AnnotationClip: Equatable, Codable, Sendable, Identifiable {
-    /// How long a new annotation shows, unless the project ends sooner.
     public static let defaultDuration: Double = 3
 
     public var id: UUID
     public var annotation: Annotation
     public var start: Double
     public var duration: Double
-    /// Moves, scales, turns and fades the whole annotation, on top of where it was drawn.
     public var transform: ClipTransform
-    /// How much of an arrow or pen stroke is drawn, 1 being all of it.
     public var reveal: Double
     public var animation: ClipAnimation
 
@@ -141,9 +116,7 @@ public struct Track: Equatable, Codable, Sendable, Identifiable {
 
     public var id: UUID
     public var kind: Kind
-    /// In timeline order.
     public var clips: [Clip]
-    /// What an `.overlay` track holds, in timeline order.
     public var annotations: [AnnotationClip]
     public var isLocked: Bool
     public var isHidden: Bool
@@ -160,23 +133,15 @@ public struct Track: Equatable, Codable, Sendable, Identifiable {
     }
 }
 
-/// What the video editor edits: tracks of clips on one timeline, so its length is where the last clip ends.
-/// The first track is the main one, which closes gaps as clips are cut or trimmed; the clips linked to it follow.
 public struct Project: Equatable, Codable, Sendable {
-    /// Edits closer together than this don't make a clip, since a 600 timescale can't hold it.
     public static let shortestClip = CutList.shortestSection
 
-    /// The recording's size, which clip positions and annotations are measured in, whatever the frame crop.
     public var canvasSize: CGSize
     public var tracks: [Track]
-    /// The part of the canvas the video shows, in canvas pixels with y down; `nil` for all of it. Stored only when set,
-    /// so projects saved before it still decode.
     public var frameCrop: CGRect?
 
-    /// What of the canvas is drawn and exported, at the size the video comes out.
     public var outputRect: CGRect { VideoFrameCrop.outputRect(crop: frameCrop, canvas: canvasSize) }
 
-    /// A recording as one clip on the main track, with its sound as a linked clip on an audio track.
     public init(source: URL, duration: Double, canvasSize: CGSize, hasAudio: Bool) {
         self.canvasSize = canvasSize
         var video = Clip(source: source, sourceDuration: duration, size: canvasSize)
@@ -196,17 +161,12 @@ public struct Project: Equatable, Codable, Sendable {
         max(tracks.lazy.flatMap(\.clips).map(\.end).max() ?? 0, tracks.lazy.flatMap(\.annotations).map(\.end).max() ?? 0)
     }
 
-    // MARK: Editing
-
-    /// Splits every clip on an unlocked track that spans `time`; nil when none does.
     public func splitting(at time: Double) -> Project? {
         var split = self
         let trackIndices = tracks.indices.filter { !tracks[$0].isLocked }
         return split.split(at: time, tracks: trackIndices) ? split : nil
     }
 
-    /// Cuts out `range` of the timeline, closing the gap on the main track and in the clips linked to it.
-    /// Nil when that would leave less than `TrimRange.minimumLength`.
     public func deleting(range: Range<Double>) -> Project? {
         guard range.lowerBound < range.upperBound else {
             return self
@@ -224,8 +184,6 @@ public struct Project: Equatable, Codable, Sendable {
         return result.duration >= TrimRange.minimumLength - 1e-9 ? result : nil
     }
 
-    /// Cuts a main-track clip out and closes the gap, or removes any other clip with the clip linked to it.
-    /// Nil for a recording's own sound, and when that would leave the main track with too little.
     public func deleting(clip id: UUID) -> Project? {
         if annotationClip(id) != nil {
             return deletingAnnotation(id)
@@ -246,8 +204,6 @@ public struct Project: Equatable, Codable, Sendable {
         return result
     }
 
-    /// Without the clips of `sources`, such as files that are gone, and the clips linked to them, closing the gaps
-    /// they leave on the main track. Nil when that would leave the main track with too little.
     public func removingClips(from sources: Set<URL>) -> Project? {
         var result = self
         while let clip = result.tracks.lazy.flatMap(\.clips).first(where: { sources.contains($0.source) }) {
@@ -259,23 +215,16 @@ public struct Project: Equatable, Codable, Sendable {
         return result
     }
 
-    /// The main-track clip playing at `time`, or the last one at the very end.
     public func mainClip(at time: Double) -> Clip? {
         main.clips.first { time >= $0.start && time < $0.end } ?? main.clips.last { abs(time - $0.end) <= Self.shortestClip }
     }
 
-    /// Where the timeline starts and ends its clips, for snapping.
     public func snapPoints(excluding ids: Set<UUID> = []) -> [Double] {
         let clips = tracks.flatMap(\.clips).filter { !ids.contains($0.id) }.flatMap { [$0.start, $0.end] }
         let annotations = tracks.flatMap(\.annotations).filter { !ids.contains($0.id) }.flatMap { [$0.start, $0.end] }
         return Array(Set(clips + annotations + [0])).sorted()
     }
 
-    // MARK: Trim and cut, in the recording's own time
-
-    /// The main track's clips as the trim handles and cuts the editor shows, when that's all there is:
-    /// one recording on the main track, in order, with its own sound linked and cut the same, and nothing hidden, muted
-    /// or drawn over it.
     public var trimEdit: TrimEdit? {
         guard frameCrop == nil, let first = main.clips.first,
               main.clips.allSatisfy({ $0.source == first.source && $0.transform == .identity && $0.animation.isEmpty && !$0.isStyled && $0.crop == nil }),
@@ -303,14 +252,10 @@ public struct Project: Equatable, Codable, Sendable {
         return TrimEdit(source: first.source, range: range, cuts: cuts)
     }
 
-    /// Moves both trim handles to `range` in the recording, as Trim Idle Time does; nil when they can't both land there.
-    /// Each handle stops short of the other, so the one that clears the way moves first: the end when `range` starts
-    /// past the current end, otherwise the start.
     public func trimmingMain(to range: TrimRange) -> Project? {
         guard let current = trimEdit?.range, let first = main.clips.first, let last = main.clips.last else {
             return nil
         }
-        // An end inside a cut keeps the same footage as the cut's edge, which is where its handle lands.
         func kept(_ time: Double, startingThere: Bool) -> Double {
             guard time > first.sourceStart, time < last.sourceEnd, !main.clips.contains(where: { $0.sourceStart <= time && time <= $0.sourceEnd }) else {
                 return time
@@ -330,7 +275,6 @@ public struct Project: Equatable, Codable, Sendable {
         return moved
     }
 
-    /// Drags a trim handle to `time` in the recording; nil when the cuts would leave too little to play.
     public func trimmingMain(_ handle: TrimHandle, toSource time: Double) -> Project? {
         guard let first = main.clips.first, let last = main.clips.last else {
             return self
@@ -338,7 +282,6 @@ public struct Project: Equatable, Codable, Sendable {
         var result = self
         switch handle {
         case .start:
-            // With clips from several files the handle can only go as far as the first clip.
             let target = min(max(time, 0), isOneRecording ? last.sourceEnd - TrimRange.minimumLength : first.sourceEnd)
             if target >= first.sourceStart {
                 return deleting(range: 0..<(isOneRecording ? timelinePosition(ofSource: target) : first.start + target - first.sourceStart))
@@ -362,7 +305,6 @@ public struct Project: Equatable, Codable, Sendable {
         return result
     }
 
-    /// Cuts the part of `selection`, in the recording, that's still on the timeline; nil when that would leave too little.
     public func cutting(source selection: Range<Double>) -> Project? {
         deleting(range: timelinePosition(ofSource: selection.lowerBound)..<timelinePosition(ofSource: selection.upperBound))
     }
@@ -371,7 +313,6 @@ public struct Project: Equatable, Codable, Sendable {
         main.clips.dropFirst().allSatisfy { $0.source == main.clips[0].source }
     }
 
-    /// Where the main track plays source time `time`, or where it next resumes if that part was cut.
     public func timelinePosition(ofSource time: Double) -> Double {
         for clip in main.clips where clip.sourceEnd > time {
             return clip.start + max(0, time - clip.sourceStart)
@@ -379,15 +320,12 @@ public struct Project: Equatable, Codable, Sendable {
         return main.clips.last?.end ?? 0
     }
 
-    /// The recording time the main track plays at timeline `time`; at or past the end, where the last clip stops.
     public func sourceTime(atTimeline time: Double) -> Double {
         guard let clip = mainClip(at: time) else {
             return time > 0 ? main.clips.last?.sourceEnd ?? 0 : main.clips.first?.sourceStart ?? 0
         }
         return min(clip.sourceEnd, clip.sourceStart + max(0, time - clip.start))
     }
-
-    // MARK: Private
 
     @discardableResult
     private mutating func split(at time: Double, tracks indices: [Int]) -> Bool {
@@ -426,7 +364,6 @@ public struct Project: Equatable, Codable, Sendable {
             }
             tracks[track].clips = clips
         }
-        // A right half moves with the right half of its partner, if that was split too.
         let rightIDs = Set(rightHalves.values)
         for track in indices {
             for index in tracks[track].clips.indices where rightIDs.contains(tracks[track].clips[index].id) {
@@ -436,7 +373,6 @@ public struct Project: Equatable, Codable, Sendable {
         return !rightHalves.isEmpty
     }
 
-    /// Closes the gaps on the main track, moving the clips linked to its clips by the same amounts.
     private mutating func reflowMain() {
         var cursor = 0.0
         var shifts: [UUID: Double] = [:]
@@ -457,7 +393,6 @@ public struct Project: Equatable, Codable, Sendable {
         }
     }
 
-    /// Applies `change` to the first main clip's partner.
     private mutating func followingMain(_ change: (inout Clip) -> Void) {
         followingMain(of: main.clips[0].id, change)
     }
@@ -474,7 +409,6 @@ public struct Project: Equatable, Codable, Sendable {
     }
 }
 
-/// The trim handles and cuts a one-recording project reduces to, which `VideoTrimmer` and `GIFExporter` can write directly.
 public struct TrimEdit: Equatable, Sendable {
     public let source: URL
     public let range: TrimRange

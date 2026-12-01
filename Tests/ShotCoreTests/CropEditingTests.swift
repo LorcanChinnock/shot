@@ -32,7 +32,6 @@ private let image = UUID()
 }
 
 @Test func aDraftAlreadyOfTheShapeIsLeftAsItIs() {
-    // 1,908 × 1,073 is 16:9 to within a pixel, so starting the crop again doesn't nudge it.
     let cropped = CGRect(x: 0, y: 88, width: 1908, height: 1073)
     #expect(CropEditing.draft(cropped, holding: .sixteenNine) == cropped)
     #expect(CropEditing.outcome(draft: CropEditing.startingDraft(imageBounds: nil, frameCrop: cropped, contentRect: content, holding: .sixteenNine), image: nil, frameCrop: cropped, contentRect: content, isFrameCropHidden: false) == .nothing)

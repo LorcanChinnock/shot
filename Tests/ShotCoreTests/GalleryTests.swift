@@ -13,7 +13,6 @@ private func day(_ month: Int, _ day: Int, hour: Int = 12) -> Date {
     calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
 }
 
-// Wednesday 7 October 2026.
 private let now = day(10, 7)
 private let locale = Locale(identifier: "en_US")
 
@@ -30,7 +29,6 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
     #expect(GalleryKind(fileExtension: "gif") == .gif)
     #expect(GalleryKind(fileExtension: "txt") == nil)
     #expect(GalleryKind(fileExtension: "") == nil)
-    // A .shot.json from Shot 0.7.0-beta.39 may still sit beside a capture and must never show as one.
     #expect(GalleryKind(fileExtension: "json") == nil)
     #expect(GalleryKind.gif.isEditable == false)
     #expect(GalleryKind.video.isEditable)
@@ -150,7 +148,6 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
 }
 
 @Test func verticalMovementFollowsTheSectionRows() {
-    // Sections of 5 and 3 items in 2 columns: rows are [0 1] [2 3] [4] then [5 6] [7].
     let sizes = [5, 3]
     #expect(Gallery.movedVertically(from: 0, sectionSizes: sizes, down: true, columns: 2) == 2)
     #expect(Gallery.movedVertically(from: 3, sectionSizes: sizes, down: true, columns: 2) == 4)
@@ -166,7 +163,6 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
 }
 
 @Test func verticalMovementIntoAShortRowLandsOnTheLastItem() {
-    // One section of 5 in 3 columns: rows are [0 1 2] [3 4].
     #expect(Gallery.movedVertically(from: 2, sectionSizes: [5], down: true, columns: 3) == 4)
     #expect(Gallery.movedVertically(from: 4, sectionSizes: [5], down: false, columns: 3) == 1)
 }
@@ -209,7 +205,6 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
 @Test func editNeedsEveryItemEditable() {
     #expect(Gallery.canEdit([item("a.png", now), item("b.mp4", now)]))
     #expect(!Gallery.canEdit([item("a.png", now), item("c.gif", now)]))
-    // A GIF the video editor exported with a project reopens there.
     #expect(Gallery.canEdit([item("a.png", now), item("c.gif", now)]) { $0.lastPathComponent == "c.gif" })
     #expect(!Gallery.canEdit([item("c.gif", now), item("d.gif", now)]) { $0.lastPathComponent == "c.gif" })
     #expect(!Gallery.canEdit([]))
@@ -232,7 +227,6 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
 }
 
 @Test func selectionSummaryLetsAnyGIFBeEditedUntilTheClick() {
-    // Whether a GIF has a project is read only on a click, so a GIF never greys Edit out.
     #expect(Gallery.SelectionSummary([item("a.png", now), item("c.gif", now)]).canEdit)
     #expect(!Gallery.SelectionSummary([]).canEdit)
 }

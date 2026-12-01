@@ -1,8 +1,5 @@
 import Foundation
 
-/// Writes a looping GIF a frame at a time, so memory stays flat however long it is. Each frame is cropped to what
-/// changed since the previous one, with unchanged pixels transparent, and `ColorQuantizer` gives it its own color
-/// table. It works on RGBA pixels, so it's tested without a file; `GIFStreamWriter` draws each image into them.
 public final class GIFEncoder {
     public let width: Int
     public let height: Int
@@ -19,9 +16,6 @@ public final class GIFEncoder {
         previous = Array(repeating: 0, count: width * height)
     }
 
-    /// Adds `pixels` for `delay` seconds: `width × height` of them, top row first, each one's premultiplied red, green,
-    /// blue and alpha bytes in that order in memory, as `Bitmap` lays them out. On return `pixels` holds the previous
-    /// frame, so the caller can draw the next one into it without allocating.
     public func add(_ pixels: inout [UInt32], delay: Double) throws {
         precondition(pixels.count == width * height)
         let first = !started
@@ -57,8 +51,6 @@ public final class GIFEncoder {
         return data
     }
 
-    /// The smallest rectangle holding every pixel that differs from the previous frame; one pixel when none do, since
-    /// a GIF frame can't be empty.
     private func changedRect(_ current: [UInt32]) -> (x: Int, y: Int, width: Int, height: Int) {
         var minX = width, maxX = -1, minY = height, maxY = -1
         current.withUnsafeBufferPointer { current in
@@ -93,13 +85,9 @@ public final class GIFEncoder {
         return pixels
     }
 
-    /// `indices` as GIF image data: the LZW minimum code size, the LZW codes in sub-blocks of up to 255 bytes, and the
-    /// block terminator. Every index must be less than `1 << minimumCodeSize`.
     static func compress(_ indices: [UInt8], minimumCodeSize: Int) -> Data {
         let clear = 1 << minimumCodeSize, end = clear + 1, maxCode = 1 << 12
         var codeSize = minimumCodeSize + 1, next = clear + 2
-        // Strings seen so far, keyed by their prefix's code and their last index, in an open-addressed table of the
-        // size compress(1) uses for 12-bit codes.
         let tableSize = 5003
         var keys = [Int32](repeating: -1, count: tableSize)
         var codes = [Int16](repeating: 0, count: tableSize)
@@ -137,7 +125,6 @@ public final class GIFEncoder {
                     keys[slot] = key
                     codes[slot] = Int16(next)
                     next += 1
-                    // A decoder adds each string a code later, so it widens its codes once `next` passes the limit.
                     if next > 1 << codeSize { codeSize += 1 }
                 } else {
                     emit(clear)
@@ -148,7 +135,6 @@ public final class GIFEncoder {
                 prefix = index
             }
             emit(prefix)
-            // The decoder adds the last string as it reads the last code, so the end code may already be wider.
             if next == 1 << codeSize, codeSize < 12 { codeSize += 1 }
         }
         emit(end)

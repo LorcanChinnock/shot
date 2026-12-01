@@ -49,7 +49,6 @@ private func item(_ name: String, folder: String = "", bytes: Int = 10) -> Galle
     #expect(counts.count(of: .folder("Bugs")) == 2)
     #expect(counts.count(of: .folder("Bugs/Old")) == 1)
     #expect(counts.count(of: .folder("Nowhere")) == 0)
-    // A capture tagged "Docs" and "docs" counts once.
     #expect(counts.count(of: .tag("Docs")) == 2)
     #expect(counts.count(ofTag: "bug") == 1)
     #expect(counts.count(ofTag: "Shipped") == 0)

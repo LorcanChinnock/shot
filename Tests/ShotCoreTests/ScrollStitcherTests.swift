@@ -4,12 +4,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-// MARK: - A page to scroll
-
-/// A made-up page, drawn with real text at whatever fractional offset the view is at, as a trackpad scrolls a real one,
-/// so joins are tested against text that's rasterised a little differently in every frame. Parts of the view can stay
-/// put: a header whose text scrolls sideways but not up and down, a footer, a first column that scrolls up and down but
-/// not sideways, a floating button, and a patch that changes every frame like a video.
 struct ScrollScene {
     var content = CGSize(width: 1400, height: 3000)
     var viewport = CGSize(width: 480, height: 320)
@@ -21,17 +15,10 @@ struct ScrollScene {
     var fab: CGRect?
     var video: CGRect?
     var blank = false
-    /// Rows at the top of the content with nothing in them, as a page's margin under a bar.
     var topMargin: CGFloat = 0
-    /// A scroll bar over the right edge from the second frame on, as one that fades in once scrolling starts; it moves with the scroll position rather than with the content.
     var scrollBar = false
-    /// The frame the scroll bar has faded out by, as it does a moment after the scrolling stops.
     var scrollBarFadedAt = Int.max
-    /// Rows this many points tall instead of paragraphs, each the same sentence with its number in its own tint, as a
-    /// list of tickets or messages looks: a move of a row and a bit lines up with the one a row off.
     var rows: CGFloat = 0
-    /// A blank margin at the left of the content, with a list pinned inside it from `listTop`: `listRows` lines of text
-    /// 20 points apart that stay in the view while the content scrolls, as a wiki's table of contents does.
     var gutter: CGFloat = 0
     var listTop: CGFloat = 0
     var listRows = 0
@@ -40,7 +27,6 @@ struct ScrollScene {
 
     private static let words = ["ticket", "order", "refund", "mug", "shipped", "customer", "support", "balance", "card", "address", "delivery", "invoice", "note", "reply", "assign", "priority", "open", "closed", "pending", "escalated"]
 
-    /// The view with its top left at `offset` points into the content; `index` seeds the video patch.
     func frame(at offset: CGPoint, index: Int = 0) -> Bitmap {
         let ctx = context(size: viewport)
         ctx.saveGState()
@@ -107,7 +93,6 @@ struct ScrollScene {
         return ctx.makeBitmap()!
     }
 
-    /// The content alone, `size` points from `origin`, as the stitched image should show it.
     func truth(from origin: CGPoint, size: CGSize) -> Bitmap {
         let ctx = context(size: size)
         ctx.translateBy(x: -origin.x, y: -origin.y)
@@ -115,7 +100,6 @@ struct ScrollScene {
         return ctx.makeBitmap()!
     }
 
-    /// The header as it should appear in the image: `width` points of it from content x `origin`.
     func headerStrip(from origin: CGFloat, width: CGFloat) -> Bitmap {
         let ctx = context(size: CGSize(width: width, height: header))
         ctx.setFillColor(CGColor(srgbRed: 0.93, green: 0.95, blue: 1, alpha: 1))
@@ -128,7 +112,6 @@ struct ScrollScene {
 
     private enum Axis { case horizontal, vertical }
 
-    /// Labels every 100 points along a band that scrolls on one axis only.
     private func drawBandText(_ ctx: CGContext, along axis: Axis, origin: CGFloat, extent: CGFloat, cross: CGFloat, label: String) {
         var i = Int((origin / 100).rounded(.down))
         while CGFloat(i) * 100 < origin + extent {
@@ -152,7 +135,6 @@ struct ScrollScene {
             var n = 0
             var y: CGFloat = 0
             while y < content.height {
-                // hsl(37 n degrees, 60%, 90%)
                 let h = Double((n * 37) % 360) / 60, c = 0.12, m = 0.84
                 let x = c * (1 - abs(h.truncatingRemainder(dividingBy: 2) - 1))
                 let (r, g, b): (Double, Double, Double) = switch Int(h) {
@@ -223,7 +205,6 @@ struct ScrollScene {
         CTLineDraw(line, ctx)
     }
 
-    /// A white, top-left-origin context in points at `scale`, rendering text at fractional positions.
     private func context(size: CGSize) -> CGContext {
         let width = Int((size.width * CGFloat(scale)).rounded()), height = Int((size.height * CGFloat(scale)).rounded())
         let ctx = CGContext.bitmap(width: width, height: height, format: .sRGB)!
@@ -237,9 +218,6 @@ struct ScrollScene {
     }
 }
 
-// MARK: - Helpers
-
-/// Feeds the view at each offset to a stitcher and gives back the stitched image.
 func stitch(_ scene: ScrollScene, offsets: [CGPoint], stitcher: ScrollStitcher? = nil) -> (stitcher: ScrollStitcher, image: Bitmap?, statuses: [ScrollCaptureStatus]) {
     let stitcher = stitcher ?? ScrollStitcher(width: Int(scene.viewport.width) * scene.scale, height: Int(scene.viewport.height) * scene.scale, scale: scene.scale, byteOrder: .rgba)
     var statuses: [ScrollCaptureStatus] = []
@@ -253,7 +231,6 @@ func stitch(_ scene: ScrollScene, offsets: [CGPoint], stitcher: ScrollStitcher? 
     return (stitcher, stitcher.image().flatMap { Bitmap($0) }, statuses)
 }
 
-/// Offsets from `start` moving by each step in turn.
 func path(from start: CGPoint = .zero, steps: [CGPoint]) -> [CGPoint] {
     var offsets = [start]
     for step in steps {
@@ -265,9 +242,6 @@ func path(from start: CGPoint = .zero, steps: [CGPoint]) -> [CGPoint] {
 func down(_ amounts: [CGFloat]) -> [CGPoint] { amounts.map { CGPoint(x: 0, y: $0) } }
 func right(_ amounts: [CGFloat]) -> [CGPoint] { amounts.map { CGPoint(x: $0, y: 0) } }
 
-/// How far `image` is from `truth` over the seen pixels outside `excluding` (pixel rects): the mean absolute
-/// difference, the worst 32-pixel band's, which a duplicated or missing line of text shows up in, and the fraction
-/// of pixels outside `excluding` that were never seen.
 func difference(_ image: Bitmap, _ truth: Bitmap, excluding: [CGRect] = []) -> (mean: Double, worstBand: Double, worstBandAt: Int, unseen: Double, unseenBox: CGRect) {
     precondition(image.width == truth.width && image.height == truth.height, "\(image.width)×\(image.height) vs \(truth.width)×\(truth.height)")
     var total = 0.0, count = 0.0, unseen = 0.0, considered = 0.0
@@ -304,9 +278,6 @@ func difference(_ image: Bitmap, _ truth: Bitmap, excluding: [CGRect] = []) -> (
     return (count > 0 ? total / count : 0, worst, worstAt, considered > 0 ? unseen / considered : 0, box)
 }
 
-/// The fraction of the stitched image the views along `offsets` never showed content in, from the stitcher's own
-/// geometry: what's under the sticky header, footer and column is never seen, and the bands themselves count as seen
-/// along the edges they stick to.
 func expectedUnseen(_ scene: ScrollScene, offsets: [CGPoint], stitcher: ScrollStitcher) -> Double {
     let seen = stitcher.canvas.seen!
     let scale = scene.scale
@@ -324,7 +295,6 @@ func expectedUnseen(_ scene: ScrollScene, offsets: [CGPoint], stitcher: ScrollSt
     let minX = origins.map(\.x).min()!, minY = origins.map(\.y).min()!, maxY = origins.map(\.y).max()!
     for origin in origins {
         cover(origin.x + column, origin.y + header, origin.x + width, origin.y + height - footer)
-        // The header and footer stitch along x at the top and bottom edges; the column along y at the left.
         cover(origin.x, minY, origin.x + width, minY + header)
         cover(origin.x, maxY + height - footer, origin.x + width, maxY + height)
         cover(minX, origin.y, minX + column, origin.y + height)
@@ -332,14 +302,12 @@ func expectedUnseen(_ scene: ScrollScene, offsets: [CGPoint], stitcher: ScrollSt
     return 1 - Double(covered.filter { $0 }.count) / Double(covered.count)
 }
 
-/// The content the stitched image should show, from the first view's offset and the stitcher's own geometry.
 func expectedTruth(_ scene: ScrollScene, start: CGPoint, stitcher: ScrollStitcher) -> Bitmap {
     let seen = stitcher.canvas.seen!
     let scale = CGFloat(scene.scale)
     return scene.truth(from: CGPoint(x: start.x + CGFloat(seen.x0) / scale, y: start.y + CGFloat(seen.y0) / scale), size: CGSize(width: CGFloat(seen.width) / scale, height: CGFloat(seen.height) / scale))
 }
 
-/// How many pixels of `image` are the floating button's magenta.
 func fabPixels(in image: Bitmap) -> Int {
     var n = 0
     for y in 0..<image.height {
@@ -352,8 +320,6 @@ func fabPixels(in image: Bitmap) -> Int {
     }
     return n
 }
-
-// MARK: - Lining up
 
 @Test func phaseCorrelationFindsTheMoveAndItsWrapAround() {
     let scene = ScrollScene(viewport: CGSize(width: 128, height: 96), scale: 1)
@@ -408,11 +374,9 @@ func fabPixels(in image: Bitmap) -> Int {
     let d = difference(result, expectedTruth(scene, start: .zero, stitcher: stitcher), excluding: [headerBand, columnBand])
     #expect(d.mean < 6, "mean \(d.mean)")
     #expect(d.worstBand < 20, "worst band \(d.worstBand) at \(d.worstBandAt)")
-    // The corners the view never reached stay clear, and nothing else does.
     let unseen = difference(result, expectedTruth(scene, start: .zero, stitcher: stitcher)).unseen
     let expected = expectedUnseen(scene, offsets: offsets, stitcher: stitcher)
     #expect(abs(unseen - expected) < 0.01, "unseen \(unseen) expected \(expected)")
-    // The header strip runs the width of the image, with its text where the content's x says.
     let strip = scene.headerStrip(from: 0, width: CGFloat(result.width) / 2)
     var stripDiff = 0.0
     for y in 0..<strip.height {
@@ -472,7 +436,6 @@ func fabPixels(in image: Bitmap) -> Int {
     let (stitcher, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)
     #expect(statuses == [.ready, .live, .live, .tooFar, .live, .live], "\(statuses)")
-    // The far frame was never painted; the image ends where the last lined-up frame does.
     #expect(abs(CGFloat(result.height) - (scene.viewport.height + 60 + 150 + 40) * 2) <= 2)
     let d = difference(result, expectedTruth(scene, start: .zero, stitcher: stitcher))
     #expect(d.mean < 6, "mean \(d.mean)")
@@ -519,7 +482,6 @@ func fabPixels(in image: Bitmap) -> Int {
     #expect(d.mean < 6, "mean \(d.mean)")
     #expect(d.worstBand < 20, "worst band \(d.worstBand) at \(d.worstBandAt)")
     #expect(d.unseen == 0, "unseen \(d.unseen) in \(d.unseenBox)")
-    // The button is at the bottom right, once: its pixels add up to about one disc.
     let disc = Double.pi * Double(fab.width * fab.height) / 4 * 4
     let magenta = Double(fabPixels(in: result))
     #expect(magenta > disc * 0.5 && magenta < disc * 1.3, "\(magenta) of \(disc)")
@@ -550,19 +512,13 @@ func fabPixels(in image: Bitmap) -> Int {
     #expect(stitcher.size.height <= 1200)
 }
 
-// MARK: - The canvas
-
 @Test func theCanvasTrimsOnlyWhatItAdds() {
-    // Both sides grew, so both give some up, in whole cells.
     let both = ScrollCanvas.clamp(old: (0, 800), wanted: (-400, 1200), to: 1000)
     #expect(both.1 - both.0 == 1000 && both.0 <= 0 && both.1 >= 800 && both.0 % 8 == 0 && both.1 % 8 == 0, "\(both)")
     #expect(ScrollCanvas.clamp(old: (0, 800), wanted: (0, 1600), to: 1000) == (0, 1000))
     #expect(ScrollCanvas.clamp(old: (0, 800), wanted: (-800, 800), to: 1000) == (-200, 800))
-    // What the canvas already holds is never trimmed.
     #expect(ScrollCanvas.clamp(old: (0, 800), wanted: (0, 800), to: 400) == (0, 800))
 }
-
-// MARK: - The panel
 
 @Test func everyStatusHasAHeadingAndWarningsHaveACard() {
     for status in [ScrollCaptureStatus.ready, .live, .tooFar, .changing, .notEnough, .sizeLimit] {
@@ -588,7 +544,6 @@ func fabPixels(in image: Bitmap) -> Int {
     #expect(plain.framesKept >= 2 && plain.framesKept <= offsets.count, "\(plain.framesKept)")
     let (headed, _, _) = stitch(ScrollScene(header: 36), offsets: offsets)
     #expect(headed.hasStickyHeader)
-    // Without the kept frames, every frame that lined up counts.
     let painted = ScrollStitcher(width: 960, height: 640, scale: 2, byteOrder: .rgba)
     painted.composes = false
     let (canvasOnly, _, _) = stitch(ScrollScene(), offsets: offsets, stitcher: painted)
@@ -598,18 +553,12 @@ func fabPixels(in image: Bitmap) -> Int {
 @Test func thePanelGoesBesideTheAreaAndNeverOverIt() {
     let visible = CGRect(x: 0, y: 0, width: 1440, height: 875)
     let size = CGSize(width: 260, height: 300)
-    // Right of the area, top-aligned.
     #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 100, y: 200, width: 600, height: 400), visible: visible) == CGPoint(x: 714, y: 300))
-    // Left when the right is full.
     #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 600, y: 200, width: 800, height: 400), visible: visible) == CGPoint(x: 326, y: 300))
-    // Below when both sides are full.
     #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 50, y: 400, width: 1340, height: 400), visible: visible) == CGPoint(x: 50, y: 86))
-    // Above when there's no room below.
     #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 50, y: 0, width: 1340, height: 400), visible: visible) == CGPoint(x: 50, y: 414))
-    // A full-screen area leaves only the inside; the panel sits in its bottom-right corner.
     let inside = ScrollCapturePanelPlacement.origin(for: size, region: visible, visible: visible)
     #expect(inside == CGPoint(x: 1166, y: 14))
-    // Kept on screen when the area's top is above the visible frame's.
     let clamped = ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 100, y: 700, width: 300, height: 300), visible: visible)
     #expect(clamped == CGPoint(x: 414, y: 567))
 }
@@ -618,13 +567,10 @@ func fabPixels(in image: Bitmap) -> Int {
     let scene = ScrollScene(header: 36, footer: 30)
     let (stitcher, _, _) = stitch(scene, offsets: path(steps: down([20, 30, 45, 25, 60])))
     let owners = try #require(stitcher.canvas.ownerImage().flatMap { Bitmap($0) })
-    // The header strip and the footer strip are sticky paint; the text between them is content.
     #expect(owners[480, 20].r > 200 && owners[480, 20].g < 100, "header")
     #expect(owners[480, owners.height - 20].r > 200 && owners[480, owners.height - 20].g > 150, "footer")
     #expect(owners[480, owners.height / 2] == (255, 255, 255, 255), "content")
 }
-
-// MARK: - Fixes found by the scroll lab
 
 @Test func aBlankMarginUnderAStickyBarIsKeptAfterTheBarsEdgeSettles() throws {
     let scene = ScrollScene(header: 36, topMargin: 100)
@@ -639,9 +585,6 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func aWideFloatingButtonNearTheBottomIsNotTakenForABarAcrossTheArea() throws {
-    // A help article with a "Was this helpful?" button over the bottom right, scrolled by two moves: the button's own
-    // rows stayed in every vote, and with nothing else to say a few rows near the bottom edge were taken as a bar,
-    // so the last lines of text were mixed from frames that saw other text there.
     let fab = CGRect(x: 290, y: 276, width: 170, height: 30)
     let scene = ScrollScene(viewport: CGSize(width: 480, height: 320), fab: fab)
     let offsets = path(steps: down(Array(repeating: 0, count: 8) + [50, 100] + Array(repeating: 0, count: 6)))
@@ -657,18 +600,12 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func thePanelsPreviewShowsAFloatingButtonOnceAsTheImageDoes() throws {
-    // The button is painted as content in the frames before it is known to be pinned, and the frames that follow paint
-    // over those copies. The preview used to leave alone the part a frame shares with the one before it, so the copies
-    // stayed in it.
     let fab = CGRect(x: 290, y: 276, width: 170, height: 30)
     let scene = ScrollScene(viewport: CGSize(width: 480, height: 320), fab: fab)
     let offsets = path(steps: down(Array(repeating: 0, count: 8) + [50, 100] + Array(repeating: 0, count: 6)))
     let (stitcher, _, _) = stitch(scene, offsets: offsets)
     let preview = try #require(stitcher.preview().flatMap { Bitmap($0) })
-    // Each preview cell is 8 pixels square, so one ellipse is its area in pixels over 64 cells, less the partly covered
-    // ones at its rim.
     let ellipse = Double.pi * Double(fab.width * fab.height) / 4 * 4
-    // Nor does it keep the spot the button covered as unseen once a later frame has seen it.
     #expect(stitcher.canvas.outOfDatePreviewCells() == 0)
     let cells = Double(fabPixels(in: preview))
     #expect(cells > ellipse / 64 * 0.4 && cells < ellipse / 64 * 1.2, "\(cells) cells of \(ellipse / 64)")
@@ -676,7 +613,6 @@ func fabPixels(in image: Bitmap) -> Int {
 
 @Test func theSmallMovesAtTheEndOfAWheelNotchLineUpBesideAStrongPinnedPeak() throws {
     let scene = ScrollScene(header: 36, footer: 30)
-    // Each notch eases out: 60, 46, 35, 25, 17, 10, 5.2, 1.9 points, then rests.
     let notch: [CGFloat] = [60, 46, 35, 25, 17, 10, 5.2, 1.9, 0, 0]
     let offsets = path(steps: down(notch + notch + notch))
     let (stitcher, image, statuses) = stitch(scene, offsets: offsets)
@@ -692,8 +628,6 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func rowsThatLookAlikeAreNotMistakenForTheOnesNextToThemWhenAFrameMovesAboutARow() throws {
-    // Found in Chrome on a long list: a move of 65 points on 61-point rows also fits 4 and 126, and the true one was
-    // never tried, so frames landed a row off and the image repeated and skipped rows.
     let scene = ScrollScene(content: CGSize(width: 640, height: 4000), viewport: CGSize(width: 640, height: 440), rows: 60.8)
     let offsets = path(steps: down([70, 65, 65, 65, 66, 64, 65, 65, 70, 62, 65, 65, 65, 65, 68, 64, 65]))
     let (stitcher, image, statuses) = stitch(scene, offsets: offsets)
@@ -706,15 +640,11 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func aPinnedListInsideAMarginLeavesNothingBehindWhenEachStepIsWholeLinesTall() throws {
-    // Found in Safari on a wiki article: the contents list beside the text was stamped down the image as faint
-    // fragments. Each step jumped 160 points, more than the 130 the list's top rows sit from the top of the view, so
-    // they could never vote, and at 8 lines to a step the list's lines hid the same rows of the margin every time.
     let scene = ScrollScene(viewport: CGSize(width: 480, height: 600), gutter: 100, listTop: 10, listRows: 28)
     let offsets = path(steps: down(Array(repeating: 160, count: 8)))
     let (stitcher, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)
     #expect(statuses.dropFirst().allSatisfy { $0 == .live }, "\(statuses)")
-    // The list shows once, at the top of the image where it was first seen; the margin below it is blank.
     let list = CGRect(x: 0, y: 0, width: scene.gutter * 2, height: (scene.listTop + 20 * CGFloat(scene.listRows)) * 2 + 8)
     let d = difference(result, expectedTruth(scene, start: .zero, stitcher: stitcher), excluding: [list])
     #expect(d.mean < 3, "mean \(d.mean)")
@@ -723,8 +653,6 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func aBarWithMoreBlankPaddingUnderItsTextThanAGapIsStillOneBand() throws {
-    // Found in Chrome: a 64-point bar with its text near the top and its rule at the bottom. The rule is the bar's
-    // edge, so the blank rows above it are the bar's and not the page's.
     let scene = ScrollScene(content: CGSize(width: 480, height: 3000), header: 70, rows: 61)
     let offsets = path(steps: down(Array(repeating: 12, count: 20) + [30, 30]))
     let (stitcher, image, statuses) = stitch(scene, offsets: offsets)
@@ -735,7 +663,6 @@ func fabPixels(in image: Bitmap) -> Int {
     #expect(d.mean < 6, "mean \(d.mean)")
     #expect(d.worstBand < 20, "worst band \(d.worstBand) at \(d.worstBandAt)")
     #expect(d.unseen == 0, "unseen \(d.unseen) in \(d.unseenBox)")
-    // The bar, border rule included, is in the image once.
     let rule = Int(scene.header) * 2 - 2
     #expect(result[600, rule].r < 180, "the bar's rule is missing at row \(rule)")
 }
@@ -748,13 +675,11 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func aScrollBarOverTheEdgeLeavesNoFragmentsInTheImage() throws {
-    // A page with a margin at the right, as nearly every page has, where the bar goes.
     let scene = ScrollScene(content: CGSize(width: 480, height: 3000), scrollBar: true)
     let offsets = path(steps: down(Array(repeating: 9, count: 60)))
     let (stitcher, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)
     #expect(statuses.dropFirst().allSatisfy { $0 == .live }, "\(statuses)")
-    // The strip the bar lies in, against the page as it is without a bar.
     let truth = expectedTruth(scene, start: .zero, stitcher: stitcher)
     var differing = 0, total = 0
     var badRows = Set<Int>()
@@ -769,8 +694,6 @@ func fabPixels(in image: Bitmap) -> Int {
 }
 
 @Test func aScrollBarThatFadesOnceTheScrollingStopsLeavesNothingAtTheEndOfThePage() throws {
-    // The last screenful is only ever seen on the way to the end, with the bar over it, so the frames after the
-    // scrolling stops, which don't move, are what show it clean.
     let moving = 48
     var scene = ScrollScene(content: CGSize(width: 480, height: 800), scrollBar: true)
     scene.scrollBarFadedAt = moving + 3
@@ -793,7 +716,6 @@ func fabPixels(in image: Bitmap) -> Int {
 @Test func aBounceAtTheEndOfThePageIsNotPartOfTheImage() throws {
     let scene = ScrollScene(content: CGSize(width: 1400, height: 1000))
     let end = scene.content.height - scene.viewport.height
-    // Down to the end, then pulled 30 points past it and let back.
     let offsets = path(steps: down([60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, end - 660, 8, 9, 7, 4, 2, -3, -8, -10, -9, 0, 0, 0]))
     let (_, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)
@@ -807,14 +729,12 @@ func fabPixels(in image: Bitmap) -> Int {
     let (_, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)
     #expect(statuses.dropFirst().allSatisfy { $0 == .live }, "\(statuses)")
-    // The view started 300 points down and reached the top: the image is from the top to the first view's bottom.
     #expect(abs(CGFloat(result.height) - (scene.viewport.height + 300) * 2) <= 2, "\(result.height) pixels tall, not \((scene.viewport.height + 300) * 2)")
 }
 
 @Test func scrollingOnPastABounceKeepsWhatWasPulledIn() throws {
     let scene = ScrollScene(content: CGSize(width: 1400, height: 1000))
     let end = scene.content.height - scene.viewport.height
-    // Pulled 30 points past the end and back 12, then on again to 47 past it: nothing is cut.
     let offsets = path(steps: down([60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, end - 660, 8, 9, 7, 4, 2, -3, -3, -3, -3, 0, 0, 0, 9, 10, 10]))
     let (_, image, _) = stitch(scene, offsets: offsets)
     let result = try #require(image)
@@ -823,7 +743,6 @@ func fabPixels(in image: Bitmap) -> Int {
 
 @Test func aBigJumpPastAPinnedHeaderAndFooterStillLinesUp() throws {
     let scene = ScrollScene(header: 36, footer: 30)
-    // 200 points of a 320 point area, the first move there is, with nothing yet known about the bars.
     let offsets = path(steps: down([200, 40, 40]))
     let (_, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)
@@ -845,7 +764,6 @@ func fabPixels(in image: Bitmap) -> Int {
 @Test func keepingFewerFramesThanThePageNeedsNeverLeavesAGap() throws {
     let scene = ScrollScene()
     let stitcher = ScrollStitcher(width: Int(scene.viewport.width) * scene.scale, height: Int(scene.viewport.height) * scene.scale, scale: scene.scale, byteOrder: .rgba)
-    // Room for four frames while the page takes far more to cover.
     stitcher.keyBudget = 4 * stitcher.frameBytes
     let offsets = path(steps: Array(repeating: CGPoint(x: 0, y: 14), count: 80))
     let (_, image, statuses) = stitch(scene, offsets: offsets, stitcher: stitcher)
@@ -859,7 +777,6 @@ func fabPixels(in image: Bitmap) -> Int {
 @Test func aBounceFollowedByMoreScrollingStillHasTheFrameItRestedOn() throws {
     let scene = ScrollScene(content: CGSize(width: 1400, height: 1000))
     let end = scene.content.height - scene.viewport.height
-    // Pulled 30 past the end and let back to rest, then up 90 and the capture ends away from the end.
     let offsets = path(steps: down([60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, end - 660, 8, 9, 7, 4, 2, -3, -8, -10, -9, 0, 0, 0, -30, -30, -30]))
     let (_, image, statuses) = stitch(scene, offsets: offsets)
     let result = try #require(image)

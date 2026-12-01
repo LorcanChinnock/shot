@@ -7,7 +7,6 @@ private let english = Locale(identifier: "en_GB")
 
 private func tileItem(_ name: String, bytes: Int = 2_100_000) -> GalleryItem {
     let kind = GalleryKind(fileExtension: (name as NSString).pathExtension)!
-    // 2026-11-10 21:53 GMT.
     return GalleryItem(url: URL(fileURLWithPath: "/shots/\(name)"), kind: kind, date: Date(timeIntervalSince1970: 1_794_347_580), bytes: bytes)
 }
 

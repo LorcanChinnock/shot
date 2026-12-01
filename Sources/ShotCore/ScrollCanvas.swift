@@ -1,10 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// The growing image a scrolling capture paints into: 4 bytes a pixel in the frames' byte order, in world pixels,
-/// where the first frame sits at the origin. The alpha byte says who painted a pixel: 0 for nobody, 255 for content,
-/// and 240 plus its `ScrollStitcher.Anchor` flags for a sticky part, so sticky paint can be cleared when the edge it
-/// sticks to moves, and never covers content that's been seen. An eighth-size copy is kept up for the preview.
 final class ScrollCanvas {
     struct Bounds: Equatable {
         var x0: Int, y0: Int, x1: Int, y1: Int
@@ -27,17 +23,12 @@ final class ScrollCanvas {
     }
 
     private var buffer: UnsafeMutablePointer<UInt8>?
-    /// The canvas's place in the world, its origin and size multiples of the preview cell.
     private(set) var bounds = Bounds(x0: 0, y0: 0, x1: 0, y1: 0)
     private var mip: [UInt8] = []
     private var mipWidth = 0
     private var mipHeight = 0
-    /// The world rect holding every pixel painted so far.
     private(set) var seen: Bounds?
-    /// Where each kind of sticky paint lies, by its alpha code.
     private var pinnedBounds: [UInt8: Bounds] = [:]
-    /// Where content was painted over different pixels since the preview was last brought up to date: the part of a frame
-    /// that the last one painted too is skipped by `painted(_:refreshingOutside:)` unless something in it changed.
     private var overwritten: Bounds?
 
     static let cell = 8
@@ -54,10 +45,6 @@ final class ScrollCanvas {
 
     private var stride: Int { bounds.width * 4 }
 
-    // MARK: Size
-
-    /// Makes the canvas hold `needed`, growing by a margin so it isn't reallocated every frame. False when the limits
-    /// kept part of it out.
     @discardableResult
     func ensure(_ needed: Bounds) -> Bool {
         if buffer != nil, bounds.contains(needed) {
@@ -77,7 +64,6 @@ final class ScrollCanvas {
             if needed.y0 < bounds.y0 { wanted.y0 = floorCell(needed.y0 - growY) }
             if needed.y1 > bounds.y1 { wanted.y1 = ceilCell(needed.y1 + growY) }
             if !fits(wanted) {
-                // No margin, then.
                 wanted = Bounds(x0: min(bounds.x0, floorCell(needed.x0)), y0: min(bounds.y0, floorCell(needed.y0)), x1: max(bounds.x1, ceilCell(needed.x1)), y1: max(bounds.y1, ceilCell(needed.y1)))
             }
         }
@@ -88,7 +74,6 @@ final class ScrollCanvas {
             (wanted.x0, wanted.x1) = Self.clamp(old: (old.x0, old.x1), wanted: (wanted.x0, wanted.x1), to: limits.maxSide)
             (wanted.y0, wanted.y1) = Self.clamp(old: (old.y0, old.y1), wanted: (wanted.y0, wanted.y1), to: limits.maxSide)
             if wanted.width * wanted.height > limits.maxPixels {
-                // Trim the axis that grew this time; the other keeps what it has.
                 let grewY = wanted.height > old.height
                 if grewY {
                     (wanted.y0, wanted.y1) = Self.clamp(old: (old.y0, old.y1), wanted: (wanted.y0, wanted.y1), to: max(old.height, limits.maxPixels / wanted.width))
@@ -109,7 +94,6 @@ final class ScrollCanvas {
         bounds.width <= limits.maxSide && bounds.height <= limits.maxSide && bounds.width * bounds.height <= limits.maxPixels
     }
 
-    /// `wanted` cut down to `length`, trimming only what it adds to `old`, in proportion on each side, in whole cells.
     static func clamp(old: (Int, Int), wanted: (Int, Int), to length: Int) -> (Int, Int) {
         let cell = Self.cell
         let limit = max(length / cell * cell, old.1 - old.0)
@@ -157,9 +141,6 @@ final class ScrollCanvas {
         mipHeight = newMipHeight
     }
 
-    // MARK: Painting
-
-    /// Paints `rect` of the frame, whose top left is at `at` in the world, as content. Returns whether anything landed.
     @discardableResult
     func paintContent(_ frame: UnsafeMutablePointer<UInt8>, width: Int, height: Int, at: (x: Int, y: Int), rect: (x: Int, y: Int, width: Int, height: Int)) -> Bool {
         let world = Bounds(x0: at.x + rect.x, y0: at.y + rect.y, x1: at.x + rect.x + rect.width, y1: at.y + rect.y + rect.height)
@@ -189,7 +170,6 @@ final class ScrollCanvas {
         return true
     }
 
-    /// Paints `tile` of the frame at `at` in the world as sticky paint, only where no content has been seen.
     @discardableResult
     func paintPinned(_ frame: UnsafeMutablePointer<UInt8>, width: Int, height: Int, tile: (x: Int, y: Int, width: Int, height: Int), at: (x: Int, y: Int), flags: UInt8) -> Bool {
         guard let buffer else {
@@ -225,8 +205,6 @@ final class ScrollCanvas {
         return any
     }
 
-    /// Turns content paint in `rect` into sticky paint with `flags`, for a tile that turned out to be sticky after it
-    /// was painted as content.
     func markPinned(rect: (x: Int, y: Int, width: Int, height: Int), flags: UInt8) {
         guard let buffer else {
             return
@@ -248,15 +226,9 @@ final class ScrollCanvas {
         pinnedBounds[code] = pinnedBounds[code].map { $0.union(clipped) } ?? clipped
     }
 
-    /// Alpha codes for paint that began as content: it's sticky paint while the tile is sticky, and goes back to being
-    /// content when the tile turns out not to be.
     static let convertedCode: UInt8 = 224
-    /// Converted paint stands: sticky paint doesn't overwrite it with a later frame's.
     private static func isConverted(_ alpha: UInt8) -> Bool { alpha >= convertedCode && alpha < 240 }
 
-    /// Gives up the sticky paint with `flags` in `rect`, for a tile that proved not to stick: paint that began as
-    /// content is content again, which the page's blank margin under a bar needs, and paint copied from a frame at
-    /// the edge is cleared, for the content to fill in as it's seen.
     func releasePinned(rect: (x: Int, y: Int, width: Int, height: Int), flags: UInt8) {
         guard let buffer else {
             return
@@ -282,7 +254,6 @@ final class ScrollCanvas {
         updateMip(clipped)
     }
 
-    /// Clears every sticky paint anchored to any of the edges in `flags`, whose edge has moved.
     func clearPinned(anchoredTo flags: UInt8) {
         for (code, extent) in pinnedBounds where code & 15 & flags != 0 {
             clear(extent, code: code)
@@ -313,8 +284,6 @@ final class ScrollCanvas {
         updateMip(clipped)
     }
 
-    /// Paints pixels `x0..<x1` of the frame's row `y` as content, with the frame's top left at `at` in the world.
-    /// Returns what landed; `painted` must be told once the rows are done.
     func paintContentRow(_ frame: UnsafeMutablePointer<UInt8>, width: Int, y: Int, x0: Int, x1: Int, at: (x: Int, y: Int), edge: Int = 0) -> Bounds? {
         let world = Bounds(x0: at.x + x0, y0: at.y + y, x1: at.x + x1, y1: at.y + y + 1)
         guard let buffer else {
@@ -329,9 +298,6 @@ final class ScrollCanvas {
         let destination = buffer + (clipped.y0 - bounds.y0) * stride + (clipped.x0 - bounds.x0) * 4
         let first = clipped.x0 - at.x, count = clipped.width
         if edge > 0, first < edge || first + count > width - edge {
-            // A scroll bar that fades in over the edge moves against the content, so it lands on different pixels in
-            // each frame. Where a pixel in the outer strip differs strongly from what's painted, the one that's
-            // nearer the pixel just inside the strip, which the bar never covers, is the page's.
             let inner = [row + edge * 4, row + (width - edge - 1) * 4]
             var changed = false
             defer {
@@ -346,9 +312,6 @@ final class ScrollCanvas {
                     let ref = fx < edge ? inner[0] : inner[1]
                     func far(_ p: UnsafeMutablePointer<UInt8>) -> Int { abs(Int(p[0]) - Int(ref[0])) + abs(Int(p[1]) - Int(ref[1])) + abs(Int(p[2]) - Int(ref[2])) }
                     let change = abs(Int(s[0]) - Int(d[0])) + abs(Int(s[1]) - Int(d[1])) + abs(Int(s[2]) - Int(d[2]))
-                    // The new pixel replaces the old only if it plainly is the page's: close to the one inside the strip
-                    // and much closer than the old one. Where the page runs to the edge and that pixel says nothing,
-                    // the first sight stands.
                     if change > 20, !(far(s) < 30 && far(s) + 10 < far(d)) {
                         continue
                     }
@@ -375,8 +338,6 @@ final class ScrollCanvas {
         return clipped
     }
 
-    /// Paints pixels `x0..<x1` of the frame's row `y` as sticky paint with `flags`, only where no content has been
-    /// seen. Returns what landed; `painted` must be told once the rows are done.
     func paintPinnedRow(_ frame: UnsafeMutablePointer<UInt8>, width: Int, y: Int, x0: Int, x1: Int, at: (x: Int, y: Int), flags: UInt8) -> Bounds? {
         let code = 240 + flags
         let world = Bounds(x0: at.x + x0, y0: at.y + y, x1: at.x + x1, y1: at.y + y + 1)
@@ -408,8 +369,6 @@ final class ScrollCanvas {
         return clipped
     }
 
-    /// Notes that `rect` was painted: the image grows to hold it and the preview is brought up to date, except
-    /// inside `skip`, where the preview is left as it was.
     func painted(_ rect: Bounds, refreshingOutside skip: Bounds? = nil) {
         seen = seen.map { $0.union(rect) } ?? rect
         defer { overwritten = nil }
@@ -417,12 +376,9 @@ final class ScrollCanvas {
             updateMip(rect)
             return
         }
-        // Inside `skip` the preview is left as it was, unless a row of it was painted over different pixels, as a part
-        // that was content until it turned out to be pinned is.
         if let overwritten {
             updateMip(overwritten)
         }
-        // The strips of `rect` above, below, left and right of `skip`.
         if rect.y0 < skip.y0 { updateMip(Bounds(x0: rect.x0, y0: rect.y0, x1: rect.x1, y1: min(rect.y1, skip.y0))) }
         if rect.y1 > skip.y1 { updateMip(Bounds(x0: rect.x0, y0: max(rect.y0, skip.y1), x1: rect.x1, y1: rect.y1)) }
         let y0 = max(rect.y0, skip.y0), y1 = min(rect.y1, skip.y1)
@@ -430,7 +386,6 @@ final class ScrollCanvas {
         if rect.x1 > skip.x1 { updateMip(Bounds(x0: max(rect.x0, skip.x1), y0: y0, x1: rect.x1, y1: y1)) }
     }
 
-    /// Recomputes the preview cells under `rect`: the mean colour, premultiplied by how much of the cell is painted.
     private func updateMip(_ rect: Bounds) {
         guard let buffer else {
             return
@@ -466,8 +421,6 @@ final class ScrollCanvas {
         }
     }
 
-    /// How many preview cells differ from what the canvas holds, which tests expect to be none: the preview is brought
-    /// up to date as the canvas is painted, so a cell that doesn't match shows something the image doesn't have.
     func outOfDatePreviewCells() -> Int {
         guard buffer != nil else {
             return 0
@@ -486,10 +439,6 @@ final class ScrollCanvas {
         return count
     }
 
-    // MARK: Reading
-
-    /// The mean absolute difference between every other pixel of `tile` in the frame and the canvas where the tile
-    /// would land with the frame at `at`; NaN when too little of that is painted to say.
     func residual(of frame: UnsafeMutablePointer<UInt8>, width: Int, height: Int, tile: (x: Int, y: Int, width: Int, height: Int), at: (x: Int, y: Int)) -> Float {
         guard let buffer else {
             return .nan
@@ -538,7 +487,6 @@ final class ScrollCanvas {
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: colorSpace, bitmapInfo: bitmapInfo(byteOrder), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
-    /// The painted part of the canvas at an eighth of its size, clear where nothing is painted.
     func previewImage(byteOrder: ScrollStitcher.ByteOrder) -> CGImage? {
         guard let seen, buffer != nil else {
             return nil
@@ -562,7 +510,6 @@ final class ScrollCanvas {
         return Self.makeImage(data, width: width, height: height, byteOrder: byteOrder, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
     }
 
-    /// Who painted each pixel of the seen part, as greys: black for nobody, white for content, grey for sticky paint.
     func ownerImage() -> CGImage? {
         guard let seen, let buffer else {
             return nil
@@ -582,7 +529,6 @@ final class ScrollCanvas {
                         q[1] = code
                         q[2] = code
                     } else {
-                        // Red for top, yellow for bottom, green for left, blue for right; mixed for corners.
                         let flags = code & 15
                         q[0] = flags & 3 != 0 ? 220 : 40
                         q[1] = flags & 2 != 0 || flags & 4 != 0 ? 200 : 40
@@ -597,7 +543,6 @@ final class ScrollCanvas {
         return Self.makeImage(data, width: region.width, height: region.height, byteOrder: .rgba, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
     }
 
-    /// Every pixel seen, opaque, with the rest clear.
     func image(byteOrder: ScrollStitcher.ByteOrder, colorSpace: CGColorSpace = CGColorSpace(name: CGColorSpace.sRGB)!, keeping: Bounds? = nil) -> CGImage? {
         guard let seen, let buffer else {
             return nil
@@ -626,7 +571,6 @@ final class ScrollCanvas {
         return Self.makeImage(data, width: region.width, height: region.height, byteOrder: byteOrder, colorSpace: colorSpace)
     }
 
-    /// Whether the painted pixels of `rect` are one flat colour: a page's background and nothing on it.
     func isBlank(_ rect: Bounds) -> Bool {
         guard let buffer else {
             return false

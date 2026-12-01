@@ -19,31 +19,25 @@ enum CameraError: LocalizedError {
     }
 }
 
-/// Floating round webcam preview; the recorder includes its window in the video.
 @MainActor
 final class CameraBubble {
     static let shared = CameraBubble()
 
     private var panel: CameraBubblePanel?
     private var session: AVCaptureSession?
-    /// Bumped by every show and hide, so a show still starting the camera can tell it was superseded.
     private var generation = 0
 
     var windowID: CGWindowID? { panel.map { CGWindowID($0.windowNumber) } }
     var isVisible: Bool { panel != nil }
 
-    /// Shows the resize handle, which only checking before recording offers.
     var showsHandle = false {
         didSet { panel?.showsHandle = showsHandle }
     }
 
-    /// One size larger (`by: 1`) or smaller (`by: -1`), as ⌘+ and ⌘− do on the check-before-recording bar.
     func step(by step: Int) {
         panel?.step(by: step)
     }
 
-    /// Moves the bubble `right` and `up` points, kept inside the recorded area, for ⌘-arrows and VoiceOver. False when it
-    /// isn't showing or can't go further that way.
     @discardableResult
     func nudge(right: CGFloat, up: CGFloat) -> Bool {
         panel?.nudge(right: right, up: up) ?? false
@@ -56,13 +50,10 @@ final class CameraBubble {
         panel.setFrameOrigin(CGPoint(x: panel.frame.minX + delta.dx, y: panel.frame.minY + delta.dy))
     }
 
-    /// Keeps the bubble inside `region`, the recorded area in AppKit global space.
     func setRegion(_ region: CGRect) {
         panel?.region = region
     }
 
-    /// Asks for camera access and shows the preferred camera, reporting problems with a toast.
-    /// Returns whether the bubble is showing.
     @discardableResult
     func showFromPreferences(in region: CGRect) async -> Bool {
         guard await AVCaptureDevice.requestAccess(for: .video) else {
@@ -80,7 +71,6 @@ final class CameraBubble {
         return isVisible
     }
 
-    /// `region` is the recorded area in AppKit global space.
     func show(in region: CGRect, preferred: CameraBubbleSize, deviceID: String) async throws {
         hide()
         let current = generation
@@ -97,8 +87,6 @@ final class CameraBubble {
             throw CameraError.cannotUseCamera
         }
         session.addInput(input)
-        // A camera's first frames, before it has set its exposure, are black. They're counted here so the bubble only
-        // shows, and the recording only starts, once the picture is live.
         let warmUp = CameraWarmUp(device: device)
         let output = AVCaptureVideoDataOutput()
         output.alwaysDiscardsLateVideoFrames = true
@@ -113,14 +101,12 @@ final class CameraBubble {
         let box = SessionBox(session: session)
         await Task.detached { box.session.startRunning() }.value
         await warmUp.wait(upTo: .milliseconds(1500))
-        // Once it's warm the frames aren't needed, so nothing handles them while recording.
         output.setSampleBufferDelegate(nil, queue: nil)
         guard current == generation else {
             Task.detached { box.session.stopRunning() }
             return
         }
         panel.orderFrontRegardless()
-        // The preview layer draws its first frame a moment after the window appears.
         try? await Task.sleep(for: .milliseconds(100))
         guard current == generation else {
             panel.orderOut(nil)
@@ -144,9 +130,7 @@ final class CameraBubble {
     }
 }
 
-/// Waits for the camera's first few frames and for its exposure to settle, so the bubble never starts black.
 private final class CameraWarmUp: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    /// About a sixth of a second at 30 fps: enough for most cameras to stop sending black frames.
     private static let framesNeeded = 5
 
     private let device: AVCaptureDevice
@@ -169,7 +153,6 @@ private final class CameraWarmUp: NSObject, AVCaptureVideoDataOutputSampleBuffer
         }
     }
 
-    /// Returns once the camera is warm, or after `timeout` for one that never settles.
     func wait(upTo timeout: Duration) async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             lock.lock()
@@ -197,7 +180,6 @@ private final class CameraWarmUp: NSObject, AVCaptureVideoDataOutputSampleBuffer
     }
 }
 
-/// The bubble's window: the circle and its ring, with macOS's own shadow, which follows the circle and catches no clicks.
 private final class CameraBubblePanel: NSPanel {
     private let previewLayer: AVCaptureVideoPreviewLayer
     private let videoLayer = CALayer()
@@ -219,7 +201,6 @@ private final class CameraBubblePanel: NSPanel {
         }
     }
 
-    /// `frame` is the circle; the window adds room for the ring around it.
     init(session: AVCaptureSession, frame: CGRect, size: CameraBubbleSize, region: CGRect) {
         self.size = size
         self.region = region
@@ -267,12 +248,10 @@ private final class CameraBubblePanel: NSPanel {
         circle.insetBy(dx: -CameraBubbleStyle.margin, dy: -CameraBubbleStyle.margin)
     }
 
-    /// The circle in AppKit global space.
     var circle: CGRect {
         frame.insetBy(dx: CameraBubbleStyle.margin, dy: CameraBubbleStyle.margin)
     }
 
-    /// The handle's centre in the view, or `nil` while it's hidden.
     var handleCenter: CGPoint? {
         guard showsHandle else {
             return nil
@@ -281,7 +260,6 @@ private final class CameraBubblePanel: NSPanel {
         return CGPoint(x: center.x - frame.minX, y: center.y - frame.minY)
     }
 
-    /// Whether the handle sits on the circle's right, so the pointer can show the matching resize arrows.
     var handleOnRight: Bool {
         CameraBubbleLayout.handleCenter(for: circle, in: region).x > circle.midX
     }
@@ -296,7 +274,6 @@ private final class CameraBubblePanel: NSPanel {
         videoLayer.frame = local
         videoLayer.cornerRadius = size.diameter / 2
         previewLayer.frame = videoLayer.bounds
-        // The ring is a white disc behind the camera, so its inner edge never shows a seam against the clipped picture.
         ringLayer.path = CGPath(ellipseIn: local.insetBy(dx: -ring, dy: -ring), transform: nil)
         let edge = Theme.inkWidth(CameraBubbleStyle.contrastEdgeWidth, scale: scale)
         contrastLayer.lineWidth = edge
@@ -322,7 +299,6 @@ private final class CameraBubblePanel: NSPanel {
         layoutLayers()
     }
 
-    /// Moves the bubble `right` and `up` points, kept inside the recorded area, and says where it is. False when it didn't move.
     @discardableResult
     func nudge(right: CGFloat, up: CGFloat) -> Bool {
         let before = frame.origin
@@ -336,13 +312,11 @@ private final class CameraBubblePanel: NSPanel {
         return true
     }
 
-    /// Moves the bubble so the window's origin is `origin`, kept inside the recorded area.
     func place(windowOrigin origin: CGPoint) {
         let margin = CameraBubbleStyle.margin
         place(CGRect(x: origin.x + margin, y: origin.y + margin, width: size.diameter, height: size.diameter))
     }
 
-    /// Changes the size around the bubble's centre. `remember` makes it the size the next bubble starts at.
     func resize(to newSize: CameraBubbleSize, remember: Bool) {
         if remember {
             SettingsStore.shared.set(newSize.rawValue, forKey: PreferenceKey.cameraSize)
@@ -359,7 +333,6 @@ private final class CameraBubblePanel: NSPanel {
         resize(to: CameraBubbleSize.fitting(size.next, in: region, inset: CameraBubbleStyle.inset) == size.next ? size.next : .small, remember: true)
     }
 
-    /// One size larger or smaller, stopping at the largest that fits. Returns whether the size changed.
     @discardableResult
     func step(by step: Int) -> Bool {
         guard let next = size.stepped(by: step), CameraBubbleSize.fitting(next, in: region, inset: CameraBubbleStyle.inset) == next else {
@@ -369,7 +342,6 @@ private final class CameraBubblePanel: NSPanel {
         return true
     }
 
-    /// Whether a step that way would change the size, so VoiceOver offers only the actions that work.
     func canStep(by step: Int) -> Bool {
         guard let next = size.stepped(by: step) else {
             return false
@@ -377,14 +349,11 @@ private final class CameraBubblePanel: NSPanel {
         return CameraBubbleSize.fitting(next, in: region, inset: CameraBubbleStyle.inset) == next
     }
 
-    /// The size a handle drag at `pointer`, in AppKit global space, asks for.
     func resizeTarget(at pointer: CGPoint) -> CameraBubbleSize? {
         CameraBubbleLayout.resizeTarget(pointer: pointer, circle: circle, region: region, inset: CameraBubbleStyle.inset)
     }
 }
 
-/// Takes the bubble's mouse: dragging moves it, double-clicking changes its size, and while checking before recording
-/// dragging the handle resizes it. VoiceOver reads it as the camera bubble with its size, and can make it larger or smaller.
 private final class BubbleView: NSView {
     weak var panel: CameraBubblePanel?
     private enum Drag {
@@ -450,8 +419,6 @@ private final class BubbleView: NSView {
         }
     }
 
-    // MARK: Accessibility
-
     func updateAccessibility(size: CameraBubbleSize) {
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
@@ -489,7 +456,6 @@ private final class BubbleView: NSView {
 }
 
 extension CameraBubbleSize {
-    /// The size's name, as Settings › Recording and VoiceOver say it.
     var title: String {
         switch self {
         case .small: String(localized: "Small")

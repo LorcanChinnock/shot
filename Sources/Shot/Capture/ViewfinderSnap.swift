@@ -2,24 +2,14 @@ import AppKit
 import QuartzCore
 import ShotCore
 
-/// The viewfinder's corners snapping in over a capture with a soft flash, like the app icon's brackets. It plays after
-/// the capture is copied and never takes a click, so it can't slow or block anything. Shot leaves its own windows out of
-/// every capture, so it never shows up in the next one.
-///
-/// It's drawn with shape layers rather than a SwiftUI view, so the render server draws it and Shot never paints a
-/// screen-sized bitmap for a full-screen capture.
 @MainActor
 enum ViewfinderSnap {
     private static var panel: NSPanel?
     private static var closeTask: Task<Void, Never>?
-    /// Room around the capture for the brackets to fly in from.
     private static let margin: CGFloat = 18
-    /// How far out each bracket starts.
     private static let spread: CGFloat = 14
-    /// The snap, then a short hold, then a 120 ms fade out.
     private static let hold: TimeInterval = 0.18
 
-    /// Plays over `frame`, the capture's AppKit global rect, cut to the screen it's on.
     static func play(over frame: CGRect) {
         guard let screen = NSScreen.screens.max(by: { area($0.frame.intersection(frame)) < area($1.frame.intersection(frame)) }) else {
             return
@@ -41,7 +31,6 @@ enum ViewfinderSnap {
             guard !Task.isCancelled else {
                 return
             }
-            // Closed and let go rather than kept hidden, so nothing of it stays in memory.
             panel.close()
             if self.panel === panel {
                 self.panel = nil
@@ -68,7 +57,6 @@ enum ViewfinderSnap {
         return panel
     }
 
-    /// Adds the flash and the four brackets to `view`'s layer and starts them. Returns how long it all lasts.
     private static func animate(in view: NSView, capture: CGRect, reduced: Bool) -> TimeInterval {
         guard let root = view.layer else {
             return 0
@@ -120,7 +108,6 @@ enum ViewfinderSnap {
             guard !reduced else {
                 continue
             }
-            // Each bracket starts out past its corner, overshoots it a little and settles on it.
             let snapIn = CAKeyframeAnimation(keyPath: "transform")
             snapIn.values = [-spread, 2, 0].map { inset in
                 NSValue(caTransform3D: CATransform3DMakeTranslation(dx * inset, dy * inset, 0))

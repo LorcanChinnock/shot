@@ -9,7 +9,6 @@ private func spotlight(_ rect: CGRect) -> Annotation {
     Annotation(kind: .spotlight(rect, style: SpotlightStyle()), color: blue, lineWidth: 4)
 }
 
-/// Renders as the editor does: into a context zoomed by `scale`.
 private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     let size = doc.exportSize
     let ctx = try #require(CGContext(
@@ -22,11 +21,8 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     return try #require(ctx.makeImage())
 }
 
-/// The pixel at canvas point (`x`, `y`), top-left origin, as 0...1 premultiplied components.
 private func isDimmed(_ p: [CGFloat]) -> Bool { abs(p[0] - 0.5) < 0.03 && p[3] == 1 }
 private func isBright(_ p: [CGFloat]) -> Bool { p[0] > 0.97 && p[3] == 1 }
-
-// MARK: Shape
 
 @Test func spotlightIsAFilledBoxThatMoves() {
     let rect = CGRect(x: 10, y: 10, width: 50, height: 20)
@@ -38,8 +34,6 @@ private func isBright(_ p: [CGFloat]) -> Bool { p[0] > 0.97 && p[3] == 1 }
     a.offset(by: CGVector(dx: 5, dy: -5))
     #expect(a.kind == .spotlight(CGRect(x: 15, y: 5, width: 50, height: 20), style: SpotlightStyle()))
 }
-
-// MARK: Dim area
 
 @Test func noSpotlightMeansNoDim() {
     let doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [Annotation(kind: .shape(.rectangle, rect: CGRect(x: 10, y: 10, width: 20, height: 20)), color: blue, lineWidth: 4)])
@@ -53,7 +47,6 @@ private func isBright(_ p: [CGFloat]) -> Bool { p[0] > 0.97 && p[3] == 1 }
         spotlight(CGRect(x: 150, y: 20, width: 30, height: 30)),
     ])
     let dim = try #require(doc.spotlightDimPath)
-    // Inside each spotlight, including where two overlap, nothing is dimmed.
     for point in [CGPoint(x: 15, y: 15), CGPoint(x: 40, y: 40), CGPoint(x: 65, y: 65), CGPoint(x: 160, y: 30)] {
         #expect(!dim.contains(point), "\(point)")
     }
@@ -74,7 +67,6 @@ private func isBright(_ p: [CGFloat]) -> Bool { p[0] > 0.97 && p[3] == 1 }
 }
 
 @Test func aSpotlightWithNoAreaDimsNothing() throws {
-    // A straight drag, or a resize down to a line, mustn't darken the whole image.
     var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [spotlight(CGRect(x: 50, y: 10, width: 0, height: 50))])
     #expect(doc.spotlightDimPath == nil)
     doc.annotations.append(spotlight(CGRect(x: 100, y: 10, width: 40, height: 40)))
@@ -82,8 +74,6 @@ private func isBright(_ p: [CGFloat]) -> Bool { p[0] > 0.97 && p[3] == 1 }
     #expect(dim.contains(CGPoint(x: 50, y: 30)))
     #expect(!dim.contains(CGPoint(x: 120, y: 30)))
 }
-
-// MARK: Rendering
 
 @Test func theExportIsDimmedOutsideTheSpotlightAndBrightInside() throws {
     let doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [spotlight(CGRect(x: 40, y: 20, width: 80, height: 40))])
@@ -105,7 +95,6 @@ private func isBright(_ p: [CGFloat]) -> Bool { p[0] > 0.97 && p[3] == 1 }
     for (x, y) in [(20.0, 20.0), (55.0, 55.0), (90.0, 80.0), (160.0, 30.0)] {
         #expect(isBright(try pixel(image, x, y)), "at \(x), \(y)")
     }
-    // Dimmed once, not once per spotlight.
     for (x, y) in [(5.0, 95.0), (120.0, 30.0), (190.0, 90.0)] {
         #expect(isDimmed(try pixel(image, x, y)), "at \(x), \(y)")
     }
@@ -137,7 +126,6 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
 }
 
 @Test func transparentPixelsStayTransparent() throws {
-    // The left half is the image, the right half transparent, like a window shadow's edge.
     let ctx = try #require(CGContext(data: nil, width: 100, height: 50, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     ctx.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
     ctx.fill(CGRect(x: 0, y: 0, width: 50, height: 50))
@@ -158,7 +146,6 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
         spotlight(CGRect(x: 100, y: 60, width: 20, height: 20)),
     ])
     let image = try #require(AnnotationRenderer.flatten(doc))
-    // Below the digit, inside the circle.
     #expect(abs(try pixel(image, 40, 66)[2] - 0.5) < 0.03)
     #expect(try pixel(image, 160, 66)[2] > 0.97)
     #expect(isBright(try pixel(image, 110, 70)))
@@ -185,8 +172,6 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     #expect(try #require(doc.spotlightDimPath).boundingBoxOfPath == doc.fullRect)
 }
 
-// MARK: Canvas
-
 @Test func spotlightsNeverGrowTheCanvas() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
     let past = spotlight(CGRect(x: 150, y: 50, width: 120, height: 80))
@@ -197,14 +182,11 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     #expect(doc.canvasRect == doc.fullRect)
 }
 
-// MARK: Style
-
 @Test func anEllipseSpotlightLightsOnlyItsEllipse() throws {
     var lit = spotlight(CGRect(x: 20, y: 20, width: 60, height: 60))
     lit.kind = .spotlight(CGRect(x: 20, y: 20, width: 60, height: 60), style: SpotlightStyle(shape: .ellipse))
     let image = try render(EditorDocument(base: solidImage(width: 100, height: 100), annotations: [lit]), scale: 1)
     #expect(isBright(try pixel(image, 50, 50)))
-    // Inside the rect, but outside the ellipse.
     #expect(isDimmed(try pixel(image, 23, 23)))
 }
 
@@ -239,7 +221,6 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
 }
 
 @Test func theBlurEffectBlursOutsideAndLeavesTheSpotlightSharp() throws {
-    // Black on the left half, red on the right: blurring softens the edge between them.
     let ctx = try #require(CGContext(data: nil, width: 200, height: 100, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
     ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
@@ -249,11 +230,9 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     let style = SpotlightStyle(effect: .blur, strength: 0.7)
     let lit = Annotation(kind: .spotlight(CGRect(x: 90, y: 0, width: 20, height: 40), style: style), color: blue, lineWidth: 4)
     let image = try render(EditorDocument(base: base, annotations: [lit]), scale: 1)
-    // At the edge inside the spotlight, sharp; at the same edge below it, blurred into a mix.
     #expect(try pixel(image, 101, 20)[0] > 0.97)
     let blurred = try pixel(image, 101, 80)[0]
     #expect(blurred > 0.1 && blurred < 0.9)
-    // Far from the edge, the colour stays.
     #expect(try pixel(image, 190, 80)[0] > 0.97)
 }
 
@@ -269,8 +248,6 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     #expect(styles == [SpotlightStyle(effect: .blur, strength: 0.3), SpotlightStyle(shape: .ellipse, effect: .blur, strength: 0.3)])
     #expect(doc.spotlightStyle == styles[0])
 }
-
-// MARK: Soft edge
 
 private func softSpotlight(_ rect: CGRect, shape: BoxShape = .rectangle, effect: SpotlightStyle.Effect = .darken, softEdge: Double = 1) -> Annotation {
     Annotation(kind: .spotlight(rect, style: SpotlightStyle(shape: shape, effect: effect, softEdge: softEdge)), color: blue, lineWidth: 4)

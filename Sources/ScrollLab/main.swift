@@ -4,10 +4,6 @@ import ImageIO
 import ShotCore
 import UniformTypeIdentifiers
 
-// Replays scenario folders made by scripts/scroll-lab/frames.cjs through ScrollStitcher, writes the stitched image and
-// a picture of where it differs from the truth, and prints one line per scenario.
-// Usage: scroll-lab <framesDir> <outDir> [filter]
-
 struct Manifest: Decodable {
     struct Point: Decodable { var x: Double; var y: Double }
     struct Size: Decodable { var width: Double; var height: Double }
@@ -26,7 +22,7 @@ struct Manifest: Decodable {
 
 struct Pixels {
     var width: Int, height: Int
-    var data: [UInt8] // RGBA, premultiplied last (opaque for frames)
+    var data: [UInt8]
 }
 
 func load(_ url: URL) -> Pixels? {
@@ -59,11 +55,11 @@ struct Score {
     var frames = 0
     var size = ""
     var expected = ""
-    var bad = 0.0         // percent of expected pixels that differ a lot
-    var worstBand = 0.0   // percent bad in the worst 24px band, rows or columns
+    var bad = 0.0
+    var worstBand = 0.0
     var worstAt = ""
-    var unseen = 0.0      // percent of the area that should be painted and is clear
-    var extra = 0.0       // percent of the image outside what any frame covered
+    var unseen = 0.0
+    var extra = 0.0
     var warnings = ""
     var msPerFrame = 0.0
     var ok: Bool { bad < 0.6 && worstBand < 6 && unseen < 0.3 && extra < 0.5 }
@@ -92,7 +88,6 @@ func run(_ dir: URL, outDir: URL) -> Score? {
             write(pixels(of: image), to: out.appendingPathComponent("\(m.name).snap\(i).png"))
         }
         if ProcessInfo.processInfo.environment["DRIFT"].map({ m.name.contains($0) }) ?? false {
-            // Where the stitcher put this frame against where the page really was, in device pixels from the first frame.
             let expected = (m.offsets[i].y - m.offsets[0].y) * Double(dpr), expectedX = (m.offsets[i].x - m.offsets[0].x) * Double(dpr)
             let gotY = Double(update.viewport.minY) - Double(stitcher.viewport.minY) + Double(update.viewport.minY)
             _ = gotY
@@ -106,22 +101,17 @@ func run(_ dir: URL, outDir: URL) -> Score? {
     guard let cg = stitcher.image(), let truth = load(URL(fileURLWithPath: m.truth)) else { score.size = "no image"; score.bad = 100; return score }
     let result = pixels(of: cg)
     score.size = "\(result.width)x\(result.height)"
-    // The stitched image's top left is the least offset any frame had, in device pixels.
     let minX = Int((m.offsets.map(\.x).min()! * Double(dpr)).rounded()), minY = Int((m.offsets.map(\.y).min()! * Double(dpr)).rounded())
     let maxX = Int((m.offsets.map(\.x).max()! * Double(dpr)).rounded()) + fw, maxY = Int((m.offsets.map(\.y).max()! * Double(dpr)).rounded()) + fh
     let ew = min(maxX, truth.width) - minX, eh = min(maxY, truth.height) - minY
     score.expected = "\(ew)x\(eh)"
-    // Which 8px cells any frame covered.
     let cell = 8
     let cw = (ew + cell - 1) / cell, ch = (eh + cell - 1) / cell
     var covered = [Bool](repeating: false, count: cw * ch)
-    // A frame shows what's under a pinned band only where the view is at that edge of the page, so away from it the
-    // band hides what lies behind it.
     let lowX = m.offsets.map(\.x).min()!, highX = m.offsets.map(\.x).max()!, lowY = m.offsets.map(\.y).min()!, highY = m.offsets.map(\.y).max()!
     for o in m.offsets {
         var fx = Int((o.x * Double(dpr)).rounded()), fy = Int((o.y * Double(dpr)).rounded()), w = fw, h = fh
         if o.y > lowY + 0.5 || true {
-            // top band hides rows only once the view is below the page's top
             if o.y > 0.5 { let d = Int((m.pinTop ?? 0) * Double(dpr)); fy += d; h -= d }
             if o.y < (m.maxY ?? 0) - 0.5 { h -= Int((m.pinBottom ?? 0) * Double(dpr)) }
             if o.x > 0.5 { let d = Int((m.pinLeft ?? 0) * Double(dpr)); fx += d; w -= d }
@@ -132,7 +122,6 @@ func run(_ dir: URL, outDir: URL) -> Score? {
         guard w > 0, h > 0 else { continue }
         for cy in (y0 / cell)..<min(ch, (y0 + h + cell - 1) / cell) { for cx in (x0 / cell)..<min(cw, (x0 + w + cell - 1) / cell) { covered[cy * cw + cx] = true } }
     }
-    // Pinned bands stick to the image's edge, so they only match the truth where the capture reaches the page's edge.
     let ignoreTop = (m.offsets.map(\.y).min()! > 0.5) ? Int((m.pinTop ?? 0) * Double(dpr)) : 0
     let ignoreBottom = (m.offsets.map(\.y).max()! < (m.maxY ?? 0) - 0.5) ? Int((m.pinBottom ?? 0) * Double(dpr)) : 0
     var diff = Pixels(width: result.width, height: result.height, data: [UInt8](repeating: 255, count: result.width * result.height * 4))
@@ -159,7 +148,6 @@ func run(_ dir: URL, outDir: URL) -> Score? {
             else { let g = UInt8(255 - min(120, d * 2)); diff.data[ri] = g; diff.data[ri + 1] = g; diff.data[ri + 2] = g }
         }
     }
-    // Cells that should be painted but lie outside the image count as unseen too.
     for cy in 0..<ch { for cx in 0..<cw where covered[cy * cw + cx] && (cx * cell >= result.width || cy * cell >= result.height) { unseen += cell * cell } }
     score.bad = total > 0 ? Double(badCount) * 100 / Double(total) : 100
     score.unseen = Double(unseen) * 100 / Double(max(1, ew * eh))
@@ -170,7 +158,6 @@ func run(_ dir: URL, outDir: URL) -> Score? {
     score.worstBand = worst
     write(result, to: outDir.appendingPathComponent("\(m.name).result.png"))
     write(diff, to: outDir.appendingPathComponent("\(m.name).diff.png"))
-    // CROP=y0,height also writes that slice of the result and the diff side by side, for a close look.
     if let crop = ProcessInfo.processInfo.environment["CROP"]?.split(separator: ",").compactMap({ Int($0) }), crop.count == 2 {
         let y0 = min(crop[0], result.height - 1), h = min(crop[1], result.height - y0)
         var both = Pixels(width: result.width * 2 + 8, height: h, data: [UInt8](repeating: 120, count: (result.width * 2 + 8) * h * 4))
@@ -187,7 +174,6 @@ func run(_ dir: URL, outDir: URL) -> Score? {
 }
 
 let args = CommandLine.arguments
-// scroll-lab compare <result.png> <truth.png> <diff-out.png>: finds where the result sits in the truth, then scores it.
 if args.count == 5, args[1] == "compare" {
     guard let result = load(URL(fileURLWithPath: args[2])), let truth = load(URL(fileURLWithPath: args[3])) else { print("can't load"); exit(1) }
     func sampleDiff(_ y0: Int, rows: Int) -> Double {
@@ -199,7 +185,6 @@ if args.count == 5, args[1] == "compare" {
         return sum / Double(max(1, n))
     }
     var bestY = 0, best = Double.infinity
-    // The top of the result is the page's top unless the capture started part way down: search the truth for its first rows.
     for y0 in 0...max(0, truth.height - result.height) { let d = sampleDiff(y0, rows: 120); if d < best { best = d; bestY = y0 } }
     var diff = Pixels(width: result.width, height: result.height, data: [UInt8](repeating: 255, count: result.width * result.height * 4))
     var bad = 0, total = 0
@@ -217,11 +202,8 @@ if args.count == 5, args[1] == "compare" {
     print("result \(result.width)x\(result.height) at truth y\(bestY) (sample diff \(String(format: "%.2f", best))): bad \(String(format: "%.2f", Double(bad) * 100 / Double(max(1, total))))%, worst band \(String(format: "%.1f", worst))% at y\(at), \(truth.height - (bestY + result.height)) px short of the page end")
     exit(0)
 }
-// scroll-lab replay <framesDir> <out.png> [scale]: stitches frames saved from a live capture (named f00000.png, ...),
-// with NOCOMPOSE=1 to skip the final pass, and prints how many frames got each status.
 if args.count >= 4, args[1] == "replay" {
     let dir = URL(fileURLWithPath: args[2])
-    // Raw frames (f00000.bgra, as the app dumps them with meta.txt: width height bytesPerRow scale) or PNGs.
     let all = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix("f") }.sorted()
     let raw = all.filter { $0.hasSuffix(".bgra") }
     let meta = (try? String(contentsOf: dir.appendingPathComponent("meta.txt"), encoding: .utf8))?.split(separator: " ").compactMap { Int($0) } ?? []
@@ -237,7 +219,6 @@ if args.count >= 4, args[1] == "replay" {
         stitcher = ScrollStitcher(width: first.width, height: first.height, scale: args.count > 4 ? Int(args[4]) ?? 2 : 2, byteOrder: .rgba)
     }
     stitcher.composes = ProcessInfo.processInfo.environment["NOCOMPOSE"] == nil
-    // DIAG=1 prints the stitcher's notes for every frame.
     stitcher.collectsDiagnostics = ProcessInfo.processInfo.environment["DIAG"] != nil
     var statuses: [ScrollCaptureStatus: Int] = [:]
     var warned: [String] = []
@@ -269,7 +250,6 @@ guard args.count >= 3 else { print("usage: scroll-lab <framesDir> <outDir> [filt
 let frames = URL(fileURLWithPath: args[1]), out = URL(fileURLWithPath: args[2]), filter = args.count > 3 ? args[3] : ""
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 let names = ((try? FileManager.default.contentsOfDirectory(atPath: frames.path)) ?? []).sorted().filter { !$0.hasSuffix(".png") && (filter.isEmpty || $0.contains(filter)) }
-// Written from concurrentPerform's threads, always under `lock`.
 nonisolated(unsafe) var results = [Score?](repeating: nil, count: names.count)
 let lock = NSLock()
 DispatchQueue.concurrentPerform(iterations: names.count) { i in

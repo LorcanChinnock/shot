@@ -1,12 +1,6 @@
 #!/bin/sh
-# Prints the crash reports the test run left: each thread's stack, the crashed one in full. A test process that dies on
-# a signal leaves only "exited with unexpected signal code 11" in the log, so scripts/ci-test.sh runs this when the
-# tests fail, to get the stack for the next time it happens. Reports from other processes are listed by name only.
 set -eu
 
-# ReportCrash writes the report some seconds after the process dies, so the run that just failed has none yet. Wait for
-# one, up to $CRASH_REPORT_WAIT seconds (default 0), when the caller knows a process crashed. Copies go to
-# $CRASH_REPORT_DIR, which the workflow uploads.
 wait_for=${CRASH_REPORT_WAIT:-0}
 keep=${CRASH_REPORT_DIR:-}
 dirs="$HOME/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports"

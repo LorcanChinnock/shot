@@ -5,14 +5,10 @@ import { latestRelease } from '../lib/release';
 interface Props {
   title?: string;
   description?: string;
-  /** A wider page, for the guide's three columns. */
   wide?: boolean;
-  /** Adds "guide" to the header's wordmark, on the user guide's pages. */
   guide?: boolean;
-  /** A card for this page's link previews, as a path under /; every page without one shares /og.png. */
   image?: string;
   imageAlt?: string;
-  /** Keeps the page out of search results. */
   noindex?: boolean;
 }
 
@@ -167,7 +163,6 @@ const footer: { title: string; links: [string, string][] }[] = [
     </footer>
 
     <script>
-      // The phone menu is a <details>, so it needs no script to open. This closes it with Escape, or when a link in it is followed on the same page.
       const menu = document.querySelector<HTMLDetailsElement>('.site-header .menu');
       if (menu) {
         menu.addEventListener('keydown', (event) => {
@@ -183,8 +178,6 @@ const footer: { title: string; links: [string, string][] }[] = [
     </script>
 
     <script>
-      // Key caps press down while the reader holds the same keys, so ⌘ ⇧ 4 on the page goes down as they press it.
-      // A cap is down when every key in its label is held: "Esc" or "Page Down" is one key, "⌘Z" is two.
       const named: Record<string, string[]> = {
         Meta: ['⌘'], Shift: ['⇧', 'SHIFT'], Alt: ['⌥'], Control: ['⌃'],
         Enter: ['↩', 'RETURN'], Escape: ['ESC'], ' ': ['SPACE'], Tab: ['TAB'],
@@ -199,7 +192,6 @@ const footer: { title: string; links: [string, string][] }[] = [
       }).filter((cap) => cap.keys.length);
       const held = new Map<string, string[]>();
 
-      // What a key can match: its name, its character, and for letters and digits the key itself, so ⇧4 still matches 4.
       function names(event: KeyboardEvent): string[] {
         const out = [...(named[event.key] ?? [])];
         if (event.key.length === 1) out.push(event.key.toUpperCase());
@@ -217,7 +209,6 @@ const footer: { title: string; links: [string, string][] }[] = [
       if (caps.length) {
         addEventListener('keydown', (event) => { held.set(event.code, names(event)); update(); });
         addEventListener('keyup', (event) => {
-          // macOS sends no keyup for keys released while ⌘ is held, so letting go of ⌘ lets go of everything.
           if (event.key === 'Meta') held.clear(); else held.delete(event.code);
           update();
         });

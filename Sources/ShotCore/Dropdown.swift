@@ -1,11 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Keyboard and placement rules for a dropdown menu. Items that can't be picked (dividers, headers, disabled items) are
-/// skipped.
 public enum Dropdown {
-    /// The next pickable item `step` away from `current`, wrapping round the ends; from nothing, Down starts at the top and
-    /// Up at the bottom.
     public static func step(from current: Int?, by step: Int, pickable: [Bool]) -> Int? {
         let count = pickable.count
         guard count > 0, pickable.contains(true) else {
@@ -18,7 +14,6 @@ public enum Dropdown {
         return index
     }
 
-    /// The first pickable item from `current` on, wrapping, whose title starts with `typed`, ignoring case.
     public static func match(_ typed: String, titles: [String?], from current: Int?) -> Int? {
         guard !typed.isEmpty, !titles.isEmpty else {
             return nil
@@ -30,7 +25,6 @@ public enum Dropdown {
             .first { titles[$0]?.lowercased().hasPrefix(prefix) == true }
     }
 
-    /// The menu's origin in AppKit space: under `anchor`, or above it when there's no room below, kept inside `visible`.
     public static func origin(size: CGSize, anchor: CGRect, visible: CGRect, gap: CGFloat) -> CGPoint {
         var y = anchor.minY - gap - size.height
         if y < visible.minY {

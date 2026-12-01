@@ -1,15 +1,10 @@
 import AppKit
 import ShotCore
 
-/// Outline around a recording's region, or a scrolling capture's area; Shot is excluded from the capture, so it never
-/// appears in the video or the frames. Shape layers draw it, so a large area adds no bitmap.
 final class RecordingBorderPanel: NSPanel {
     enum Style {
-        /// Record › While recording: 2 pt record red hugging the area with a 4 pt glow outside it.
         case recording
-        /// The same 2 pt line, dashed in amber and without the glow, since red means recording (rule 6).
         case paused
-        /// A scrolling capture's outline: the accent against the area with ink outside it, 1.5 pt each.
         case scrolling
 
         var outset: CGFloat {
@@ -41,7 +36,6 @@ final class RecordingBorderPanel: NSPanel {
         setFrame(region.insetBy(dx: -outset, dy: -outset), display: true)
     }
 
-    /// Switches between recording and paused, which share an outset.
     func setStyle(_ style: Style) {
         (contentView as? BorderView)?.style = style
     }
@@ -120,9 +114,7 @@ final class RecordingBorderPanel: NSPanel {
             CATransaction.commit()
         }
 
-        /// The board's record red, `#FF453A`, which reads on light and dark content alike.
         static let recordRed = NSColor(srgbRed: 1, green: 0x45 / 255, blue: 0x3A / 255, alpha: 1)
-        /// The paused marks' amber, as on the recording controls.
         static let amber = NSColor(srgbRed: 1, green: 0xB6 / 255, blue: 0x48 / 255, alpha: 1)
     }
 }

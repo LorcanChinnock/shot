@@ -11,7 +11,6 @@ private func layoutProject() throws -> Project {
 
 @Test func lanesStackPicturesAboveTheMainTrackAndSoundBelow() throws {
     let project = try layoutProject()
-    // Tracks: 0 main, 1 its sound, 2 picture, 3 sound, 4 picture, 5 sound.
     let layout = LaneLayout(project, top: 22)
     #expect(layout.lanes.map(\.track) == [4, 2, 0, 1, 3, 5])
     #expect(layout.lanes.map(\.y) == [22, 61, 100, 151, 182, 213])
@@ -75,6 +74,5 @@ private func layoutProject() throws -> Project {
     let base = Project(source: URL(fileURLWithPath: "/tmp/recording.mov"), duration: 10, canvasSize: CGSize(width: 1920, height: 1080), hasAudio: false)
     let (imported, id) = try #require(base.importing(music, at: 4))
     let trimmed = try #require(imported.trimming(clip: id, .start, toTimeline: 6)?.trimming(clip: id, .end, toTimeline: 20))
-    // 2 s off the front and 14 s off the back, drawn either side of the 6–20 s it plays.
     #expect(trimmed.trimmedEnds(ofTrack: 1).map(\.start) == [4, 20] && trimmed.trimmedEnds(ofTrack: 1).map(\.length) == [2, 14])
 }

@@ -56,7 +56,6 @@ private func item(_ name: String, folder: String = "") -> GalleryItem {
     let plan = Gallery.movePlan(files, to: clients) { $0.lastPathComponent == "taken.png" }
     #expect(plan.moves.map(\.from) == [files[0]])
     #expect(plan.moves.map(\.to.path) == ["/shots/Clients/a.png"])
-    // A second a.png can't take the first one's place.
     #expect(plan.taken == [files[2], files[3]])
 }
 
@@ -109,7 +108,6 @@ private func item(_ name: String, folder: String = "") -> GalleryItem {
 @Test func newCapturesGoToAFolderMadeInFinderWhateverItsName() throws {
     let root = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: root) }
-    // Names `folderName` would change, which the gallery still lists and offers as the place for new captures.
     for name in ["Q1:Q2", " padded ", String(repeating: "x", count: Gallery.maxFolderName + 20)] {
         try FileManager.default.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
         #expect(Gallery.captureFolder(in: root, subfolder: name) == root.appendingPathComponent(name, isDirectory: true))

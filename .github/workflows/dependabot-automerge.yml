@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   automerge:
-    # Only Dependabot's own PRs. Auto-merge waits for the required `linux` and `macos` checks.
     if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -19,8 +18,6 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      # Patch and minor bumps only, so major and unclassified bumps stay manual. The ecosystem check also keeps
-      # Sparkle (swift), which ships inside the app, manual.
       - if: >-
           (steps.metadata.outputs.update-type == 'version-update:semver-patch'
           || steps.metadata.outputs.update-type == 'version-update:semver-minor')

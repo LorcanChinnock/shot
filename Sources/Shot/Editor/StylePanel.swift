@@ -1,15 +1,10 @@
 import ShotCore
 import SwiftUI
 
-/// The Style panel beside the canvas, from Edit › Image editor · style. With nothing selected it styles the screenshot:
-/// its background, padding, corners, shadow, border and size, and whether new captures start that way. With an image,
-/// shape, arrow or text selected, that selection's corners, shadow and border come first, and the canvas's background,
-/// padding and size follow. Pointing at a shadow or border tile shows it on the canvas; clicking it applies it.
 struct StylePanel: View {
     @Bindable var model: EditorModel
 
     static let width: CGFloat = 288
-    /// The panel's width less its 16 pt sides, which the sliders fill.
     private static let inner: CGFloat = width - 32
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -54,7 +49,6 @@ struct StylePanel: View {
 
     private var increased: Bool { contrast == .increased }
 
-    /// "Style" in 13 pt bold, and Reset as an accent-text link that greys out when there's nothing to put back.
     private var header: some View {
         HStack {
             Text("Style")
@@ -91,7 +85,6 @@ struct StylePanel: View {
         case .background: backgroundSection
         case .padding: paddingSection
         case .corners:
-            // The screenshot's corners sit under its padding.
             if model.targetStyleKind != .capture {
                 StyleSection(model: model, section: .corners, sliderWidth: Self.inner)
             }
@@ -115,9 +108,6 @@ struct StylePanel: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: Background
-
-    /// None, the panel's seven colours, three gradients, the desktop picture and a custom colour, 7 to a row.
     private var backgroundSection: some View {
         let doc = model.document
         let fill = doc.backgroundFill
@@ -130,7 +120,6 @@ struct StylePanel: View {
                 } swatch: {
                     Checkerboard()
                 }
-                // JPEG has no alpha, so it can't keep transparent padding.
                 .disabled(model.isJPEG)
                 ForEach(BackgroundSwatches.colors.indices, id: \.self) { index in
                     let swatch = BackgroundSwatches.colors[index]
@@ -152,8 +141,6 @@ struct StylePanel: View {
         }
     }
 
-    // MARK: Padding
-
     private var paddingSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             PanelSliderRow(
@@ -169,8 +156,6 @@ struct StylePanel: View {
         }
     }
 
-    // MARK: Size
-
     private var sizeSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Size").panelHeading()
@@ -185,7 +170,6 @@ struct StylePanel: View {
 }
 
 extension StyleKind {
-    /// The heading over a selection's own part of the Style panel.
     var panelTitle: String {
         switch self {
         case .capture: String(localized: "Screenshot")
@@ -196,7 +180,6 @@ extension StyleKind {
     }
 }
 
-/// A square background swatch. The chosen one has a 1.5 pt ink ring outside a 2 pt gap; the others an inner edge.
 private struct BackgroundTile<Swatch: View>: View {
     let name: String
     let selected: Bool
@@ -217,7 +200,6 @@ private struct BackgroundTile<Swatch: View>: View {
     }
 }
 
-/// The swatch's square, its edge and the ring that marks it chosen.
 private struct BackgroundSwatchShape<Content: View>: View {
     let selected: Bool
     @ViewBuilder let content: Content
@@ -239,7 +221,6 @@ private struct BackgroundSwatchShape<Content: View>: View {
             .padding(3.5)
             .overlay {
                 if selected {
-                    // The text colour rather than the ink line, which disappears on the dark panel.
                     Color.clear.inkBorder(RoundedRectangle(cornerRadius: Theme.Radius.control + 3.5, style: .circular), width: 1.5, color: Theme.ink)
                 }
             }
@@ -248,10 +229,8 @@ private struct BackgroundSwatchShape<Content: View>: View {
     }
 }
 
-/// A background swatch's inner edge: ink at 12%, or white at 18% in dark.
 private let backgroundSwatchEdge = Color(light: Color(hex: 0x16161A).opacity(0.12), dark: .white.opacity(0.18))
 
-/// A gradient swatch, or the desktop picture itself once it's read.
 private struct GradientSwatch: View {
     let fill: BackgroundFill
     let picture: CGImage?
@@ -271,7 +250,6 @@ private struct GradientSwatch: View {
     }
 }
 
-/// The see-through background: a grey and white check, 5 pt squares.
 struct Checkerboard: View {
     var body: some View {
         Canvas { context, size in
@@ -286,8 +264,6 @@ struct Checkerboard: View {
     }
 }
 
-/// A rainbow swatch for any other colour. It applies the last custom colour and opens the colour editor on it, which
-/// shows the colour inside the rainbow while it's in use.
 private struct CustomBackgroundTile: View {
     @Bindable var model: EditorModel
     @State private var isOpen = false
@@ -333,8 +309,6 @@ private struct CustomBackgroundTile: View {
     }
 }
 
-/// Use for new captures, on a white card at the panel's foot. Off while new captures still get another saved style
-/// says so, since the switch alone reads as "new captures are plain".
 private struct NewCaptureCard: View {
     let isOn: Binding<Bool>
     let otherStyleSaved: Bool

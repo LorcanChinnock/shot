@@ -9,16 +9,7 @@ extension TrimRange {
     }
 }
 
-/// Cuts and joins video files without drawing them: trims, retimes and concatenates, mixing audio tracks where it has to,
-/// and copies the video samples as they are when it can, through AVFoundation compositions and export sessions, and an
-/// asset writer where export can't. `VideoTrimmer` and `VideoConcatenator` check what they're asked and call it for the
-/// work.
 public enum AVVideoAssembler {
-    /// Writes the `kept` sections of `input`, of which there's at least one, end to end to `output`, replacing it, as
-    /// `fileType`, or else the input's own type. `speed` 2 plays it in half the time with every frame kept; `muted` leaves
-    /// the audio out. Returns false when it had to re-encode the video. Throws `VideoTrimmer.TrimError` when it can't
-    /// write that type or the export fails.
-    /// `progress` hears how far it has got, from 0 to 1.
     public static func trim(
         _ input: URL, kept: [TrimRange], speed: Double, muted: Bool, to output: URL, as fileType: AVFileType?,
         progress: @escaping @Sendable (Double) -> Void = { _ in }
@@ -29,8 +20,6 @@ public enum AVVideoAssembler {
         if speed != 1, !audio.isEmpty {
             return try await retime(asset, audio: audio, kept: kept, speed: speed, to: output, as: fileType, progress: progress)
         }
-        // One section with its sound as it is exports straight from the file. Otherwise a composition
-        // joins the kept sections, with the sound when there's any to keep or the video alone retimed.
         let edited = kept.count > 1 || audio.isEmpty && (muted || speed != 1) ? try await composition(of: asset, kept: kept, audio: audio, speed: speed) : nil
         let source: AVAsset = edited ?? asset
 
@@ -59,7 +48,6 @@ public enum AVVideoAssembler {
         return AVFileType(rawValue: identifier)
     }
 
-    /// The `kept` sections of the video tracks and of `audio`, end to end and retimed by `speed`.
     private static func composition(of asset: AVURLAsset, kept: [TrimRange], audio: [AVAssetTrack], speed: Double) async throws -> AVMutableComposition {
         let composition = AVMutableComposition()
         for track in try await asset.loadTracks(withMediaType: .video) {
@@ -72,9 +60,6 @@ public enum AVVideoAssembler {
         return composition
     }
 
-    /// Copying scaled audio only stretches it with an edit list, which most players ignore, so the
-    /// audio is rendered at the new rate. Export can't copy retimed video alongside that audio, so
-    /// each is written on its own and the samples of both are copied into `output`.
     private static func retime(
         _ asset: AVURLAsset, audio: [AVAssetTrack], kept: [TrimRange], speed: Double, to output: URL, as fileType: AVFileType,
         progress: @escaping @Sendable (Double) -> Void
@@ -83,7 +68,6 @@ public enum AVVideoAssembler {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
         let videoURL = scratch.appendingPathComponent("video.mp4")
-        // Re-encoding the video takes most of the time, the audio a little, and copying both together less.
         let passthrough = try await trim(
             asset.url, kept: kept, speed: speed, muted: true, to: videoURL, as: .mp4, progress: ExportProgress.stage(progress, from: 0, to: 0.7)
         )
@@ -106,9 +90,6 @@ public enum AVVideoAssembler {
         return passthrough
     }
 
-    /// Copies the samples of `video`'s video track and `audio`'s audio track into one file. Cancelling the task, or
-    /// `isCancelled` returning true, before it finishes leaves no file. Tests pass `isCancelled` to stop it partway
-    /// through the copy, which cancelling a task can't do reliably, since a short copy may already be done.
     static func mux(
         video: URL, audio: URL, to output: URL, as fileType: AVFileType, progress: @escaping @Sendable (Double) -> Void = { _ in },
         isCancelled: @escaping @Sendable () -> Bool = { false }
@@ -122,7 +103,6 @@ public enum AVVideoAssembler {
                 throw VideoTrimmer.TrimError.exportFailed
             }
             let reader = try AVAssetReader(asset: asset)
-            // The audio encoder pads the end a little; keep the audio within the video.
             reader.timeRange = CMTimeRange(start: .zero, duration: duration)
             let trackOutput = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
             reader.add(trackOutput)
@@ -140,8 +120,6 @@ public enum AVVideoAssembler {
             for copy in copies where !copy.reader.startReading() {
                 throw copy.reader.error ?? VideoTrimmer.TrimError.exportFailed
             }
-            // Reading a sample blocks until it's decoded, so the copy runs on a queue of its own rather than
-            // holding one of Swift's few cooperative threads, which the readers' other work may be waiting for.
             nonisolated(unsafe) let (pending, sharedWriter) = (copies, writer)
             let cancelled = Mutex(false)
             try await withTaskCancellationHandler {
@@ -157,10 +135,8 @@ public enum AVVideoAssembler {
             } onCancel: {
                 cancelled.withLock { $0 = true }
             }
-            // A cancel that arrives after the last sample still discards the file, rather than finishing it.
             try Task.checkCancellation()
         } catch {
-            // Deletes what was written so far.
             writer.cancelWriting()
             throw error
         }
@@ -171,16 +147,12 @@ public enum AVVideoAssembler {
         progress(1)
     }
 
-    /// Copies every sample from each reader output to its writer input, blocking until all are written, and tells
-    /// `progress` how far through the `duration` seconds of video it has got.
     private static func copySamples(
         _ copies: [(reader: AVAssetReader, output: AVAssetReaderTrackOutput, input: AVAssetWriterInput)], into writer: AVAssetWriter,
         duration: Double, progress: (Double) -> Void, isCancelled: () -> Bool
     ) throws {
         var copies = copies
-        // Samples come in decoding order, whose times can step back, so only a step forward is reported.
         var reported = 0.0
-        // The writer interleaves the tracks, so it takes from whichever one it's ready for.
         while !copies.isEmpty {
             if isCancelled() {
                 throw CancellationError()
@@ -208,7 +180,6 @@ public enum AVVideoAssembler {
                 }
             }
             if !appended {
-                // A writer that has stopped never takes more data, so waiting for it would never end.
                 guard writer.status == .writing else {
                     throw writer.error ?? VideoTrimmer.TrimError.exportFailed
                 }
@@ -217,7 +188,6 @@ public enum AVVideoAssembler {
         }
     }
 
-    /// Inserts the `kept` sections of `track` end to end at the start of `composition`, playing them at `speed`.
     @discardableResult
     private static func insert(_ kept: [TrimRange], of track: AVAssetTrack, into composition: AVMutableComposition, speed: Double) throws -> AVMutableCompositionTrack {
         guard let copy = composition.addMutableTrack(withMediaType: track.mediaType, preferredTrackID: kCMPersistentTrackID_Invalid) else {
@@ -235,10 +205,6 @@ public enum AVVideoAssembler {
         return copy
     }
 
-    /// Joins `segments`, of which there's at least one, end to end at `output`, which doesn't exist, as MP4 without
-    /// re-encoding the video, leaving the segments in place. `muted` holds stretches of the joined recording, in seconds,
-    /// that become silent. With `audio`, one per segment, the segments' own audio is replaced by a mix of those files,
-    /// and only the microphone is muted.
     public static func concatenate(_ segments: [URL], audio: [VideoConcatenator.SegmentAudio], to output: URL, muting muted: CutList) async throws {
         let composition = AVMutableComposition()
         var cursor = CMTime.zero
@@ -285,7 +251,6 @@ public enum AVVideoAssembler {
         }
     }
 
-    /// Lays each segment's audio files at its place in the recording and mixes them to one track; `false` when there was no audio.
     private static func mix(_ audio: [VideoConcatenator.SegmentAudio], of segments: [URL], mutingMicrophone muted: CutList, to output: URL) async throws -> Bool {
         let composition = AVMutableComposition()
         guard let system = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid),
@@ -297,11 +262,9 @@ public enum AVVideoAssembler {
             let duration = try await AVURLAsset(url: segment).load(.duration)
             for (url, target) in [(files.system, system), (files.microphone, microphone)] {
                 let source = AVURLAsset(url: url)
-                // A source that never sent a sample has no file.
                 guard let track = try? await source.loadTracks(withMediaType: .audio).first, let length = try? await track.load(.timeRange).end else {
                     continue
                 }
-                // A track holds its asset weakly, and inserting fails once the asset is gone.
                 try withExtendedLifetime(source) { try target.insertTimeRange(CMTimeRange(start: .zero, duration: min(length, duration)), of: track, at: cursor) }
             }
             cursor = cursor + duration

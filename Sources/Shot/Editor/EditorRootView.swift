@@ -7,14 +7,11 @@ struct EditorRootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // From Edit › Image editor: the title bar over a hairline, then the canvas edge to edge, with a side panel flush
-        // against its right.
         VStack(spacing: 0) {
             EditorTitleBar(model: model)
                 .padding(.leading, GlassWindow.trafficLightsWidth)
                 .padding(.trailing, 12)
                 .frame(height: GlassWindow.titlebarHeight)
-                // Above the canvas, so a button's confirmation bubble shows over it.
                 .zIndex(1)
             Rectangle()
                 .fill(ContrastAware(standard: Theme.hairline, increased: Theme.ink.opacity(0.6)))
@@ -22,7 +19,6 @@ struct EditorRootView: View {
                 .accessibilityHidden(true)
             HStack(spacing: 0) {
                 CanvasHost(canvas: canvas)
-                    // The canvas's scroll view draws past its bounds, over the title bar, unless it's clipped.
                     .clipped()
                     .overlay(alignment: .bottom) { CanvasFoot(model: model, canvas: canvas) }
                     .overlay { StyleBarOverlay(model: model) }
@@ -44,19 +40,14 @@ struct EditorRootView: View {
                         onDelete: model.deleteLayers,
                         onCropImage: { id in
                             model.cropImage(id)
-                            // As from the Frame row: Return and Esc go to the crop, not the layer list.
                             canvas.window?.makeFirstResponder(canvas)
                         },
                         onResetImageCrop: model.resetImageCrop,
                         onSelectFrame: { byArrowKey in
                             if model.frameRow?.isSelected != true {
-                                // Without a layer picked, so taking up the crop tool adjusts the frame rather than giving a
-                                // selected placed image a crop of its own.
                                 model.selectLayers([])
                                 model.tool = .crop
                             }
-                            // Return and Esc go to the canvas, not the panel that was clicked. The arrow keys keep moving
-                            // through the list, so focus stays there.
                             if !byArrowKey {
                                 canvas.window?.makeFirstResponder(canvas)
                             }
@@ -66,7 +57,6 @@ struct EditorRootView: View {
                         onTool: { tool in
                             model.tool = tool
                             if tool == .crop {
-                                // As from the Frame row: Return and Esc go to the crop, not the layer list.
                                 canvas.window?.makeFirstResponder(canvas)
                             }
                         }
@@ -80,18 +70,11 @@ struct EditorRootView: View {
     }
 }
 
-/// The title bar and toolbar in one, from Edit › Image editor · annotate: the file beside the traffic lights, the tools in
-/// the middle, then Undo, the Canvas menu, Style, Layers, Share, Save and Copy, the one main button.
 private struct EditorTitleBar: View {
     @Bindable var model: EditorModel
     @Environment(\.textSize) private var textSize
 
     var body: some View {
-        // The Canvas menu is the board's "Canvas ⌄" while the window has room for it beside a 100 pt file name, and a
-        // tile with the same menu when it doesn't, such as at the 1,060 pt minimum width. At a larger text size the tiles
-        // grow with their symbols, so last of all the tiles narrow, the gaps close to 8 pt and the name can shrink to
-        // 80 pt, which keeps Copy inside the window. The standard size never narrows: its compact row is a few points
-        // over at the minimum width, which shows as nothing, and it keeps the look the board drew.
         ViewThatFits(in: .horizontal) {
             row(compactCanvas: false)
             row(compactCanvas: true)
@@ -114,10 +97,8 @@ private struct EditorTitleBar: View {
                     .monospacedDigit()
             }
             .lineLimit(1)
-            // Measured at its floor when choosing the title bar's form, and as wide as the room allows after.
             .frame(minWidth: tight ? 80 : 100, idealWidth: tight ? 80 : 100, maxWidth: 190, alignment: .leading)
             .padding(.leading, 8)
-            // The name takes its room first; the tools sit centred in what's left.
             .layoutPriority(1)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
@@ -171,7 +152,6 @@ private struct EditorTitleBar: View {
             Button { Task { await model.copy() } } label: {
                 ConfirmableLabel(confirmation: model.confirmations.on(.copy)) { Text("Copy") }
             }
-            // In crop mode the crop bar's Crop is the next step, so Copy steps back to keep one main button (rule 1).
             .buttonStyle(ThemeButtonStyle(model.tool == .crop ? .secondary : .main))
             .confirmationFeedback(model.confirmations.on(.copy))
             .themeTip("Copy", key: "⌘C", detail: "Copies the image with your changes, ready to paste.")
@@ -181,9 +161,6 @@ private struct EditorTitleBar: View {
     }
 }
 
-/// Fit to Content, Trim to Image and Background…, which opens the Style panel, where the background lives. The board's
-/// "Canvas" with a 9 pt chevron on a toolbar button, or a 30 × 28 tile with the same menu when the title bar is short of
-/// room.
 private struct CanvasMenu: View {
     @Bindable var model: EditorModel
     let compact: Bool
@@ -213,11 +190,9 @@ private struct CanvasMenu: View {
         .themeTip("Canvas", detail: "Fit the canvas to what's on it, trim it to the image, or choose its background in the Style panel.")
     }
 
-    /// The board's `#3A393F`, 85% ink, and the light ink at 85% in dark mode.
     private static let labelColor = Color(light: Color(hex: 0x16161A).opacity(0.85), dark: Color(hex: 0xEDEBE6).opacity(0.85))
 }
 
-/// Everything else you can do with the image: Copy Image, Copy Path, Save As…, Show in Finder and Pin to Screen.
 private struct ShareMenu: View {
     let model: EditorModel
 

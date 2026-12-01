@@ -2,13 +2,10 @@ import AppKit
 import ApplicationServices
 import ShotCore
 
-/// Finds where a browser window shows its page, through the Accessibility API. Needs the Accessibility permission.
 enum BrowserPageFinder {
     private static let maxDepth = 25
     private static let messagingTimeout: Float = 0.3
 
-    /// Whether `pid` is an app macOS lists as able to open web links. Electron apps such as Slack show web content too,
-    /// but are not browsers.
     private static func isBrowser(pid: pid_t) -> Bool {
         guard let bundle = NSRunningApplication(processIdentifier: pid)?.bundleURL?.standardizedFileURL,
               let probe = URL(string: "https://example.com") else {
@@ -17,14 +14,12 @@ enum BrowserPageFinder {
         return NSWorkspace.shared.urlsForApplications(toOpen: probe).contains { $0.standardizedFileURL == bundle }
     }
 
-    /// The page's rect in CoreGraphics global space, or nil when the window has none (not a browser). Callers check Accessibility first.
     static func page(of window: WindowInfo) -> CGRect? {
         guard isBrowser(pid: window.ownerPID) else {
             return nil
         }
         let app = AXUIElementCreateApplication(window.ownerPID)
         AXUIElementSetMessagingTimeout(app, messagingTimeout)
-        // Chromium builds its accessibility tree only when asked.
         AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         guard let axWindow = axWindows(of: app).first(where: { frame(of: $0).map { matches($0, window.frame) } ?? false }) else {
             return nil

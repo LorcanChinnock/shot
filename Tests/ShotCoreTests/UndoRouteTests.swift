@@ -4,7 +4,6 @@ import Testing
 @Test func withNoFieldTheEditorUndoesWheneverItCan() {
     #expect(UndoRoute.choose(editingField: false, fieldCan: false, editorCan: true) == .editor)
     #expect(UndoRoute.choose(editingField: false, fieldCan: false, editorCan: false) == .none)
-    // A field that isn't being typed in has no say.
     #expect(UndoRoute.choose(editingField: false, fieldCan: true, editorCan: true) == .editor)
 }
 
@@ -26,11 +25,8 @@ import Testing
 }
 
 @Test func aRedoWhileTypingOnTheCanvasGoesNowhere() {
-    // Finishing the text would save a step and clear what there is to redo.
     #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true, redo: true, finishingRecords: true) == .none)
     #expect(UndoRoute.choose(editingField: true, fieldCan: true, editorCan: true, redo: true, finishingRecords: true) == .field)
-    // A field whose finishing saves nothing, such as the size box, still lets the editor redo.
     #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true, redo: true, finishingRecords: false) == .finishEditingThenEditor)
-    // An undo still finishes the text first.
     #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true, redo: false, finishingRecords: true) == .finishEditingThenEditor)
 }

@@ -1,9 +1,6 @@
 import AppKit
 import ShotCore
 
-/// Draws a ring where you click inside the area while it records, when Settings › Recording › Show clicks is on
-/// (Record › While recording). The ring lives in one small panel that the recording lets in, unlike Shot's other windows,
-/// so it shows in the video as well as on screen. Clicks come from event monitors, which need no permission.
 @MainActor
 final class ClickRings {
     private let panel = ClickRingPanel()
@@ -11,17 +8,13 @@ final class ClickRings {
     private let shouldShow: @MainActor () -> Bool
     private var monitors: [Any] = []
 
-    /// `region` is the recorded area in AppKit global coordinates. `shouldShow` says whether a click now gets a ring, so
-    /// clicks while paused, when nothing is recorded, don't.
     init(region: CGRect, shouldShow: @escaping @MainActor () -> Bool) {
         self.region = region
         self.shouldShow = shouldShow
     }
 
-    /// The panel's window, which the recording's filter lets in.
     var windowID: CGWindowID { CGWindowID(panel.windowNumber) }
 
-    /// Puts the empty panel on screen, so the filter built next can find it, and starts listening for clicks.
     func start() {
         panel.setFrame(ClickRing.frame(at: CGPoint(x: region.midX, y: region.midY)), display: false)
         panel.orderFrontRegardless()
@@ -31,7 +24,6 @@ final class ClickRings {
         }) {
             monitors.append(global)
         }
-        // Clicks on Shot's own windows, such as the gallery, which a recording keeps in.
         if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
             MainActor.assumeIsolated { self?.clicked() }
             return event
@@ -55,7 +47,6 @@ final class ClickRings {
     }
 }
 
-/// The one panel a click ring is drawn in, moved to each click. A new click restarts the ring where it lands.
 private final class ClickRingPanel: NSPanel {
     private let ring = CALayer()
     private let halo = CAShapeLayer()
@@ -65,7 +56,6 @@ private final class ClickRingPanel: NSPanel {
     init() {
         let size = CGSize(width: ClickRing.extent, height: ClickRing.extent)
         super.init(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // Above menus, so a click that opens one still shows its ring.
         level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
         isOpaque = false
         backgroundColor = .clear
@@ -98,7 +88,6 @@ private final class ClickRingPanel: NSPanel {
         halo.strokeColor = Theme.yellowNS.withAlphaComponent(contrast ? ClickRing.contrastHaloOpacity : ClickRing.haloOpacity).cgColor
         accent.lineWidth = Theme.inkWidth(ClickRing.ringWidth, scale: scale)
         accent.strokeColor = Theme.yellowNS.withAlphaComponent(ClickRing.ringOpacity).cgColor
-        // Increase Contrast adds an ink edge inside the ring, so it reads on white.
         edge.isHidden = !contrast
         edge.lineWidth = Theme.inkWidth(ClickRing.contrastEdgeWidth, scale: scale)
         edge.strokeColor = Theme.inkNS.cgColor
@@ -106,8 +95,6 @@ private final class ClickRingPanel: NSPanel {
             shape.contentsScale = scale
         }
         ring.removeAllAnimations()
-        // The model value is the end state; the animation holds the ring whole, then fades it, or with Reduce Motion
-        // holds it and lets it go at once.
         ring.opacity = 0
         let hold = ClickRing.hold
         let fade = Motion.reduced ? 0 : Moment.clickRing.duration

@@ -17,7 +17,6 @@ import Testing
     #expect(ShotAction.record.defaultCombo?.displayString == "⌃⇧5")
     let defaults = ShotAction.allCases.compactMap(\.defaultCombo)
     #expect(Set(defaults).count == defaults.count)
-    // Two modifiers at most, and never ⌘, so no default can hit the macOS screenshot keys.
     for combo in defaults {
         #expect(combo.modifiers.nonzeroBitCount <= 2, "\(combo.displayString)")
         #expect(combo.modifiers & KeyCombo.command == 0, "\(combo.displayString)")
@@ -39,7 +38,6 @@ import Testing
     }
     #expect(ShotAction.pickColor.rawValue == "pick-color")
     #expect(ShotAction.copyPath.rawValue == "copy-path")
-    // HotkeyCenter numbers hotkeys by position, so a new action goes last and existing ones keep their ids.
     #expect(ShotAction.allCases.firstIndex(of: .pickColor) == 2)
     #expect(ShotAction.allCases.firstIndex(of: .copyPath) == 3)
 }

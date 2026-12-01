@@ -25,9 +25,7 @@ import Testing
     let behind = layout.placements[0]
     #expect(behind.isBehind)
     #expect(behind.scale == 0.94)
-    // It takes the front card's height, so none of it shows below the front card.
     #expect(behind.height == 158)
-    // 14 pt above the front card's top at 168, and 94% of the front card's size.
     #expect(behind.frame == CGRect(x: 19, y: 33, width: 263, height: 149))
     #expect(layout.size == CGSize(width: 300, height: 192))
 }
@@ -85,7 +83,6 @@ import Testing
 
 @Test func fanningOutDealsTheOlderCardsUpFromTheFront() {
     let delays = (0..<5).map { QuickAccessLayout.moveDelay(forCardAt: $0, of: 5, fanningOut: true) }
-    // Oldest first: the oldest rises last, the card just behind the front first, and the front card doesn't wait.
     let step = QuickAccessLayout.fanStagger
     for (delay, expected) in zip(delays, [3 * step, 2 * step, step, 0, 0]) {
         #expect(abs(delay - expected) < 1e-9)
@@ -100,8 +97,6 @@ import Testing
 }
 
 @Test func theWholeStackFinishesMovingBeforeThePanelShrinks() {
-    // The panel shrinks 400 ms after a fold starts (`QuickAccessController.exitDuration`), so the last card must have
-    // landed by then, and a fan-out with five cards stays under 400 ms too.
     let lastFold = QuickAccessLayout.moveDelay(forCardAt: 3, of: 5, fanningOut: false) + Moment.stackFold.duration
     let lastFan = QuickAccessLayout.moveDelay(forCardAt: 0, of: 5, fanningOut: true) + Moment.stackFan.duration
     #expect(lastFold < 0.4)

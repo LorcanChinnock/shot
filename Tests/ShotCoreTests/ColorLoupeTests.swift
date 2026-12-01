@@ -6,8 +6,6 @@ private let screen = CGRect(x: 0, y: 0, width: 1280, height: 800)
 private let label = CGSize(width: 96, height: 24)
 private let hint = CGSize(width: 180, height: 19)
 
-// MARK: Layout
-
 @Test func theLoupeIsCentredOnThePointer() {
     let layout = ColorLoupe.layout(pointer: CGPoint(x: 640, y: 400), side: 121, outset: 4.5, label: label, hint: hint, in: screen)
     #expect(layout.loupe.width == 121)
@@ -35,7 +33,6 @@ private let hint = CGSize(width: 180, height: 19)
     #expect(left.hint.minX == ColorLoupe.margin)
     let right = ColorLoupe.layout(pointer: CGPoint(x: 1278, y: 400), side: 121, outset: 4.5, label: label, hint: hint, in: screen)
     #expect(right.hint.maxX == screen.maxX - ColorLoupe.margin)
-    // The loupe itself follows the pointer off the edge, so its middle cell stays the pixel picked.
     #expect(right.loupe.maxX > screen.maxX)
 }
 
@@ -44,8 +41,6 @@ private let hint = CGSize(width: 180, height: 19)
     #expect(ColorLoupe.cell(side: 150) == 14)
     #expect(ColorLoupe.cell(side: 4) == 1)
 }
-
-// MARK: Pixel colour
 
 private func image(_ colors: [[UInt8]], space: CGColorSpace) -> CGImage {
     var bytes = colors.flatMap { $0 }
@@ -68,11 +63,9 @@ private func image(_ colors: [[UInt8]], space: CGColorSpace) -> CGImage {
 
 @Test func aDisplayP3PixelIsConvertedToSRGB() throws {
     let p3 = try #require(CGColorSpace(name: CGColorSpace.displayP3))
-    // P3's pure red is outside sRGB, so it clips to sRGB's red; P3 white is white in both.
     let picture = image([[0xFF, 0x00, 0x00, 0xFF], [0xFF, 0xFF, 0xFF, 0xFF]], space: p3)
     #expect(PixelColor.sRGB(of: picture, x: 0, y: 0)?.hex == "#FF0000")
     #expect(PixelColor.sRGB(of: picture, x: 1, y: 0)?.hex == "#FFFFFF")
-    // A P3 mid green lands on a different sRGB value, so the colour is converted, not just relabelled.
     let green = image([[0x40, 0xA0, 0x40, 0xFF]], space: p3)
     #expect(PixelColor.sRGB(of: green, x: 0, y: 0)?.hex != "#40A040")
 }

@@ -1,4 +1,3 @@
-// Renders the app icon into Resources/Assets.xcassets, and docs/icon.png (for the README). Run: make icon
 import AppKit
 
 let ink = NSColor(srgbRed: 0.07, green: 0.07, blue: 0.10, alpha: 1)
@@ -14,7 +13,6 @@ func render(size: Int) -> Data {
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.scaleBy(x: s, y: s)
 
-    // macOS icon grid: 824 pt body centered with 100 pt margin.
     let body = CGRect(x: 100, y: 100, width: 824, height: 824)
     let radius: CGFloat = 185
     let tile = NSBezierPath(roundedRect: body, xRadius: radius, yRadius: radius)
@@ -25,7 +23,6 @@ func render(size: Int) -> Data {
     ctx.restoreGState()
     NSGradient(starting: yellowLight, ending: yellow)!.draw(in: tile, angle: -90)
 
-    // Viewfinder corner brackets.
     let inset: CGFloat = 195, arm: CGFloat = 150
     let frame = body.insetBy(dx: inset, dy: inset)
     let brackets = NSBezierPath()
@@ -40,7 +37,6 @@ func render(size: Int) -> Data {
     brackets.lineJoinStyle = .round
     brackets.stroke()
 
-    // Shutter dot.
     let circle = NSBezierPath(ovalIn: CGRect(x: body.midX - 95, y: body.midY - 95, width: 190, height: 190))
     pink.setFill()
     circle.fill()

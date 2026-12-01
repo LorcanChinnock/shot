@@ -86,7 +86,6 @@ private func project() -> Project {
 @Test func movingStopsAtZeroAndAtNeighbours() throws {
     var (imported, id) = try #require(project().importing(overlay, at: 6))
     imported.tracks[2].clips.append(Clip(source: recording, sourceDuration: 2, start: 1, size: .zero))
-    // The second clip sits at 1...3 on the same track, so the first can't go below 3 or pass it.
     let left = try #require(imported.moving(clip: id, toStart: 0))
     #expect(left.clip(id)?.start == 3)
     let negative = try #require(imported.moving(clip: id, toStart: -10))
@@ -95,7 +94,6 @@ private func project() -> Project {
 
 @Test func movingSnapsItsStartOrEndToAnEdge() throws {
     let (imported, id) = try #require(project().importing(overlay, at: 1))
-    // Its end, at start + 4, is within reach of the recording's end at 10.
     let snapped = try #require(imported.moving(clip: id, toStart: 5.95, snapWithin: 0.1)).clip(id)
     #expect(abs((snapped?.end ?? 0) - 10) < 1e-9)
     let free = try #require(imported.moving(clip: id, toStart: 2.4, snapWithin: 0.1)).clip(id)
@@ -185,10 +183,8 @@ private func project() -> Project {
 
 @Test func mainTrimHandlesStayWithinTheEdgeClipWhenSeveralFilesAreJoined() throws {
     let (appended, _) = try #require(project().appending(overlay))
-    // Main track: recording 0..<10 then the overlay's 4 s at 10..<14.
     let start = try #require(appended.trimmingMain(.start, toSource: 3))
     #expect(start.main.clips.map(\.start) == [0, 7] && start.main.clips[0].sourceStart == 3)
-    // 9 would be past the first clip's end in the second file's time, which has nothing to do with it.
     let far = try #require(appended.trimmingMain(.start, toSource: 11))
     #expect(far.main.clips.count == 1, "the first clip is gone, no further")
     let end = try #require(appended.trimmingMain(.end, toSource: 2))

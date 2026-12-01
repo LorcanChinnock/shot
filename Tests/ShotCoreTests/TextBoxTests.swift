@@ -32,14 +32,11 @@ private func caption(_ string: String = "Click Save", fill: RGBA? = dark) -> Ann
     let box = try #require(text.textBox)
     let doc = EditorDocument(base: solidImage(width: 300, height: 120), annotations: [text])
     let image = try #require(AnnotationRenderer.flatten(doc))
-    // Inside the padding, left of the first letter: the box's colour.
     let inside = try pixel(image, box.minX + 4, box.midY)
     #expect(inside[0] < 0.15 && inside[1] < 0.15 && inside[2] < 0.15)
-    // Just outside the box: the image underneath.
     let outside = try pixel(image, box.minX - 3, box.midY)
     let plain = try #require(AnnotationRenderer.flatten(EditorDocument(base: solidImage(width: 300, height: 120), annotations: [])))
     #expect(try outside == pixel(plain, box.minX - 3, box.midY))
-    // The text is drawn over the box: somewhere along its middle, white.
     var brightest: CGFloat = 0
     for x in stride(from: text.bounds.minX, to: text.bounds.maxX, by: 0.5) {
         brightest = max(brightest, try pixel(image, x, text.bounds.midY)[0])

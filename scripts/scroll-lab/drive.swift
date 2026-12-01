@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-// drive drag x1 y1 x2 y2 | key <code> | move x y | scroll x y <px> <events> <ms> | flick x y <startPx> <decay> <frames> <ms>
 let a = CommandLine.arguments
 func post(_ e: CGEvent?) { e?.post(tap: .cghidEventTap) }
 func mouse(_ type: CGEventType, _ x: Double, _ y: Double) { post(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)) }

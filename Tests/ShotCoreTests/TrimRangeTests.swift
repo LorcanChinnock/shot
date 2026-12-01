@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-// MARK: Trim range
-
 @Test func fullRangeCoversTheWholeVideo() {
     let range = TrimRange(duration: 12)
     #expect(range.start == 0)
@@ -48,7 +46,6 @@ import Testing
     #expect(range.playbackStart(from: 3) == 3)
     #expect(range.playbackStart(from: 1) == 2)
     #expect(range.playbackStart(from: 6) == 2)
-    // Playback can stop a hair short of the out point.
     #expect(range.playbackStart(from: 5.995) == 2)
     #expect(range.playbackStart(from: 8) == 2)
 }
@@ -59,8 +56,6 @@ import Testing
     #expect(Timecode.string(75.5) == "1:15.50")
     #expect(Timecode.string(-2) == "0:00.00")
 }
-
-// MARK: Timeline geometry
 
 private let timeline = TrimTimeline(duration: 10, minX: 20, width: 500)
 
@@ -83,15 +78,12 @@ private let timeline = TrimTimeline(duration: 10, minX: 20, width: 500)
     let range = TrimRange(start: 2, end: 8, duration: 10)
     let inX = timeline.x(for: range.start), outX = timeline.x(for: range.end)
     let width = TrimTimeline.handleWidth, reach = TrimTimeline.slop
-    // The start handle sits left of the in point and the end handle right of the out point.
     #expect(timeline.handle(at: inX - width / 2, range: range) == .start)
     #expect(timeline.handle(at: outX + width / 2, range: range) == .end)
-    // A little either side of a handle still grabs it.
     #expect(timeline.handle(at: inX + reach, range: range) == .start)
     #expect(timeline.handle(at: inX - width - reach, range: range) == .start)
     #expect(timeline.handle(at: outX - reach, range: range) == .end)
     #expect(timeline.handle(at: outX + width + reach, range: range) == .end)
-    // Past that reach, and between the handles, is neither.
     #expect(timeline.handle(at: inX + reach + 1, range: range) == nil)
     #expect(timeline.handle(at: inX - width - reach - 1, range: range) == nil)
     #expect(timeline.handle(at: outX + width + reach + 1, range: range) == nil)

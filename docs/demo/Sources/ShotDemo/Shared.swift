@@ -1,11 +1,7 @@
 import SwiftUI
 
-// Fixed, made-up data with placeholder names. No clocks and no randomness, so a re-shoot matches the last one.
-// The one email address uses the reserved example.com domain.
-
 let brand = Color(red: 0.13, green: 0.55, blue: 0.45)
 
-/// A time of day in the scenes, such as "09:42", moved by `--clock`. Anything else, such as "Yesterday", is left as it is.
 func clock(_ time: String) -> String {
     let n = time.split(separator: ":").compactMap { Int($0) }
     guard n.count == 2 else { return time }
@@ -59,7 +55,6 @@ struct Tag: View {
     }
 }
 
-/// The left column every main scene shares, with the scene's own item selected. With `select`, the items can be clicked.
 struct Sidebar: View {
     enum Item: String, CaseIterable {
         case inbox = "Inbox", tickets = "Tickets", customers = "Customers", reports = "Reports", settings = "Settings"
@@ -124,7 +119,6 @@ struct Sidebar: View {
     }
 }
 
-/// A short confirmation at the bottom of a scene, like the real app would show after an action.
 struct Toast: View {
     let text: String
 
@@ -142,7 +136,6 @@ struct Toast: View {
 }
 
 extension View {
-    /// Shows `text` as a toast for two seconds whenever it's set.
     func toast(_ text: Binding<String?>) -> some View {
         overlay(alignment: .bottom) {
             if let message = text.wrappedValue {
