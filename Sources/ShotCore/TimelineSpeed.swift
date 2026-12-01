@@ -79,9 +79,7 @@ extension Project {
                 var changed = note
                 changed.start = moved(note.start)
                 changed.duration = moved(note.end) - changed.start
-                if changed.duration != note.duration, note.duration > 0 {
-                    changed.animation = note.animation.scaled(by: changed.duration / note.duration)
-                }
+                changed.animation = note.animation.remapped { moved(note.start + $0) - changed.start }
                 return changed
             }
         }

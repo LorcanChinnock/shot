@@ -100,6 +100,17 @@ private func near(_ value: Double, _ expected: Double) -> Bool {
     #expect(near(fast.annotationClip(after)?.start ?? 0, 6) && fast.annotationClip(after)?.duration == 1)
 }
 
+@Test func anAnnotationAcrossTheSelectionEdgeKeepsItsKeyframesOnTheContent() throws {
+    var (annotated, id) = project().adding(annotation: rect(), at: 0, duration: 10)
+    var animation = ClipAnimation()
+    animation.opacity = [Keyframe(time: 2, value: 0.2), Keyframe(time: 8, value: 0.8)]
+    let index = try #require(annotated.tracks.firstIndex { $0.annotations.contains { $0.id == id } })
+    annotated.tracks[index].annotations[0].animation = animation
+    let fast = try #require(annotated.setting(speed: 2, over: 5 ..< 10)).project
+    let times = try #require(fast.annotationClip(id)).animation.opacity.map(\.time)
+    #expect(near(times[0], 2) && near(times[1], 6.5))
+}
+
 @Test func addedClipsAndVoiceoverInTheSectionAreSpedUpWithIt() throws {
     var combined = project()
     combined.tracks.append(Track(kind: .audio, clips: [Clip(source: voice, sourceDuration: 10, start: 1), Clip(source: voice, sourceDuration: 1, start: 8)]))
