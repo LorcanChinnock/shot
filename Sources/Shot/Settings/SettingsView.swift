@@ -111,7 +111,7 @@ struct SettingsView: View {
             blurSearch()
         }
         .onAppear {
-            DispatchQueue.main.async(execute: blurSearch)
+            afterAppKitChoosesTheFirstResponder(blurSearch)
         }
         .background {
             Button("Search") { navigation.searchFocusRequest += 1 }
@@ -162,6 +162,10 @@ struct SettingsView: View {
             return "Hide sidebar"
         }
         return "Show sidebar"
+    }
+
+    private func afterAppKitChoosesTheFirstResponder(_ work: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: work)
     }
 
     private func blurSearch() {

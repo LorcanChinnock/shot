@@ -115,13 +115,19 @@ final class QuickAccessController {
         }
     }
 
+    private func afterSwiftUIRendersTheState(_ work: @escaping @MainActor () async -> Void) {
+        Task { @MainActor in
+            await work()
+        }
+    }
+
     private func add(_ card: QuickAccessCard, copied: Bool) {
         let opening = Perf.begin("Quick Access open")
         settleTask?.cancel()
         ensurePanel()
         layout(for: model.cards + [card], growOnly: true)
         panel?.orderFrontRegardless()
-        Task { @MainActor [weak self] in
+        afterSwiftUIRendersTheState { [weak self] in
             guard let self else {
                 return
             }
@@ -475,7 +481,7 @@ final class QuickAccessController {
             return
         }
         model.cards[index].wasDropped = true
-        Task { @MainActor [weak self] in
+        afterSwiftUIRendersTheState { [weak self] in
             self?.remove(id)
         }
     }

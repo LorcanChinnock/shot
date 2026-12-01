@@ -508,6 +508,8 @@ private struct GallerySelectionBarContent: View, Equatable {
 }
 
 private struct VoiceOverFollower: View {
+    private static let gridBuildsTileAllowance: Duration = .milliseconds(80)
+
     let model: GalleryModel
     var focus: AccessibilityFocusState<URL?>.Binding
 
@@ -517,7 +519,7 @@ private struct VoiceOverFollower: View {
                 return
             }
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(80))
+                try? await Task.sleep(for: Self.gridBuildsTileAllowance)
                 guard model.lead == lead else {
                     return
                 }
