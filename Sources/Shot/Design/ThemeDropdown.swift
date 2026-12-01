@@ -194,7 +194,11 @@ private final class DropdownMenu {
             return
         }
         close()
-        Task { item.action() }
+        afterCurrentEvent(item.action)
+    }
+
+    private func afterCurrentEvent(_ action: @escaping () -> Void) {
+        Task { action() }
     }
 
     private func handle(_ event: NSEvent) -> NSEvent? {

@@ -911,7 +911,7 @@ struct GalleryTagPopover: View {
         }
         .padding(12)
         .frame(width: (230 * textSize.scale).rounded())
-        .onAppear { DispatchQueue.main.async { focused = true } }
+        .defaultFocus($focused, true)
     }
 
     private func row(_ tag: String) -> some View {

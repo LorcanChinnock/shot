@@ -942,7 +942,6 @@ private struct CountdownView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.textSize) private var textSize
-    @State private var ring = 1.0
 
     static let width: CGFloat = 180
     static let ringSize: CGFloat = 92
@@ -980,6 +979,8 @@ private struct CountdownView: View {
 
     private var seconds: Int { remaining() ?? 0 }
 
+    private var ringSeconds: Int { max(seconds, 1) }
+
     private var label: String {
         switch kind {
         case .screenshot: String(localized: "Capturing in \(seconds) seconds")
@@ -995,10 +996,13 @@ private struct CountdownView: View {
             ZStack {
                 Circle()
                     .stroke(Color.white.opacity(contrast == .increased ? 0.4 : 0.14), lineWidth: ringWidth)
-                Circle()
-                    .trim(from: 0, to: ring)
-                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
+                CountdownArc(
+                    from: CountdownRing.fraction(remaining: ringSeconds, of: total),
+                    to: CountdownRing.target(remaining: ringSeconds, of: total),
+                    drain: Motion.animation(.countdownRing, reduceMotion: reduceMotion),
+                    lineWidth: ringWidth
+                )
+                .id(ringSeconds)
                 Text(verbatim: "\(seconds)")
                     .font(Self.digits)
                     .foregroundStyle(.white)
@@ -1028,18 +1032,12 @@ private struct CountdownView: View {
         .accessibilityLabel(label)
         .accessibilityAddTraits(.updatesFrequently)
         .onChange(of: seconds, initial: true) { _, now in
-            tick(now)
+            announce(now)
         }
     }
 
-    private func tick(_ now: Int) {
+    private func announce(_ now: Int) {
         guard now > 0 else { return }
-        ring = CountdownRing.fraction(remaining: now, of: total)
-        if let drain = Motion.animation(.countdownRing, reduceMotion: reduceMotion) {
-            Task { @MainActor in
-                withAnimation(drain) { ring = CountdownRing.target(remaining: now, of: total) }
-            }
-        }
         let announcement = now == total ? label : "\(now)"
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
             .announcement: announcement, .priority: NSAccessibilityPriorityLevel.high.rawValue,
@@ -1047,10 +1045,34 @@ private struct CountdownView: View {
     }
 }
 
+private struct CountdownArc: View {
+    let to: Double
+    let drain: Animation?
+    let lineWidth: CGFloat
+    @State private var fraction: Double
+
+    init(from: Double, to: Double, drain: Animation?, lineWidth: CGFloat) {
+        self.to = to
+        self.drain = drain
+        self.lineWidth = lineWidth
+        _fraction = State(initialValue: from)
+    }
+
+    var body: some View {
+        Circle()
+            .trim(from: 0, to: fraction)
+            .stroke(Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+            .onAppear {
+                guard let drain else { return }
+                withAnimation(drain) { fraction = to }
+            }
+    }
+}
+
 @MainActor
 @Observable
 final class ScreenshotCountdown {
-    private static let panelLeaveAllowance: Duration = .milliseconds(150)
     private var remaining: Int? {
         didSet { onTick(remaining) }
     }
@@ -1084,7 +1106,6 @@ final class ScreenshotCountdown {
         }
         remaining = nil
         panel.orderOut(nil)
-        try? await Task.sleep(for: Self.panelLeaveAllowance)
         return !cancelled
     }
 }
