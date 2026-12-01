@@ -5,6 +5,8 @@ import Testing
 @Test func exportPanelShowsGIFOptionsOnlyForAGIF() {
     #expect(VideoExportPanel.groups(for: .gif) == [.format, .frameRate, .width, .speed])
     #expect(VideoExportPanel.groups(for: .mp4) == [.format, .mute, .speed])
+    #expect(VideoExportPanel.groups(for: .mp4, hasCaptions: true) == [.format, .mute, .speed, .captionFile])
+    #expect(VideoExportPanel.groups(for: .gif, hasCaptions: true) == [.format, .frameRate, .width, .speed])
 }
 
 @Test func exportPanelLocksSpeedOnlyForADrawnMP4() {

@@ -133,6 +133,66 @@
           }
         }
       }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Asked the first time captions are made from a recording's speech.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot macht auf deinem Mac aus der Sprache in einem Video Untertitel. Dein Ton verlässt den Mac dabei nie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot turns the speech in a video into captions on your Mac. Your audio never leaves it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot convierte el habla de un vídeo en subtítulos en tu Mac. Tu audio nunca sale de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot transforme la parole d'une vidéo en sous-titres sur votre Mac. Votre audio ne le quitte jamais."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot trasforma il parlato di un video in sottotitoli sul tuo Mac. L'audio non lo lascia mai."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot は、動画内の音声を Mac の上で字幕にします。音声が Mac の外に出ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot은 영상 속 음성을 Mac에서 자막으로 만듭니다. 오디오는 Mac 밖으로 나가지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Shot transforma a fala de um vídeo em legendas no seu Mac. Seu áudio nunca sai dele."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot 在你的 Mac 上将视频中的语音转成字幕。你的音频不会离开 Mac。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -44,6 +44,8 @@ final class VideoEditorModel {
     }
 
     var isVoiceoverBusy: Bool { voiceover.isActive || liveTake != nil }
+    var captions: CaptionPhase = .idle
+    @ObservationIgnored var captionTask: Task<Void, Never>?
     @ObservationIgnored private var finishedWaveform: Waveform?
 
     struct LiveTake: Equatable {
@@ -219,6 +221,7 @@ final class VideoEditorModel {
 
     func teardown() {
         cancelVoiceover()
+        cancelCaptions()
         rebuildTask?.cancel()
         importTask?.cancel()
         player.pause()
@@ -1933,7 +1936,7 @@ extension VideoEditorModel: StyleEditing {
     }
 
     @discardableResult
-    private func replaceProject(with changed: Project, recording: Bool = true, coalescing key: String? = nil) -> Bool {
+    func replaceProject(with changed: Project, recording: Bool = true, coalescing key: String? = nil) -> Bool {
         guard !isExporting, !voiceover.isActive, changed != project else {
             return false
         }

@@ -11,7 +11,7 @@ struct ExportPanel: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    ForEach(VideoExportPanel.groups(for: model.options.format), id: \.self) { group(for: $0) }
+                    ForEach(VideoExportPanel.groups(for: model.options.format, hasCaptions: model.hasCaptions), id: \.self) { group(for: $0) }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -83,6 +83,15 @@ struct ExportPanel: View {
                     .accessibilityLabel(Text("Mute"))
             }
             .themeTip("Leave the sound out")
+        case .captionFile:
+            section("Captions") {
+                Button { model.saveCaptionFile() } label: {
+                    Text("Save caption file…").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ThemeButtonStyle(.secondary))
+                    .themeTip("Save caption file", detail: "Saves the captions and their times as a separate .srt file, for video sites that take their own captions. The MP4 already shows them. Hide the Captions lane to leave them out of the video.")
+                note("The video shows the captions already. This is a separate file for video sites that take their own, such as YouTube.")
+            }
         case .speed:
             section("Speed") {
                 ThemeSegmented(selection: option(\.speed), options: VideoExportOptions.speeds.map { ($0, VideoExportPanel.speedLabel($0)) })
