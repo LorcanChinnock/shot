@@ -5,6 +5,10 @@ public enum SettingsSearch {
         fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
+    public static func isSearching(_ query: String) -> Bool {
+        !terms(query).isEmpty
+    }
+
     public static func matches(_ query: String, in fields: [String]) -> Bool {
         let words = terms(query)
         guard !words.isEmpty else {

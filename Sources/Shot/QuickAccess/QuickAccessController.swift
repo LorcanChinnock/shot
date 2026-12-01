@@ -56,7 +56,7 @@ final class QuickAccessController {
     private var voiceOverFocus: Set<UUID> = []
     private var pointerMonitors: [Any] = []
 
-    private static let exitDuration: Duration = .milliseconds(400)
+    private static let exitDuration: Duration = .seconds(QuickAccessLayout.exitDuration)
 
     func add(fileURL: URL, thumbnail: CGImage, size: NSSize, copied: Bool) {
         add(QuickAccessCard(fileURL: fileURL, thumbnail: NSImage(cgImage: thumbnail, size: size), isVideo: false), copied: copied)

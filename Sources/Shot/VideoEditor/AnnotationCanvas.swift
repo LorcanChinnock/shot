@@ -340,14 +340,14 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 emptySize: layout.fontSize, color: NSColor(srgbRed: ink.r, green: ink.g, blue: ink.b, alpha: 1),
                 alignment: annotation.alignment.textAlignment, viewScale: fit
             )
-            field.frame = viewRect(layout.alignedTextRect).insetBy(dx: -2, dy: 0)
+            field.frame = TextLayout.borderlessFieldFrame(around: viewRect(layout.alignedTextRect))
         case let .text(_, origin, fontSize):
             field.restyle(
                 emptySize: fontSize, color: NSColor(srgbRed: annotation.color.r, green: annotation.color.g, blue: annotation.color.b, alpha: 1),
                 alignment: annotation.alignment.textAlignment, viewScale: fit
             )
             let layout = TextLayout(string: field.text, fontSize: fontSize, color: annotation.color, runs: field.sizes)
-            let box = viewRect(CGRect(origin: origin, size: layout.size)).insetBy(dx: -2, dy: 0)
+            let box = TextLayout.borderlessFieldFrame(around: viewRect(CGRect(origin: origin, size: layout.size)))
             field.frame = TextLayout.fieldFrame(unwrapping: box, isEmpty: field.text.isEmpty, alignment: annotation.alignment, minWidth: 200)
         default:
             break

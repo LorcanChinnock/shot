@@ -20,6 +20,10 @@ public enum ShotURL: Equatable, Sendable {
         "record-fullscreen": (.record, .screen),
     ]
 
+    private static let queryAliases: [String: (name: String, value: String, target: CaptureTarget)] = [
+        "record": ("full", "1", .screen),
+    ]
+
     public enum ParseError: LocalizedError, Equatable {
         case notShot
         case missingPath(host: String)
@@ -72,7 +76,7 @@ public enum ShotURL: Equatable, Sendable {
             if let (action, target) = Self.captureAliases[host] {
                 self = .action(action, target: target)
             } else if let action = ShotAction(rawValue: host) {
-                self = .action(action, target: action == .record && value("full") == "1" ? .screen : nil)
+                self = .action(action, target: Self.queryAliases[host].flatMap { value($0.name) == $0.value ? $0.target : nil })
             } else {
                 throw .unknownHost(host)
             }

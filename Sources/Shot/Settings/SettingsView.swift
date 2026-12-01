@@ -45,7 +45,7 @@ final class SettingsNavigation {
     var searchFocusRequest = 0
     var searchBlurRequest = 0
 
-    var isSearching: Bool { !SettingsSearch.terms(query).isEmpty }
+    var isSearching: Bool { SettingsSearch.isSearching(query) }
 
     func open(_ section: SettingsSection) {
         query = ""
@@ -424,36 +424,19 @@ private struct CaptureSettings: View {
     @Setting(PreferenceKey.captureShowsCursor) private var showsCursor: Bool
     @Setting(PreferenceKey.windowShadow) private var windowShadow: Bool
     @Setting(PreferenceKey.browserPageOnly) private var browserPageOnly: Bool
-    @Environment(\.settingsQuery) private var query
-    @State private var twoColumns = true
 
     var body: some View {
-        if SettingsSearch.terms(query).isEmpty {
-            columns
-        } else {
+        SearchableColumns {
+            afterCapture
+            capturedImage
+        } trailing: {
+            whileSelecting
+            SelectionAidsPreview(magnifier: magnifier, crosshair: crosshair, sizeLabel: sizeLabel)
+        } results: {
             afterCapture
             capturedImage
             whileSelecting
         }
-    }
-
-    private var columns: some View {
-        let spacing: CGFloat = twoColumns ? 16 : 18
-        let layout = twoColumns ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
-        return layout {
-            VStack(alignment: .leading, spacing: spacing) {
-                afterCapture
-                capturedImage
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            VStack(alignment: .leading, spacing: spacing) {
-                whileSelecting
-                SelectionAidsPreview(magnifier: magnifier, crosshair: crosshair, sizeLabel: sizeLabel)
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 600 } action: { twoColumns = $0 }
     }
 
     private var afterCapture: some View {
@@ -1015,8 +998,6 @@ private struct RecordingSettings: View {
     @Setting(PreferenceKey.adjustBeforeRecording) private var adjust: Bool
     @Setting(PreferenceKey.gifFrameRate) private var gifFrameRate: Int
     @Setting(PreferenceKey.gifWidth) private var gifWidth: Int
-    @Environment(\.settingsQuery) private var query
-    @State private var twoColumns = true
 
     private var frameRates: [Int] {
         RecordingFrameRate.selectable(maximumDisplayRate: NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 0, current: fps)
@@ -1027,36 +1008,21 @@ private struct RecordingSettings: View {
     }
 
     var body: some View {
-        if SettingsSearch.terms(query).isEmpty {
-            columns
-        } else {
+        SearchableColumns {
+            SoundSettings()
+            pointer
+            afterRecording
+        } trailing: {
+            CameraPreviewCard()
+            CameraSettings()
+            quality
+        } results: {
             SoundSettings()
             pointer
             afterRecording
             CameraSettings()
             quality
         }
-    }
-
-    private var columns: some View {
-        let spacing: CGFloat = twoColumns ? 16 : 18
-        let layout = twoColumns ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
-        return layout {
-            VStack(alignment: .leading, spacing: spacing) {
-                SoundSettings()
-                pointer
-                afterRecording
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            VStack(alignment: .leading, spacing: spacing) {
-                CameraPreviewCard()
-                CameraSettings()
-                quality
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 600 } action: { twoColumns = $0 }
     }
 
     private var pointer: some View {
@@ -1394,17 +1360,41 @@ private struct PickingKeysCard: View {
 }
 
 private struct AboutSettings: View {
-    @Environment(\.settingsQuery) private var query
-    @State private var twoColumns = true
-
     var body: some View {
-        if SettingsSearch.terms(query).isEmpty {
-            columns
-        } else {
+        SearchableColumns {
+            AboutHeader()
+            UpdatesCard()
+            ProjectCard()
+        } trailing: {
+            PermissionsCard()
+            DataCard()
+        } results: {
             UpdatesCard()
             PermissionsCard()
             DataCard()
             ProjectCard()
+        }
+    }
+}
+
+private struct SearchableColumns<Leading: View, Trailing: View, Results: View>: View {
+    @Environment(\.settingsQuery) private var query
+    @State private var twoColumns = true
+    private let leading: Leading
+    private let trailing: Trailing
+    private let results: Results
+
+    init(@ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing, @ViewBuilder results: () -> Results) {
+        self.leading = leading()
+        self.trailing = trailing()
+        self.results = results()
+    }
+
+    var body: some View {
+        if SettingsSearch.isSearching(query) {
+            results
+        } else {
+            columns
         }
     }
 
@@ -1413,14 +1403,11 @@ private struct AboutSettings: View {
         let layout = twoColumns ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
         return layout {
             VStack(alignment: .leading, spacing: spacing) {
-                AboutHeader()
-                UpdatesCard()
-                ProjectCard()
+                leading
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             VStack(alignment: .leading, spacing: spacing) {
-                PermissionsCard()
-                DataCard()
+                trailing
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }

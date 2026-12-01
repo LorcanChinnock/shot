@@ -3,6 +3,12 @@ import Testing
 
 private let login = ["General", "Behaviour", "Open Shot at login", "Start Shot when you log in to your Mac."]
 
+@Test func settingsSearchStartsWithTheFirstWord() {
+    #expect(!SettingsSearch.isSearching(""))
+    #expect(!SettingsSearch.isSearching("  \n"))
+    #expect(SettingsSearch.isSearching(" login "))
+}
+
 @Test func settingsSearchFindsARowByItsName() {
     #expect(SettingsSearch.matches("login", in: login))
     #expect(SettingsSearch.matches("Open Shot", in: login))

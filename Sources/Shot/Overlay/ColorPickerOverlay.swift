@@ -239,43 +239,18 @@ final class ColorPickerView: NSView {
         let layout = ColorLoupe.layout(pointer: pointer, side: side, outset: outset, label: labelSize, hint: hintSize, in: bounds)
         let loupe = layout.loupe
 
-        ctx.saveGState()
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
-        shadow.shadowOffset = NSSize(width: 0, height: -12)
-        shadow.shadowBlurRadius = 14
-        shadow.set()
-        ctx.setFillColor(Theme.inkNS.cgColor)
-        ctx.fillEllipse(in: loupe.insetBy(dx: -outset, dy: -outset))
-        ctx.restoreGState()
-        ctx.setFillColor(NSColor.white.cgColor)
-        ctx.fillEllipse(in: loupe.insetBy(dx: -3, dy: -3))
-
-        ctx.saveGState()
-        ctx.addEllipse(in: loupe)
-        ctx.clip()
-        ctx.setFillColor(NSColor.black.cgColor)
-        ctx.fill(loupe)
         let pixel = Loupe.pixel(at: pointer, viewHeight: bounds.height, scale: scale, imageSize: imageSize)
-        if let placed = Loupe.destination(of: Loupe.source(around: pixel), imageSize: imageSize, in: loupe), let crop = image.cropping(to: placed.crop) {
-            ctx.interpolationQuality = .none
-            ctx.draw(crop, in: placed.rect)
+        LoupeDrawing.draw(
+            image, around: pixel, in: loupe, cell: cell, outset: outset, shadowOpacity: 0.3, hairline: 1 / backing, context: ctx
+        ) {
+            let middle = CGFloat(Loupe.cells / 2)
+            let centre = CGRect(x: loupe.minX + middle * cell, y: loupe.minY + middle * cell, width: cell, height: cell)
+            ctx.setStrokeColor(NSColor.white.cgColor)
+            ctx.setLineWidth(inkRing)
+            ctx.stroke(centre.insetBy(dx: -inkRing * 1.5, dy: -inkRing * 1.5))
+            ctx.setStrokeColor(Theme.inkNS.cgColor)
+            ctx.stroke(centre.insetBy(dx: -inkRing / 2, dy: -inkRing / 2))
         }
-        ctx.setFillColor(NSColor(white: 0.5, alpha: 0.3).cgColor)
-        let hairline = 1 / backing
-        for step in 1..<Loupe.cells {
-            let offset = CGFloat(step) * cell
-            ctx.fill(CGRect(x: loupe.minX + offset - hairline / 2, y: loupe.minY, width: hairline, height: side))
-            ctx.fill(CGRect(x: loupe.minX, y: loupe.minY + offset - hairline / 2, width: side, height: hairline))
-        }
-        let middle = CGFloat(Loupe.cells / 2)
-        let centre = CGRect(x: loupe.minX + middle * cell, y: loupe.minY + middle * cell, width: cell, height: cell)
-        ctx.setStrokeColor(NSColor.white.cgColor)
-        ctx.setLineWidth(inkRing)
-        ctx.stroke(centre.insetBy(dx: -inkRing * 1.5, dy: -inkRing * 1.5))
-        ctx.setStrokeColor(Theme.inkNS.cgColor)
-        ctx.stroke(centre.insetBy(dx: -inkRing / 2, dy: -inkRing / 2))
-        ctx.restoreGState()
 
         let label = layout.label
         let pill = NSBezierPath(roundedRect: label, xRadius: 9, yRadius: 9)

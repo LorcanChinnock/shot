@@ -10,6 +10,7 @@ public struct QuickAccessLayout: Equatable, Sendable {
     public static let screenInset: CGFloat = 20
     public static let peek: CGFloat = 14
     public static let behindScale: CGFloat = 0.94
+    public static let exitDuration: TimeInterval = 0.4
 
     public struct Placement: Equatable, Sendable {
         public let height: CGFloat

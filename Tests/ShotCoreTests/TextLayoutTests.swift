@@ -164,3 +164,8 @@ func noteTextThatFillsTheNoteDoesntMove(alignment: VerticalTextAlign) {
     #expect(TextLayout.fieldFrame(unwrapping: box, isEmpty: false, alignment: .right, minWidth: 40) == CGRect(x: 80, y: 50, width: 100, height: 30))
     #expect(TextLayout.fieldFrame(unwrapping: box, isEmpty: true, alignment: .center, minWidth: 240) == CGRect(x: -20, y: 50, width: 240, height: 30))
 }
+
+@Test func aBorderlessFieldWidensByItsTextInsetOnEachSide() {
+    let text = CGRect(x: 100, y: 50, width: 80, height: 30)
+    #expect(TextLayout.borderlessFieldFrame(around: text) == CGRect(x: 98, y: 50, width: 84, height: 30))
+}
