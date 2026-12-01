@@ -270,7 +270,7 @@ extension KeyCombo {
 
     var menuKeyEquivalent: (String, NSEvent.ModifierFlags)? {
         let key: String
-        if let special = key.flatMap({ Self.specialKeys[$0] }), let scalar = UnicodeScalar(special) {
+        if let special = self.key.flatMap({ Self.specialKeys[$0] }), let scalar = UnicodeScalar(special) {
             key = String(Character(scalar))
         } else if keyLabel.count == 1 {
             key = keyLabel.lowercased()
