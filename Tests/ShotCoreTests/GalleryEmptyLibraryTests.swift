@@ -11,7 +11,6 @@ private let home = URL(fileURLWithPath: "/Users/sam")
 
 @Test func galleryFolderPathIsWholeOutsideTheHomeFolder() {
     #expect(Gallery.folderPath(URL(fileURLWithPath: "/Volumes/Work/Shots"), home: home) == "/Volumes/Work/Shots")
-    // A folder whose name only starts with the home folder's isn't inside it.
     #expect(Gallery.folderPath(URL(fileURLWithPath: "/Users/samuel/Shots"), home: home) == "/Users/samuel/Shots")
 }
 

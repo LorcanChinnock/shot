@@ -9,11 +9,9 @@ private final class VideoEditorWindow: NSWindow {
     var onKey: ((NSEvent) -> Bool)?
     var undoing: EditorUndo?
 
-    /// An annotation's text field is being edited, which keeps its keys, including the shortcuts other than ⌘Z.
     private var isEditingText: Bool { firstResponder is NSText }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        // ⌘Z is taken here, before the Edit menu, which would leave it to a text field with nothing left to undo.
         let command = EditorUndo.command(in: event)
         if command.isUndo, let undoing {
             undoing.perform(redo: command.redo, in: self)
@@ -32,9 +30,6 @@ private final class VideoEditorWindow: NSWindow {
         return super.performKeyEquivalent(with: event)
     }
 
-    // Edit › Undo and Redo reach the window when no text view takes them first. NSWindow's own pass them to its undo
-    // manager, which only holds a text field's typing, so they'd be greyed out whenever nothing is typed.
-
     @objc func undo(_ sender: Any?) {
         undoing?.perform(redo: false, in: self)
     }
@@ -50,9 +45,6 @@ private final class VideoEditorWindow: NSWindow {
         return super.validateUserInterfaceItem(item)
     }
 
-    /// Space, the arrow keys, Delete, Escape and the letter shortcuts, once nothing focused has used them: the end of the
-    /// responder chain, so a button, slider or segmented control that Tab focused keeps its keys, and a text field keeps all of
-    /// them.
     override func keyDown(with event: NSEvent) {
         if !isEditingText, onKey?(event) == true {
             return
@@ -68,18 +60,13 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
     static var hasUnsavedChanges: Bool { open.contains { $0.model.hasUnsavedChanges } }
 
     private let model: VideoEditorModel
-    /// The file this window was opened on: a video or GIF opened with its project, or the video itself.
     private let opened: URL
-    /// Run once the window has closed, so Flatten opens the file after any Save or Discard sheet.
     private var afterClose: (() -> Void)?
     private let window: NSWindow
-    /// How much of the window's height is the lanes past a plain recording's.
     private var appliedExtraHeight: CGFloat = 0
     private var discarding = false
-    /// Set while a quit waits on this window's Save / Discard / Cancel sheet; answers true once the window may go.
     private var quitReply: ((Bool) -> Void)?
 
-    /// Asks about each window with unsaved changes in turn, bringing it forward. False if the user cancelled.
     static func confirmQuit() async -> Bool {
         for controller in open where controller.model.hasUnsavedChanges {
             guard await controller.askBeforeQuit() else {
@@ -105,9 +92,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         reply?(proceed)
     }
 
-    /// A video or GIF saved from the editor with its project opens as its recording with that project live, so the
-    /// edit can be changed. `flat` opens the file itself, as Flatten does. An import that's gone is left out, with a
-    /// toast saying so.
     static func open(_ url: URL, flat: Bool = false) {
         if let existing = existing(url) {
             GlassWindow.present(existing.window)
@@ -125,7 +109,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
                 Toast.error("Can't open \(url.lastPathComponent): \(error.localizedDescription)")
                 return
             }
-            // A second request for the same file may have finished loading first.
             if let existing = existing(url) {
                 model.teardown()
                 GlassWindow.present(existing.window)
@@ -161,7 +144,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             VideoEditorRootView(model: model)
         }
         window.delegate = self
-        // Wide enough for the controls row in its compact form beside the open Inspector or Export panel.
         window.minSize = NSSize(width: 880, height: VideoEditorRootView.playerFloor + VideoEditorRootView.chromeHeight)
 
         model.onLayoutChanged = { [weak self] in
@@ -187,17 +169,14 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         )
     }
 
-    /// Grows or shrinks the window as the panel does, keeping its top edge where it is.
     private func fitWindowToTracks(animate: Bool = true) {
         let extra = model.tracksExtraHeight
         guard extra != appliedExtraHeight else {
             return
         }
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
-        // On a short screen the tracks scroll instead, so the minimum never asks for more than the screen has.
         window.minSize.height = min(VideoEditorRootView.playerFloor + VideoEditorRootView.chromeHeight + extra, visible.height)
         var frame = window.frame
-        // The preview gives way before the window runs off the screen.
         let height = min(max(window.minSize.height, frame.height + extra - appliedExtraHeight), visible.height)
         frame.origin.y += frame.height - height
         frame.size.height = height
@@ -208,7 +187,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
 
     private func handleCommand(_ key: String, shift: Bool, option: Bool) -> Bool {
         switch key {
-        // ⌥⌘C and ⌥⌘V copy and paste a style, so they're matched before ⌘C.
         case "c" where option:
             model.copyStyle()
         case "v" where option:
@@ -239,14 +217,12 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
 
     private func handleKey(_ event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
-        // In crop mode the arrows move the crop and ⌥-arrows resize it, with ⇧ for single points, as in the capture overlay.
         if model.isCropping, (123...126).contains(event.keyCode), modifiers.subtracting([.option, .shift]).isEmpty {
             let step = modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
             let right: CGFloat = event.keyCode == 124 ? step : event.keyCode == 123 ? -step : 0
             let up: CGFloat = event.keyCode == 126 ? step : event.keyCode == 125 ? -step : 0
             return model.stepCrop(right: right, up: up, resizing: modifiers.contains(.option), announcing: !event.isARepeat)
         }
-        // ⌥ and the arrows select clips and lanes, the timeline's only way to select without a drag.
         if modifiers == .option, !model.isCropping {
             switch event.keyCode {
             case 123: return model.selectAdjacentClip(forward: false)
@@ -259,7 +235,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         guard event.modifierFlags.intersection([.command, .option, .control]).isEmpty else {
             return false
         }
-        // Shift jumps a second instead of a frame.
         if event.modifierFlags.contains(.shift) {
             switch event.keyCode {
             case 123: model.seek(to: max(model.range.start, model.currentTime - 1))
@@ -268,7 +243,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             }
             return true
         }
-        // Crop mode takes Return, Esc and Delete, and leaves the playhead where the picture is.
         if model.isCropping {
             switch event.keyCode {
             case 36, 76: model.applyCrop()
@@ -279,40 +253,37 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             return true
         }
         switch event.keyCode {
-        case 8: // C, which keeps the drawing tools showing when it's pressed while drawing
+        case 8:
             return model.cropFromDrawTools()
-        case 115: // Home
+        case 115:
             model.seek(to: model.range.start)
-        case 119: // End
+        case 119:
             model.seek(to: model.range.end)
-        case 49: // Space
+        case 49:
             model.togglePlay()
-        case 123: // Left arrow
+        case 123:
             model.step(-1)
-        case 124: // Right arrow
+        case 124:
             model.step(1)
-        case 51, 117: // Delete, Forward Delete
+        case 51, 117:
             return model.deleteSelectedKeyframe() || model.cutSelection() || model.deleteSelectedClip()
-        case 1: // S
+        case 1:
             return model.split()
-        case 40: // K
+        case 40:
             model.toggleAllKeyframes()
-        case 45: // N
+        case 45:
             model.toggleSnapping()
-        case 34: // I, the start of a range
+        case 34:
             model.markRange(start: true)
-        case 31: // O, the end of a range
+        case 31:
             model.markRange(start: false)
-        case 53: // Escape
+        case 53:
             return model.cancelExport() || model.clearSelection() || model.escapeAnnotating() || model.closeExportPanel()
         default:
             return false
         }
         return true
     }
-
-    // The Edit menu's style items, Trim Idle Time and Flatten, which reach the editor through the key window's delegate. Apply Style
-    // to All Images is the photo editor's alone.
 
     @objc func copyStyle(_ sender: Any?) {
         model.copyStyle()
@@ -326,8 +297,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         model.pasteStyle()
     }
 
-    /// Closes the project and opens the file it was saved as by itself: a video here, a GIF in the image editor.
-    /// Unsaved changes are asked about first, and a Save Copy makes the new copy the one opened.
     @objc func flatten(_ sender: Any?) {
         afterClose = { [model] in
             guard let version = model.version else {
@@ -341,7 +310,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         window.performClose(nil)
     }
 
-    /// Trims the still start and end of the recording, keeping any speech.
     @objc func trimIdleTime(_ sender: Any?) {
         Task { await model.trimIdleTime() }
     }
@@ -383,7 +351,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         alert.beginSheetModal(for: sender) { [self] response in
             switch response {
             case .alertFirstButtonReturn:
-                // Exporting takes a moment, so close once the file is written.
                 Task {
                     if await model.save() {
                         sender.close()
@@ -401,7 +368,6 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         return false
     }
 
-    /// The window stays open: a quit waiting on it stops, and a Flatten waiting on it is dropped.
     private func cancelClose() {
         afterClose = nil
         resolveQuit(false)

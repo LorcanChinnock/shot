@@ -1,7 +1,6 @@
 import AppKit
 import ShotCore
 
-/// The gallery's model and its keyboard handling in the library.
 @MainActor
 final class GalleryController {
     static let shared = GalleryController()
@@ -16,13 +15,10 @@ final class GalleryController {
         set { model.onExportGIF = newValue }
     }
 
-    /// Takes a screenshot, for the empty library's Take a Screenshot button.
     var onScreenshot: (() -> Void)?
 
     let model = GalleryModel()
 
-    /// A pinch on the trackpad, or ⌘ and the scroll wheel, resizes the grid's tiles, as the slider and ⌘+ and ⌘− do. Plain
-    /// scrolling still scrolls. Not while the preview or a dialog covers the grid.
     func handleZoom(_ event: NSEvent) -> Bool {
         guard model.previewing == nil, model.trashRequest == nil else {
             return false
@@ -43,11 +39,9 @@ final class GalleryController {
     }
 
     func handleCommand(_ key: String, shift: Bool, in window: NSWindow) -> Bool {
-        // The Move to Trash dialog has the keyboard while it's open.
         guard model.trashRequest == nil else {
             return false
         }
-        // Thumbnail size and Select All act on the grid, which the preview covers.
         if model.previewing != nil, ["=", "+", "-", "a"].contains(key) {
             return true
         }
@@ -55,7 +49,6 @@ final class GalleryController {
         case "w":
             window.performClose(nil)
         case "f":
-            // The search field is in the grid's toolbar, so searching goes back to the grid.
             model.closePreview()
             model.searchFocusRequest += 1
         case "=", "+":
@@ -75,7 +68,6 @@ final class GalleryController {
         case "z" where !isTyping(in: window) && !shift && model.canUndoTrash:
             model.undoTrash()
         case "\u{7f}" where !isTyping(in: window):
-            // ⌘⌫ trashes without asking, as in Photos and Finder. ⌘Z still puts it back.
             model.trash(model.selectedItems)
         default:
             return false
@@ -83,8 +75,6 @@ final class GalleryController {
         return true
     }
 
-    /// Arrows, Return, Space, Delete and Escape, which reach here only when no focused control used them. While typing in the
-    /// search field, only Escape does, to leave it.
     func handleKey(_ event: NSEvent, in window: NSWindow) -> Bool {
         guard event.modifierFlags.intersection([.command, .option, .control]).isEmpty, model.trashRequest == nil else {
             return false
@@ -97,7 +87,6 @@ final class GalleryController {
             model.searchBlurRequest += 1
             return true
         }
-        // After the typing check, so Return in the preview's Tag popover adds the tag rather than opening the editor.
         if model.previewing != nil {
             return handlePreviewKey(event, in: window)
         }
@@ -109,22 +98,22 @@ final class GalleryController {
         case 126: model.move(.up, extending: extending)
         case 115: model.move(.first, extending: extending)
         case 119: model.move(.last, extending: extending)
-        case 36, 76: // Return, Enter
+        case 36, 76:
             guard !model.selection.isEmpty else {
                 return false
             }
             model.edit(model.selectedItems)
-        case 49: // Space
+        case 49:
             guard !model.selection.isEmpty else {
                 return false
             }
             model.previewSelection()
-        case 51, 117: // Delete, Forward Delete
+        case 51, 117:
             guard !model.selection.isEmpty else {
                 return false
             }
             model.askToTrash(model.selectedItems)
-        case 53: // Escape
+        case 53:
             guard !model.selection.isEmpty else {
                 return false
             }
@@ -135,17 +124,15 @@ final class GalleryController {
         return true
     }
 
-    /// In the preview, ← and → step through the captures in the grid's order, and Space and Escape go back to the grid.
-    /// The previewed capture is the selection, so Return and Delete act on it as they do in the grid.
     private func handlePreviewKey(_ event: NSEvent, in window: NSWindow) -> Bool {
         switch event.keyCode {
-        case 123, 126: model.stepPreview(by: -1) // Left, Up
-        case 124, 125: model.stepPreview(by: 1) // Right, Down
-        case 115: model.previewEnd(last: false) // Home
-        case 119: model.previewEnd(last: true) // End
-        case 49, 53: model.closePreview() // Space, Escape
-        case 36, 76: model.edit(model.selectedItems) // Return, Enter
-        case 51, 117: model.askToTrash(model.selectedItems) // Delete, Forward Delete
+        case 123, 126: model.stepPreview(by: -1)
+        case 124, 125: model.stepPreview(by: 1)
+        case 115: model.previewEnd(last: false)
+        case 119: model.previewEnd(last: true)
+        case 49, 53: model.closePreview()
+        case 36, 76: model.edit(model.selectedItems)
+        case 51, 117: model.askToTrash(model.selectedItems)
         default: return false
         }
         return true

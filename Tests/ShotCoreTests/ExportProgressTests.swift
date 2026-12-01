@@ -77,7 +77,6 @@ private struct DecodeFailed: Error {}
 }
 
 extension CompositingMediaTests {
-    /// The fractions reported, in order, and a closure that collects them.
     private final class Reports: Sendable {
         let values = Mutex<[Double]>([])
         var report: @Sendable (Double) -> Void { { value in self.values.withLock { $0.append(value) } } }
@@ -113,7 +112,6 @@ extension CompositingMediaTests {
 
         let values = reports.all
         expectSteadyProgressToTheEnd(values)
-        // The video step ends at 0.7 and the audio step at 0.85 before the copy finishes the whole.
         #expect(values.contains { abs($0 - 0.7) < 1e-9 })
         #expect(values.contains { abs($0 - 0.85) < 1e-9 })
     }

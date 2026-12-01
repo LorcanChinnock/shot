@@ -12,16 +12,10 @@ final class CaptureCoordinator {
     private var busy = false
     private let recorder = Recorder()
     private var setup: RecordingSetupController?
-    /// The region being recorded, as an AppKit global rect, and whether it is a window or the whole screen.
     private var recordingRegion = CGRect.zero
     private var gifExports: [URL: Task<Void, Never>] = [:]
-    /// The scrolling capture in progress, which its own action finishes.
     private var scrolling: ScrollingCaptureController?
-    /// From a full-screen capture action to its clipboard write; ended with "copied", or "not copied" when nothing was copied.
-    /// Area and window captures wait for the user's selection, so their time says nothing about Shot's speed.
     private var captureInterval: OSSignpostIntervalState?
-    /// The latest captures not yet opened in the editor, as many as Quick Access shows: the ones Use this style for new
-    /// captures still styles when they're opened. An older file opened from the Gallery stays as it is.
     private var newCaptures: [URL] = []
     init(state: AppState) {
         self.state = state
@@ -38,14 +32,11 @@ final class CaptureCoordinator {
         recorder.onStopRequested = { [weak self] discard in
             self?.stopRecording(discard: discard)
         }
-        // Both phase changes and errors arrive after the recorder has left `.recording`, so `onPhaseChange` has already cleared `state`.
         recorder.onError = { [weak self] error in
             self?.report(error)
         }
     }
 
-    /// `target` skips the overlay's choice: `.screen` takes the screen under the pointer at once, `.window` opens the
-    /// overlay on windows. Without one the overlay opens on what it was last left on, and Tab there picks.
     func perform(_ action: ShotAction, target: CaptureTarget? = nil) {
         log.notice("Action received: \(action.rawValue, privacy: .public)")
         if action.isRecording, recorder.isRecording {
@@ -56,7 +47,6 @@ final class CaptureCoordinator {
             setup.confirm()
             return
         }
-        // Picking a colour captures nothing, so it doesn't hold up captures while the loupe waits for a click.
         if action == .pickColor {
             Task { await pickColor() }
             return
@@ -69,7 +59,6 @@ final class CaptureCoordinator {
             scrolling.finish()
             return
         }
-        // Pressed the wrong shortcut? The other one switches the open overlay to its kind rather than being ignored.
         if action == .screenshot || action == .record, let overlay = SelectionOverlayController.current, overlay.offersKindSwitch,
            overlay.recording != action.isRecording {
             overlay.switchKind()
@@ -102,8 +91,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Counts down on screen, then takes a full-screen screenshot of the screen under the pointer, so menus and hover states
-    /// set up in the meantime are in it. Esc or Cancel on the countdown takes nothing.
     func captureAfterCountdown(seconds: Int) {
         guard !busy else {
             return
@@ -123,11 +110,8 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Copies the path of the newest capture, preferring an edited version over its original, so it pastes as the file
-    /// itself.
     private func copyLatestPath() async {
         let prefs = Preferences()
-        // Saved captures may be in any of the save folder's folders; the temporary folder's own folders hold recording parts.
         let folder = prefs.saveAfterCapture ? prefs.saveFolder : prefs.captureFolder, subfolders = prefs.saveAfterCapture
         let latest = await Task.detached {
             Gallery.latest(in: Gallery.items(in: folder, subfolders: subfolders))?.url
@@ -140,7 +124,6 @@ final class CaptureCoordinator {
         Toast.done("Copied the path of \(latest.lastPathComponent)")
     }
 
-    /// Copies the hex of the colour clicked on screen. Esc copies nothing.
     private func pickColor() async {
         guard let color = await ColorSampler.sample(for: .copy) else {
             return
@@ -149,14 +132,12 @@ final class CaptureCoordinator {
         Toast.done("Copied \(color.hex)")
     }
 
-    /// Opens a capture in the editor that suits it.
     func annotate(_ url: URL) {
         edit(EditorRoute(fileURL: url))
     }
 
     func edit(_ route: EditorRoute) {
         switch route {
-        // A GIF the video editor exported reopens there, with its project.
         case let .image(url) where url.pathExtension.lowercased() == "gif" && VersionWriter.project(of: url, in: .app) != nil:
             log.notice("Video edit requested for a GIF with a project: \(url.path)")
             VideoEditorWindowController.open(url)
@@ -190,8 +171,6 @@ final class CaptureCoordinator {
         try await finish(image: image, scale: frozen.scale, from: screen.fullCaptureFrame)
     }
 
-    /// A screenshot or recording picked on the overlay, then the other kind each time the overlay switches to it, on the
-    /// target it was left on.
     private func capture(_ action: ShotAction, target: CaptureTarget?) async throws {
         let remembering = target == nil
         var recording = action.isRecording
@@ -199,7 +178,6 @@ final class CaptureCoordinator {
         while true {
             let next: CaptureTarget?
             if recording {
-                // After a switch the overlay opens even on Full Screen, since the person is mid-pick.
                 next = try await startRecording(
                     mode: switchedTo ?? target ?? Preferences().recordTarget, remembering: remembering, opensOverlayOnScreen: remembering || switchedTo != nil
                 )
@@ -214,14 +192,12 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Returns the target to open a recording on when the overlay switched to recording, and nil otherwise.
     private func captureWithOverlay(target: CaptureTarget, remembering: Bool) async throws -> CaptureTarget? {
         let start = ContinuousClock.now
         let windows = WindowCapturer.onScreenWindows()
         let frozen = try await DisplayCapturer.captureAll()
         log.debug("Freeze capture of \(frozen.count) displays took \(ContinuousClock.now - start, privacy: .public)")
         let displays = frozen.map { OverlayDisplay(frame: $0.frame, scale: $0.scale, image: $0.image) }
-        // A recording can't start while one runs, so the switch to it is only offered when none is.
         let result = await SelectionOverlayController.select(
             displays: displays, target: target, offersDelay: true, offersScrolling: true, offersKindSwitch: !recorder.isRecording, windows: windows
         )
@@ -247,8 +223,6 @@ final class CaptureCoordinator {
         return nil
     }
 
-    /// Counts down on screen, then takes the picked area, window or screen as it looks by then, so a menu or hover state
-    /// set up in the meantime is in it. Esc or Cancel on the countdown takes nothing.
     private func captureAfterDelay(_ seconds: Int, selection: OverlaySelection, frozen: [FrozenDisplay], windowShadow: Bool) async throws {
         let index: Int
         switch selection {
@@ -272,7 +246,6 @@ final class CaptureCoordinator {
             }
             try await finish(image: image, scale: fresh.scale, from: rect.offsetBy(dx: fresh.frame.minX, dy: fresh.frame.minY))
         case .window, .page:
-            // A window is captured afresh anyway.
             let picked = try await picture(of: selection, frozen: frozen, windowShadow: windowShadow)
             try await finish(image: picked.image, scale: picked.scale, from: picked.frame, windowShadow: picked.windowShadow)
         case .fullDisplay:
@@ -280,8 +253,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// What `selection` shows: cut from the frozen displays, or for a window, captured afresh, with the shadow if
-    /// Settings ask for it. `frame` is in AppKit global points.
     private func picture(of selection: OverlaySelection, frozen: [FrozenDisplay], windowShadow: Bool) async throws -> (image: CGImage, scale: CGFloat, frame: CGRect, windowShadow: Bool) {
         switch selection {
         case let .area(index, rect, _):
@@ -299,7 +270,6 @@ final class CaptureCoordinator {
             return (page.image, page.scale, Geometry.flip(insets.page(in: info.frame), primaryHeight: NSScreen.screens.first?.frame.height ?? 0), false)
         case let .fullDisplay(index):
             let display = frozen[index]
-            // Cropped as a whole-screen capture is anywhere else, which leaves out the menu bar when Settings say to.
             guard let screen = NSScreen.screens.first(where: { $0.frame == display.frame }) else {
                 return (display.image, display.scale, display.frame, false)
             }
@@ -312,7 +282,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// The screen and AppKit global rect that a pick covers, which is what a scrolling capture streams.
     private func scrollRegion(of selection: OverlaySelection, frozen: [FrozenDisplay]) -> (screen: NSScreen, region: CGRect)? {
         switch selection {
         case let .area(index, rect, _):
@@ -332,8 +301,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Streams the picked area while the person scrolls, stitching the frames into one image until Return. Esc saves and
-    /// copies nothing.
     private func captureScrolling(on screen: NSScreen, region: CGRect) async throws {
         let controller = ScrollingCaptureController(screen: screen, region: region)
         scrolling = controller
@@ -352,7 +319,6 @@ final class CaptureCoordinator {
 
     var isRecording: Bool { recorder.isRecording }
 
-    /// Stops and saves the recording in progress, as quitting does, waiting at most `timeout` for it to be written.
     func finishRecording(within timeout: Duration) async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.recorder.stop(discard: false) }
@@ -383,8 +349,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Picks the area, then starts recording, first showing the setup panel or a countdown if Settings asks for them.
-    /// Returns the target to open a screenshot on when the overlay switched to a screenshot, and nil otherwise.
     private func startRecording(mode: CaptureTarget, remembering: Bool, opensOverlayOnScreen: Bool) async throws -> CaptureTarget? {
         let pick: RecordingSetupController.Pick
         switch await RecordingSetupController.pickRegion(mode: mode, remembering: remembering, opensOverlayOnScreen: opensOverlayOnScreen, offersKindSwitch: true) {
@@ -396,7 +360,6 @@ final class CaptureCoordinator {
             return nil
         }
         let prefs = Preferences()
-        // Record Fullscreen has no pick to end, so `pickRegion` never reports ⌥ for it; its hotkey may itself hold ⌥.
         let start = RecordingStart.after(adjustBeforeRecording: prefs.adjustBeforeRecording, countdown: pick.delay, optionHeld: pick.optionHeld)
         let controller = RecordingSetupController(mode: pick.target, screen: pick.screen, region: pick.region, windowID: pick.windowID, pageInsets: pick.pageInsets, ratio: pick.ratio, start: start) { [state] in
             state.countdown = $0
@@ -434,7 +397,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Uses the video editor's last GIF settings.
     func exportGIF(_ videoURL: URL) {
         guard gifExports[videoURL] == nil else {
             Toast.error("That video's GIF is already exporting")
@@ -472,10 +434,6 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Runs the enabled after-capture actions: copy, save, then Quick Access or the editor. `frame` is where the capture was
-    /// on screen, as an AppKit global rect. `windowShadow` marks a window captured with the macOS shadow, which the file
-    /// records so the editor doesn't offer a second one. The copy comes first, so a save that fails still leaves the
-    /// capture on the clipboard, and the clipboard doesn't wait for the file.
     func finish(image original: CGImage, scale originalScale: CGFloat, from frame: CGRect, windowShadow: Bool = false) async throws {
         let prefs = Preferences()
         if prefs.playSound {
@@ -491,12 +449,10 @@ final class CaptureCoordinator {
             Clipboard.copy(png: png)
             endCaptureInterval("copied")
         }
-        // Plays once this function next waits, on the file write, so the snap never holds up the copy or the save.
         Task { ViewfinderSnap.play(over: frame) }
         var savedURL: URL?
         var thumbnail: CGImage?
         if plan.writesFile {
-            // Only a Quick Access card needs the thumbnail.
             let saved = try await write(encoded.file, prefs: prefs, thumbnail: plan.next == .quickAccess)
             savedURL = saved.url
             thumbnail = saved.thumbnail
@@ -515,7 +471,6 @@ final class CaptureCoordinator {
                 card = savedURL
             }
         case let .toast(message):
-            // The viewfinder has just snapped in over the capture, so the tick shows already drawn.
             Toast.done(message, drawsTick: false)
         case .nothing:
             break
@@ -529,16 +484,13 @@ final class CaptureCoordinator {
         WelcomeWindow.captureFinished()
     }
 
-    /// A capture encoded for its file, and as a PNG for the clipboard when it's copied.
     private struct EncodedCapture {
         let file: Data
         let png: Data?
-        /// The image as encoded, downscaled if Settings ask for that, and its scale.
         let image: CGImage
         let scale: CGFloat
     }
 
-    /// Encodes the capture off the main actor as Settings ask, and as a PNG for the clipboard when `clipboard` is.
     private func encode(
         _ original: CGImage, scale originalScale: CGFloat, windowShadow: Bool, clipboard copies: Bool, prefs: Preferences
     ) async throws -> EncodedCapture {
@@ -549,7 +501,6 @@ final class CaptureCoordinator {
             let image = downscale ? ImageCodec.downscaled(sendable.image, scale: originalScale) : sendable.image
             let scale = downscale ? 1 : originalScale
             let file = ImageCodec.data(from: image, scale: scale, format: format, windowShadow: windowShadow)
-            // The clipboard takes a PNG, which a PNG capture's file already is.
             let png = format == .png ? file : copies ? ImageCodec.data(from: image, scale: scale) : nil
             return (file, png, SendableImage(image))
         }.value
@@ -559,8 +510,6 @@ final class CaptureCoordinator {
         return EncodedCapture(file: file, png: encoded.png, image: encoded.image.image, scale: downscale ? 1 : originalScale)
     }
 
-    /// Writes a capture's file as a new file in the capture folder, with a thumbnail for its Quick Access card if
-    /// `thumbnail` is set.
     private func write(_ data: Data, prefs: Preferences, thumbnail showsCard: Bool) async throws -> (url: URL, thumbnail: CGImage?) {
         let folder = prefs.captureFolder
         let fileExtension = prefs.imageFormat.fileExtension, prefix = prefs.filePrefix
@@ -575,8 +524,6 @@ final class CaptureCoordinator {
         return (url, thumbnail?.image)
     }
 
-    /// The style a capture opens with: the one Use this style for new captures saved, if `url` is a new capture opened
-    /// for the first time and the setting is still on.
     private func newCaptureStyle(opening url: URL) -> CopiedStyle? {
         guard let index = newCaptures.firstIndex(of: url) else {
             return nil
@@ -585,16 +532,11 @@ final class CaptureCoordinator {
         return Preferences().newCaptureStyle
     }
 
-    /// Draws `style` on the capture just taken, over `background` as the editor shows it, off the main actor, so the copy
-    /// and Quick Access wait for nothing. Then, if `copy`, it replaces the plain capture on the clipboard, unless something
-    /// else was copied in the meantime, keeping `path` beside it if the plain copy had it, and gives the Quick Access card
-    /// for `card` its look for its thumbnail, Copy and drag.
     private func style(_ image: CGImage, scale: CGFloat, with style: CopiedStyle, background: RGBA?, windowShadow: Bool, copy: Bool, card: URL?) {
         let copied = NSPasteboard.general.changeCount
         let source = SendableImage(image)
         Task {
             let start = ContinuousClock.now
-            // Read only for a saved Desktop background, so other styles wait for nothing.
             let desktop = style.canvas?.fill == .desktop ? await DesktopPicture.current().map(SendableImage.init) : nil
             let styled = await Task.detached { () -> (png: Data, thumbnail: SendableImage?, size: CGSize)? in
                 guard let styled = style.styledCapture(source.image, scale: scale, background: background, windowShadow: windowShadow, desktopPicture: desktop?.image),
@@ -606,7 +548,6 @@ final class CaptureCoordinator {
                 return (png, ImageCodec.thumbnail(from: png, maxPixelSize: 480).map(SendableImage.init), size)
             }.value
             guard let styled else {
-                // A style the capture can't take, such as a shadow alone on a window with its own, leaves it plain.
                 return
             }
             if copy, NSPasteboard.general.changeCount == copied {

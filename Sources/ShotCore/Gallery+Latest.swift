@@ -1,18 +1,12 @@
 import Foundation
 
 extension Gallery {
-    /// How close to its original an "X (2)" has to be to be a second capture taken in the same second, which
-    /// `FileNaming` also names that way, rather than a version saved from the editor.
     static let sameMomentWindow: TimeInterval = 2
 
-    /// The newest capture in `items`, by date. An image saved again from the editor as "X (2).png" stands in for
-    /// "X.png" and any earlier version beside it, dated by the newest of them, since the latest version has the markup.
-    /// Recordings are never versions of one another.
     public static func latest(in items: [GalleryItem]) -> GalleryItem? {
         latest(in: items, limit: 1).first
     }
 
-    /// The newest `limit` captures in `items`, newest first, each standing for its versions as `latest(in:)` describes.
     public static func latest(in items: [GalleryItem], limit: Int) -> [GalleryItem] {
         func key(_ item: GalleryItem, stem: String) -> String {
             item.url.deletingLastPathComponent().appendingPathComponent(stem).path + "." + item.url.pathExtension.lowercased()
@@ -44,8 +38,6 @@ extension Gallery {
             .map(\.item)
     }
 
-    /// "X (3)" is version 3 of "X"; anything else is version 1 of itself. The suffix is the one
-    /// `VersionNaming.nextVersionURL` drops: a space, then digits in brackets.
     static func versioned(_ stem: String) -> (stem: String, version: Int) {
         guard stem.hasSuffix(")"), let open = stem.lastIndex(of: "("), open > stem.startIndex,
               stem[stem.index(before: open)] == " ",

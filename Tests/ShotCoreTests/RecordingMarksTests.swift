@@ -14,12 +14,10 @@ struct RecordingMarksTests {
         let area = CGRect(x: 0, y: 0, width: 520, height: 520)
         let bounds = CGRect(origin: .zero, size: area.insetBy(dx: -RecordingBorder.outset, dy: -RecordingBorder.outset).size)
         let ring = RecordingBorder.ring(in: bounds)
-        // Its inner edge lands on the area's edge, 6 pt in from the panel's.
         #expect(ring.rect.minX + RecordingBorder.lineWidth / 2 == RecordingBorder.outset)
         #expect(ring.rect.width + RecordingBorder.lineWidth == bounds.width - 2 * RecordingBorder.glowWidth)
         #expect(ring.radius == 1)
         let glow = RecordingBorder.glow(in: bounds)
-        // Its outer edge lands on the panel's edge, and its inner edge on the ring's outer edge.
         #expect(glow.rect.minX - RecordingBorder.glowWidth / 2 == 0)
         #expect(glow.rect.minX + RecordingBorder.glowWidth / 2 == ring.rect.minX - RecordingBorder.lineWidth / 2)
         #expect(glow.radius == 4)

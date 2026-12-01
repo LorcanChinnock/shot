@@ -96,7 +96,6 @@ private let bar = CGSize(width: 260, height: 32)
 
 @Test func theTextSizesAreTheOldPresetsAndStepEvenly() {
     let sizes = EditorStyle.widths.map { EditorStyle.shownSize(width: $0, sizing: .text) }
-    // Small, Medium and Large were 12, 24 and 48 points.
     for size in [12.0, 24, 48] {
         #expect(sizes.contains(CGFloat(size)))
     }
@@ -113,7 +112,6 @@ private let bar = CGSize(width: 260, height: 32)
 }
 
 @Test func theBarKeepsClearOfTheControlsAtTheFoot() {
-    // Below this mark fits the canvas, but would cover the zoom control and hint, so the bar goes to its right.
     let mark = CGRect(x: 300, y: 12, width: 120, height: 388)
     #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas) == CGPoint(x: 230, y: 410))
     #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas, bottom: 60) == CGPoint(x: 430, y: 190))
@@ -171,6 +169,5 @@ private let bar = CGSize(width: 260, height: 32)
             #expect(EditorStyle.width(forShownSize: shown, sizing: kind) == step, "\(kind) \(shown)")
         }
     }
-    // A counter size typed between steps keeps its in-between width.
     #expect(!EditorStyle.widths.contains(EditorStyle.width(forShownSize: 25, sizing: .counter)))
 }

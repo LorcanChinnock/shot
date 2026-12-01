@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # Pinned actions are bumped as a reviewed change to the commit SHA.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -13,8 +12,6 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
-  # Sparkle, from Shot.xcodeproj. A bump changes its Package.resolved, which release builds require
-  # (-onlyUsePackageVersionsFromResolvedFile).
   - package-ecosystem: swift
     directory: /
     schedule:

@@ -18,7 +18,6 @@ private func box() -> Annotation {
     var (annotated, id) = project().adding(annotation: box(), at: 2)
     annotated = try #require(annotated.applying(.fadeIn, toClip: id))
     let state = try #require(annotated.annotationClip(id)).rendered(atTimeline: 2.25)
-    // A quarter of a second into a half-second fade that eases out is three quarters of the way.
     #expect(abs(state.opacity - 0.75) < 1e-9 && state.rotation == 0)
     var values = try #require(annotated.values(ofClip: id, at: 3))
     values.position = CGSize(width: 30, height: 10)
@@ -48,7 +47,6 @@ private func box() -> Annotation {
         let annotation = Annotation(kind: kind, color: RGBA.presets[0], lineWidth: 4)
         let big = annotation.scaled(by: 2)
         #expect(big.bounds.width > annotation.bounds.width * 1.4, "\(kind)")
-        // A note's height follows its wrapped text, so only its rectangle, not its frame, keeps the centre.
         if case .note = kind { continue }
         #expect(abs(big.bounds.midX - annotation.bounds.midX) < 1.5 && abs(big.bounds.midY - annotation.bounds.midY) < 1.5, "\(kind) keeps its centre")
     }

@@ -1,9 +1,4 @@
 #!/bin/bash
-# Creates a self-signed code-signing certificate named "Shot Dev" in the login keychain.
-# macOS ties Screen Recording permission to the app's signature; a stable certificate keeps
-# the permission across rebuilds, where an ad-hoc signature would reset it every time.
-# Usage: make-dev-cert.sh [name] [p12-path]. With a p12 path, it also saves the identity there
-# and prints its password, for the release workflow's secrets (see CONTRIBUTING.md › Release secrets).
 set -euo pipefail
 
 name="${1:-Shot Dev}"

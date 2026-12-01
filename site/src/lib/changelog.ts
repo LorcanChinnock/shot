@@ -1,35 +1,23 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-/**
- * Reads release-please's CHANGELOG.md into releases for /changelog/ and its RSS feed.
- * The file stays as release-please writes it: its headings and `**scope:**` prefixes are mapped here.
- */
-
 const repo = 'https://github.com/LorcanChinnock/shot';
 
-/** New for features, Fixed for bug fixes, Faster for performance work, Changed for breaking changes. */
 export type Kind = 'new' | 'fixed' | 'faster' | 'changed';
 
 export interface Entry {
   kind: Kind;
-  /** The commit scope in words ("video editor"), if it had one. */
   scope?: string;
-  /** Which of the four scope tag colours it gets, if any. */
   area?: 'capture' | 'editor' | 'gallery' | 'release';
-  /** The change as HTML, with its first letter capitalised and a full stop. */
   html: string;
-  /** The change as plain text, for the feed. */
   text: string;
   pr?: number;
 }
 
 export interface Release {
   version: string;
-  /** YYYY-MM-DD. */
   date: string;
   entries: Entry[];
-  /** Text under a release with no entries, such as 0.1.0's "First public release." */
   summary?: string;
 }
 
@@ -54,7 +42,6 @@ const scopeNames: Record<string, string> = {
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Renders the little Markdown release-please writes: code, links and bold. */
 function inline(markdown: string) {
   return escape(markdown)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -73,7 +60,6 @@ function entry(line: string, kind: Kind): Entry {
   let body = line.slice(2);
   const scope = /^\*\*([^*:]+):\*\*\s*/.exec(body);
   if (scope) body = body.slice(scope[0].length);
-  // The commit link and a ", closes #N" the PR link already covers, then the PR link, which then ends the line.
   body = body.replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]*\)\)/g, '');
   body = body.replace(/,?\s*closes(?:\s*\[#\d+\]\([^)]*\))+/g, '').trim();
   const pr = /\s*\(\[#(\d+)\]\([^)]*\)\)\s*$/.exec(body);
@@ -106,7 +92,6 @@ export function parseChangelog(markdown: string): Release[] {
         else if (line.startsWith('* ') && kind) entries.push(entry(line, kind));
         else if (line.trim() && !kind) summary.push(line.trim());
       }
-      // release-please lists a breaking feature twice, and sometimes repeats an entry: keep the first.
       const seen = new Set<string>();
       const unique = entries.filter((e) => {
         const key = e.text.toLowerCase();
@@ -118,7 +103,6 @@ export function parseChangelog(markdown: string): Release[] {
     });
 }
 
-/** CHANGELOG.md from the repo root. Builds run in the site folder; once bundled, import.meta.url points inside dist/. */
 export async function readChangelog() {
   return parseChangelog(await readFile(resolve(process.cwd(), '../CHANGELOG.md'), 'utf8'));
 }

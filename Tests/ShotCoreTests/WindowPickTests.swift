@@ -14,7 +14,6 @@ private func layout(_ target: CGRect, avoiding: [CGRect] = []) -> [(part: Window
 @Test func theLabelSitsInTheMiddleOfTheWindowTopToBottom() {
     let parts = layout(CGRect(x: 150, y: 56, width: 980, height: 680))
     #expect(parts.map(\.part) == [.icon, .name, .hint])
-    // 64 + 10 + 40 + 10 + 21 = 145 tall, centred on y 396 and rounded to start at 324.
     #expect(parts[0].frame == CGRect(x: 608, y: 405, width: 64, height: 64))
     #expect(parts[1].frame.midX == 640)
     #expect(parts[1].frame.maxY == 395)
@@ -28,7 +27,6 @@ private func layout(_ target: CGRect, avoiding: [CGRect] = []) -> [(part: Window
 
 @Test func aWindowPartlyOffScreenCentresTheLabelOnWhatShows() {
     let parts = layout(CGRect(x: -400, y: 100, width: 800, height: 600))
-    // On screen: x 0 to 400.
     #expect(parts[1].frame.midX == 200)
 }
 

@@ -75,7 +75,6 @@ import Testing
     let right = CGRect(x: 822, y: 18, width: 160, height: 160)
     let onRight = CameraBubbleLayout.handleCenter(for: right, in: region)
     #expect(abs(onRight.x - (902 - offset)) < 0.001)
-    // On the circle's edge, inside its square, so the window needs no room for it.
     #expect(abs(hypot(onLeft.x - left.midX, onLeft.y - left.midY) - 80) < 0.001)
     #expect(left.insetBy(dx: CameraBubbleStyle.handleDiameter / 2, dy: CameraBubbleStyle.handleDiameter / 2).contains(onLeft))
 }

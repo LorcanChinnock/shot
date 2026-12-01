@@ -1,9 +1,6 @@
 import CoreImage
 import Synchronization
 
-/// Annotation clips being edited, which the compositor draws in place of what the project has for them,
-/// so a drag shows at once without rebuilding the preview, and the styles of pictures being restyled or previewed.
-/// Safe to change from any thread.
 public final class LiveAnnotations: Sendable {
     private struct State {
         var hidden: Set<UUID> = []
@@ -15,7 +12,6 @@ public final class LiveAnnotations: Sendable {
 
     public init() {}
 
-    /// Stops drawing the clips in `hidden`, which the project still has, and draws `drawn` in their place while they're showing.
     public func set(hidden: Set<UUID>, drawn: [AnnotationClip]) {
         state.withLock {
             $0.hidden = hidden
@@ -23,7 +19,6 @@ public final class LiveAnnotations: Sendable {
         }
     }
 
-    /// Draws the picture of clip `id` with `style` in place of the project's, or as the project has it when `nil`.
     public func set(style: ObjectStyle?, ofClip id: UUID) {
         state.withLock { $0.clipStyles[id] = style }
     }
@@ -37,8 +32,6 @@ public final class LiveAnnotations: Sendable {
     }
 }
 
-/// Overlays already drawn, so annotations that stay the same from frame to frame are drawn once, and Core Image keeps the
-/// texture it uploaded for them. Keeps the few used most recently. Safe to use from any thread.
 final class OverlayCache: @unchecked Sendable {
     private struct Entry {
         var canvas: CGSize
@@ -48,14 +41,12 @@ final class OverlayCache: @unchecked Sendable {
 
     private let lock = NSLock()
     private let capacity: Int
-    /// Most recently used first.
     private var entries: [Entry] = []
 
     init(capacity: Int = 4) {
         self.capacity = capacity
     }
 
-    /// The overlay drawn before for `annotations` on `canvas`, or the one `draw` makes, which is kept for next time.
     func overlay(for annotations: [Annotation], canvas: CGSize, draw: () -> CIImage?) -> CIImage? {
         let hit = lock.withLock { () -> CIImage? in
             guard let index = entries.firstIndex(where: { $0.canvas == canvas && $0.annotations == annotations }) else {
@@ -80,7 +71,6 @@ final class OverlayCache: @unchecked Sendable {
 }
 
 extension AnnotationFrame {
-    /// `image` with each item drawn over it, bottom to top. Runs of plain ones are drawn together.
     static func apply(_ items: [Item], to image: CIImage, canvas: CGRect, context: CIContext, cache: OverlayCache? = nil) -> CIImage {
         var result = image
         var batch: [Annotation] = []
@@ -109,8 +99,6 @@ extension AnnotationFrame {
         image.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(min(max(opacity, 0), 1)))])
     }
 
-    /// One annotation that's turned or faded. What shows through a blur or highlight can't be turned apart from the frame,
-    /// so those only fade, as a blend of the frame with and without them.
     private static func applySpecial(_ item: Item, to image: CIImage, canvas: CGRect, context: CIContext, cache: OverlayCache?) -> CIImage {
         if needsPicture(item.annotation) {
             let with = apply([item.annotation], to: image, canvas: canvas, context: context)
@@ -119,7 +107,6 @@ extension AnnotationFrame {
         var overlay = apply([item.annotation], to: CIImage(color: .clear).cropped(to: canvas), canvas: canvas, context: context, cache: cache)
         if abs(item.rotation) > 1e-6 {
             let bounds = item.annotation.bounds
-            // The canvas is y down and Core Image y up, so the same turn is the other way round.
             let center = CGPoint(x: bounds.midX, y: canvas.height - bounds.midY)
             let turn = CGAffineTransform(translationX: -center.x, y: -center.y)
                 .concatenating(CGAffineTransform(rotationAngle: -item.rotation))
@@ -129,15 +116,12 @@ extension AnnotationFrame {
         return fade(overlay, to: item.opacity).composited(over: image)
     }
 
-    /// `image` with `annotations` drawn over it, bottom to top, in the canvas's own pixels with the origin at the top left.
-    /// Plain overlays come from `cache` when it has them.
     static func apply(_ annotations: [Annotation], to image: CIImage, canvas: CGRect, context: CIContext, cache: OverlayCache? = nil) -> CIImage {
         guard !annotations.isEmpty, let space = CGColorSpace(name: CGColorSpace.sRGB) else {
             return image
         }
         if annotations.contains(where: needsPicture), let target = CGContext.bitmap(width: Int(canvas.width), height: Int(canvas.height), format: .sRGB),
            let picture = context.createCGImage(image, from: canvas, format: .RGBA8, colorSpace: space) {
-            // The renderer draws the picture too, then each annotation over it, with the dim of every spotlight at once.
             target.interpolationQuality = .high
             AnnotationRenderer.render(EditorDocument(base: picture, annotations: annotations), into: target)
             return target.makeImage().map { CIImage(cgImage: $0) } ?? image
@@ -149,7 +133,6 @@ extension AnnotationFrame {
         return overlay.composited(over: image)
     }
 
-    /// `annotations` drawn on a clear canvas.
     private static func overlay(_ annotations: [Annotation], canvas: CGRect) -> CIImage? {
         guard let target = CGContext.bitmap(width: Int(canvas.width), height: Int(canvas.height), format: .sRGB) else {
             return nil
@@ -159,7 +142,6 @@ extension AnnotationFrame {
         for annotation in annotations {
             AnnotationRenderer.draw(annotation, base: placeholderImage, in: target)
         }
-        // A styled annotation's shadow is cached as `render` caches it, so let go of those this frame didn't draw.
         AnnotationRenderer.cache.sweep()
         return target.makeImage().map { CIImage(cgImage: $0) }
     }

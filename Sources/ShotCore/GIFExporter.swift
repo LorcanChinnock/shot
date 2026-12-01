@@ -4,19 +4,15 @@ import os
 
 private let log = Logger.shot("gif")
 
-/// Which source frames a GIF uses and how big they are.
 public struct GIFFramePlan: Equatable, Sendable {
     public let size: CGSize
     public let frameCount: Int
-    /// How long each frame stays on screen.
     public let frameDelay: Double
-    /// True when the range plays for longer than `GIFExporter.maxDuration` and only the start is kept.
     public let truncated: Bool
     private let range: TrimRange
     private let cuts: CutList
     private let step: Double
 
-    /// Scales down to `maxWidth` but never up; `speed` 2 plays the range, less `cuts`, in half the time.
     public init(sourceSize: CGSize, range: TrimRange, cuts: CutList = CutList(), fps: Double, maxWidth: CGFloat?, speed: Double = 1) {
         let sourceWidth = abs(sourceSize.width), sourceHeight = abs(sourceSize.height)
         let width = min(maxWidth ?? sourceWidth, sourceWidth)
@@ -30,8 +26,6 @@ public struct GIFFramePlan: Equatable, Sendable {
         step = speed / fps
     }
 
-    /// A GIF stores delays in whole hundredths of a second, so 1/15 s can't be written as it is. Frames alternate between
-    /// the two nearest values so the GIF still plays for the right length overall.
     public func delay(ofFrame index: Int) -> Double {
         let end = (Double(index + 1) * 100 * frameDelay).rounded()
         let start = (Double(index) * 100 * frameDelay).rounded()
@@ -42,7 +36,6 @@ public struct GIFFramePlan: Equatable, Sendable {
         cuts.sourceTime(at: Double(index) * step, in: range)
     }
 
-    /// Up to `count` frames from the middle of equal slots, for estimating the file size.
     public func sampleFrames(_ count: Int) -> [Int] {
         let count = max(1, min(count, frameCount))
         return (0..<count).map { Int((Double($0) + 0.5) * Double(frameCount) / Double(count)) }
@@ -50,15 +43,12 @@ public struct GIFFramePlan: Equatable, Sendable {
 }
 
 public enum GIFExporter {
-    /// Only the first this many seconds of longer input are kept.
     public static let maxDuration: Double = 60
-    /// Places in the range sampled to estimate a GIF's size.
     public static let estimateSamples = 6
 
     public struct Result: Sendable {
         public let frameCount: Int
         public let truncated: Bool
-        /// Frames that didn't decode, which repeat the frame before them.
         public var skippedFrames = 0
     }
 
@@ -66,7 +56,6 @@ public enum GIFExporter {
         case noVideoTrack
         case cannotCreateDestination
         case finalizeFailed
-        /// Not one frame decoded; holds why the last one didn't.
         case noFramesDecoded(reason: String)
 
         static func decodeFailure(_ error: any Error) -> ExportError {
@@ -83,8 +72,6 @@ public enum GIFExporter {
         }
     }
 
-    /// Writes `range` (the whole video when nil), less `cuts`, of the video at `videoURL` as a looping GIF
-    /// at `fps`, scaled down to `maxWidth`.
     @discardableResult
     public static func export(
         videoURL: URL,
@@ -102,7 +89,6 @@ public enum GIFExporter {
         )
     }
 
-    /// Writes `range` (all of it when nil), less `cuts`, of `frames`, a file or a drawn project, as `export(videoURL:…)` does.
     @discardableResult
     public static func export(
         _ frames: VideoFrames,
@@ -119,7 +105,6 @@ public enum GIFExporter {
             throw ExportError.cannotCreateDestination
         }
         var finished = false
-        // A cancelled or failed export leaves no half-written GIF behind.
         defer {
             try? file.close()
             if !finished {
@@ -152,10 +137,6 @@ public enum GIFExporter {
         return Result(frameCount: fill.written, truncated: plan.truncated, skippedFrames: fill.skipped)
     }
 
-    /// Roughly how many bytes `export` writes with the same arguments.
-    /// Each frame stores only what changed since the previous one, so this encodes a few pairs of
-    /// neighbouring frames spread over the range: one frame alone costs a whole frame, and the pair
-    /// costs that plus a typical change.
     public static func estimatedSize(
         of videoURL: URL, range: TrimRange? = nil, cuts: CutList = CutList(), fps: Double, maxWidth: CGFloat?, speed: Double = 1
     ) async throws -> Int {
@@ -176,7 +157,6 @@ public enum GIFExporter {
             var single: Int?, read = 0, decoded = 0
             try await frames.readFrames(at: indices.map(plan.sourceTime(ofFrame:)), maxSize: plan.size, tolerance: tolerance(fps)) { frame in
                 defer { read += 1 }
-                // A sample that won't decode is left out of the estimate rather than failing it.
                 guard case let .success(frameImage) = frame.decoded else {
                     if case let .failure(error) = frame.decoded { lastError = error }
                     return
@@ -190,7 +170,6 @@ public enum GIFExporter {
             }
             whole += single
             wholes += 1
-            // Only a pair that both decoded says what a change costs.
             if decoded == indices.count {
                 change += writer.bytesWritten - single
                 changes += 1
@@ -213,12 +192,10 @@ public enum GIFExporter {
         return GIFFramePlan(sourceSize: size, range: range ?? TrimRange(duration: frames.duration), cuts: cuts, fps: fps, maxWidth: maxWidth, speed: speed)
     }
 
-    /// A frame may come from up to half a frame either side of its time.
     private static func tolerance(_ fps: Double) -> Double {
         0.5 / fps
     }
 
-    /// Writes the whole of `composition` as a looping GIF, as `export(videoURL:…)` does for a file.
     @discardableResult
     public static func export(
         composition: ProjectComposition,

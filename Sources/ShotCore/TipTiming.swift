@@ -1,5 +1,3 @@
-/// When hover tips appear: the first after the pointer rests on a control for a while, then at once as it moves on to
-/// neighbouring controls, until it has been off every tipped control for `warmWindow`.
 public struct TipTiming {
     public static let coldDelay: Duration = .seconds(1)
     public static let warmWindow: Duration = .milliseconds(500)
@@ -10,7 +8,6 @@ public struct TipTiming {
 
     public init() {}
 
-    /// How long the pointer has to rest on a control it just entered before its tip shows.
     public var delay: Duration {
         warm ? .zero : Self.coldDelay
     }

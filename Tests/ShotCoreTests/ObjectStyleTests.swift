@@ -16,7 +16,6 @@ private func placed(_ rect: CGRect, grey: CGFloat = 0.5) -> Annotation {
 
 private let soft = ShadowPreset.soft.shadow(scale: 1)
 
-/// Renders `doc` at `scale` the way the editor view does: a context scaled up from the export.
 private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     let size = doc.exportSize
     let ctx = try #require(CGContext(
@@ -28,13 +27,11 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     return try #require(ctx.makeImage())
 }
 
-/// The pixel at (`x`, `y`) of the export, top-left origin, as fractions; the image is `scale` times the export.
 @Test func anAnnotationSavedBeforeStylesDecodesUnchanged() throws {
     let json = #"{"id":"9F0C1E2A-3B4C-4D5E-8F60-718293A4B5C6","kind":{"arrow":{"from":[0,0],"to":[10,10]}},"color":{"r":1,"g":0,"b":0,"a":1},"lineWidth":4}"#
     let decoded = try JSONDecoder().decode(Annotation.self, from: Data(json.utf8))
     #expect(decoded.style.isEmpty)
     #expect(decoded.cornerRadius == nil)
-    // An unstyled annotation saves as it did before styles, so older versions still read it.
     let saved = try #require(String(data: JSONEncoder().encode(decoded), encoding: .utf8))
     #expect(!saved.contains("objectStyle"))
 }
@@ -66,7 +63,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     #expect(ShadowPreset.matching(custom, scale: 2) == nil)
     #expect(ShadowPreset.glow.shadow(scale: 1).tint == .object)
     #expect(!ShadowPreset.glow.shadow(scale: 1).isOffset)
-    // Layers fall and blur twice as far as the one before.
     #expect(soft.layers.map(\.offset) == [3, 6, 12])
     #expect(soft.layers.map(\.blur) == [6, 12, 24])
 }
@@ -74,7 +70,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
 @Test func theShadowTakesItsTintFromTheBackground() {
     #expect(soft.color(background: nil, object: RGBA(1, 0, 0)) == RGBA(0, 0, 0))
     let tinted = soft.color(background: RGBA(0, 0.48, 1), object: RGBA(1, 0, 0))
-    // Darker than the background, still leaning to its hue, and greyer.
     #expect(tinted.b > tinted.r && tinted.b < 0.5)
     #expect((tinted.b - tinted.r) / tinted.b < 0.9)
     #expect(ShadowPreset.glow.shadow(scale: 1).color(background: RGBA(1, 1, 1), object: RGBA(1, 0, 0, 0.5)) == RGBA(1, 0, 0))
@@ -85,7 +80,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     #expect(image.paintedBounds == image.bounds)
     image.style = ObjectStyle(border: .hairline)
     #expect(image.paintedBounds == CGRect(x: 99, y: 99, width: 52, height: 52))
-    // Soft reaches 12 above, 24 to each side and 36 below, since it falls below the object.
     image.style = ObjectStyle(shadow: soft, border: .hairline)
     #expect(image.paintedBounds == CGRect(x: 76, y: 88, width: 98, height: 98))
     var glow = ShadowPreset.glow.shadow(scale: 1)
@@ -109,10 +103,8 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
     doc.crop(to: CGRect(x: 20, y: 0, width: 180, height: 100))
     doc.setStyle(ObjectStyle(shadow: soft), of: .capture, margin: 16)
-    // The shadow goes round the cropped picture, so the left grows too.
     #expect(doc.canvasRect == CGRect(x: -4, y: -12, width: 228, height: 148))
     #expect(doc.frameCrop == CGRect(x: 20, y: 0, width: 180, height: 100))
-    // Taking the style off shrinks it back to the crop.
     doc.setStyle(ObjectStyle(), of: .capture, margin: 16)
     #expect(doc.canvasRect == CGRect(x: 20, y: 0, width: 180, height: 100))
 
@@ -167,7 +159,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     image.style = ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1), border: .hairline)
     image.cornerRadius = 6
     var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [image])
-    // Duplicating pastes a copy of the annotation in the document; pasting one from the clipboard decodes it first.
     let duplicate = doc.paste(image, step: 10, margin: 16)
     let pasted = doc.paste(try AnnotationClipboard.annotation(from: AnnotationClipboard.data(for: image)), step: 10, margin: 16)
     for id in [duplicate, pasted] {
@@ -184,15 +175,12 @@ func aShadowFallsBelowTheObjectAndNotAbove(scale: CGFloat) throws {
     image.style = ObjectStyle(shadow: soft)
     let doc = EditorDocument(base: filled(width: 300, height: 300, grey: 1), annotations: [image])
     let rendered = try render(doc, scale: scale)
-    // Past the top of its reach there's no shadow at all, while as far below it's still there.
     let above = try pixel(rendered, 150, rect.minY - 20, scale: scale)
     let below = try pixel(rendered, 150, rect.maxY + 20, scale: scale)
     #expect(above[0] > 0.99)
     #expect(below[0] < 0.99)
-    // Just outside the sides, it's lighter than below.
     let side = try pixel(rendered, rect.maxX + 4, 150, scale: scale), justBelow = try pixel(rendered, 150, rect.maxY + 4, scale: scale)
     #expect(side[0] > justBelow[0])
-    // The object itself is drawn once, unchanged, over its shadow.
     let inside = try pixel(rendered, 150, 150, scale: scale)
     #expect(abs(inside[0] - 0.5) < 0.01 && inside[3] == 1)
     if scale == 1 {
@@ -209,11 +197,9 @@ func aShadowFallsBelowTheObjectAndNotAbove(scale: CGFloat) throws {
     #expect(flat.width == 148 && flat.height == 108)
     let origin = doc.canvasRect.origin
     func at(_ x: CGFloat, _ y: CGFloat) throws -> [CGFloat] { try pixel(flat, x - origin.x, y - origin.y) }
-    // Black shadow on a clear canvas, deeper below the image than above it.
     let below = try at(50, 66)
     #expect(below[3] > 0.02 && below[0] < 0.01)
     #expect(try at(50, -6)[3] < below[3])
-    // A rounded corner is cut away, with only shadow behind it.
     let corner = try at(0.5, 0.5)
     #expect(corner[3] < 0.5)
     #expect(try at(50, 30) == [1, 1, 1, 1])
@@ -225,12 +211,10 @@ func aShadowFallsBelowTheObjectAndNotAbove(scale: CGFloat) throws {
         doc.setStyle(ObjectStyle(border: .hairline), of: .capture, margin: 16)
         let flat = try #require(AnnotationRenderer.flatten(doc))
         #expect(flat.width == 62 && flat.height == 42)
-        // The rim is the pixel just outside the left edge, over the clear canvas.
         return try pixel(flat, 0, 20)
     }
     let onLight = try rim(grey: 0.95), onDark = try rim(grey: 0.1)
     #expect(onLight[3] > 0.05 && onDark[3] > 0.05)
-    // Premultiplied: a dark rim has no colour, a light one has as much as its alpha.
     #expect(onLight[0] < 0.01)
     #expect(onDark[0] > onDark[3] * 0.8)
 }
@@ -245,7 +229,6 @@ func aShadowFallsBelowTheObjectAndNotAbove(scale: CGFloat) throws {
     #expect(try pixel(flat, 150, 150)[3] == 1)
 }
 
-/// A clear square with an opaque disc in the middle, like a cut-out sticker.
 private func disc(side: Int, radius: CGFloat) -> CGImage {
     let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
@@ -266,7 +249,6 @@ private func text(_ string: String, at origin: CGPoint, color: RGBA = RGBA(1, 0,
     Annotation(kind: .text(string, origin: origin, fontSize: 40), color: color, lineWidth: 4)
 }
 
-/// How many pixels of `image` `matches` picks.
 private func count(_ image: CGImage, where matches: ([CGFloat]) -> Bool) throws -> Int {
     let data = try #require(image.dataProvider?.data as Data?)
     var found = 0
@@ -288,16 +270,12 @@ private func count(_ image: CGImage, where matches: ([CGFloat]) -> Bool) throws 
     #expect(doc.canvasRect == CGRect(x: -4, y: -4, width: 68, height: 48))
     let flat = try #require(AnnotationRenderer.flatten(doc))
     func at(_ x: CGFloat, _ y: CGFloat) throws -> [CGFloat] { try pixel(flat, x + 4, y + 4) }
-    // The border is red all the way out, beside the image and not over it.
     #expect(try at(-2, 20) == [1, 0, 0, 1])
     #expect(try at(-3.5, 20) == [1, 0, 0, 1])
     let inside = try at(30, 20)
     #expect(abs(inside[0] - 0.5) < 0.01 && inside[3] == 1)
-    // Its outer corner is rounded by the image's radius plus its width, so the canvas corner stays clear while the
-    // border still runs along each side up to the curve.
     #expect(try at(-3.5, -3.5)[3] == 0)
     #expect(try at(-3.5, 10) == [1, 0, 0, 1])
-    // No seam shows between the border and the image along the edge.
     #expect(try at(-0.5, 20)[3] == 1)
 }
 
@@ -309,12 +287,10 @@ private func count(_ image: CGImage, where matches: ([CGFloat]) -> Bool) throws 
     #expect(image.paintedBounds == rect.insetBy(dx: -8, dy: -8))
     let doc = EditorDocument(base: filled(width: 300, height: 300, grey: 0), annotations: [image])
     let flat = try #require(AnnotationRenderer.flatten(doc))
-    // The disc, centred at (150, 150), keeps its colour; just past its edge is the outline; past the outline, the screenshot.
     #expect(try pixel(flat, 150, 150) == [0, 0, 1, 1])
     #expect(try pixel(flat, 150 + 34, 150) == [1, 1, 1, 1])
     #expect(try pixel(flat, 150, 150 - 34) == [1, 1, 1, 1])
     #expect(try pixel(flat, 150 + 42, 150) == [0, 0, 0, 1])
-    // It follows the disc, not the image's square: its corners are still the screenshot.
     #expect(try pixel(flat, 104, 104) == [0, 0, 0, 1])
 }
 
@@ -329,14 +305,12 @@ private func count(_ image: CGImage, where matches: ([CGFloat]) -> Bool) throws 
     #expect(doc.style(of: .annotation(image)).isEmpty)
     #expect(doc.captureStyle.isEmpty)
     #expect(doc.canvasRect == doc.fullRect)
-    // What the popover offers: no outline on an opaque image, and only an outline on text.
     #expect(StyleKind.image.borders(transparent: false) == [.hairline, .solid])
     #expect(StyleKind.image.borders(transparent: true) == [.hairline, .solid, .outline])
     #expect(StyleKind.text.borders(transparent: false) == [.outline])
     #expect(StyleKind.mark.borders(transparent: true).isEmpty)
 }
 
-/// Whether `a` and `b` are the same rect but for rounding.
 private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     abs(a.minX - b.minX) < 1e-9 && abs(a.minY - b.minY) < 1e-9 && abs(a.width - b.width) < 1e-9 && abs(a.height - b.height) < 1e-9
 }
@@ -345,7 +319,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     var mark = arrow(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 100))
     let plain = mark.paintedBounds
     mark.style = ObjectStyle(shadow: soft)
-    // Soft reaches 12 above, 24 to each side and 36 below.
     #expect(same(mark.paintedBounds, CGRect(x: plain.minX - 24, y: plain.minY - 12, width: plain.width + 48, height: plain.height + 48)))
     mark.style = ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 1))
     #expect(same(mark.paintedBounds, plain.insetBy(dx: -20, dy: -20)))
@@ -354,7 +327,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     let unstyled = label.paintedBounds
     label.style = ObjectStyle(border: Border(kind: .outline, lineWidth: 3, color: RGBA(1, 1, 1)))
     #expect(same(label.paintedBounds, unstyled.insetBy(dx: -3, dy: -3)))
-    // The outline casts the shadow along with the letters.
     label.style.shadow = soft
     #expect(same(label.paintedBounds, CGRect(x: unstyled.minX - 27, y: unstyled.minY - 15, width: unstyled.width + 54, height: unstyled.height + 54)))
 }
@@ -364,7 +336,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     line.style = ObjectStyle(shadow: soft)
     var doc = EditorDocument(base: filled(width: 300, height: 200, grey: 1), annotations: [line])
     var flat = try #require(AnnotationRenderer.flatten(doc))
-    // Darker below the line than as far above it, and the line itself drawn once over its shadow.
     #expect(try pixel(flat, 150, 120)[1] < 0.99)
     #expect(try pixel(flat, 150, 120)[1] < pixel(flat, 150, 80)[1])
     #expect(try pixel(flat, 150, 100) == [1, 0, 0, 1])
@@ -372,7 +343,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     doc.annotations[0].style = ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 1))
     doc.base = filled(width: 300, height: 200, grey: 0)
     flat = try #require(AnnotationRenderer.flatten(doc))
-    // On black, the glow around the line, which spans 98 to 102, is red, evenly above and below.
     let above = try pixel(flat, 150, 94), below = try pixel(flat, 150, 105)
     #expect(above[0] > 0.05 && above[1] < 0.01 && above[2] < 0.01)
     #expect(abs(above[0] - below[0]) < 0.02)
@@ -389,7 +359,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     label.style = ObjectStyle(border: Border(kind: .outline, lineWidth: 3, color: RGBA(0, 0, 1)))
     doc.annotations = [label]
     let outlined = try #require(AnnotationRenderer.flatten(doc))
-    // Core Text strokes in the outline's colour, and the letters stay red over it, as many of them as before.
     #expect(try count(outlined, where: isBlue) > 200)
     #expect(try abs(count(outlined, where: isRed) - red) < red / 20)
 }
@@ -411,23 +380,16 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     doc.annotations[3].cornerRadius = 6
     let untouched = Array(doc.annotations[4...])
     let copied = try #require(doc.copyStyle(of: .annotation(ids[0]), scale: 2))
-    // Copied in points: Float's 64 pixel elevation on a Retina image is 32 points, and the medium border 4.
     #expect(copied.style.shadow?.elevation == 32 && copied.style.border?.lineWidth == 4 && copied.cornerRadius == 8)
     doc.pasteStyle(copied, to: [.capture] + ids.dropFirst().map { .annotation($0) }, scale: 2, margin: 16)
-    // The screenshot takes all of it.
     #expect(doc.captureStyle == source.style)
     #expect(doc.captureCornerRadius == 16)
-    // A mark takes the shadow only, keeping its own corners.
     #expect(doc.annotations[1].style == ObjectStyle(shadow: source.style.shadow))
     #expect(doc.annotations[3].style == ObjectStyle(shadow: source.style.shadow))
     #expect(doc.annotations[3].cornerRadius == 6)
-    // Text takes the shadow and keeps its outline, since it can't have a solid border.
     #expect(doc.annotations[2].style == ObjectStyle(shadow: source.style.shadow, border: outlined.style.border))
-    // A note, and kinds Style is off for, are left alone.
     #expect(Array(doc.annotations[4...]) == untouched)
 
-    // A medium text outline pasted on a cut-out image is the image's medium outline, and no border pasted on an image
-    // removes its border; corners from text leave the image's alone.
     var target = sticker(CGRect(x: 0, y: 0, width: 60, height: 60), radius: 20)
     target.style = ObjectStyle(border: .hairline)
     target.cornerRadius = 4
@@ -438,7 +400,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     scene.pasteStyle(CopiedStyle(style: ObjectStyle(shadow: soft), source: .image), to: [.annotation(target.id)], scale: 1, margin: 16)
     #expect(scene.annotations[0].style == ObjectStyle(shadow: soft))
     #expect(scene.annotations[0].cornerRadius == nil)
-    // A mark has no border to paste, so the image keeps its.
     scene.annotations[0].style = ObjectStyle(border: .hairline)
     scene.pasteStyle(CopiedStyle(style: ObjectStyle(), source: .mark), to: [.annotation(target.id)], scale: 1, margin: 16)
     #expect(scene.annotations[0].style == ObjectStyle(border: .hairline))
@@ -460,7 +421,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     let json = #"{"border":{"kind":"hairline"}}"#
     let decoded = try JSONDecoder().decode(ObjectStyle.self, from: Data(json.utf8))
     #expect(decoded == ObjectStyle(border: .hairline))
-    // A hairline still saves as it did, so the version before still reads it.
     let saved = try #require(String(data: JSONEncoder().encode(decoded), encoding: .utf8))
     #expect(saved == json)
 }
@@ -509,7 +469,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     Preferences.registerDefaults(in: store)
     let prefs = Preferences(store: store)
     #expect(prefs.editorStyle.objectStyles.isEmpty)
-    // Remembered in points, so a Retina document gets twice the pixels; the screenshot always starts plain.
     let glow = ShadowPreset.glow.shadow(scale: 1)
     var style = prefs.editorStyle
     style.objectStyles = [.mark: ObjectStyle(shadow: glow), .capture: ObjectStyle(border: .hairline)]
@@ -525,11 +484,9 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
 @Test func aStylePastesOnAnythingOfAKindWithoutADocument() {
     let solid = Border(kind: .solid, lineWidth: EditorStyle.widths[2], color: RGBA(1, 0, 0))
     let copied = CopiedStyle(style: ObjectStyle(shadow: soft, border: solid), cornerRadius: 6, source: .image)
-    // A video clip's picture is an opaque image: it takes all of it, at the scale of its canvas.
     let clip = copied.pasted(on: ObjectStyle(border: .hairline), of: .image, transparent: false, scale: 2)
     #expect(clip == ObjectStyle(shadow: soft, border: solid).scaled(by: 2))
     #expect(copied.pastedCornerRadius(on: .image, scale: 2) == 12)
-    // Text takes the shadow and keeps its outline, and has no corners.
     let outline = Border(kind: .outline, lineWidth: 1, color: RGBA(0, 0, 0))
     #expect(copied.pasted(on: ObjectStyle(border: outline), of: .text, transparent: false, scale: 1) == ObjectStyle(shadow: soft, border: outline))
     #expect(copied.pastedCornerRadius(on: .text, scale: 1) == nil)

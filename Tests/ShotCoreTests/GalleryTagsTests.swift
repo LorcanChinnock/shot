@@ -59,7 +59,6 @@ private func item(_ name: String) -> GalleryItem {
     try GalleryTags.setTags(["Bug", "Client A"], of: file)
     #expect(Set(GalleryTags.tags(of: file)) == ["Bug", "Client A"])
 
-    // They go wherever the file does.
     let moved = Gallery.move([file], to: Gallery.folderURL("Clients", in: folder))
     let there = try #require(moved.moved.first?.to)
     #expect(Set(GalleryTags.tags(of: there)) == ["Bug", "Client A"])

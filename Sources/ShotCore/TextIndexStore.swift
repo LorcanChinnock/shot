@@ -3,9 +3,6 @@ import os
 
 private let log = Logger.shot("text-index")
 
-/// Where the text index is kept: app-private in `~/Library/Application Support/<bundle ID>/text-index.json`, beside the
-/// recording marks, never in the capture folder or the files. One JSON file, written atomically, so the MCP server can
-/// read it while the indexer writes.
 public struct TextIndexStore: Sendable {
     public let url: URL
 
@@ -13,12 +10,10 @@ public struct TextIndexStore: Sendable {
         self.url = url
     }
 
-    /// The index of the app with `bundleID`, so Shot and ShotDev keep their own, as `ProjectStore` does.
     public init(bundleID: String) {
         self.init(url: URL.applicationSupportDirectory.appendingPathComponent(bundleID, isDirectory: true).appendingPathComponent("text-index.json"))
     }
 
-    /// The index, or an empty one when there's none yet or it can't be read.
     public func load() -> TextIndex {
         TextIndex.decoded(try? Data(contentsOf: url))
     }
@@ -28,10 +23,6 @@ public struct TextIndexStore: Sendable {
         try index.encoded().write(to: url, options: .atomic)
     }
 
-    /// Reads the text of each screenshot in `folder`, and the folders in it, at any depth, that the index hasn't, newest first, with Vision on
-    /// this Mac. It saves after every `saveEvery` and at the end, calling `saved` each time, so the gallery can show what's
-    /// been read and a run cut short keeps it. An image Vision can't read is kept as having no text, so it isn't tried
-    /// again until it changes. Returns how many it read.
     @discardableResult
     public func update(folder: URL, saveEvery: Int = 10, saved: @Sendable () -> Void = {}) async throws -> Int {
         var index = load()

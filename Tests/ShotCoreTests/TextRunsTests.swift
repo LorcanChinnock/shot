@@ -10,15 +10,12 @@ private func runs(_ pairs: (Int, CGFloat)...) -> TextRuns {
     TextRuns(pairs.map { TextRun(length: $0.0, size: $0.1) })
 }
 
-/// "Big small": "Big " at 48 pixels and "small" at 24, on an image of scale 2, so 24 and 12 points.
 private func mixedText(width: CGFloat? = nil) -> Annotation {
     var text = Annotation(kind: .text("Big small", origin: CGPoint(x: 10, y: 10), fontSize: 48), color: black, lineWidth: 8)
     text.textWidth = width
     text.setTextRuns(runs((4, 48), (5, 24)))
     return text
 }
-
-// MARK: Runs
 
 @Test func runsMergeNeighboursOfOneSizeAndDropEmptyOnes() {
     let merged = runs((2, 10), (0, 30), (3, 10), (1, 20))
@@ -51,9 +48,7 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
 @Test func typingTakesTheSizeOfTheTextBeforeIt() {
     let sizes = runs((3, 10), (3, 20))
     #expect(sizes.replacing(1..<1, withCount: 2, fallback: 5) == runs((5, 10), (3, 20)))
-    // At the end of a run, typing carries it on.
     #expect(sizes.replacing(3..<3, withCount: 1, fallback: 5) == runs((4, 10), (3, 20)))
-    // At the very start, it takes the first run's size.
     #expect(sizes.replacing(0..<0, withCount: 1, fallback: 5) == runs((4, 10), (3, 20)))
     #expect(TextRuns([]).replacing(0..<0, withCount: 2, fallback: 5) == runs((2, 5)))
 }
@@ -72,7 +67,6 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
     #expect(sizes.edited(from: "Big small", to: "Bigger small", fallback: 1) == runs((7, 48), (5, 24)))
     #expect(sizes.edited(from: "Big small", to: "small", fallback: 1) == runs((5, 24)))
     #expect(sizes.edited(from: "Big small", to: "Big small", fallback: 1) == sizes)
-    // An emoji is two UTF-16 code units, as the text field counts them.
     #expect(sizes.edited(from: "Big small", to: "Big 👋small", fallback: 1) == runs((6, 48), (5, 24)))
 }
 
@@ -84,8 +78,6 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
     #expect(sizes.mapping(in: 4..<6) { $0 / 2 } == runs((3, 10), (1, 20), (2, 10)))
     #expect(sizes.setting(30, in: 4..<99) == runs((3, 10), (1, 20), (2, 30)))
 }
-
-// MARK: Annotations
 
 @Test func textSavedBeforeSizesDifferedOpensAsOneSize() throws {
     let id = UUID()
@@ -117,7 +109,6 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
     let decoded = try JSONDecoder().decode(Annotation.self, from: json)
     #expect(decoded == text)
     #expect(decoded.textRuns == runs((4, 48), (5, 24)))
-    // Copying a mark onto the pasteboard keeps its sizes too.
     #expect(try AnnotationClipboard.annotation(from: AnnotationClipboard.data(for: text)).textRuns == text.textRuns)
 }
 
@@ -171,8 +162,6 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
     #expect(animated.textRuns == runs((4, 24), (5, 12)))
 }
 
-// MARK: Layout
-
 @Test func textInOneSizeLaysOutAsBefore() {
     let plain = TextLayout(string: "One\nTwo", fontSize: 30, color: black)
     let withRuns = TextLayout(string: "One\nTwo", fontSize: 30, color: black, runs: TextRuns(length: 7, size: 30))
@@ -190,13 +179,11 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
     #expect(layout.baselines[1] == big + CoreTextShaper.metrics(of: TextFont(size: 24, bold: true)).ascent)
     let oneLine = TextLayout(string: "Big small", fontSize: 48, color: black, runs: runs((4, 48), (5, 24)))
     #expect(oneLine.size.height == big)
-    // Smaller text takes less room across than the same text all at the larger size.
     #expect(oneLine.size.width < TextLayout(string: "Big small", fontSize: 48, color: black).size.width)
     #expect(oneLine.size.width > TextLayout(string: "Big small", fontSize: 24, color: black).size.width)
 }
 
 @Test func mixedTextWrapsByTheWidthOfEachPart() {
-    // At 24, "small small" fits on a line a wrap width this narrow holds; at 48 it wouldn't.
     let width = TextLayout(string: "small small", fontSize: 24, color: black).size.width + 2
     let mixed = TextLayout(string: "Big small small", fontSize: 48, color: black, width: width, runs: runs((4, 48), (11, 24)))
     let large = TextLayout(string: "Big small small", fontSize: 48, color: black, width: width)
@@ -233,9 +220,6 @@ private func mixedText(width: CGFloat? = nil) -> Annotation {
     #expect(mixed.frame.height < plain.frame.height)
 }
 
-// MARK: Drawing
-
-/// The x of the leftmost dark pixel in the topmost row with any, and the lowest row with any, in a white image.
 private func ink(_ image: CGImage) throws -> (topX: Int, bottom: Int) {
     var topX: Int?, bottom = 0
     for y in 0..<image.height {
@@ -247,8 +231,6 @@ private func ink(_ image: CGImage) throws -> (topX: Int, bottom: Int) {
     return (try #require(topX), bottom)
 }
 
-/// Checks `image` shows `smallThenLarge`: the tallest ink starts where the small letters end, not where they would at the
-/// large size, and both sit on the large size's baseline.
 private func expectSmallThenLarge(_ image: CGImage) throws {
     func width(_ size: CGFloat) -> CGFloat { CoreTextShaper.line("aa", font: TextFont(size: size, bold: true), color: black).width }
     let found = try ink(image)
@@ -265,7 +247,6 @@ private func whiteImage(width: Int, height: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-/// "aaHH" with the capitals four times the size of the small letters: the tallest ink is in its right half.
 private func smallThenLarge() -> Annotation {
     var text = Annotation(kind: .text("aaHH", origin: CGPoint(x: 4, y: 4), fontSize: 40), color: black, lineWidth: 40 / 6.0)
     text.setTextRuns(runs((2, 10), (2, 40)))
@@ -287,8 +268,6 @@ private func smallThenLarge() -> Annotation {
     try expectSmallThenLarge(image)
 }
 
-// MARK: The size box
-
 private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, selected: Annotation? = nil, tool: EditorTool = .text) -> AnnotationPalette {
     AnnotationPalette(
         style: EditorStyle(tool: tool), editingText: editing, editingTextIsNew: false, editingSelection: selection, selection: selected,
@@ -303,11 +282,9 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
     #expect(sizing(editing: text, selection: 2..<6).shownSize == nil)
     #expect(sizing(editing: text, selection: 0..<9).shownSize == nil)
     #expect(sizing(selected: text, tool: .select).shownSize == nil)
-    // With a caret, the size there.
     #expect(sizing(editing: text, selection: 6..<6).shownSize == 12)
     #expect(sizing(editing: text, selection: 2..<2).shownSize == 24)
     #expect(sizing(editing: text, selection: 0..<0).shownSize == 24)
-    // Text in one size shows it, as it always has.
     let plain = Annotation(kind: .text("Hello", origin: .zero, fontSize: 48), color: black, lineWidth: 8)
     #expect(sizing(editing: plain, selection: 0..<5).shownSize == 24)
     #expect(sizing(editing: plain, selection: 1..<3).shownSize == 24)
@@ -318,12 +295,10 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
     palette.setShownSize(18)
     #expect(palette.editingText?.textRuns == runs((4, 48), (5, 36)))
     #expect(palette.style.width == EditorStyle().width)
-    // A mixed part all takes the size typed.
     var mixed = sizing(editing: mixedText(), selection: 2..<6)
     mixed.setShownSize(30)
     #expect(mixed.editingText?.textRuns == runs((2, 48), (4, 60), (3, 24)))
     #expect(mixed.editingText?.textSize == 60)
-    // Part of text in one size, too.
     var plain = sizing(editing: Annotation(kind: .text("Hello", origin: .zero, fontSize: 48), color: black, lineWidth: 8), selection: 0..<2)
     plain.setShownSize(12)
     #expect(plain.editingText?.textRuns == runs((2, 24), (3, 48)))
@@ -336,22 +311,18 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
     part.stepLineWidth(by: -1)
     part.stepLineWidth(by: -1)
     #expect(part.editingText?.textRuns == runs((4, 48), (5, 18)))
-    // A mixed part steps its largest and keeps the rest in proportion.
     var mixed = sizing(editing: mixedText(), selection: 2..<6)
     mixed.stepLineWidth(by: 1)
     #expect(mixed.editingText?.textRuns == runs((2, 48), (2, 60), (2, 30), (3, 24)))
 }
 
 @Test func withNothingOrEverythingSelectedTheWholeTextScales() {
-    // Everything selected: the largest part becomes the size typed.
     var all = sizing(editing: mixedText(), selection: 0..<9)
     all.setShownSize(36)
     #expect(all.editingText?.textRuns == runs((4, 72), (5, 36)))
-    // A caret steps the size at the caret, and the rest keeps its proportion.
     var caret = sizing(editing: mixedText(), selection: 6..<6)
     caret.stepLineWidth(by: 1)
     #expect(caret.editingText?.textRuns == runs((4, 72), (5, 36)))
-    // A selected mark that isn't being edited steps its largest part.
     var mark = sizing(selected: mixedText(), tool: .select)
     #expect(mark.canStepLineWidth(by: -1))
     mark.stepLineWidth(by: -1)
@@ -359,17 +330,14 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
 }
 
 @Test func scaledPartsStayWithinTheSizesAndOnHalfPoints() {
-    // 6 is the smallest text size, so scaling 24 and 12 down to 6 leaves both at 6.
     var smallest = sizing(editing: mixedText(), selection: 0..<9)
     smallest.setShownSize(6)
     #expect(smallest.editingText?.textRuns == runs((9, 12)))
-    // 13 scaled by 30/24 is 16.25, which shows as 16.5.
     var text = mixedText()
     text.setTextRuns(runs((4, 48), (5, 26)))
     var stepped = sizing(editing: text, selection: 0..<0)
     stepped.stepLineWidth(by: 1)
     #expect(stepped.editingText?.textRuns == runs((4, 60), (5, 33)))
-    // Text whose largest part is the largest size can't step larger.
     var largest = mixedText()
     largest.setTextRuns(runs((4, 192), (5, 24)))
     #expect(!sizing(editing: largest, selection: 0..<9).canStepLineWidth(by: 1))
@@ -377,7 +345,6 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
 }
 
 @Test func aNotesPartsShowInTheNotesSizes() throws {
-    // A note at width 4 on a 2x image: 32 pixels, which shows as 20.
     var note = Annotation(kind: .note("Big small", rect: CGRect(x: 0, y: 0, width: 300, height: 0)), color: RGBA.presets[2], lineWidth: 8)
     var palette = sizing(editing: note, selection: 4..<9, tool: .note)
     #expect(palette.shownSize == 20)

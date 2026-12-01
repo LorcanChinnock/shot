@@ -1,16 +1,4 @@
 #!/bin/bash
-# Removes Shot from this Mac.
-#
-#   curl -fsSL https://shot.lorcanchinnock.com/uninstall.sh | bash
-#   curl -fsSL https://shot.lorcanchinnock.com/uninstall.sh | bash -s -- --everything
-#
-# By default this quits Shot and moves the app to the Trash, and keeps your settings, permissions and saved versions,
-# so installing Shot again picks up where you left off. With --everything it also removes those. Your captures stay in
-# your save folder either way.
-#
-# Environment: SHOT_UNINSTALL_APPS (the folder holding Shot.app) and SHOT_UNINSTALL_HOME (the home folder) exist so
-# scripts/test-uninstall.sh can run this against a local folder. With SHOT_UNINSTALL_HOME set, the script touches only
-# files under it and leaves the real preferences and permissions alone.
 set -euo pipefail
 
 EVERYTHING=0
@@ -22,8 +10,6 @@ ID="dev.lorcan.Shot"
 say() { printf '%s\n' "$*"; }
 fail() { printf 'Shot was not removed: %s\n' "$*" >&2; exit 1; }
 
-# Finds Shot.app in the folder from SHOT_UNINSTALL_APPS, or else /Applications and then ~/Applications (where the
-# installer puts it when /Applications isn't writable).
 find_app() {
     local dir
     for dir in "${SHOT_UNINSTALL_APPS:-/Applications}" "$HOME_DIR/Applications"; do
@@ -57,7 +43,6 @@ main() {
     fi
 
     if [ "$EVERYTHING" = 1 ]; then
-        # macOS can only look up Shot's permissions while the app is still installed, so this comes before the Trash.
         if [ "$TESTING" = 0 ]; then
             tccutil reset All "$ID" > /dev/null 2>&1 || say "Couldn't clear Shot's permissions. Remove Shot in System Settings › Privacy & Security."
             defaults delete "$ID" > /dev/null 2>&1 || true
@@ -67,7 +52,6 @@ main() {
             "$HOME_DIR/Library/Application Support/$ID" \
             "$HOME_DIR/Library/Caches/$ID" \
             "$HOME_DIR/Library/HTTPStorages/$ID"
-        # TMPDIR is per user and folder-per-app; skip it in a test, which has no real one.
         [ "$TESTING" = 0 ] && rm -rf "${TMPDIR:-/tmp}/Shot"
         say "Removed Shot's settings, permissions, saved versions and temporary files."
     fi
@@ -92,5 +76,4 @@ main() {
     say "If Shot was set to open at login, remove it in System Settings › General › Login Items & Extensions."
 }
 
-# Everything runs from this one call, so a download cut off halfway can't run a partial script.
 main "$@"

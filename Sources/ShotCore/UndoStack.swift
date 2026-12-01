@@ -9,7 +9,6 @@ public struct UndoStack<State> {
     public var canUndo: Bool { !past.isEmpty }
     public var canRedo: Bool { !future.isEmpty }
 
-    /// Call with the state *before* a change.
     public mutating func record(_ state: State) {
         past.append(state)
         future.removeAll()
@@ -33,8 +32,6 @@ public struct UndoStack<State> {
 }
 
 extension UndoStack where State: Equatable {
-    /// Records `before`, the state as a gesture such as a drag began, as one step, unless `after`, the state as it
-    /// ended, is the same: a drag that ends where it began leaves nothing to undo. Returns whether it recorded.
     @discardableResult
     public mutating func record(_ before: State, endingAt after: State) -> Bool {
         guard before != after else {

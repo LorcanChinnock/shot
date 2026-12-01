@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-/// A `width` by `height` image whose every pixel differs, with alpha from opaque at the top to almost clear at the
-/// bottom, so a round trip that loses any pixel, its colour or its transparency shows.
 private func gradient(width: Int, height: Int) throws -> CGImage {
     let ctx = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     for y in 0 ..< height {
@@ -37,7 +35,6 @@ func aDecodedPNGEncodesAndDecodesToTheSamePixels(scale: CGFloat) throws {
 @Test func aBitmapIsTopRowFirst() throws {
     let ctx = try #require(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     ctx.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
-    // CoreGraphics' origin is at the bottom left, so this is the top row.
     ctx.fill(CGRect(x: 0, y: 1, width: 2, height: 1))
     let image = try #require(ctx.makeImage())
     let bitmap = try #require(Bitmap(image))

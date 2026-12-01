@@ -17,7 +17,6 @@ import Testing
 }
 
 @Test func zoomingKeepsTheAnchorTimeUnderTheCursor() {
-    // 10 s over 800 pt at 4× is 3200 pt wide; 5 s sits at 1600, so to stay at x 400 the view starts at 1200.
     #expect(TimelineZoom.offset(keeping: 5, atViewX: 400, duration: 10, zoom: 4, viewWidth: 800) == 1200)
     #expect(TimelineZoom.offset(keeping: 0.1, atViewX: 400, duration: 10, zoom: 4, viewWidth: 800) == 0)
     #expect(TimelineZoom.offset(keeping: 10, atViewX: 0, duration: 10, zoom: 4, viewWidth: 800) == 2400)

@@ -30,19 +30,16 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
 }
 
 @Test func theToolbarStylesTheNextAnnotationUnlessOnePickedWithSelectIsSelected() {
-    // Nothing selected: only the next annotation changes.
     var idle = palette(tool: .arrow)
     idle.setColor(blue)
     #expect(idle.style.color == blue)
     #expect(idle.selection == nil)
 
-    // The annotation just drawn is still selected: it and the next one change.
     var drawn = palette(tool: .arrow, selection: arrow)
     drawn.setColor(blue)
     #expect(drawn.selection?.color == blue)
     #expect(drawn.style.color == blue)
 
-    // One picked with the select tool restyles alone.
     var picked = palette(tool: .select, selection: arrow)
     picked.setColor(blue)
     picked.setLineWidth(points: 2)
@@ -50,7 +47,6 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(picked.selection?.lineWidth == 4)
     #expect(picked.style == EditorStyle(tool: .select))
 
-    // Notes and the highlighter keep their own colour.
     var highlighter = palette(tool: .highlight)
     highlighter.setColor(blue)
     #expect(highlighter.style.highlightColor == blue)
@@ -72,7 +68,6 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     new.setLineWidth(points: 8)
     #expect(new.style.noteColor == blue)
     #expect(new.style.color == EditorStyle().color)
-    // A note's alignment is the next note's, not the next text's.
     #expect(new.style.noteAlignment == .right)
     #expect(new.style.alignment == EditorStyle().alignment)
     #expect(new.style.width == 8)
@@ -134,7 +129,6 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
 }
 
 @Test func theWidthShownIsTheSelectionsInPoints() {
-    // At 2 pixels per point, the arrow's 8 pixels are 4 points.
     #expect(palette(selection: arrow).shownWidth == 4)
     var odd = arrow
     odd.lineWidth = 13
@@ -150,7 +144,6 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     drawn.stepLineWidth(by: -1)
     drawn.stepLineWidth(by: -1)
     #expect(drawn.selection?.lineWidth == 6)
-    // From between two steps, a step goes to the next one along.
     var odd = arrow
     odd.lineWidth = 7
     var fromOdd = palette(tool: .select, selection: odd)
@@ -425,13 +418,11 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(shaped.style.shape == .ellipse)
     #expect(shaped.style.fill == blue)
 
-    // A note keeps its colour in the note slot, and the stroke colour stays.
     var noted = palette(tool: .note, selection: note)
     noted.takeStyleOfSelection()
     #expect(noted.style.noteColor == note.color)
     #expect(noted.style.color == EditorStyle().color)
 
-    // With the select tool, or while text is being typed, nothing changes.
     var selecting = palette(tool: .select, selection: dashed)
     selecting.takeStyleOfSelection()
     #expect(selecting.style == EditorStyle(tool: .select))

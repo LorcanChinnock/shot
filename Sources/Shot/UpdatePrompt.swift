@@ -3,22 +3,15 @@ import Observation
 import ShotCore
 import SwiftUI
 
-/// What the update window shows, which `UpdateUserDriver` moves along as Sparkle reports each step.
 @MainActor
 @Observable
 final class UpdatePromptModel {
     enum Phase: Equatable {
-        /// A check you asked for is running.
         case checking
-        /// A new version is on offer: Skip, Later and Install and Relaunch.
         case offer
-        /// Downloading, with the bar filling as the bytes arrive.
         case downloading
-        /// Unpacking and checking the download, from 0 to 1.
         case preparing(Double)
-        /// Unpacked and waiting for Install and Relaunch.
         case ready
-        /// Shot is quitting so the update can go in, and relaunches after.
         case installing
     }
 
@@ -35,7 +28,6 @@ final class UpdatePromptModel {
     var offer: UpdateOffer?
     var download = UpdateDownloadProgress()
     var buttons: UpdatePromptButtons?
-    /// Sparkle's "Automatically download and install updates in the future".
     var installsAutomatically = false {
         didSet {
             if installsAutomatically != oldValue {
@@ -43,7 +35,6 @@ final class UpdatePromptModel {
             }
         }
     }
-    /// The download can be cancelled until Sparkle starts unpacking it.
     var canCancel = true
     var actions = Actions()
 
@@ -70,9 +61,6 @@ final class UpdatePromptModel {
     }
 }
 
-/// Shot's own update window (Capture › Permission card… › Update available), in place of Sparkle's. One card carries
-/// the whole update: the check you asked for, the offer with what's new, the download, and the relaunch. Errors, "up to
-/// date" and Sparkle's first-run question stay Sparkle's own alerts.
 final class UpdatePromptWindow: FloatingPanelWindow {
     let model: UpdatePromptModel
     private var shownOnce = false
@@ -84,8 +72,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
         self.model = model
         let size = NSSize(width: UpdatePromptView.width(Preferences().textSize), height: 200)
         super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless])
-        // Floating, so an update offered while you work opens on top of other windows, other apps' included, even
-        // while Shot isn't the active app. The menu bar menu still brings it back.
         level = .floating
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
@@ -98,8 +84,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
         contentView?.layoutSubtreeIfNeeded()
     }
 
-    /// Esc does what closing Sparkle's window did: Later for an offer, Cancel while checking or downloading. It can't
-    /// close the window while the update is being unpacked or installed, as Sparkle's couldn't.
     override func cancelOperation(_ sender: Any?) {
         switch model.phase {
         case .offer:
@@ -113,9 +97,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
         }
     }
 
-    /// Brings the window to the front, and with `activating` makes Shot active and the window key; without it, the
-    /// window shows on top but leaves the keyboard where it is. The first time, it's centred on the screen with the
-    /// pointer and rises a few points as it fades in, or only fades with Reduce Motion.
     func present(activating: Bool) {
         if activating {
             NSApp.activate()
@@ -127,7 +108,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
         let firstTime = !shownOnce
         shownOnce = true
         if firstTime {
-            // Let the content take its height first, so the frame below has it.
             contentView?.layoutSubtreeIfNeeded()
             let frame = centred(frame.size)
             let reduced = Motion.reduced
@@ -138,7 +118,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
                 context.duration = reduced ? Moment.reducedFade : Moment.panelArrive.duration
                 context.timingFunction = reduced ? CAMediaTimingFunction(name: .easeOut) : Motion.arriveCurve
                 animator().alphaValue = 1
-                // Only the origin moves, so a height the content asks for meanwhile isn't undone.
                 if !reduced {
                     animator().setFrameOrigin(frame.origin)
                 }
@@ -157,7 +136,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
         }
     }
 
-    /// Has VoiceOver read the update's title and subtitle.
     func announce() {
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
             .announcement: "\(model.title). \(model.subtitle)", .priority: NSAccessibilityPriorityLevel.high.rawValue,
@@ -169,8 +147,6 @@ final class UpdatePromptWindow: FloatingPanelWindow {
         return NSRect(x: (screen.midX - size.width / 2).rounded(), y: (screen.midY - size.height / 2).rounded(), width: size.width, height: size.height)
     }
 
-    /// Takes the height the content needs, keeping the top edge where it is, so the buttons swapping for a progress
-    /// bar never makes the header jump.
     private func fit(_ size: CGSize) {
         let wanted = NSSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
         guard wanted != frame.size, wanted.width > 0, wanted.height > 0 else {
@@ -191,7 +167,6 @@ struct UpdatePromptView: View {
     static let padding: CGFloat = 16
     static let icon: CGFloat = 40
 
-    /// 330 pt on the board, wider with Settings › Text size so the text wraps as it does there.
     static func width(_ textSize: TextSize) -> CGFloat {
         (330 * CGFloat(textSize.scale)).rounded()
     }
@@ -221,17 +196,11 @@ struct UpdatePromptView: View {
         }
         .frame(width: Self.width(textSize), alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        // The panel has no title bar, so a drag anywhere outside the controls moves it; `isMovableByWindowBackground`
-        // never reaches a hosting view's content. SwiftUI gestures, not an AppKit view, so the buttons and the
-        // selectable version line keep their own clicks and drags. This one covers the icon and the title, which sit in
-        // front of the background below and would otherwise take the drag.
         .gesture(WindowDragGesture())
-        // The gaps between them, with no content shape above, reach this one.
         .background {
             Color.clear
                 .contentShape(Rectangle())
                 .gesture(WindowDragGesture())
-                // The first click on the panel while it's in the background drags it too.
                 .allowsWindowActivationEvents(true)
         }
         .background(Theme.group, in: shape)
@@ -306,8 +275,6 @@ struct UpdatePromptView: View {
         }
     }
 
-    /// Skip on the left, then Later and Install and Relaunch. When a long translation or a large text size leaves no
-    /// room, Skip moves under the other two.
     private var offerButtons: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
@@ -406,7 +373,6 @@ struct UpdatePromptView: View {
         }
     }
 
-    /// The Float edge: black at 20% in light and white at 14% in dark, and 60% ink with Increase Contrast.
     private var edge: Color {
         if increased {
             return Theme.ink.opacity(0.6)
@@ -415,7 +381,6 @@ struct UpdatePromptView: View {
     }
 }
 
-/// The release's changes as a bulleted list on the window's tinted band, between hairlines. A long list scrolls.
 private struct Highlights: View {
     let items: [String]
     let increased: Bool
@@ -441,8 +406,6 @@ private struct Highlights: View {
         .padding(.top, 10)
         .padding(.bottom, 12)
 
-        // A scroll view gives the card no height of its own, which left the window too short, so only a long list
-        // scrolls, at a fixed height.
         Group {
             if items.count > 6 {
                 ScrollView { list }

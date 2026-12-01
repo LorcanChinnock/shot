@@ -161,7 +161,6 @@ private func sections(_ track: Track) -> [Range<Double>] {
     let origin = project()
     let trimmed = try #require(origin.trimmingMain(.start, toSource: 4))
     #expect(sections(trimmed.main) == [4..<10])
-    // Dragging from the same origin back past the start extends the clip to the start of the recording.
     let extended = try #require(origin.trimmingMain(.start, toSource: -3))
     #expect(extended == origin)
 }
@@ -189,7 +188,6 @@ private func sections(_ track: Track) -> [Range<Double>] {
 @Test func handlesStopWhereLessThanTheMinimumWouldBeLeft() throws {
     let cut = try #require(project().cutting(source: 0.5..<9.95))
     #expect(abs(cut.duration - 0.55) < 1e-9)
-    // Clamped to leave 0.1 before the end, which the cut already leaves less than.
     #expect(cut.trimmingMain(.start, toSource: 9.9) == nil)
     #expect(cut.trimmingMain(.end, toSource: 0.2) != nil)
 }
@@ -209,9 +207,6 @@ private func sections(_ track: Track) -> [Range<Double>] {
     #expect(decoded == edited)
 }
 
-/// The project and the `TrimRange`/`CutList` model it replaced must keep the same sections after any run of edits.
-/// Handle drags that pass over a cut, and cuts that reach the range's edge, are left out: trimming a clip away deletes the cut, where `CutList` kept it
-/// to come back if the handle was dragged out again.
 @Test func projectEditsMatchTheTrimRangeAndCutListModel() throws {
     var generator = SeededGenerator(seed: 7)
     for _ in 0..<300 {
@@ -224,7 +219,6 @@ private func sections(_ track: Track) -> [Range<Double>] {
             let b = Double.random(in: 0...20, using: &generator).rounded(toPlaces: 2)
             switch Int.random(in: 0..<3, using: &generator) {
             case 0:
-                // Handle drags start from the current state, as a new drag does.
                 let moved = range.moving(.start, to: a, duration: 20)
                 if cuts.allows(moved), !crosses(cuts, moved), let next = edited.trimmingMain(.start, toSource: a) {
                     range = moved
@@ -240,7 +234,6 @@ private func sections(_ track: Track) -> [Range<Double>] {
                 }
             default:
                 let selection = min(a, b)..<max(a, b)
-                // A cut reaching an edge of the range is a trim, so it's left out like a drag across a cut.
                 guard a != b, selection.lowerBound > range.start, selection.upperBound < range.end else { continue }
                 if let next = cuts.cutting(selection, from: range), let project = edited.cutting(source: selection) {
                     cuts = next

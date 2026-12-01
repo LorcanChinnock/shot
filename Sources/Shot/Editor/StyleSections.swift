@@ -1,14 +1,9 @@
 import ShotCore
 import SwiftUI
 
-/// One of the target's own style sections, from Edit › Image editor · style: its corners, its shadow tiles with their
-/// sliders, or its border tiles with the width and colour. The image editor's Style panel and the video editor's
-/// Inspector both show them. Pointing at a tile shows it on the target; clicking it applies it.
 struct StyleSection<Model: StyleEditing>: View {
     @Bindable var model: Model
-    /// `.corners`, `.shadow` or `.border`; any other draws nothing.
     let section: StylePanelLayout.Section
-    /// How wide the sliders are: the panel's width less its sides.
     let sliderWidth: CGFloat
 
     var body: some View {
@@ -93,7 +88,6 @@ struct StyleSection<Model: StyleEditing>: View {
         }
     }
 
-    /// The width, S, M or L, and the colour of a solid border or an outline.
     private func borderOptions(_ border: Border, on kind: StyleKind) -> some View {
         let widths = Border.widths(border.kind, on: kind)
         return VStack(alignment: .leading, spacing: 6) {
@@ -101,7 +95,6 @@ struct StyleSection<Model: StyleEditing>: View {
                 Text("Width")
                     .font(.scaled(12, weight: .semibold))
                     .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
-                    // At least 60 pt so the sizes line up, and wider for a long name such as "Épaisseur" at a larger text size.
                     .frame(minWidth: 60, alignment: .leading)
                     .fixedSize()
                 ForEach(widths.indices, id: \.self) { index in
@@ -130,7 +123,6 @@ struct StyleSection<Model: StyleEditing>: View {
     }
 }
 
-/// A shadow or border tile: the target's style with one change made to it.
 private struct StylePreset: Identifiable {
     let id: String
     let title: String
@@ -139,8 +131,6 @@ private struct StylePreset: Identifiable {
     let swatch: StylePresetSwatch
 }
 
-/// A card with the preset's look over its name. The chosen one is the group fill with a 1.5 pt ring in the text colour,
-/// as on the board. Pointing at it shows it on the target until the pointer moves off.
 private struct StylePresetTile<Model: StyleEditing>: View {
     let preset: StylePreset
     let model: Model
@@ -187,7 +177,6 @@ private struct StylePresetTile<Model: StyleEditing>: View {
             if inside {
                 model.stylePreview = preset.style
             } else if model.stylePreview == preset.style {
-                // Moving straight onto another tile can report entering it before leaving this one.
                 model.stylePreview = nil
             }
         }

@@ -1,11 +1,4 @@
 #!/bin/zsh
-# Sends a shot-dev:// link to the ShotDev that's running, such as the one Xcode's Run started.
-#
-#   scripts/shotdev-open.sh 'shot-dev://pick-color'
-#
-# A plain `open 'shot-dev://…'` lets LaunchServices pick any ShotDev it has seen, such as a stale build in another
-# checkout's DerivedData, and starts it if it isn't running. This sends the link to the running copy by its path, and
-# stops when none or more than one is running, so a test never reaches the wrong build.
 set -euo pipefail
 
 if [[ $# -ne 1 || $1 != shot-dev://* ]]; then

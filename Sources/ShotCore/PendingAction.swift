@@ -1,4 +1,3 @@
-/// An action held back so it can still be undone; exactly one of `commit` or `undo` runs, once.
 @MainActor
 public final class PendingAction {
     private var commitAction: (() -> Void)?

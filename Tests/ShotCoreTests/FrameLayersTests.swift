@@ -11,7 +11,6 @@ private func picture(_ name: String) -> FrameLayers.Source<String> {
     .picture(name, Clip(source: URL(fileURLWithPath: "/nowhere/\(name).mp4"), sourceDuration: 10, size: CGSize(width: 640, height: 360)))
 }
 
-/// Each layer, bottom to top: a picture by its name, and a run of annotations by where each is.
 private func names(_ layers: [FrameLayers.Layer<String>]) -> [String] {
     layers.map { layer in
         switch layer {
@@ -67,12 +66,9 @@ private func layers(
     let added = mark(at: 500)
     let stack: [FrameLayers.Source<String>] = [.annotation(below), .annotation(edited), picture("top")]
 
-    // In its place in the stack, under the picture, with a new one on top of everything.
     #expect(names(layers(stack, hidden: [edited.id], drawn: [moved, added])) == ["0 300", "top", "500"])
-    // Moved to where it isn't showing yet, it draws nowhere; a new one that isn't showing yet doesn't draw either.
     moved.start = 5
     #expect(names(layers(stack, hidden: [edited.id], drawn: [moved, mark(at: 500, start: 5)])) == ["0", "top"])
-    // Hidden with nothing drawn in its place, as while it's deleted.
     #expect(names(layers(stack, hidden: [edited.id])) == ["0", "top"])
 }
 

@@ -6,8 +6,6 @@ import Testing
 
 private let canvas = CGSize(width: 640, height: 360)
 
-/// The end of each request that started before a cancel but ended after it. Requests that started before the log
-/// did, and ended before its first cancel, aren't counted.
 private func endedAfterTheirCancel(_ events: [RequestLog.Event]) -> [RequestLog.Event] {
     var open: [Double] = []
     var cancelled = false
@@ -113,13 +111,10 @@ extension CompositingMediaTests {
         let base = temp("base.mp4"), top = temp("top.mp4"), output = temp("out.mp4")
         defer { [base, top, output].forEach { try? FileManager.default.removeItem(at: $0) } }
         try await writeSolidVideo(to: base, color: .black, size: canvas, seconds: 2)
-        // 320 × 180 stored and rotated a quarter turn clockwise: it plays as 180 × 320, its stored top-left
-        // marker (green) ending up at the top right.
         try await writeSolidVideo(to: top, color: .red, corner: .green, size: CGSize(width: 320, height: 180), seconds: 2, rotated: true)
         let media = ImportedMedia(source: top, duration: 2, size: CGSize(width: 180, height: 320), hasAudio: false)
         let project = try #require(Project(source: base, duration: 2, canvasSize: canvas, hasAudio: false).importing(media, at: 0)).project
         try await ProjectExporter.export(project, to: output)
-        // Fitted by height the picture is 202.5 × 360, centred: spans x from 0.34 to 0.66 of the canvas.
         #expect(try await pixel(in: output, at: 1, x: 0.5, y: 0.5).isNear(.red))
         #expect(try await pixel(in: output, at: 1, x: 0.64, y: 0.05).isNear(.green), "marker at the top right")
         #expect(try await pixel(in: output, at: 1, x: 0.36, y: 0.05).isNear(.red), "not the top left")
@@ -157,7 +152,6 @@ extension CompositingMediaTests {
         let first = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil)), last = try #require(CGImageSourceCreateImageAtIndex(source, 19, nil))
         #expect(first.width == 320 && first.height == 180)
         let (a, b) = (try average(first), try average(last))
-        // Video and GIF palettes both shift flat colours a little.
         #expect(a.isNear(.red, tolerance: 90) && b.isNear(.green, tolerance: 90), "first \(a) last \(b)")
         let estimate = try await GIFExporter.estimatedSize(of: built, fps: 10, maxWidth: 320)
         #expect(estimate > 0)
@@ -176,7 +170,6 @@ extension CompositingMediaTests {
         defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
         for color in [Color(r: 200, g: 80, b: 40), Color(r: 40, g: 160, b: 220), Color(r: 128, g: 128, b: 128)] {
             try await writeSolidVideo(to: base, color: color, size: canvas, seconds: 1)
-            // A hair off full size so it takes the composite path.
             let plain = Project(source: base, duration: 1, canvasSize: canvas, hasAudio: false)
             let project = try #require(plain.setting(transform: ClipTransform(scale: 1.001), of: plain.main.clips[0].id))
             try await ProjectExporter.export(project, to: output)
@@ -207,7 +200,6 @@ extension CompositingMediaTests {
         let marker = Annotation(kind: .highlight(CGRect(x: 160, y: 90, width: 320, height: 180)), color: RGBA(1, 1, 0), lineWidth: 2)
         let project = Project(source: base, duration: 2, canvasSize: canvas, hasAudio: false).adding(annotation: marker, at: 0, duration: 2).project
         try await ProjectExporter.export(project, to: output)
-        // Yellow multiplied over blue leaves almost none of either.
         let inside = try await pixel(in: output, at: 1, x: 0.5, y: 0.5)
         #expect(inside.r < 80 && inside.g < 80 && inside.b < 140, "multiplied, got \(inside)")
         #expect(try await pixel(in: output, at: 1, x: 0.05, y: 0.05).isNear(.blue))
@@ -249,10 +241,8 @@ extension CompositingMediaTests {
             return Color(r: bytes[0], g: bytes[1], b: bytes[2])
         }
         #expect(try await center(at: 0.2).isNear(.red))
-        // Hiding it, and drawing a green one in its place for the same time.
         var green = try #require(project.annotationClip(id))
         green.annotation.fill = RGBA(60.0 / 255, 200.0 / 255, 90.0 / 255)
-        // Frames near one already drawn may be reused, so each check looks at a time of its own.
         built.live.set(hidden: [id], drawn: [green])
         let seen = try await center(at: 0.8)
         #expect(seen.isNear(.green, tolerance: 90), "got \(seen)")
@@ -269,7 +259,6 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: top, color: .blue, size: canvas, seconds: 3)
         let (imported, id) = try #require(Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false)
             .importing(ImportedMedia(source: top, duration: 3, size: canvas, hasAudio: false), at: 0))
-        // Fade in over the first half second, then fully there.
         let faded = try #require(imported.applying(.fadeIn, toClip: id))
         try await ProjectExporter.export(faded, to: output)
         let start = try await pixel(in: output, at: 0.02, x: 0.5, y: 0.5)
@@ -286,7 +275,6 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: base, color: Color(r: 128, g: 128, b: 128), size: canvas, seconds: 3)
         let box = Annotation(kind: .shape(.rectangle, rect: CGRect(x: 20, y: 140, width: 80, height: 80)), color: RGBA(0, 0, 0), fill: RGBA(1, 0, 0), lineWidth: 2)
         var (project, id) = Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false).adding(annotation: box, at: 0, duration: 3)
-        // From where it was drawn to 400 points to the right, over the whole clip, with no easing.
         project = try #require(project.togglingKeyframe(.position, ofClip: id, at: 0))
         var values = try #require(project.values(ofClip: id, at: 3))
         values.position = CGSize(width: 400, height: 0)
@@ -303,7 +291,6 @@ extension CompositingMediaTests {
         let base = temp("base.mp4"), output = temp("out.mp4")
         defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
         try await writeSolidVideo(to: base, color: Color(r: 128, g: 128, b: 128), size: canvas, seconds: 2)
-        // A wide bar across the middle, turned a quarter, becomes a tall one.
         let bar = Annotation(kind: .shape(.rectangle, rect: CGRect(x: 220, y: 160, width: 200, height: 40)), color: RGBA(0, 0, 0), fill: RGBA(1, 0, 0), lineWidth: 1)
         var (project, id) = Project(source: base, duration: 2, canvasSize: canvas, hasAudio: false).adding(annotation: bar, at: 0, duration: 2)
         var values = try #require(project.values(ofClip: id, at: 1))
@@ -322,13 +309,11 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: top, color: .green, size: canvas, seconds: 1)
         let (imported, id) = try #require(Project(source: base, duration: 1, canvasSize: canvas, hasAudio: false)
             .importing(ImportedMedia(source: top, duration: 1, size: canvas, hasAudio: false), at: 0))
-        // At half scale the clip sits from 160 to 480 across and 90 to 270 down, its radius and shadow halved with it.
         var project = try #require(imported.setting(transform: ClipTransform(scale: 0.5), of: id))
         project = try #require(project.setting(cornerRadius: 80, of: id))
         project = try #require(project.setting(style: ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1)), of: id))
         try await ProjectExporter.export(project, to: output)
         #expect(try await pixel(in: output, at: 0.5, x: 0.5, y: 0.5).isNear(.green))
-        // The encode shifts the grey a little, so the shadow is measured against grey well clear of it.
         let clear = try await pixel(in: output, at: 0.5, x: 0.05, y: 0.5)
         #expect(try await pixel(in: output, at: 0.5, x: 162 / 640, y: 92 / 360).isNear(clear, tolerance: 20), "the rounded corner shows what's under it")
         let above = try await pixel(in: output, at: 0.5, x: 0.5, y: 78 / 360), below = try await pixel(in: output, at: 0.5, x: 0.5, y: 282 / 360)
@@ -377,21 +362,18 @@ extension CompositingMediaTests {
         var project = try #require(imported.setting(transform: ClipTransform(scale: 0.5), of: id))
         project = try #require(project.setting(cornerRadius: 80, of: id))
         project = try #require(project.setting(style: ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1)), of: id))
-        // Half size at the start, growing to full size by 2 s and held there.
         project = try #require(project.togglingKeyframe(.scale, ofClip: id, at: 0))
         var values = try #require(project.values(ofClip: id, at: 2))
         values.scale = 1
         project = try #require(project.setting(values: values, ofClip: id, at: 2))
         try await ProjectExporter.export(project, to: output)
 
-        // At half size the clip sits from 160 to 480 across and 90 to 270 down.
         let clear = try await pixel(in: output, at: 0, x: 0.05, y: 0.5)
         #expect(!clear.isNear(.green), "the side shows what's under it, got \(clear)")
         #expect(try await pixel(in: output, at: 0, x: 0.5, y: 0.5).isNear(.green))
         #expect(try await pixel(in: output, at: 0, x: 162 / 640, y: 92 / 360).isNear(clear, tolerance: 20), "a rounded corner")
         let below = try await pixel(in: output, at: 0, x: 0.5, y: 282 / 360)
         #expect(Int(below.r) < Int(clear.r) - 8, "a shadow below, got \(below) by \(clear)")
-        // At full size it covers the side, and its corner is still rounded.
         #expect(try await pixel(in: output, at: 2.5, x: 0.05, y: 0.5).isNear(.green))
         let corner = try await pixel(in: output, at: 2.5, x: 2 / 640, y: 2 / 360)
         #expect(corner.isNear(clear, tolerance: 20), "the corner shows what's under it, got \(corner) by \(clear)")
@@ -407,7 +389,6 @@ extension CompositingMediaTests {
         project = try #require(project.applying(.drawOn, toClip: id))
         try await ProjectExporter.export(project, to: output)
 
-        // Drawn over the first 1.8 s, easing in and out, so halfway through it's half drawn.
         #expect(try await pixel(in: output, at: 0, x: 0.5, y: 0.5).isNear(gray), "nothing at first")
         #expect(try await pixel(in: output, at: 0.9, x: 80 / 640, y: 0.5).isNear(.red), "its start, halfway")
         #expect(try await pixel(in: output, at: 0.9, x: 560 / 640, y: 0.5).isNear(gray), "not yet its end")
@@ -449,22 +430,15 @@ extension CompositingMediaTests {
         await MainActor.run { item.videoComposition = built.videoComposition }
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: nil)
         item.add(output)
-        // Paused, as the editor is while the playhead is dragged. While playing, AVFoundation asks for frames ahead of
-        // the playhead and lets most seeks through without a cancel. On loaded CI runners, after the final seek's cancel
-        // it asked for one of those frames instead and never asked for the frame for 2 s (#414).
         let player = await AVPlayer(playerItem: item)
-        // Records what the compositor does from the scrub on, so a failure can say whether the frame for 2 s was asked
-        // for and how its request ended (#414).
         let compositor = await MainActor.run { item.customVideoCompositor as? ProjectCompositor }
         compositor?.requests.start()
-        // Each seek cancels the frame the one before it asked for, sometimes partway through drawing.
         for step in 0..<30 {
             await player.seek(to: CMTime(seconds: Double(step % 15) * 0.25, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: { _ in })
             try await Task.sleep(for: .milliseconds(16))
         }
         let target = CMTime(seconds: 2, preferredTimescale: 600)
         #expect(await player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero))
-        // copyPixelBuffer gives the newest buffer, which can be one drawn for an earlier seek, so only the frame for 2 s counts.
         var shown = CMTime.invalid
         var seen: [Double] = []
         func landed() -> Bool {
@@ -479,7 +453,6 @@ extension CompositingMediaTests {
             arrived = landed()
             try await Task.sleep(for: .milliseconds(20))
         }
-        // It fails after 2 s either way. Waiting on up to 10 s more only tells a slow runner from a frame that never comes (#414).
         var late: Duration?
         if !arrived {
             let start = ContinuousClock.now
@@ -496,7 +469,6 @@ extension CompositingMediaTests {
             arrived,
             "The frame for 2 s \(outcome); buffers seen were for \(seen) s; item at \(item.currentTime().seconds) s, status \(item.status.rawValue); new buffer for 2 s: \(output.hasNewPixelBuffer(forItemTime: target)); compositor since the scrub began: \(requests)"
         )
-        // AVFoundation's header requires every request to end before a cancel returns.
         let events = compositor?.requests.events ?? []
         #expect(endedAfterTheirCancel(events).isEmpty, "Requests ended after the cancel that should have ended them: \(events)")
     }

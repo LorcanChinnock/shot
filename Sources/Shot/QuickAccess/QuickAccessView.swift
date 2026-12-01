@@ -20,7 +20,6 @@ struct QuickAccessView: View {
         )
     }
 
-    /// The card's part of fanning out or folding, or nothing with Reduce Motion, which puts it in place at once.
     private func stackAnimation(forCardAt index: Int) -> Animation? {
         let fanningOut = model.isFannedOut
         guard let animation = Motion.animation(fanningOut ? .stackFan : .stackFold) else {
@@ -29,7 +28,6 @@ struct QuickAccessView: View {
         return animation.delay(QuickAccessLayout.moveDelay(forCardAt: index, of: model.cards.count, fanningOut: fanningOut))
     }
 
-    /// A card dropped in another app shrinks away where it is, as if it went with the drop. Reduce Motion fades it.
     private var droppedTransition: AnyTransition {
         Motion.reduced ? .opacity : .scale(scale: 0.6).combined(with: .opacity)
     }
@@ -42,17 +40,13 @@ struct QuickAccessView: View {
                 QuickAccessCardView(card: card, height: placement.height, isBehind: placement.isBehind, controller: controller)
                     .scaleEffect(placement.scale, anchor: .bottom)
                     .offset(y: QuickAccessLayout.padding - placement.frame.minY)
-                    // Fanning out deals the older cards up one after another, and folding drops them back top first,
-                    // each on its own delay. Adding or closing a card moves them together, on the controller's animation.
                     .animation(stackAnimation(forCardAt: index), value: model.isFannedOut)
-                    // Cards move with the change that moved them. Reduce Motion puts them in place at once.
                     .transaction(value: placement) { transaction in
                         if Motion.reduced {
                             transaction.animation = nil
                         }
                     }
                     .zIndex(Double(index))
-                    // VoiceOver reads the newest card first, as it's the one in front.
                     .accessibilitySortPriority(Double(index))
                     .transition(card.wasDropped ? droppedTransition : transition)
             }
@@ -62,8 +56,6 @@ struct QuickAccessView: View {
     }
 }
 
-/// One capture: the picture filling a white card, with Copy, Save As… and the corner buttons over it on hover. Behind the
-/// newest card, it's covered in the dark fill the board gives the cards behind.
 private struct QuickAccessCardView: View {
     let card: QuickAccessCard
     let height: CGFloat
@@ -74,8 +66,6 @@ private struct QuickAccessCardView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The dark cover lifts off quickly as a card rises out of the stack, so the capture shows while it moves, and
-    /// settles back on only as the card lands behind the front one.
     private var coverTransition: AnyTransition {
         let fade = Motion.animation(.stackCover, reduceMotion: reduceMotion)
         guard !reduceMotion, let fade else {
@@ -129,13 +119,10 @@ private struct QuickAccessCardView: View {
             controller.setVoiceOverFocus(focused, card: card.id)
         }
         .contextMenu { menu }
-        // While its lifted copy is carried off, the card waits where it was, faded and pressed in a little.
         .scaleEffect(card.isLifted && !reduceMotion ? 0.97 : 1)
         .opacity(card.isLifted ? 0.35 : 1)
     }
 
-    /// The board's 0.5 pt edge at 30% black; Increase Contrast takes it to 1 pt at 60%, or at 40% white on a dark card
-    /// behind, as on a floating panel.
     private var edgeColor: Color {
         guard contrast == .increased else {
             return .black.opacity(0.3)
@@ -143,8 +130,6 @@ private struct QuickAccessCardView: View {
         return isBehind ? .white.opacity(0.4) : .black.opacity(0.6)
     }
 
-    /// The capture, filling the card and cropped to its middle, or whole when it's a strip too wide to crop (`ThumbnailFit`).
-    /// A recording with no first frame shows a film symbol.
     @ViewBuilder
     private var picture: some View {
         let label = Text(card.isVideo ? "Recording \(card.fileURL.lastPathComponent)" : "Screenshot \(card.fileURL.lastPathComponent)")
@@ -153,7 +138,6 @@ private struct QuickAccessCardView: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 40, height: 40)
-                // The card is white in both appearances, so the placeholder takes a fixed dark grey rather than ink.
                 .foregroundStyle(ContrastAware(standard: Color(hex: 0x16161A).opacity(0.4), increased: Color(hex: 0x16161A).opacity(0.75)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityLabel(label)
@@ -170,7 +154,6 @@ private struct QuickAccessCardView: View {
         }
     }
 
-    /// Close and the right-click menu's actions, so VoiceOver can use a card without hovering it.
     @ViewBuilder
     private var accessibilityActions: some View {
         Button("Close") { controller.remove(card.id) }
@@ -181,8 +164,6 @@ private struct QuickAccessCardView: View {
         }
     }
 
-    /// The hover buttons' actions again, plus Copy Path and Show in Finder, which have no button: the card stays as
-    /// plain as it is.
     private var menu: some View {
         ForEach(Array(controller.actions(for: card).enumerated()), id: \.offset) { _, action in
             if let action, !action.children.isEmpty {
@@ -201,7 +182,6 @@ private struct QuickAccessCardView: View {
 
     private var hoverActions: some View {
         ZStack {
-            // Dimmed rather than blurred, so the screenshot still shows behind the buttons.
             FloatingPanel.scrim
             VStack(spacing: 8) {
                 Button { controller.copy(card) } label: {
@@ -210,12 +190,10 @@ private struct QuickAccessCardView: View {
                         .frame(minWidth: 104)
                 }
                 .buttonStyle(ThemeButtonStyle(.main, floating: true))
-                // White over any picture, as the board draws it, in both appearances.
                 Button { controller.saveAs(card) } label: {
                     Text("Save As…")
                         .font(.scaled(14, weight: .medium))
                         .frame(minWidth: 104)
-                        // As tall as Copy, whose floating style pads it more.
                         .padding(.vertical, 3)
                 }
                 .buttonStyle(ThemeButtonStyle())
@@ -236,7 +214,6 @@ private struct QuickAccessCardView: View {
                 HStack(alignment: .bottom) {
                     DragChip()
                     Spacer()
-                    // A recording's length badge sits here instead.
                     if !card.isVideo {
                         CornerButton(symbol: "pin", help: "Pin to Screen", iconSize: 12) { controller.pin(card) }
                     }
@@ -247,8 +224,6 @@ private struct QuickAccessCardView: View {
     }
 }
 
-/// "Copied" over the card for a moment: the scrim, and a dark pill led by the accent tick that pops in and draws itself.
-/// It takes the hover buttons' place while it shows, and lets clicks through to the card.
 private struct CardConfirmation: View {
     let confirmation: ActionConfirmation?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -283,7 +258,6 @@ private struct CardConfirmation: View {
     }
 }
 
-/// "Drag into any app", in the card's bottom-left corner on hover. The card itself is what you drag.
 private struct DragChip: View {
     var body: some View {
         HStack(spacing: 5) {
@@ -320,7 +294,6 @@ struct CornerButton: View {
     }
 }
 
-/// A small round floating panel over a capture, with a white icon. It brightens while pressed.
 private struct CornerButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

@@ -1,7 +1,5 @@
 import Synchronization
 
-/// Passes on a fraction done as a whole percentage, only when that changes, so progress reported once per frame of a
-/// long export reaches the UI at most a hundred times.
 public final class PercentProgress: Sendable {
     private let last = Mutex<Int?>(nil)
     private let onChange: @Sendable (Int) -> Void

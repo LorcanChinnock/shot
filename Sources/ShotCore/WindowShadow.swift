@@ -1,14 +1,8 @@
 import CoreGraphics
 
-/// The window inside a window capture taken with the macOS shadow: the capture has a see-through margin where the shadow
-/// fades out, around the window itself, which is opaque.
 public enum WindowShadow {
-    /// Alpha at or above this counts as the window. The shadow never gets this solid, even right beside the window.
     static let opaque: UInt8 = 250
 
-    /// The window's own bounds in `image`, in pixels from the top left: the smallest rectangle holding every opaque pixel.
-    /// The rounded corners are see-through, but each edge is opaque along its length, so they're inside. `nil` when nothing
-    /// is opaque, or when everything to the edges is, so there's no shadow margin.
     public static func body(of image: CGImage) -> CGRect? {
         let width = image.width, height = image.height
         guard width > 0, height > 0,
@@ -20,7 +14,6 @@ public enum WindowShadow {
         guard let data = context.data else {
             return nil
         }
-        // A bitmap context's memory runs from the top row down; alpha is the fourth byte of each pixel.
         let pixels = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
         var minX = width, minY = height, maxX = -1, maxY = -1
         for y in 0..<height {

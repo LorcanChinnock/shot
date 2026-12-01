@@ -11,7 +11,6 @@ import Testing
 @Test func aRecentColourPickedAgainMovesToTheFrontOnce() {
     let teal = RGBA(0, 0.5, 0.5)
     let plum = RGBA(0.5, 0, 0.5)
-    // The editor's HSB round trip leaves noise below a hex step, which still counts as the same colour.
     let nearlyTeal = RGBA(0.000_01, 0.5, 0.5)
     #expect(RecentColors.adding(nearlyTeal, to: [plum, teal]) == [nearlyTeal, plum])
 }

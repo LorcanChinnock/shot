@@ -2,13 +2,6 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// What sits along the canvas's foot, from Edit › Image editor · annotate: the zoom control at the bottom left, and the
-/// hint at the bottom right, each 16 pt in. The hint gives way first when the canvas is narrow. In
-/// crop mode the crop bar (`CropBarOverlay`) takes the hint's place.
-///
-/// Neither stays over the picture: both fade while a drag draws or moves something, and the hint fades a few seconds
-/// after it changes and lets clicks through to the canvas. Fading keeps their space, so the style bar's clearance holds.
-/// A zoomed canvas scrolls `canvasFootHeight` further at the bottom, so any part of the picture can be brought above them.
 struct CanvasFoot: View {
     @Bindable var model: EditorModel
     let canvas: EditorCanvasView
@@ -49,8 +42,6 @@ struct CanvasFoot: View {
     }
 }
 
-/// The board's small floating surface: 90% white (dark `#2C2C30` at 92%) with a hairline edge, solid in the group colour
-/// with a 60% ink edge under Increase Contrast or Reduce Transparency.
 private struct CanvasPillSurface: ViewModifier {
     var lifted = true
     @Environment(\.colorScheme) private var scheme
@@ -77,7 +68,6 @@ private struct CanvasPillSurface: ViewModifier {
     private var solid: Bool { contrast == .increased || reduceTransparency }
 }
 
-/// A pill of controls on the canvas, 3 pt around them.
 private struct CanvasPill<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -88,7 +78,6 @@ private struct CanvasPill<Content: View>: View {
     }
 }
 
-/// − · 86% · + · Fit. The percentage opens the zoom menu, for Actual Size; pinch and the shortcuts work as before.
 private struct CanvasZoomControl: View {
     @Bindable var model: EditorModel
     let canvas: EditorCanvasView
@@ -133,7 +122,6 @@ private struct CanvasZoomControl: View {
     }
 }
 
-/// What's selected or what the tool does, and the keys that change it. VoiceOver hears it as it changes.
 private struct CanvasHintPill: View {
     let hint: CanvasHint
     @Environment(\.textSize) private var textSize
@@ -155,7 +143,6 @@ private struct CanvasHintPill: View {
 
     private var increased: Bool { contrast == .increased }
 
-    /// "Arrow selected · ⌫ delete · ⇧ snap 45°", with each key in 11 pt mono.
     private var attributed: AttributedString {
         let textFont = ScaledFont.scaled(12).resolved(textSize)
         let keyFont = ScaledFont.scaled(11, design: .monospaced).resolved(textSize)
@@ -184,13 +171,9 @@ private struct CanvasHintPill: View {
         return result
     }
 
-    /// The board's keys: the hint's grey in light, and the ink in dark, where they stand out from it.
     private static let keyColor = Color(light: Color(hex: 0x55545A), dark: Color(hex: 0xEDEBE6))
 }
 
-// MARK: Backdrop
-
-/// Holds the canvas over its backdrop, which the canvas tells where the image is.
 final class EditorCanvasContainer: NSView {
     private let backdrop = EditorCanvasBackdrop()
     private let canvas: EditorCanvasView
@@ -220,9 +203,6 @@ final class EditorCanvasContainer: NSView {
     }
 }
 
-/// The canvas's backdrop, from Edit › Image editor · annotate: `#ECEAE5` (dark `#151517`) with a 16 pt grid of 1 pt dots,
-/// and the image's soft shadow. It's a layer apart from the canvas, so the shadow's blur is drawn once by the GPU rather
-/// than on every frame of a drag.
 private final class EditorCanvasBackdrop: NSView {
     var imageRect: CGRect = .null {
         didSet {
@@ -271,8 +251,6 @@ private final class EditorCanvasBackdrop: NSView {
         dirtyRect.fill()
     }
 
-    /// `0 18px 40px`: black at 16% (dark 50%), offset down, masked to outside the image so a see-through image
-    /// doesn't show it from underneath.
     private func updateShadow() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -301,7 +279,6 @@ private final class EditorCanvasBackdrop: NSView {
     private static let lightDots = dots(Theme.inkNS.withAlphaComponent(0.08))
     private static let darkDots = dots(NSColor.white.withAlphaComponent(0.07))
 
-    /// A 16 pt tile with a 1 pt-radius dot at its centre, as the board's `radial-gradient(… 1px, transparent 1px)`.
     private static func dots(_ color: NSColor) -> NSColor {
         NSColor(patternImage: NSImage(size: NSSize(width: 16, height: 16), flipped: false) { _ in
             color.setFill()

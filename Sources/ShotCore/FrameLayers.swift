@@ -1,7 +1,6 @@
 import Foundation
 
 enum AnnotationFrame {
-    /// An annotation to draw, with the turn and fade to give it.
     struct Item: Equatable {
         var annotation: Annotation
         var rotation: Double = 0
@@ -10,7 +9,6 @@ enum AnnotationFrame {
         var isPlain: Bool { abs(rotation) < 1e-6 && opacity >= 0.999 }
     }
 
-    /// Kinds that depend on what's under them: they blend with it, blur it, or dim all but a part of it.
     static func needsPicture(_ annotation: Annotation) -> Bool {
         switch annotation.kind {
         case .highlight, .marker, .spotlight, .pixelate, .blur: true
@@ -19,26 +17,17 @@ enum AnnotationFrame {
     }
 }
 
-/// What a frame of a project draws at one time, bottom to top: each picture with its clip as it is then, and between them
-/// the annotations showing, with those being edited swapped for what's drawn live in their place. The compositor draws
-/// the layers; this decides them, so it's the same whatever draws.
 enum FrameLayers {
-    /// What a stretch of the timeline shows, bottom to top. `Picture` is a source frame, whatever the compositor reads.
     enum Source<Picture> {
         case picture(Picture, Clip)
         case annotation(AnnotationClip)
     }
 
     enum Layer<Picture> {
-        /// A source frame and its clip, moved by its keyframes to where it is at the time, with the style it's drawn in.
         case picture(Picture, Clip)
-        /// Annotations drawn together, bottom to top, each as it is at the time.
         case annotations([AnnotationFrame.Item])
     }
 
-    /// The layers of `stack` at timeline `time`. An annotation clip in `hidden` is being edited: it draws its replacement
-    /// in `drawn` in its place, while that's showing. The rest of `drawn`, new ones, go on top. A picture in `clipStyles`
-    /// is drawn with that style in place of its own.
     static func layers<Picture>(
         of stack: [Source<Picture>], at time: Double, hidden: Set<UUID>, drawn: [AnnotationClip], clipStyles: [UUID: ObjectStyle]
     ) -> [Layer<Picture>] {
@@ -59,7 +48,6 @@ enum FrameLayers {
         for source in stack {
             switch source {
             case let .annotation(clip):
-                // One being edited draws where it is in the stack.
                 guard hidden.contains(clip.id) else {
                     run.append(item(clip))
                     continue

@@ -1,8 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// Make room, from the foot of the gallery's sidebar: the captures over 25 MB and the extra copies of identical files,
-/// each with how much room they take and a button that moves them to the Trash, through the usual dialog.
 struct MakeRoomSheet: View {
     let model: GalleryModel
     @Environment(\.textSize) private var textSize
@@ -57,8 +55,6 @@ struct MakeRoomSheet: View {
     }
 }
 
-/// One kind of capture Make room can clear: its name, how many and how much room, the captures themselves, and Move to
-/// Trash. `items` is `nil` while Shot is still looking.
 private struct MakeRoomGroup: View {
     let model: GalleryModel
     let title: LocalizedStringResource
@@ -129,13 +125,11 @@ private struct MakeRoomGroup: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// How many and how much room, such as "4 · 1.2 GB".
     private func summary(_ items: [GalleryItem]) -> String {
         String(localized: "\(items.count) · \(MakeRoomSheet.size(MakeRoom.bytes(items)))")
     }
 }
 
-/// A capture in Make room: a small thumbnail, its name and its size.
 private struct MakeRoomRow: View {
     let model: GalleryModel
     let item: GalleryItem

@@ -2,7 +2,6 @@ import Foundation
 import CoreGraphics
 
 extension CGImage {
-    /// Read from a 64×64 copy. An image without alpha isn't, without reading it.
     public var hasTransparentPixels: Bool {
         switch alphaInfo {
         case .none, .noneSkipFirst, .noneSkipLast:
@@ -17,7 +16,6 @@ extension CGImage {
         ), let data = ctx.data else {
             return false
         }
-        // Averaging keeps a thin see-through edge visible in the small copy, where picking single pixels could miss it.
         ctx.interpolationQuality = .medium
         ctx.draw(self, in: CGRect(x: 0, y: 0, width: side, height: side))
         let bytes = data.bindMemory(to: UInt8.self, capacity: side * side * 4)

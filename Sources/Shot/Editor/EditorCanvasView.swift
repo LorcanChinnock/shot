@@ -5,10 +5,8 @@ import ShotCore
 final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private let model: EditorModel
     private var draft: Annotation?
-    /// A counter popping in as it lands, and when it was placed. Only drawing changes: the document already holds it whole.
     private var landing: (id: UUID, start: CFTimeInterval)?
     private var landingLink: CADisplayLink?
-    /// What dragging in crop mode does, decided where the press landed, with the crop as it was then.
     private enum CropDrag {
         case handle(CropHandle, start: CGRect)
         case move(start: CGRect, from: CGPoint)
@@ -18,34 +16,21 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private var dragStart: CGPoint?
     private var lastPoint: CGPoint?
     private var movedSinceMouseDown = false
-    /// A press inside the spotlight or redaction just drawn, which drags it rather than drawing (`EditorTool.pressMoves`).
     private var movingSelection = false
-    /// Text or a note pressed with the text or note tool. A drag moves it, and a click edits it only if it was already
-    /// selected, so which one is only known when the button comes up.
     private var pressedText: Annotation?
     private var pressedTextWasSelected = false
     private var textField: RunsTextField?
-    /// The text or note whose text field is open, hidden while it's edited; it may not be in the document yet.
-    /// The model holds it so the toolbar can recolour and resize it.
     private var editingText: Annotation? {
         get { model.editingText }
         set { model.editingText = newValue }
     }
     private var resizeHandle: AnnotationHandle?
-    /// The selection as it was when the resize began; every drag resizes from it.
     private var resizeStart: Annotation?
-    /// While Space is held during a resize, the pointer moves the whole shape: where it was pressed, and the shape then.
     private var spaceMove: (origin: CGPoint, shape: Annotation)?
-    /// The zoom and scroll position, or nil to fit the canvas to the view as it resizes.
-    /// They're view state, not part of the document, so they aren't undoable.
     private var zoomedViewport: Viewport?
-    /// True while Space is held, when a drag scrolls instead of using the tool.
     private var spaceHeld = false
-    /// The last view point of a scroll by dragging: with Space held, the hand tool or the middle button.
     private var panPoint: CGPoint?
-    /// Told where the canvas is, in view points, so the backdrop behind it draws its shadow there.
     var onImageRectChange: ((CGRect) -> Void)?
-    /// The placed image the pointer is over, which shows its crop badge when it has a crop of its own.
     private var hoveredImageID: UUID? {
         didSet {
             if hoveredImageID != oldValue {
@@ -55,8 +40,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
     private var hoverArea: NSTrackingArea?
-    /// Where the pointer last moved over the canvas, in image pixels, or `nil` once it leaves or a press draws. With a
-    /// drawing tool, the mark just drawn shows its handles only while this is over it.
     private var hoverPoint: CGPoint? {
         didSet {
             if selectionShowsHandles(hoveredAt: hoverPoint) != selectionShowsHandles(hoveredAt: oldValue) {
@@ -99,7 +82,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             _ = model.editingText
         } onChange: { [weak self] in
             Task { @MainActor in
-                // A fitted canvas rescales as it grows or is cropped.
                 self?.viewportDidChange()
                 if let self {
                     self.window?.invalidateCursorRects(for: self)
@@ -114,14 +96,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         viewportDidChange()
     }
 
-    // MARK: Geometry
-
-    /// The canvas as it will be once the draft or note being typed is committed, so it grows and shrinks as they do,
-    /// and as a style previewed in the Style panel would make it.
     private var canvasRect: CGRect { displayDocument.canvasRect }
 
-    /// What the canvas draws: the previewed document grown for the pending draft. In crop mode it's uncropped, so
-    /// everything shows, and the crop is drawn over it; cropping a placed image shows all of that image.
     private var displayDocument: EditorDocument {
         var doc = model.previewDocument
         for pending in [draft, editingPaper].compactMap({ $0 }) {
@@ -139,51 +115,39 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return doc
     }
 
-    /// The whole canvas, no larger than actual size.
     private var fitViewport: Viewport {
         .fit(canvasRect, in: viewportSize, maxScale: Viewport.scale(forZoom: 1, pixelsPerPoint: model.scale), top: styleBarTop)
     }
 
-    /// Clamped on every read, so a crop or a window resize never leaves the canvas scrolled away.
     private var viewport: Viewport {
         zoomedViewport.map(clamped) ?? fitViewport
     }
 
-    /// Kept within the canvas, with room to scroll the picture's bottom edge above the zoom control and hint. Crop
-    /// mode's viewport already ends above the crop bar, so it needs none.
     private func clamped(_ viewport: Viewport) -> Viewport {
         viewport.clamped(to: canvasRect, in: viewportSize, bottom: model.tool == .crop ? 0 : model.canvasFootHeight, top: styleBarTop)
     }
 
-    /// The room the style bar takes at the canvas's top, which the image keeps below. Crop mode shows no style bar.
     private var styleBarTop: CGFloat {
         model.tool == .crop ? 0 : model.styleBarClearance
     }
 
-    /// The room the image fits and scrolls in: the view above the crop bar in crop mode, so the crop's bottom handles
-    /// never sit under it, and all of it otherwise.
     private var viewportSize: CGSize {
         CGSize(width: bounds.width, height: max(1, bounds.height - (model.tool == .crop ? model.cropBarClearance : 0)))
     }
 
-    /// View points per image pixel.
     private var viewScale: CGFloat { viewport.scale }
 
-    /// How near, in image pixels, a press must be to grab a handle.
     private var handleTolerance: CGFloat { 6 / viewScale }
-    /// How far, in view points, a press on text or a note has to move before it counts as a drag.
     private static let dragThreshold: CGFloat = 4
 
     private func selectionShowsHandles(hoveredAt hover: CGPoint?) -> Bool {
         model.selection.map { model.tool.showsHandles(of: $0, hoveredAt: hover, tolerance: handleTolerance, revealed: isRevealed($0)) } ?? false
     }
 
-    /// Whether `selection` was picked in the Layers panel, so it shows its handles whatever the tool.
     private func isRevealed(_ selection: Annotation) -> Bool {
         selection.id == model.revealedID
     }
 
-    /// The topmost text or note under `point`.
     private func textOrNote(at point: CGPoint) -> Annotation? {
         guard let index = model.document.annotations.topmostIndex(at: point, tolerance: handleTolerance) else {
             return nil
@@ -195,7 +159,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// The canvas, in view points.
     private var imageRect: CGRect { viewport.viewRect(canvasRect) }
 
     private func imagePoint(_ event: NSEvent) -> CGPoint {
@@ -206,9 +169,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         viewport.viewRect(imageRect)
     }
 
-    // MARK: Drawing
-
-    /// Pops the counter `id` in over 200 ms with a small overshoot. Reduce Motion shows it at once.
     private func land(_ id: UUID) {
         guard !Motion.reduced else {
             return
@@ -231,7 +191,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Marks transparent padding, as image editors do.
     private static let checkerboard = NSColor(patternImage: NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
         NSColor.white.setFill()
         rect.fill()
@@ -250,16 +209,13 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             let progress = (CACurrentMediaTime() - landing.start) / Moment.markLand.duration
             doc.annotations[index] = doc.annotations[index].scaled(by: Moment.popScale(progress))
         }
-        // The text being edited is drawn by its text field instead, a note's over blank paper.
         if let editingText {
             doc.annotations.removeAll { $0.id == editingText.id }
         }
-        // A spotlight's dim is drawn with the document's, so its draft joins the document.
         if let draft, case .spotlight = draft.kind {
             doc.annotations.append(draft)
         }
         let rect = imageRect
-        // Without a background, the padding and what the screenshot's rounded corners cut away are transparent.
         let cornerRadius = doc.clampedCaptureCornerRadius
         if doc.background == nil, doc.hasPadding || cornerRadius > 0 {
             ctx.saveGState()
@@ -277,11 +233,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         ctx.saveGState()
         ctx.translateBy(x: rect.minX, y: rect.maxY)
         ctx.scaleBy(x: viewScale, y: -viewScale)
-        // Zoomed in to two or more screen pixels per image pixel, show the pixels themselves rather than smoothing them.
         ctx.interpolationQuality = viewScale * (window?.backingScaleFactor ?? 2) >= 2 ? .none : .high
         AnnotationRenderer.render(doc, into: ctx)
         ctx.restoreGState()
-        // The draft isn't clipped to the canvas, so it shows where the canvas will grow to on release.
         for unclipped in [draft, editingPaper].compactMap({ $0 }) {
             ctx.saveGState()
             ctx.translateBy(x: rect.minX, y: rect.minY)
@@ -324,23 +278,16 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Crop badges
-
-    /// The crop badges showing, with their centres in view points: one on each placed image with its own crop that the
-    /// pointer is over or that's selected. There are none in crop mode, while text is typed, or while a drag moves or
-    /// resizes something.
     private var cropBadges: [(id: UUID, center: CGPoint)] {
         guard model.tool != .crop, editingText == nil, !(dragStart != nil && movedSinceMouseDown) else {
             return []
         }
-        // The single selection shows its resize handles, so its badge steps out past the corner one.
         let withHandles = selectionShowsHandles(hoveredAt: hoverPoint) ? model.selection.flatMap { $0.isLocked ? nil : $0.id } : nil
         return model.document.annotations.compactMap { annotation in
             let selected = model.selectedIDs.contains(annotation.id)
             guard CanvasCropBadge.shows(on: annotation, selected: selected, hovered: annotation.id == hoveredImageID) else {
                 return nil
             }
-            // An image scrolled wholly out of view has no badge; one partly in view keeps its badge inside the edge.
             let rect = viewRect(annotation.bounds)
             guard rect.intersects(bounds) else {
                 return nil
@@ -349,13 +296,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// The image whose crop badge is under `viewPoint`, if any.
     private func cropBadge(at viewPoint: CGPoint) -> UUID? {
         cropBadges.last { CanvasCropBadge.contains(viewPoint, center: $0.center) }?.id
     }
 
-    /// The board's badge: an 18 pt white circle with a 1 pt edge of ink at 20% and a small drop, holding the crop symbol
-    /// in 85% ink. Dark mode uses the floating pills' `#2C2C30` and the light ink, and Increase Contrast a 60% edge.
     private func drawCropBadge(at center: CGPoint) {
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let increased = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
@@ -405,7 +349,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         super.mouseMoved(with: event)
         let viewPoint = convert(event.locationInWindow, from: nil)
         hoverPoint = viewport.imagePoint(viewPoint)
-        // A badge already showing keeps its image hovered, since it reaches past the image's corner.
         if let badge = cropBadge(at: viewPoint) {
             hoveredImageID = badge
             setToolTip(String(localized: "Crop Image"))
@@ -430,8 +373,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// The board's hairline just outside the image: ink at 8% (dark white at 10%, half as thick), and 50% ink under
-    /// Increase Contrast. The backdrop draws the soft shadow under it.
     private func drawImageEdge(around rect: CGRect) {
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let width: CGFloat = dark ? 0.5 : 1
@@ -446,9 +387,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         edge.stroke()
     }
 
-    /// Washes what `crop` leaves out of `canvas`, the canvas or the image being cropped, in the backdrop's colour, and
-    /// draws the crop as on Edit › Image editor · crop and combine: a 1.5 pt ink outline with a 1 pt edge outside it in
-    /// the opposite colour, a thirds grid, ink L-shaped corners and a short bar in the middle of each side.
     private func drawCrop(_ crop: CGRect, over canvas: CGRect, in ctx: CGContext) {
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let increased = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
@@ -462,15 +400,12 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         canvas.fill()
         ctx.restoreGState()
 
-        // The thirds grid, white at 80% (all white under Increase Contrast), inside the crop.
         NSColor.white.withAlphaComponent(increased ? 1 : 0.8).setFill()
         for third in [1.0 / 3, 2.0 / 3] {
             NSRect(x: (crop.minX + crop.width * third).rounded() - 0.5, y: crop.minY, width: 1, height: crop.height).fill()
             NSRect(x: crop.minX, y: (crop.minY + crop.height * third).rounded() - 0.5, width: crop.width, height: 1).fill()
         }
 
-        // The ink, light in dark mode, with an edge of the opposite colour outside it, so the outline and marks show on
-        // any screenshot.
         let ink = dark ? NSColor(srgbRed: 0xED / 255, green: 0xEB / 255, blue: 0xE6 / 255, alpha: 1) : Theme.inkNS
         let edge: NSColor = dark ? .black : .white
         edge.setStroke()
@@ -491,8 +426,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// The crop's corners and side bars, in view points, from ShotCore's `CropMarks`, which the video editor shares.
-    /// Their hit areas are the handles'.
     private static func cropMarks(_ crop: CGRect) -> [NSBezierPath] {
         let corners = CropMarks.corners(of: crop).map { points in
             let path = NSBezierPath()
@@ -505,7 +438,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return corners + bars
     }
 
-    /// Where a press in crop mode lands decides whether dragging resizes, moves or redraws the crop.
     private func beginCropDrag(at point: CGPoint) {
         guard let crop = model.cropDraft else {
             return
@@ -513,18 +445,14 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         if let handle = CropGeometry.handle(at: point, in: crop, tolerance: handleTolerance) {
             cropDrag = .handle(handle, start: crop)
         } else if crop.contains(point), crop != cropBounds {
-            // A crop holding all the content has nowhere to move, so a drag inside it draws a new one.
             cropDrag = .move(start: crop, from: point)
         } else {
             cropDrag = .draw(start: crop)
         }
     }
 
-    /// How far the crop can reach: the canvas, or all of the placed image being cropped.
     private var cropBounds: CGRect { model.cropImageFullRect ?? canvasRect }
 
-    /// Arrow keys move the crop and Option-arrows resize it, as in the capture overlay, by `right` and `up` points on screen.
-    /// Says the size it keeps, which VoiceOver also reads as the crop's value.
     @discardableResult
     private func stepCrop(right: CGFloat, up: CGFloat, resizing: Bool, announcing: Bool = true) -> Bool {
         guard let draft = model.cropDraft else {
@@ -545,7 +473,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return String(localized: "\(Int(size.width.rounded())) by \(Int(size.height.rounded())) pixels")
     }
 
-    /// The crop as VoiceOver sees it while the crop tool is on: its size as the value, and moving and resizing as actions.
     private lazy var cropElement: NSAccessibilityElement = {
         let element = NSAccessibilityElement()
         element.setAccessibilityRole(.group)
@@ -566,7 +493,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return element
     }()
 
-    /// Edges stick to the image's edges.
     private var cropSnap: CropSnap {
         let image = model.cropImageFullRect ?? model.document.fullRect
         return CropSnap(xs: [image.minX, image.maxX], ys: [image.minY, image.maxY], tolerance: 6 / viewScale)
@@ -577,7 +503,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         let bounds = cropBounds
-        // A picked shape holds the crop to it; Shift keeps the shape the crop had, or draws a square.
         func ratio(_ size: CGSize) -> CGFloat? {
             model.cropAspect.ratio(for: size) ?? (shift ? size.width / max(size.height, 1) : nil)
         }
@@ -596,9 +521,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Mouse
-
-    /// The hand while a drag would scroll.
     private var restingCursor: NSCursor { spaceHeld || model.tool == .hand ? .openHand : .arrow }
 
     override func resetCursorRects() {
@@ -635,8 +557,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         guard panPoint == nil else {
             return
         }
-        // With the text or note tool, the press that finishes one text goes on to start the next, or opens the text it
-        // lands on; with any other tool it only finishes it.
         let finishedTyping = textField != nil
         if finishedTyping {
             commitText()
@@ -649,7 +569,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             beginPan(event)
             return
         }
-        // The crop badge adjusts its image's crop, whichever tool is picked, as the Layers panel's badge does.
         if let badge = cropBadge(at: convert(event.locationInWindow, from: nil)) {
             movedSinceMouseDown = false
             model.cropImage(badge)
@@ -660,8 +579,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         lastPoint = point
         movedSinceMouseDown = false
         let selectedBeforePress = model.selectedID
-        // The annotation just drawn stays selected for the style bar until the next press. Text and note resize from its
-        // handles; other tools only from a handle the pointer had already revealed by hovering, and otherwise draw anew.
         if model.tool != .select, let selected = model.selection {
             if let handle = model.tool.pressedHandle(
                 of: selected, at: point, hoveredAt: hoverPoint, tolerance: handleTolerance, revealed: isRevealed(selected)
@@ -681,8 +598,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         case .select:
             let tolerance = 6 / viewScale
             let hit = model.document.annotations.topmostIndex(at: point, tolerance: tolerance).map { model.document.annotations[$0] }
-            // The toolbar restyles the selection, which the open editor wouldn't show, so editing
-            // deselects; closing the editor selects it again.
             if event.clickCount == 2, let hit, case .note = hit.kind {
                 model.selectedID = nil
                 beginNote(hit)
@@ -708,7 +623,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             }
             beginCropDrag(at: point)
         case .note:
-            // Clicking a note with the note tool edits it rather than stacking a new one on top.
             pressedText = textOrNote(at: point)
             pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
             if let pressedText {
@@ -719,8 +633,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             model.add(counter)
             land(counter.id)
         case .text:
-            // Pressing existing text selects it to move or edit instead of starting more text on top of it. Elsewhere,
-            // the release places the text: a click where it was pressed, a drag a box that wraps it.
             pressedText = textOrNote(at: point)
             pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
             if let pressedText {
@@ -741,7 +653,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         let point = imagePoint(event)
         if pressedText != nil {
-            // A press that barely moves is still a click.
             guard movedSinceMouseDown || hypot(point.x - start.x, point.y - start.y) >= Self.dragThreshold / viewScale else {
                 return
             }
@@ -762,8 +673,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         case .text:
             needsDisplay = true
         case .arrow, .line, .shape, .pen, .note, .highlight, .spotlight, .redact, .counter, .hand:
-            // Shift keeps shapes square and lines and highlights at 45° steps; Option draws a shape out from where it started.
-            // Points closer than a view point apart add nothing a stroke's curve can show.
             guard let drawn = AnnotationDraft.annotation(
                 tool: model.tool, from: start, to: point, previous: draft,
                 constrain: event.modifierFlags.contains(.shift), fromCenter: event.modifierFlags.contains(.option),
@@ -776,8 +685,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Resizes the selection from the handle pressed, else moves it with the pointer. Shift keeps proportions or snaps
-    /// to 45°, and Option resizes from the centre; see `Annotation.resize`. Space moves the shape instead of resizing it.
     private func dragSelection(to point: CGPoint, from last: CGPoint, modifiers: NSEvent.ModifierFlags) {
         guard let id = model.selectedID, let index = model.document.annotations.firstIndex(where: { $0.id == id }), !model.document.annotations[index].isLocked else {
             return
@@ -820,7 +727,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             movingSelection = false
             viewportDidChange()
         }
-        // A drawing tool's handle drag or move ends with the pointer still on the mark, so its handles stay until the pointer leaves.
         if resizeHandle != nil || movingSelection, !model.tool.editsSelection {
             hoverPoint = imagePoint(event)
         }
@@ -828,7 +734,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             if movedSinceMouseDown {
                 model.endGesture()
             } else if pressedTextWasSelected {
-                // A second click on a selected note, which a double-click also is, edits it and deselects it.
                 model.selectedID = nil
                 if case .note = pressedText.kind {
                     beginNote(pressedText)
@@ -847,20 +752,17 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             beginNote(newNote(id: draft?.id ?? UUID(), from: start, to: imagePoint(event)))
             return
         }
-        // A spotlight with no area would light nothing, so it isn't added.
         if let draft, case .spotlight = draft.kind, draft.bounds.isEmpty {
             return
         }
         if let draft, draft.bounds.width + draft.bounds.height >= 4 {
             model.add(AnnotationDraft.finished(draft, style: model.draftStyle, tolerance: AnnotationDraft.steadyTolerance / viewScale))
         }
-        // Each step of the move or resize already grew the canvas to fit, so ending it only records it.
         if movedSinceMouseDown {
             model.endGesture()
         }
     }
 
-    /// The middle button scrolls with any tool, as in Figma and browsers.
     override func otherMouseDown(with event: NSEvent) {
         guard event.buttonNumber == 2, dragStart == nil, panPoint == nil else {
             super.otherMouseDown(with: event)
@@ -885,9 +787,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         endPan()
     }
 
-    // MARK: Context menu
-
-    /// Right-clicking a placed image offers to crop it, or to show all of it again.
     override func menu(for event: NSEvent) -> NSMenu? {
         guard model.tool != .crop, textField == nil else {
             return nil
@@ -929,8 +828,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Dropping images
-
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         Clipboard.hasImages(on: sender.draggingPasteboard) ? .copy : []
     }
@@ -948,12 +845,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return true
     }
 
-    // MARK: Keyboard
-
     private static let nudgeDirections: [UInt16: NudgeDirection] = [123: .left, 124: .right, 125: .down, 126: .up]
 
     override func keyDown(with event: NSEvent) {
-        // Space scrolls while held; a drag already under way keeps using the tool.
         if event.keyCode == 49 {
             if !spaceHeld, dragStart == nil {
                 spaceHeld = true
@@ -965,7 +859,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         if model.tool == .crop {
-            // Return keeps the crop, Escape drops what was changed, and Delete takes the crop off.
             switch event.keyCode {
             case 36, 76:
                 model.applyCrop()
@@ -993,7 +886,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         if event.keyCode == 53 {
-            // Escape abandons a drag under way before it deselects.
             if dragStart != nil, resizeHandle == nil, !movedSinceMouseDown {
                 draft = nil
                 dragStart = nil
@@ -1015,7 +907,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         super.keyDown(with: event)
     }
 
-    /// Pressing or releasing Shift or Option mid-resize updates the shape at once, without waiting for the pointer to move.
     override func flagsChanged(with event: NSEvent) {
         if resizeHandle != nil, movedSinceMouseDown, panPoint == nil, let last = lastPoint {
             dragSelection(to: last, from: last, modifiers: event.modifierFlags)
@@ -1028,7 +919,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             super.keyUp(with: event)
             return
         }
-        // Letting go of Space puts the shape where it was moved to, and resizing carries on from the pointer.
         if let spaceMove, let last = lastPoint {
             resizeStart?.offset(by: CGVector(dx: last.x - spaceMove.origin.x, dy: last.y - spaceMove.origin.y))
             self.spaceMove = nil
@@ -1040,13 +930,11 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // Once a text field takes the keyboard, Space's release never reaches this view.
     override func resignFirstResponder() -> Bool {
         releaseSpace()
         return super.resignFirstResponder()
     }
 
-    /// Forgets a held Space whose release this view won't see, such as when the window stops being key.
     func releaseSpace() {
         if spaceHeld {
             spaceHeld = false
@@ -1054,16 +942,12 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Accessibility
-
-    /// One element per visible annotation, kept by id so VoiceOver's cursor stays on it as the document changes.
     private var annotationElements: [UUID: AnnotationAccessibilityElement] = [:]
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
     override func accessibilityLabel() -> String? { String(localized: "Canvas") }
 
-    /// Top layer first, as the layers panel lists them, after the crop while it's being adjusted.
     override func accessibilityChildren() -> [Any]? {
         var crop: [Any] = []
         if model.tool == .crop, let draft = model.cropDraft {
@@ -1097,15 +981,12 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return model.selectedIDs.compactMap { annotationElements[$0] }
     }
 
-    /// All of a text's or note's words, which its name cuts short.
     private static func accessibilityText(of annotation: Annotation) -> String? {
         switch annotation.kind {
         case let .text(string, _, _), let .note(string, _): string
         case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .counter, .freehand, .marker, .image: nil
         }
     }
-
-    // MARK: Zoom
 
     func zoomIn() {
         zoom(to: Viewport.zoom(after: currentZoom), about: CGPoint(x: bounds.midX, y: bounds.midY))
@@ -1126,7 +1007,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
 
     private var currentZoom: CGFloat { viewport.zoom(pixelsPerPoint: model.scale) }
 
-    /// Does nothing when the zoom wouldn't change, so a fitted canvas keeps following the window.
     private func zoom(to zoom: CGFloat, about point: CGPoint) {
         guard zoom != currentZoom else {
             return
@@ -1135,7 +1015,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         viewportDidChange()
     }
 
-    /// A fitted canvas is all on screen, so it has nowhere to scroll.
     private func pan(by offset: CGVector) {
         guard zoomedViewport != nil else {
             return
@@ -1149,7 +1028,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         zoom(to: Viewport.clampedZoom(currentZoom * (1 + event.magnification), fit: fit), about: convert(event.locationInWindow, from: nil))
     }
 
-    /// A two-finger double-tap on a trackpad toggles between fit and actual size about the pointer.
     override func smartMagnify(with event: NSEvent) {
         if currentZoom == 1 {
             zoomToFit()
@@ -1159,7 +1037,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        // ⌘ or ⌃ with the wheel or two-finger scroll zooms about the pointer, as in Figma and Sketch.
         if event.modifierFlags.contains(.command) || event.modifierFlags.contains(.control) {
             let fit = fitViewport.zoom(pixelsPerPoint: model.scale)
             let perUnit: CGFloat = event.hasPreciseScrollingDeltas ? 0.01 : 0.1
@@ -1171,9 +1048,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             super.scrollWheel(with: event)
             return
         }
-        // A mouse wheel counts lines rather than points. The deltas already follow the natural scrolling setting.
         let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
-        // Shift turns a mouse wheel's vertical scroll into horizontal.
         if event.modifierFlags.contains(.shift), event.scrollingDeltaX == 0 {
             pan(by: CGVector(dx: event.scrollingDeltaY * step, dy: 0))
             return
@@ -1181,7 +1056,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         pan(by: CGVector(dx: event.scrollingDeltaX * step, dy: event.scrollingDeltaY * step))
     }
 
-    /// Shows the new zoom in the zoom control, moves the image's shadow, and keeps an open text field over its text.
     private func viewportDidChange() {
         let zoom = currentZoom
         if model.zoom != zoom {
@@ -1193,7 +1067,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         needsDisplay = true
     }
 
-    /// Tells the style bar where the mark it styles is, and to step aside while a drag draws, moves, resizes or crops.
     private func updateStyleBar() {
         let dragging = dragStart != nil && (draft != nil || movedSinceMouseDown || cropDrag != nil)
         if model.isCanvasDragging != dragging {
@@ -1212,14 +1085,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    // MARK: Text
-
-    /// The box a press at `start` released at `end` drags out for new text; `nil` for a click.
     private func textBox(from start: CGPoint, to end: CGPoint) -> CGRect? {
         TextLayout.box(from: start, to: end, fontSize: model.fontSize, threshold: Self.dragThreshold / viewScale)
     }
 
-    /// The box a drag with the Text tool is drawing out, in image pixels; `nil` until the drag passes the threshold.
     private var textBoxDraft: CGRect? {
         guard model.tool == .text, textField == nil, pressedText == nil, resizeHandle == nil, let start = dragStart, let end = lastPoint else {
             return nil
@@ -1227,21 +1096,17 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return textBox(from: start, to: end)
     }
 
-    /// Opens a text field at `point` for new text in the tool's size, in a `box` of that size if one was dragged out, or
-    /// over `existing` text to edit it.
     private func beginText(at point: CGPoint, box: CGSize? = nil, editing existing: Annotation? = nil) {
         if let existing {
             editingText = existing
         } else {
             let size = model.fontSize
-            // Text's size is six times its width, which the style bar's size box shows.
             var text = Annotation(kind: .text("", origin: point, fontSize: size), color: model.nextColor, lineWidth: size / 6)
             text.alignment = model.alignment
             text.textWidth = box?.width
             text.textBoxHeight = box?.height
             editingText = text
         }
-        // A double-click that wobbles mustn't drag the text being edited.
         dragStart = nil
         guard let editingText else {
             return
@@ -1259,13 +1124,11 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         addSubview(field)
         textField = field
-        // Sized before it takes focus, as a note's field is, so the field editor starts at the field's real size.
         layoutTextField()
         window?.makeFirstResponder(field)
         syncEditing()
     }
 
-    /// A text field over `annotation`, which commits on Esc or ⌘Return and keeps the model told what's typed and selected.
     private func makeField(for annotation: Annotation) -> RunsTextField {
         let field = RunsTextField(annotation: annotation)
         field.focusRingType = .none
@@ -1279,7 +1142,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return field
     }
 
-    /// Tells the model the text being typed, in its sizes, and what's selected in it, for the style bar.
     private func syncEditing() {
         if let edited = editedText, edited != editingText {
             editingText = edited
@@ -1289,7 +1151,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Gives the text field the sizes the style bar set on the text being typed, then shows it at the zoom.
     private func restyleField(_ field: RunsTextField, as text: Annotation, color: RGBA) {
         if let runs = text.textRuns {
             field.setSizes(runs)
@@ -1300,7 +1161,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         )
     }
 
-    /// Keeps the open text field over its text, at its size and colour, as the zoom, scroll, window or toolbar changes.
     private func layoutTextField() {
         if case .note = editingText?.kind {
             layoutNoteField()
@@ -1312,10 +1172,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         restyleField(field, as: text, color: text.color)
         let layout = TextLayout(string: field.text, fontSize: fontSize, color: text.color, width: text.textWidth, runs: field.sizes)
         let size = TextLayout.boxSize(text: layout.size, minHeight: text.textBoxHeight)
-        // A borderless field insets its text 2 pt on each side.
         let box = viewRect(CGRect(origin: textOrigin, size: size)).insetBy(dx: -2, dy: 0)
         guard text.textWidth == nil else {
-            // A text box's field fills the box, and its outline shows round it while typing.
             field.frame = box
             needsDisplay = true
             return
@@ -1343,7 +1201,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         model.commitText(edited)
     }
 
-    /// The text or note being edited, with the text typed so far.
     private var editedText: Annotation? {
         guard var text = editingText, let field = textField else {
             return nil
@@ -1352,13 +1209,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return text
     }
 
-    // MARK: Notes
-
     private func newNote(id: UUID, from start: CGPoint, to end: CGPoint) -> Annotation {
         AnnotationDraft.note(id: id, from: start, to: end, style: model.draftStyle)
     }
 
-    /// Blank paper the size the note will be, under its text field.
     private var editingPaper: Annotation? {
         guard let note = editedText, let frame = note.noteLayout?.frame else {
             return nil
@@ -1366,7 +1220,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return Annotation(id: note.id, kind: .note("", rect: frame), color: note.color, lineWidth: note.lineWidth)
     }
 
-    /// Opens a text field over `note`, which is either new or already in the document.
     private func beginNote(_ note: Annotation) {
         guard case .note = note.kind, note.noteLayout != nil else {
             return
@@ -1389,17 +1242,14 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         syncEditing()
     }
 
-    /// Fits the text field to the note's text area as the text grows.
     private func layoutNoteField() {
         guard let field = textField, let note = editingText, let ink = note.noteLayout?.ink else {
             return
         }
-        // The zoom changes with the window size and the zoom commands, so the font follows it here.
         restyleField(field, as: note, color: ink)
         guard let layout = editedText?.noteLayout else {
             return
         }
-        // A borderless field insets its text 2 pt on each side.
         field.frame = viewRect(layout.alignedTextRect).insetBy(dx: -2, dy: 0)
         needsDisplay = true
     }
@@ -1421,7 +1271,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
 }
 
 extension NSView {
-    /// A chip beside `point` showing the corner radius being dragged, in points.
     func drawRadiusLabel(_ radius: CGFloat, near point: CGPoint) {
         let text = NSAttributedString(string: String(localized: "Radius \(Int(radius.rounded()))"), attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: Preferences().textSize.points(11), weight: .semibold),
@@ -1441,7 +1290,6 @@ extension NSView {
     }
 }
 
-/// An annotation as VoiceOver sees it on the canvas. Pressing it selects it, as clicking it with the select tool does.
 private final class AnnotationAccessibilityElement: NSAccessibilityElement {
     let id: UUID
     private let select: (UUID) -> Void

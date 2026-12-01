@@ -1,8 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// The Export panel beside the video, from Edit › Video editor and export: the format and its options, the speed, then a
-/// card pinned at the foot with the estimated size, the length and the button that exports. The title bar's Export opens it.
 struct ExportPanel: View {
     let model: VideoEditorModel
 
@@ -26,13 +24,11 @@ struct ExportPanel: View {
         .sidePanel(width: Self.width)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Export"))
-        // The estimate reads frames, so it's worked out only while the panel shows, and stops while anything exports.
         .task(id: EstimateKey(edit: model.edit, isExporting: model.isExporting)) {
             await model.refreshEstimate()
         }
     }
 
-    /// "Export" in 13 pt bold, and Reset as an accent-text link that greys out when every option is at its default.
     private var header: some View {
         HStack {
             Text("Export")
@@ -107,7 +103,6 @@ struct ExportPanel: View {
         VideoExportPanel.speedIsLocked(format: model.options.format, isComposite: model.isComposite)
     }
 
-    /// A heading in 11.5 pt semibold over its control, 7 pt apart.
     private func section(_ title: LocalizedStringResource, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
@@ -125,7 +120,6 @@ struct ExportPanel: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Each change is one undo step, and is remembered for the next export and Quick Access's Export GIF.
     private func option<Value>(_ keyPath: WritableKeyPath<VideoExportOptions, Value>) -> Binding<Value> {
         Binding {
             model.options[keyPath: keyPath]
@@ -137,8 +131,6 @@ struct ExportPanel: View {
     }
 }
 
-/// The card at the panel's foot: the estimated size and the length, then Export GIF or Export MP4 with where the file goes,
-/// and Show in Finder once an export has finished. While anything exports, the button gives way to its progress and Cancel.
 private struct SummaryCard: View {
     let model: VideoEditorModel
 
@@ -170,7 +162,6 @@ private struct SummaryCard: View {
         .depth(.group, fill: Theme.group, radius: Theme.Radius.group)
     }
 
-    /// The size once it's worked out, a spinner while it's read from the video, and a dash when it couldn't be.
     @ViewBuilder private var estimate: some View {
         if let size = model.estimatedSize {
             Text(verbatim: "≈ " + ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))
@@ -207,11 +198,9 @@ private struct SummaryCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 2)
             }
-            // The panel's button is the next step once it's open; in crop mode the crop bar's Apply is (rule 1).
             .buttonStyle(ThemeButtonStyle(model.isCropping ? .secondary : .main))
             .confirmationFeedback(model.confirmations.on(.export))
             .themeTip(title, detail: detail)
-            // Once a file is written, the next step is usually to paste it, or to find it to drag somewhere.
             if model.lastExport != nil {
                 Button { model.revealLastExport() } label: {
                     Text("Show in Finder")
@@ -229,8 +218,6 @@ private struct SummaryCard: View {
         }
     }
 
-    /// "Preparing…" with a spinner until the export reports how far it's got, then "Exporting…" with the percentage and
-    /// the bar, and Cancel.
     private var exporting: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
@@ -286,7 +273,6 @@ private struct SummaryCard: View {
     }
 }
 
-/// What the size estimate depends on: the edit, and whether an export is running, which it waits for.
 private struct EstimateKey: Equatable {
     let edit: VideoEdit
     let isExporting: Bool

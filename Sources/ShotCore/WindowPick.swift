@@ -1,8 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// The label in the middle of a highlighted window, page or screen (Capture › Window pick and delay): a camera disc, then a
-/// panel with the name and size, then a hint. Rects are in the overlay's view space, with y going up, as AppKit draws it.
 public enum WindowPickLabel {
     public enum Part: Sendable, Equatable {
         case icon
@@ -10,16 +8,10 @@ public enum WindowPickLabel {
         case hint
     }
 
-    /// The least room kept between the label and the edges of what's highlighted, before parts are dropped.
     public static let inset: CGFloat = 12
-    /// The least room kept between the label and the screen's edge.
     public static let margin: CGFloat = 8
-    /// From anything the label keeps off, such as the capture bar, to the label.
     public static let clearance: CGFloat = 12
 
-    /// Where each part goes, top to bottom, `spacing` apart. All three show when they fit inside `target`, else the name and
-    /// hint, else the name alone. The stack is centred on the part of `target` that's on screen, kept inside `bounds`, and
-    /// moved above or below anything in `avoiding` that it would cover.
     public static func layout(
         icon: CGSize, name: CGSize, hint: CGSize, spacing: CGFloat, target: CGRect, in bounds: CGRect, avoiding: [CGRect] = []
     ) -> [(part: Part, frame: CGRect)] {
@@ -42,8 +34,6 @@ public enum WindowPickLabel {
         }
     }
 
-    /// A frame of `size` centred on `target`, kept `margin` inside `bounds`, and moved just above or below anything in
-    /// `avoiding` it would cover, whichever is nearer the centre and fits on screen.
     static func frame(of size: CGSize, centredOn target: CGRect, in bounds: CGRect, avoiding: [CGRect]) -> CGRect {
         let room = bounds.insetBy(dx: margin, dy: margin)
         func clamped(_ rect: CGRect) -> CGRect {
@@ -68,8 +58,6 @@ public enum WindowPickLabel {
 }
 
 extension WindowInfo {
-    /// The name the window pick shows: the window's title, else its app's name, nil when it has neither. The title needs
-    /// Screen Recording access, so without it the app's name stands in.
     public var pickName: String? {
         [title, ownerName].lazy.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
     }

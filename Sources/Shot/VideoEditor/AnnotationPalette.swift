@@ -2,9 +2,6 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// The drawing options while a tool is picked: the image editor's style bar, from Edit › Image editor · annotate, centred
-/// 12 pt down from the top of the video's well, with every drawing option in it. The select tool with nothing selected
-/// shows no bar, and neither does crop mode. The tools themselves are in `DrawToolColumn`, beside the video.
 struct VideoStyleBar: View {
     @Bindable var model: VideoEditorModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,14 +24,10 @@ struct VideoStyleBar: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             }
         }
-        // Arriving is the panel moment, as in the image editor; changing what it shows is instant.
         .animation(Motion.animation(.panelArrive, reduceMotion: reduceMotion), value: content)
     }
 }
 
-/// The drawing tools in a floating column over the left of the video while Draw is on, from Edit › Video editor and
-/// export: the drawing tools and Add image, a divider, then Crop video. The selected tool is the ink button. In a window
-/// too short for all of them, the column scrolls.
 struct DrawToolColumn: View {
     @Bindable var model: VideoEditorModel
     @Environment(\.colorSchemeContrast) private var contrast
@@ -112,7 +105,6 @@ struct DrawToolColumn: View {
         }
     }
 
-    /// The board's 32 × 30 buttons: the tile's padding around an 18 × 20 label.
     private func icon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(Theme.toolIcon)
@@ -131,10 +123,8 @@ struct DrawToolColumn: View {
     }
 }
 
-/// Clear of the video's top and bottom edges, so a short window scrolls the column rather than touching them.
 private let columnInset: CGFloat = 12
 
-/// The board's fill, a touch see-through over the video.
 private let columnFill = Color(light: .white.opacity(0.97), dark: Color(hex: 0x2C2C30).opacity(0.92))
 
 extension VideoEditorModel: StyleBarEditing {}

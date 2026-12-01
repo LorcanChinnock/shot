@@ -15,32 +15,21 @@ final class RecordingSetupModel {
     var cameraOn: Bool
     var microphoneOn: Bool
     var cursorOn: Bool
-    /// Sound from other apps on the Mac.
     var systemAudioOn: Bool
-    /// The frame rate this recording asks for, one of `frameRates`.
     var fps: Int
-    /// The rates the screen being recorded can offer.
     var frameRates: [Int] = RecordingFrameRate.all
-    /// The microphone the recording will open: the one picked in Settings, or the system default when none is or it
-    /// isn't connected. Read live, so a change in Settings while the bar shows is what the bar names and what's recorded.
     var microphoneName: String {
         CaptureDevices.device(id: microphoneID, for: .audio)?.localizedName ?? String(localized: "Microphone")
     }
-    /// The microphone picked in Settings, empty for the system default.
     var microphoneID: String {
         SettingsStore.shared.value(forKey: PreferenceKey.microphoneDeviceID) as? String ?? ""
     }
-    /// The size and ratio chip's text above the frame.
     var frameLabel = ""
-    /// Set when recording a single window rather than a screen area.
     var windowID: CGWindowID?
-    /// Set with `windowID` when recording just a browser window's page.
     var pageInsets: PageInsets?
-    /// Seconds left while counting down.
     var countdown: Int? {
         didSet { onCountdown(countdown) }
     }
-    /// How long the countdown runs once Record is pressed; 0 starts at once.
     var countdownSeconds: Int
     @ObservationIgnored private let onCountdown: (Int?) -> Void
 
@@ -55,7 +44,6 @@ final class RecordingSetupModel {
         fps = prefs.recordingFPS
     }
 
-    /// Offers the rates `screen` can refresh at, and steps the chosen one down to the fastest of them when it can't.
     func fitFrameRate(to screen: NSScreen) {
         let display = screen.maximumFramesPerSecond
         frameRates = RecordingFrameRate.offered(maximumDisplayRate: display)
@@ -67,11 +55,8 @@ final class RecordingSetupModel {
     }
 }
 
-/// Starts a recording of a picked area, first showing the setup panel and counting down when `RecordingStart` asks for them.
-/// The setup panel lets the user adjust the frame and this recording's options, then press Record.
 @MainActor
 final class RecordingSetupController {
-    /// Only crosses the continuation on the main actor.
     enum Result: @unchecked Sendable {
         case start(screen: NSScreen, region: CGRect, options: Recorder.Options)
         case cancel
@@ -80,7 +65,6 @@ final class RecordingSetupController {
     private let model: RecordingSetupModel
     private var screen: NSScreen
     private var region: CGRect
-    /// The width over height the frame's handles keep, when the area was picked with one.
     private var ratio: CGFloat?
     private var frame: SetupFramePanel?
     private var handles: [RegionHandle: HandlePanel] = [:]
@@ -89,10 +73,8 @@ final class RecordingSetupController {
     private var countdownTask: Task<Void, Never>?
     private var continuation: CheckedContinuation<Result, Never>?
     private let showsSetup: Bool
-    /// True while the camera starts before an automatic start, so a record press can't start with options it may still change.
     private var preparing = false
 
-    /// `onCountdown` gets the seconds left as the countdown runs, and `nil` when it ends.
     init(mode: CaptureTarget, screen: NSScreen, region: CGRect, windowID: CGWindowID?, pageInsets: PageInsets?, ratio: CGFloat?, start: RecordingStart, onCountdown: @escaping (Int?) -> Void) {
         model = RecordingSetupModel(mode: mode, prefs: Preferences(), countdownSeconds: start.countdown, onCountdown: onCountdown)
         showsSetup = start.showsSetup
@@ -104,7 +86,6 @@ final class RecordingSetupController {
         model.fitFrameRate(to: screen)
     }
 
-    /// What `pickRegion` picked; `optionHeld` is whether ⌥ was held as the pick ended.
     struct Pick {
         let screen: NSScreen
         let region: CGRect
@@ -112,23 +93,16 @@ final class RecordingSetupController {
         var pageInsets: PageInsets?
         let ratio: CGFloat?
         var optionHeld = false
-        /// Seconds chosen on the overlay to wait before recording; 0 is off.
         var delay = 0
-        /// What was picked, which can differ from what the overlay opened on after Tab.
         var target = CaptureTarget.area
     }
 
-    /// What the overlay ended with: a pick, a switch to a screenshot on the target it was left on, or nothing.
     enum PickOutcome {
         case picked(Pick)
         case switchKind(CaptureTarget)
         case cancelled
     }
 
-    /// Lets the user pick an area or window with the live overlay, or takes the screen under the pointer.
-    /// `remembering` keeps the target the overlay ends on, for the next recording to open on. `mode` of `.screen` takes
-    /// the screen at once unless `opensOverlayOnScreen`, as when Full Screen was only the last thing picked.
-    /// `offersKindSwitch` lets the overlay switch to a screenshot instead.
     static func pickRegion(
         mode: CaptureTarget, offersDelay: Bool = true, remembering: Bool = false, opensOverlayOnScreen: Bool = false, offersKindSwitch: Bool = false
     ) async -> PickOutcome {
@@ -167,7 +141,6 @@ final class RecordingSetupController {
         }
     }
 
-    /// The screen a window is mostly on, by its centre, and the part of the window on that screen, as an AppKit global rect.
     static func region(of window: WindowInfo, insets: PageInsets? = nil) -> (screen: NSScreen, region: CGRect) {
         let screens = NSScreen.screens
         let frame = Geometry.flip(insets?.page(in: window.frame) ?? window.frame, primaryHeight: screens.first?.frame.height ?? 0)
@@ -193,9 +166,6 @@ final class RecordingSetupController {
         }
     }
 
-    // MARK: Actions
-
-    /// Starts the countdown, or recording when there is none; the record hotkey and Return also call this.
     func confirm() {
         guard model.countdown == nil, continuation != nil, !preparing else {
             return
@@ -229,7 +199,6 @@ final class RecordingSetupController {
         finish(.cancel)
     }
 
-    /// Goes back to the setup panel, or cancels the recording when it wasn't shown.
     private func cancelCountdown() {
         guard showsSetup else {
             cancel()
@@ -300,9 +269,6 @@ final class RecordingSetupController {
         model.fps = fps
     }
 
-    /// Runs the microphone while the bar shows it on, so its level meter moves as you speak. It stops before a countdown
-    /// or the recording, which opens the microphone itself. Turning it on is also when macOS asks for permission; without
-    /// it, the microphone turns off here rather than when the recording starts.
     private func updateMicrophonePreview() async {
         let preview = DevicePreview.setupMicrophone
         guard model.microphoneOn, bar?.isVisible == true else {
@@ -314,8 +280,6 @@ final class RecordingSetupController {
             model.microphoneOn = false
         }
     }
-
-    // MARK: Panels
 
     private func showSetup(placeCamera: Bool) async {
         CameraBubble.shared.showsHandle = true
@@ -363,7 +327,6 @@ final class RecordingSetupController {
         }
     }
 
-    /// A window recording captures only that window, so the bubble would never appear in it.
     private func showCamera() async {
         if model.windowID != nil {
             model.cameraOn = false
@@ -382,16 +345,12 @@ final class RecordingSetupController {
         }
         region = adjusted
         CameraBubble.shared.setRegion(region)
-        // A dragged screen or window frame is now a custom area.
         model.mode = .area
         model.windowID = nil
         model.pageInsets = nil
         updateGeometry()
     }
 
-    /// Arrow keys move the frame and Option-arrows resize it, as the area overlay before them does, by stepping the move grip
-    /// or the top-right handle, so the frame keeps its ratio, stays on screen and takes the camera bubble along as a drag does.
-    /// The bottom-left corner stays put while it resizes. Says the new size.
     private func stepFrame(right: CGFloat, up: CGFloat, resizing: Bool) {
         drag(resizing ? .topRight : .move, by: CGVector(dx: right, dy: up))
         if !(NSApp.currentEvent?.isARepeat ?? false), let bar {
@@ -411,7 +370,6 @@ final class RecordingSetupController {
     }
 
     private func setSetupVisible(_ visible: Bool) {
-        // The handle is for checking before recording, so the countdown and the recording show the bubble without it.
         CameraBubble.shared.showsHandle = visible
         for panel in [frame as NSWindow?, bar] + handles.values.map({ $0 as NSWindow? }) {
             if visible {
@@ -421,7 +379,6 @@ final class RecordingSetupController {
             }
         }
         if visible {
-            // Behind the camera bubble, which shares its level and stays up through a countdown.
             frame?.order(.below, relativeTo: 0)
             bar?.makeKey()
             Task { await updateMicrophonePreview() }
@@ -437,8 +394,6 @@ final class RecordingSetupController {
         handles.removeAll()
     }
 }
-
-// MARK: Handles
 
 private final class HandlePanel: NSPanel {
     private let handle: RegionHandle
@@ -456,11 +411,9 @@ private final class HandlePanel: NSPanel {
         contentView = HandleView(handle: handle, onDrag: onDrag)
     }
 
-    /// Centers the handle on `anchor`, kept fully on screen so edge handles of a full-screen region stay usable.
     func place(at anchor: CGPoint, within bounds: CGRect) {
         let size = frame.size
         var x = anchor.x - size.width / 2
-        // The move grip floats just above the top edge, or just inside it when there is no room above.
         var y = handle == .move ? anchor.y + 14 : anchor.y - size.height / 2
         if handle == .move, y + size.height > bounds.maxY - 4 {
             y = anchor.y - size.height - 18
@@ -528,9 +481,6 @@ private final class HandleView: NSView {
         }
     }
 
-    /// The board's round handle, a 10 pt white circle with a 1.5 pt ink edge, in the middle of a 20 pt panel so it's easier
-    /// to grab than it looks. The move grip, which the board doesn't draw, is a small dark pill with two rows of dots, in
-    /// the size chip's colours.
     override func draw(_ dirtyRect: NSRect) {
         if handle == .move {
             let pill = NSBezierPath(roundedRect: bounds.insetBy(dx: 4, dy: 3), xRadius: (bounds.height - 6) / 2, yRadius: (bounds.height - 6) / 2)
@@ -558,16 +508,9 @@ private final class HandleView: NSView {
     }
 }
 
-// MARK: Frame
-
-/// The dim around the frame, its white and dark edges, and the size and ratio chip above it, across the screen the area is
-/// on. The dim and edges are plain layer colours, so they cost no bitmap however large the screen. It ignores the mouse,
-/// so the apps under it still take clicks while you set the recording up.
 private final class SetupFramePanel: NSPanel {
-    /// `rgba(12,12,16,0.46)`, from the board.
     private static let dimColor = CGColor(srgbRed: 12 / 255, green: 12 / 255, blue: 16 / 255, alpha: 0.46)
     private let screenFrame: CGRect
-    /// Where the chip may go, in the panel's space: the screen less the menu bar and Dock, so it never covers either.
     private let chipBounds: CGRect
     private let dim = (0..<4).map { _ in CALayer() }
     private let innerEdge = CALayer()
@@ -595,7 +538,6 @@ private final class SetupFramePanel: NSPanel {
             layer.backgroundColor = Self.dimColor
             content.layer?.addSublayer(layer)
         }
-        // 1 pt white just outside the area, then 1 pt black at 35% outside that, as the area overlay draws it.
         innerEdge.borderColor = NSColor.white.withAlphaComponent(0.95).cgColor
         innerEdge.borderWidth = 1
         outerEdge.borderColor = NSColor.black.withAlphaComponent(0.35).cgColor
@@ -608,7 +550,6 @@ private final class SetupFramePanel: NSPanel {
         chip.onSize = { [weak self] _ in self?.placeChip() }
     }
 
-    /// `region` and `avoiding` are AppKit global rects; the chip keeps off `avoiding`, such as the bar and the move grip.
     func update(region: CGRect, label: String, avoiding: [CGRect]) {
         let origin = screenFrame.origin
         self.region = region.offsetBy(dx: -origin.x, dy: -origin.y)
@@ -638,8 +579,6 @@ private final class SetupFramePanel: NSPanel {
     }
 }
 
-/// The frame's chip: the size in pixels and any ratio, in 12 pt bold SF Mono, white on the floating fill at 88%, as the
-/// area overlay's chips are. Increase Contrast and Reduce Transparency make it solid.
 private struct SetupFrameChip: View {
     @MainActor @Observable
     final class Model {
@@ -660,7 +599,6 @@ private struct SetupFrameChip: View {
             .padding(.horizontal, 9)
             .floatingPanel(RoundedRectangle(cornerRadius: 8, style: .circular), opacity: Self.opacity)
             .fixedSize()
-            // The panel sizes the chip's view from this, so the view never clips the chip or catches more than it.
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
                 model.size = CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
                 model.onSize(model.size)
@@ -670,37 +608,26 @@ private struct SetupFrameChip: View {
     }
 }
 
-// MARK: Setup bar
-
-/// The dark bar under the frame (Record › Check before recording): what to record, the microphone with its level, the
-/// camera, Mac sound and cursor toggles, the frame rate, Cancel, and Record as the one ink button. It grows to fit its
-/// labels at the chosen text size and stays centred under the frame.
 private final class SetupBarPanel: FloatingPanelWindow {
     struct Actions {
         let switchMode: @MainActor (CaptureTarget) -> Void
         let toggleCamera: @MainActor () -> Void
         let toggleMicrophone: @MainActor () -> Void
-        /// The microphone picked in Settings changed while the bar shows, so the level meter moves to it.
         let microphoneChanged: @MainActor () -> Void
         let toggleCursor: @MainActor () -> Void
         let toggleSystemAudio: @MainActor () -> Void
         let setFrameRate: @MainActor (Int) -> Void
-        /// Steps the camera bubble one size larger (1) or smaller (-1), from ⌘+ and ⌘−.
         let resizeCamera: @MainActor (Int) -> Void
-        /// Moves the camera bubble `right` and `up` points, from ⌘ and the arrow keys.
         let moveCamera: @MainActor (_ right: CGFloat, _ up: CGFloat) -> Void
         let record: @MainActor () -> Void
         let cancel: @MainActor () -> Void
-        /// Moves the frame `right` and `up` points, or with `resizing` makes it wider and taller (negative goes the other way).
         let stepFrame: @MainActor (_ right: CGFloat, _ up: CGFloat, _ resizing: Bool) -> Void
     }
 
-    /// From the frame's bottom edge to the bar.
     static let gap: CGFloat = 22
     private let actions: Actions
     private var region = CGRect.zero
     private var visibleFrame = CGRect.zero
-    /// Called after the bar changes size, so the size chip can keep clear of it.
     var onResize: () -> Void = {}
 
     override var canBecomeKey: Bool { true }
@@ -721,8 +648,6 @@ private final class SetupBarPanel: FloatingPanelWindow {
         actions.cancel()
     }
 
-    /// The arrow keys that no focused control used move the frame, Option-arrows resize it, and Shift takes single points,
-    /// since the frame's own handles never take the keyboard.
     override func keyDown(with event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         guard (123...126).contains(event.keyCode), modifiers.subtracting([.option, .shift]).isEmpty else {
@@ -735,8 +660,6 @@ private final class SetupBarPanel: FloatingPanelWindow {
         actions.stepFrame(right, up, modifiers.contains(.option))
     }
 
-    /// ⌘+ (or ⌘=) and ⌘− change the camera bubble's size and ⌘-arrows move it, with ⇧ for single points, since its own panel
-    /// never takes the keyboard.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.intersection([.command, .option, .control]) == .command, (123...126).contains(event.keyCode) {
             let step = event.modifierFlags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
@@ -784,9 +707,7 @@ private struct SetupBarView: View {
     let onSize: (CGSize) -> Void
     @Environment(\.textSize) private var textSize
 
-    /// Buttons are 38 pt tall on the board: a toolbar button's 5 pt padding either side of this.
     static let toolbarContent: CGFloat = 28
-    /// The same height for Cancel and Record, inside their 8 pt padding.
     static let buttonContent: CGFloat = 22
 
     var body: some View {
@@ -927,8 +848,6 @@ private struct SetupBarView: View {
     }
 }
 
-/// A toggle on the setup bar: its symbol and name, on the 16% white fill while on. Off, the name is lighter and the
-/// symbol is struck through, so on and off differ by more than the fill.
 private struct SetupToggle: View {
     let on: Bool
     let title: LocalizedStringResource
@@ -941,7 +860,6 @@ private struct SetupToggle: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.textSize) private var textSize
 
-    /// White while on, and 70% while off as on the board (90% with Increase Contrast). Disabled is left to the button style.
     static func foreground(on: Bool) -> some ShapeStyle {
         on ? AnyShapeStyle(Color.white) : AnyShapeStyle(ContrastAware(standard: .white.opacity(0.7), increased: .white.opacity(0.9)))
     }
@@ -952,7 +870,6 @@ private struct SetupToggle: View {
                 Image(systemName: on ? symbol : offSymbol)
                     .font(.scaled(13, weight: .semibold))
                     .frame(width: (16 * CGFloat(textSize.scale)).rounded())
-                // The semibold name holds the button at its on width, so turning it on doesn't shift the bar.
                 ZStack {
                     Text(title).font(Theme.small).hidden()
                     Text(title).font(on ? Theme.small : .scaled(12))
@@ -970,7 +887,6 @@ private struct SetupToggle: View {
     }
 }
 
-/// Sets the toggle's colour unless it's disabled, when `ThemeButtonStyle`'s disabled colour shows through.
 private struct SetupToggleForeground: ViewModifier {
     let on: Bool
     let enabled: Bool
@@ -984,7 +900,6 @@ private struct SetupToggleForeground: ViewModifier {
     }
 }
 
-/// Record's red dot with an ink ring, as on the board.
 private struct RecordDot: View {
     @Environment(\.textSize) private var textSize
 
@@ -998,13 +913,7 @@ private struct RecordDot: View {
     }
 }
 
-// MARK: Countdown
-
-/// The countdown a recording and a timed screenshot share (#1078): a dark floating panel with an accent ring that empties
-/// as the seconds run out, the seconds in large tabular figures, and Cancel. `remaining` is read while the view draws, so
-/// reading an observable property in it keeps the number current.
 final class CountdownPanel: FloatingPanelWindow {
-    /// What the countdown is for, which sets its hint and what VoiceOver says.
     enum Kind {
         case screenshot, recording
     }
@@ -1037,20 +946,17 @@ private struct CountdownView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.textSize) private var textSize
-    /// How full the ring is drawn, from 0 to 1.
     @State private var ring = 1.0
 
     static let width: CGFloat = 180
     static let ringSize: CGFloat = 92
     static let ringWidth: CGFloat = 6
-    /// The ring's line runs 6 pt inside the 92 pt frame, so its circle is 80 pt across, as on the board.
     static let ringInset: CGFloat = 6
     static let top: CGFloat = 20
     static let bottom: CGFloat = 14
     static let spacing: CGFloat = 12
     static let digits = ScaledFont.scaled(40, weight: .bold, tabular: true)
     static let hintFont = ScaledFont.scaled(12)
-    /// The Cancel button's text, as `ThemeButtonStyle` draws a floating secondary button.
     static let buttonFont = Theme.body
     static let buttonPadding: CGFloat = 8
 
@@ -1061,7 +967,6 @@ private struct CountdownView: View {
         }
     }
 
-    /// The panel's size at `textSize`, worked out before it's shown so the window fits its shape.
     static func size(kind: CountdownPanel.Kind, textSize: TextSize) -> NSSize {
         func lineHeight(_ font: ScaledFont) -> CGFloat {
             NSLayoutManager().defaultLineHeight(for: NSFont.systemFont(ofSize: font.points(textSize))).rounded(.up)
@@ -1131,13 +1036,10 @@ private struct CountdownView: View {
         }
     }
 
-    /// Shows the seconds left on the ring, then drains it a second's worth while that second passes. Reduce Motion
-    /// keeps the ring still at the seconds left. VoiceOver hears the whole label first, then each number.
     private func tick(_ now: Int) {
         guard now > 0 else { return }
         ring = CountdownRing.fraction(remaining: now, of: total)
         if let drain = Motion.animation(.countdownRing, reduceMotion: reduceMotion) {
-            // Set in the next pass, so the drain starts from the seconds left rather than from wherever the last one was.
             Task { @MainActor in
                 withAnimation(drain) { ring = CountdownRing.target(remaining: now, of: total) }
             }
@@ -1149,8 +1051,6 @@ private struct CountdownView: View {
     }
 }
 
-/// Counts down on screen before a timed screenshot, so menus and hover states can be set up first. Shot isn't activated,
-/// which would close a menu and end a hover; Esc works while the panel is key, and its Cancel button always does.
 @MainActor
 @Observable
 final class ScreenshotCountdown {
@@ -1161,15 +1061,12 @@ final class ScreenshotCountdown {
     @ObservationIgnored private var panel: CountdownPanel?
     @ObservationIgnored private let onTick: (Int?) -> Void
 
-    /// `onTick` gets the seconds left as the countdown runs, and `nil` when it ends.
     init(onTick: @escaping (Int?) -> Void) {
         self.onTick = onTick
     }
 
-    /// Returns `true` once `seconds` have passed and the panel is gone, `false` if the user cancelled.
     func run(seconds: Int, on screen: NSScreen) async -> Bool {
         remaining = seconds
-        // Bottom centre, clear of the menu bar and of whatever the user is about to open.
         let visible = screen.visibleFrame
         let panel = CountdownPanel(kind: .screenshot, total: seconds, center: CGPoint(x: visible.midX, y: visible.minY + 170), remaining: { [weak self] in self?.remaining }) { [weak self] in
             self?.cancelled = true
@@ -1190,7 +1087,6 @@ final class ScreenshotCountdown {
         }
         remaining = nil
         panel.orderOut(nil)
-        // Let the panel leave the screen before it's captured; it would otherwise be in the capture.
         try? await Task.sleep(for: .milliseconds(150))
         return !cancelled
     }

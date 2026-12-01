@@ -1,9 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// The one Shot window's search results: the settings that match, with their controls right there, then the first few
-/// captures whose name or text matches, with "Show all in library" (#1460). The library shows them only when a setting
-/// matches. The settings pages show them for any search.
 struct MainWindowResults: View {
     private let navigation = MainWindowNavigation.shared
     @State private var matchingSections: Set<SettingsSection> = []
@@ -58,8 +55,6 @@ struct MainWindowResults: View {
     }
 }
 
-/// A capture in the search results: its thumbnail, name, and the words around the match in its text. Clicking it previews
-/// it in the library, with every match behind it.
 private struct SearchResultTile: View {
     let item: GalleryItem
     let model: GalleryModel

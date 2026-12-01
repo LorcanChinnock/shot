@@ -13,7 +13,6 @@ private func line(_ dash: LineDash, arrow: Bool = false, bend: CGVector? = nil) 
     return annotation
 }
 
-/// Whether the pixel at (`x`, 20) of `annotation` drawn over a red image is the line's blue.
 private func inksAt(_ xs: [CGFloat], of annotation: Annotation) throws -> [Bool] {
     let doc = EditorDocument(base: solidImage(width: 200, height: 40), annotations: [annotation])
     let image = try #require(AnnotationRenderer.flatten(doc))
@@ -35,7 +34,6 @@ private func inksAt(_ xs: [CGFloat], of annotation: Annotation) throws -> [Bool]
         for length in [100.0, 333.0, 1000.0] {
             let pattern = try #require(LineDash.dashed.pattern(width: width, length: length))
             let (dash, gap) = (pattern[0], pattern[1])
-            // Shown with round caps, a dash is about 3 widths long and a gap about 2, stretched by at most a fifth or so.
             #expect(abs((dash + width) / width - 3) < 0.8, "\(width) \(length)")
             #expect(abs(gap / dash - 1.5) < 0.0001)
             let count = ((length + gap) / (dash + gap)).rounded()
@@ -48,7 +46,6 @@ private func inksAt(_ xs: [CGFloat], of annotation: Annotation) throws -> [Bool]
     let pattern = try #require(LineDash.dotted.pattern(width: 4, length: 96))
     #expect(pattern[0] == 0)
     #expect(abs(pattern[1] - 8) < 0.01, "two widths apart")
-    // Otherwise a whole number of spaces near two widths, so a dot lands on each end.
     let stretched = try #require(LineDash.dotted.pattern(width: 4, length: 100))
     #expect(abs(stretched[1] - 100.0 / 13) < 0.01)
 }
@@ -65,21 +62,17 @@ private func inksAt(_ xs: [CGFloat], of annotation: Annotation) throws -> [Bool]
     let arc = CGMutablePath()
     arc.move(to: .zero)
     arc.addQuadCurve(to: CGPoint(x: 100, y: 0), control: CGPoint(x: 50, y: 50))
-    // The exact length of this parabola is about 114.8.
     #expect(abs(LineDash.length(of: arc) - 114.8) < 0.5)
 }
 
 @Test func aDashedLineLeavesGapsAndADottedOneDots() throws {
     let xs: [CGFloat] = [10, 30, 100, 190]
     #expect(try inksAt(xs, of: line(.solid)) == [true, true, true, true])
-    // 180 long and 6 wide: seven dashes of 11.25 with gaps of 16.9, the gaps' middles at 29.7 and 113.8.
     #expect(try inksAt([12, 30, 100, 114, 188], of: line(.dashed)) == [true, false, true, false, true])
-    // Fifteen spaces of 12: dots at 10, 22, 34 …, spaces between them.
     #expect(try inksAt([10, 16, 22, 28, 190], of: line(.dotted)) == [true, false, true, false, true])
 }
 
 @Test func anArrowsHeadStaysSolid() throws {
-    // The head is 24 long, from 166 to the tip at 190.
     #expect(try inksAt([170, 175, 180, 185], of: line(.dotted, arrow: true)) == [true, true, true, true])
     #expect(try inksAt([170, 175, 180, 185], of: line(.dashed, arrow: true)) == [true, true, true, true])
 }
@@ -143,7 +136,6 @@ private func inksAt(_ xs: [CGFloat], of annotation: Annotation) throws -> [Bool]
     #expect(drawn.selection?.lineDash == .solid)
     #expect(drawn.style.lineDash == .solid)
 
-    // One picked with the select tool restyles alone.
     var picked = palette(tool: .select, selection: arrow)
     picked.setLineDash(.dashed)
     #expect(picked.lineDash == .dashed)

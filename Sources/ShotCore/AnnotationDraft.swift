@@ -1,29 +1,22 @@
 import CoreGraphics
 import Foundation
 
-/// What a drag with a drawing tool has drawn so far. Both editors' canvases build their drafts here, so a tool draws the
-/// same in the photo and the video editor.
 public enum AnnotationDraft {
-    /// What the toolbar gives the next annotation.
     public struct Style: Equatable, Sendable {
         public var color: RGBA
         public var fill: RGBA?
         public var noteColor: RGBA
-        /// A new note's text colour; `nil` follows the paper.
         public var noteTextColor: RGBA?
         public var lineWidth: CGFloat
-        /// Whether a new arrow or line is solid, dashed or dotted.
         public var lineDash: LineDash
         public var shape: BoxShape
         public var redaction: Redaction
         public var redactionAmount: CGFloat
         public var spotlight: SpotlightStyle
         public var alignment: TextAlign
-        /// How a new note's lines line up; `alignment` is for text.
         public var noteAlignment: TextAlign
         public var verticalAlignment: VerticalTextAlign
         public var penLine: PenLine
-        /// The glow a new arrow, line or shape draws with, in image pixels; `nil` for none.
         public var glow: Shadow?
 
         public init(
@@ -50,11 +43,8 @@ public enum AnnotationDraft {
         }
     }
 
-    /// How far, in screen points, a smoothed pen stroke may stray from the points drawn.
     public static let steadyTolerance: CGFloat = 2
 
-    /// The draft as it's added when the drag ends: a pen stroke loses its wobble when `style` smooths it, with points
-    /// within `tolerance` of the line between their neighbours dropped. Anything else is unchanged.
     public static func finished(_ draft: Annotation, style: Style, tolerance: CGFloat) -> Annotation {
         guard style.penLine == .smooth, case let .freehand(points) = draft.kind else {
             return draft
@@ -64,11 +54,6 @@ public enum AnnotationDraft {
         return smoothed
     }
 
-    /// The draft of a drag from `start` to `point` with `tool`, or `nil` for a tool that doesn't draw by dragging.
-    /// `previous` is the draft the drag had drawn until now: a stroke grows from its points and the draft keeps its id.
-    /// `constrain` (Shift) keeps boxes square and arrows, lines and highlighter strokes at 45° steps; `fromCenter` (Option)
-    /// draws a box out from where it started. Stroke points closer than `minDistance` to the last are dropped, since the
-    /// curve can't show them.
     public static func annotation(
         tool: EditorTool, from start: CGPoint, to point: CGPoint, previous: Annotation?,
         constrain: Bool, fromCenter: Bool, minDistance: CGFloat, style: Style
@@ -118,7 +103,6 @@ public enum AnnotationDraft {
         return shape
     }
 
-    /// An empty note placed by a drag from `start` to `end`, ready for its text.
     public static func note(id: UUID, from start: CGPoint, to end: CGPoint, style: Style) -> Annotation {
         var note = Annotation(id: id, kind: .note("", rect: .zero), color: style.noteColor, lineWidth: style.lineWidth)
         note.alignment = style.noteAlignment
@@ -128,7 +112,6 @@ public enum AnnotationDraft {
         return note
     }
 
-    /// The box a drag draws: square with `constrain`, and centred on `start` with `fromCenter`.
     static func box(from start: CGPoint, to point: CGPoint, constrain: Bool, fromCenter: Bool) -> CGRect {
         var rect = constrain ? Geometry.square(from: start, to: point) : Geometry.normalized(from: start, to: point)
         if fromCenter {

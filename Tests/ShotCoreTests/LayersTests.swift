@@ -166,14 +166,12 @@ private func effect(_ name: String) -> Annotation {
     }
 }
 
-/// A filled square on white, with its left edge on an odd pixel, so a blur or pixelate over it mixes in the white.
 private func square() -> Annotation {
     var square = annotation(.shape(.rectangle, rect: CGRect(x: 13, y: 13, width: 30, height: 30)))
     square.fill = red
     return square
 }
 
-/// The pixels where `square()` is drawn.
 private func square(of image: CGImage) throws -> [[UInt8]] {
     try stride(from: 13, to: 43, by: 1).flatMap { y in try stride(from: 13, to: 43, by: 1).map { x in try pixelBytes(image, x, y) } }
 }
@@ -199,7 +197,6 @@ func aHiddenLayerIsLeftOutOfTheEffectOverIt(_ name: String) throws {
 }
 
 @Test func aRedactionOverAnotherCoversItsResult() throws {
-    // A pixelate over a blur pixelates the blurred square, not the sharp one.
     let base = solid(width: 60, height: 60)
     let blur = annotation(.blur(CGRect(x: 0, y: 0, width: 30, height: 60)))
     let pixelate = annotation(.pixelate(CGRect(x: 0, y: 0, width: 60, height: 60)))
@@ -227,14 +224,12 @@ private func overlayProject() -> (project: Project, bottom: UUID, middle: UUID, 
     let arrow = annotation(.arrow(from: .zero, to: CGPoint(x: 1, y: 1)))
     let first = project.adding(annotation: arrow, at: 0, duration: 5)
     project = first.project
-    // Overlapping in time, so each lands on a track of its own.
     let second = project.adding(annotation: annotation(.blur(.zero)), at: 1, duration: 2)
     let third = second.project.adding(annotation: annotation(.counter(1, center: .zero)), at: 2, duration: 2)
     let overlays = third.project.overlayTracks
     return (third.project, overlays[0].id, overlays[1].id, overlays[2].id)
 }
 
-/// The annotations on each overlay track, bottom first.
 private func lanes(_ project: Project) -> [[UUID]] {
     project.overlayTracks.map { $0.annotations.map(\.id) }
 }
@@ -259,7 +254,6 @@ private func clip(on track: UUID, of project: Project) -> UUID {
     let arrow = clip(on: bottom, of: project)
     let topIndex = try #require(project.tracks.firstIndex { $0.id == top })
     let moved = try #require(project.moving(clip: arrow, toStart: 0, onto: .onto(topIndex)))
-    // The arrow's own track emptied, so it went.
     #expect(lanes(moved) == [[clip(on: middle, of: project)], [clip(on: top, of: project)], [arrow]])
 }
 
@@ -287,22 +281,18 @@ private func clip(on track: UUID, of project: Project) -> UUID {
 @Test func theKeyboardMovesAClipALaneAtATime() throws {
     let (project, bottom, middle, top) = overlayProject()
     let arrow = clip(on: bottom, of: project), blur = clip(on: middle, of: project), counter = clip(on: top, of: project)
-    // The blur's lane is taken where the arrow is, so it gets a new lane just above it.
     let forward = try #require(project.moving(clip: arrow, .forward))
     #expect(lanes(forward) == [[blur], [arrow], [counter]])
-    // The arrow's lane is taken where the counter is, so it gets a new lane under it.
     let toBack = try #require(project.moving(clip: counter, .toBack))
     #expect(lanes(toBack) == [[counter], [arrow], [blur]])
     let backward = try #require(project.moving(clip: counter, .backward))
     #expect(lanes(backward) == [[arrow], [counter], [blur]])
-    // Already alone at the top or bottom, it stays.
     #expect(project.moving(clip: counter, .forward) == nil)
     #expect(project.moving(clip: arrow, .toBack) == nil)
 }
 
 @Test func whereADraggedClipLandsDependsOnHowNearALaneEdgeItIs() {
     let (project, _, _, _) = overlayProject()
-    // Lanes top down: the top track (3) at 0–22, the middle (2) at 27–49, the bottom (1) at 54–76, then the main track.
     let layout = LaneLayout(project, top: 0)
     #expect(layout.laneDrop(at: 2, in: project) == .insert(4))
     #expect(layout.laneDrop(at: 14, in: project) == .onto(3))
@@ -319,7 +309,6 @@ private func clip(on track: UUID, of project: Project) -> UUID {
 }
 
 @Test func aDropInTheFrontFirstListMapsToTheBackToFrontIndex() {
-    // Listed top to bottom: 5 4 3 2 1. Drag the top row to just above the bottom one.
     let listed = Array(items.reversed())
     let moved: Set<Int> = [5]
     let index = LayerList.backToFrontIndex(movingOffsets: [0], toOffset: 4, count: 5)
@@ -329,7 +318,6 @@ private func clip(on track: UUID, of project: Project) -> UUID {
     #expect(LayerList.backToFrontIndex(movingOffsets: [1, 2], toOffset: 5, count: 5) == 0)
 }
 
-/// Drags `moving` in the frontmost-first list of `items` into the gap before the `gap`th row that stays, as the panel does.
 private func drop(_ moving: Set<Int>, gap: Int) -> [Int]? {
     let listed = items.reversed().map(\.id)
     guard let destination = LayerList.destination(of: listed, moving: moving, gap: gap) else {
@@ -340,14 +328,11 @@ private func drop(_ moving: Set<Int>, gap: Int) -> [Int]? {
 }
 
 @Test func draggingARowPutsItInTheGapItWasDroppedIn() {
-    // Listed top to bottom: 5 4 3 2 1.
     #expect(drop([5], gap: 4) == [5, 1, 2, 3, 4])
     #expect(drop([5], gap: 3) == [1, 5, 2, 3, 4])
     #expect(drop([1], gap: 0) == [2, 3, 4, 5, 1])
     #expect(drop([3], gap: 1) == [1, 2, 4, 3, 5])
-    // Dropped back where it started, nothing moves.
     #expect(drop([3], gap: 2) == nil)
-    // A selection moves together, keeping its order.
     #expect(drop([5, 3], gap: 3) == [3, 5, 1, 2, 4])
     #expect(drop([4, 2], gap: 0) == [1, 3, 5, 2, 4])
 }
@@ -388,7 +373,6 @@ private func layered() -> (doc: EditorDocument, bottom: UUID, middle: UUID, top:
     #expect(doc.canvasRect == doc.fullRect)
 }
 
-/// A recording with an annotation at the bottom, then a picture, then another annotation, with no sound.
 private func mixedProject() throws -> (project: Project, below: UUID, picture: UUID, above: UUID) {
     var project = Project(source: URL(fileURLWithPath: "/tmp/a.mov"), duration: 10, canvasSize: CGSize(width: 100, height: 100), hasAudio: false)
     let below = project.adding(annotation: annotation(.blur(.zero)), at: 0, duration: 4)
@@ -405,7 +389,6 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
     let layout = LaneLayout(project, top: 0)
     #expect(layout.lanes.map(\.track) == [3, 2, 1, 0])
     #expect(layout.lanes.map(\.height) == [LaneLayout.annotationHeight, LaneLayout.pictureHeight, LaneLayout.annotationHeight, LaneLayout.mainHeight])
-    // Lanes top down: the arrow (3) at 0–22, the picture (2) at 27–61, the blur (1) at 66–88, then the main track.
     #expect(layout.laneDrop(at: 50, in: project) == .onto(2))
     #expect(layout.laneDrop(at: 30, in: project) == .insert(3))
     #expect(layout.laneDrop(at: 63, in: project) == .insert(2))
@@ -430,7 +413,6 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
     let (project, _, picture, _) = try mixedProject()
     let bottom = try #require(project.moving(clip: picture, toStart: 0, onto: .insert(1)))
     #expect(bottom.tracks.map(\.kind) == [.video, .video, .overlay, .overlay])
-    // Next to its own lane, where it's alone, it stays put.
     #expect(project.moving(clip: picture, toStart: 0, onto: .insert(3)) == project)
 }
 
@@ -441,7 +423,6 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
     let moved = try #require(project.moving(clip: picture, toStart: 0, onto: .onto(4)))
     #expect(moved.tracks.count == 4, "the picture's old track emptied and went")
     #expect(moved.tracks[3].clips.map(\.id) == [picture, other.id])
-    // Where it would overlap, it gets a lane of its own above.
     let crowded = try #require(project.moving(clip: picture, toStart: 5, onto: .onto(4)))
     #expect(crowded.tracks.count == 5 && crowded.trackIndex(of: picture) == 4)
 }
@@ -497,7 +478,6 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
 }
 
 @Test func frameRowDetailAllowsAPixelOfRounding() {
-    // 1,480 wide at 16:9 is 832.5 tall, which a crop rounds to whole pixels.
     #expect(FrameRowDetail.label(for: CGSize(width: 1480, height: 833)) == "16:9")
     #expect(FrameRowDetail.label(for: CGSize(width: 1480, height: 832)) == "16:9")
     #expect(FrameRowDetail.label(for: CGSize(width: 1480, height: 835)) != "16:9")
@@ -525,9 +505,7 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
     #expect(EditorTool.picking([annotation(.text("Hi", origin: .zero, fontSize: 24))]) == .text)
     #expect(EditorTool.picking([annotation(.note("Hi", rect: rect))]) == .note)
     #expect(EditorTool.picking([annotation(.counter(1, center: .zero))]) == .counter)
-    // A placed image has no tool of its own.
     #expect(EditorTool.picking([annotation(.image(AnnotationImage(solid(width: 40, height: 20)), rect: rect))]) == .select)
-    // Several layers, none, or a locked one: the select tool.
     #expect(EditorTool.picking([line, line]) == .select)
     #expect(EditorTool.picking([]) == .select)
     var locked = line
@@ -538,12 +516,10 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
 @Test func aLayerPickedInThePanelShowsItsHandlesWithItsDrawingTool() {
     let line = annotation(.line(from: .zero, to: CGPoint(x: 100, y: 0)))
     let end = CGPoint(x: 100, y: 0)
-    // Without the pointer over it, a drawing tool hides the line's handles, unless it was picked in the panel.
     #expect(!EditorTool.line.showsHandles(of: line, hoveredAt: nil, tolerance: 6))
     #expect(EditorTool.line.showsHandles(of: line, hoveredAt: nil, tolerance: 6, revealed: true))
     #expect(EditorTool.line.pressedHandle(of: line, at: end, hoveredAt: nil, tolerance: 6) == nil)
     #expect(EditorTool.line.pressedHandle(of: line, at: end, hoveredAt: nil, tolerance: 6, revealed: true) == .end)
-    // Pen marks show theirs too, though they never do on hover.
     let stroke = annotation(.freehand([.zero, CGPoint(x: 50, y: 50), CGPoint(x: 100, y: 0)]))
     #expect(EditorTool.pen.showsHandles(of: stroke, hoveredAt: nil, tolerance: 6, revealed: true))
 }

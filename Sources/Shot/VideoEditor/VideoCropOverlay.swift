@@ -2,12 +2,7 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// Crop mode over the player: the frame's crop on the canvas, or a clip's on its picture, turned and scaled with it. It
-/// takes the image editor's look from Edit › Image editor · crop and combine: a wash of the well's colour outside the
-/// crop, an ink outline with a thirds grid, and ink corners and side bars. The corners and sides resize the crop and
-/// dragging inside moves it; Shift keeps its shape. The crop bar at the well's foot (`CropBarOverlay`) applies it.
 struct VideoCropOverlay: View {
-    /// The square round each corner and side that catches the pointer.
     private static let hitSize: CGFloat = 24
 
     let model: VideoEditorModel
@@ -21,7 +16,6 @@ struct VideoCropOverlay: View {
                 let local = CGRect(origin: .zero, size: box.size)
                 let increased = contrast == .increased
                 ZStack {
-                    // What the crop leaves out, washed in the well's colour: everything the crop can reach, less the crop.
                     Path { path in
                         path.addLines(corners(of: bounds).map(mapping.toView))
                         path.closeSubpath()
@@ -30,7 +24,6 @@ struct VideoCropOverlay: View {
                     }
                     .fill(VideoEditorSurface.well.opacity(increased ? 0.85 : 0.72), style: FillStyle(eoFill: true))
                     .allowsHitTesting(false)
-                    // The crop, turned with the clip it crops.
                     ZStack(alignment: .topLeading) {
                         Rectangle()
                             .fill(Color.white.opacity(0.001))
@@ -70,7 +63,6 @@ struct VideoCropOverlay: View {
                     Button("Make Taller") { model.stepCrop(right: 0, up: step, resizing: true) }
                     Button("Make Shorter") { model.stepCrop(right: 0, up: -step, resizing: true) }
                 }
-                // The arrow keys step the crop in screen points, so the model needs the mapping from its pixels.
                 .onChange(of: mapping.transform, initial: true) { _, transform in
                     model.cropViewTransform = transform
                 }
@@ -79,22 +71,18 @@ struct VideoCropOverlay: View {
         .coordinateSpace(name: "crop")
     }
 
-    /// Maps the crop's own pixels to the view and back.
     private struct Mapping {
         var transform: CGAffineTransform
 
         func toView(_ point: CGPoint) -> CGPoint { point.applying(transform) }
         func fromView(_ point: CGPoint) -> CGPoint { point.applying(transform.inverted()) }
 
-        /// Where `rect` lands in the view: its centre, its size in view points and its turn. The mapping only scales,
-        /// turns and moves, so the rect stays a rectangle.
         func box(_ rect: CGRect) -> (center: CGPoint, size: CGSize, angle: CGFloat) {
             let scale = hypot(transform.a, transform.b)
             return (toView(CGPoint(x: rect.midX, y: rect.midY)), CGSize(width: rect.width * scale, height: rect.height * scale), atan2(transform.b, transform.a))
         }
     }
 
-    /// The frame's crop is in canvas pixels; a clip's is in its picture's, placed as the clip is at the playhead.
     private func mapping(_ target: VideoCropTarget, in size: CGSize) -> Mapping? {
         let frame = model.shownFrame
         guard frame.width > 0, frame.height > 0 else {
@@ -120,8 +108,6 @@ struct VideoCropOverlay: View {
         [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
     }
 
-    /// A drag that changes the crop from where it was when the drag began, given that, and where the pointer started
-    /// and is now, in the crop's own pixels.
     private func drag(within bounds: CGRect, mapping: Mapping, change: @escaping (CGRect, CGPoint, CGPoint) -> CGRect) -> some Gesture {
         DragGesture(minimumDistance: 1, coordinateSpace: .named("crop"))
             .onChanged { value in
@@ -138,9 +124,6 @@ struct VideoCropOverlay: View {
     }
 }
 
-/// The crop's outline, thirds grid, corners and side bars in a crop of `size` view points, as the image editor's canvas
-/// draws them: a 1.5 pt ink outline inside the edge with a 1 pt edge of the opposite colour outside it, white thirds at
-/// 80%, and ink marks with the same opposite edge, so they show on any picture. Dark mode draws the light ink.
 private struct CropFrameMarks: View {
     let size: CGSize
     let increased: Bool
@@ -183,7 +166,6 @@ private struct CropFrameMarks: View {
 extension VideoEditorModel: CropBarEditing {
     var showsCropBar: Bool { isCropping && cropDraft != nil }
 
-    /// The drawing tools' column, 40 pt wide at the well's left, while a crop started from them keeps it showing.
     var cropBarFoot: CGSize { showsDrawTools ? CGSize(width: 40, height: 0) : .zero }
 
     var cropKeptSize: CGSize {
@@ -195,14 +177,11 @@ extension VideoEditorModel: CropBarEditing {
 
     var canResetCrop: Bool { cropDraft != nil && cropDraft != cropBounds }
 
-    /// The size the crop keeps, as VoiceOver reads it.
     var cropSizeText: String {
         let size = cropKeptSize
         return String(localized: "\(Int(size.width.rounded())) by \(Int(size.height.rounded())) pixels")
     }
 
-    /// One arrow-key step: moves the crop `right` and `up` points on screen, or with `resizing` makes it wider and taller
-    /// (negative goes the other way), holding any aspect ratio. A turned clip's crop moves the way the arrow points on screen.
     @discardableResult
     func stepCrop(right: CGFloat, up: CGFloat, resizing: Bool, announcing: Bool = true) -> Bool {
         guard let draft = cropDraft, let bounds = cropBounds else {
@@ -213,7 +192,6 @@ extension VideoEditorModel: CropBarEditing {
             let scale = max(hypot(linear.a, linear.b), .leastNonzeroMagnitude)
             cropDraft = KeyboardArea.stepped(draft, right: right / scale, up: up / scale, resizing: true, ratio: cropAspect.ratio(for: draft.size), in: bounds)
         } else {
-            // The view runs top to bottom, so up on screen is negative there.
             let delta = CGPoint(x: right, y: -up).applying(linear.inverted())
             cropDraft = CropGeometry.move(draft, dx: delta.x, dy: delta.y, within: bounds)
         }
@@ -223,7 +201,6 @@ extension VideoEditorModel: CropBarEditing {
         return true
     }
 
-    // Each branch returns its own literal, since a ternary's second branch isn't extracted for translation.
     var cropBarName: LocalizedStringResource {
         if cropTarget == .frame {
             return "Crop Frame"

@@ -100,7 +100,6 @@ private func box() -> Annotation {
     #expect(halves.count == 2)
     #expect(halves[0].animation.opacity.map(\.time) == [0, 2] && abs(halves[0].animation.opacity.last!.value - 0.5) < 1e-9)
     #expect(halves[1].animation.opacity.map(\.time) == [0, 2] && abs(halves[1].animation.opacity.first!.value - 0.5) < 1e-9)
-    // The second half carries on from where the first stopped.
     #expect(abs((split.values(ofClip: halves[1].id, at: 3)?.opacity ?? 9) - 0.25) < 1e-9)
 }
 

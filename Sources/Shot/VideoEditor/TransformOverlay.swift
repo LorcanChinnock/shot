@@ -1,11 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// Handles over the player for the selected video clip, in the selection style the annotations use: a dashed outline in
-/// the system accent colour with white handles. Drag inside the outline to move the clip, a corner to scale it, and the
-/// round handle to rotate it; it sits above the outline, or just inside its top when there's no room above. Double-click
-/// the clip to crop it. The picture follows when the drag ends, once the preview has been rebuilt. The outline goes round
-/// the part a crop leaves, which turns and scales about the whole picture's centre.
 struct TransformOverlay: View {
     private struct Origin {
         var values: PropertyValues
@@ -22,12 +17,10 @@ struct TransformOverlay: View {
                 let frame = model.shownFrame
                 let fit = min(geometry.size.width / frame.width, geometry.size.height / frame.height)
                 let topLeft = CGPoint(x: (geometry.size.width - frame.width * fit) / 2 - frame.minX * fit, y: (geometry.size.height - frame.height * fit) / 2 - frame.minY * fit)
-                // Where the clip is now, with its keyframes applied.
                 let transform = clip.transform(atTimeline: model.playhead)
                 let scale = min(canvas.width / clip.size.width, canvas.height / clip.size.height) * transform.scale * fit
                 let kept = LayerGeometry.keptRect(of: clip)
                 let size = CGSize(width: kept.width * scale, height: kept.height * scale)
-                // How far the part left's middle is from the whole picture's, before the turn.
                 let shift = CGSize(width: (kept.midX - clip.size.width / 2) * scale, height: (kept.midY - clip.size.height / 2) * scale)
                 let center = CGPoint(x: topLeft.x + (canvas.width / 2 + transform.offset.width) * fit, y: topLeft.y + (canvas.height / 2 + transform.offset.height) * fit)
                 ZStack {
@@ -42,8 +35,6 @@ struct TransformOverlay: View {
                         }
                         .gesture(move(clip, fit: fit))
                         .offset(shift)
-                    // The rotate handle on its stem, above the top edge's middle, or just inside it when above would be
-                    // out of the well's reach.
                     let flipped = TransformHandles.rotateHandle(center: center, topMiddle: CGVector(dx: shift.width, dy: shift.height - size.height / 2), rotation: transform.rotation, video: geometry.size, inset: CGSize(width: VideoWell.sideInset, height: VideoWell.verticalInset)).flipped
                     let knob = flipped ? TransformHandles.knobDistance : -TransformHandles.knobDistance
                     Rectangle()

@@ -6,14 +6,9 @@ private let log = Logger.shot("color-sampler")
 
 @MainActor
 enum ColorSampler {
-    /// Held while the system loupe shows, so only one shows at a time.
     private static var showing: NSColorSampler?
-    /// Whether Shot's own loupe is showing.
     private static var picking = false
 
-    /// The colour clicked on screen, in sRGB, or `nil` when Esc cancels or a loupe is already showing. With Screen
-    /// Recording allowed it's Shot's loupe from the redesign board, over a still of every display; without it, the system
-    /// loupe, which needs no permission. `purpose` says in the hint whether a click copies the colour or picks it.
     static func sample(for purpose: ColorPickerOverlay.Purpose) async -> RGBA? {
         guard showing == nil, !picking else {
             return nil
@@ -43,12 +38,8 @@ enum ColorSampler {
         }
     }
 
-    /// Whether the system loupe is showing.
     static var isShowing: Bool { showing != nil }
 
-    /// Ends any system loupe still on screen. `NSColorSampler` can't be cancelled, and its loupe lives in a system process
-    /// that outlives a client that quits or dies mid-pick, so it keeps swallowing every click on the desktop until
-    /// it's killed. The system starts the process again on the next pick.
     nonisolated static func endLoupe() {
         let pkill = Process()
         pkill.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")

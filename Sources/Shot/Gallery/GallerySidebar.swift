@@ -3,8 +3,6 @@ import ShotCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The gallery's see-through sidebar: Library picks a kind of capture, Folders the folders in the save folder as a tree, and
-/// Tags the captures with a tag. One row is picked at a time. At the foot, how much room the captures take.
 struct GallerySidebar: View {
     let model: GalleryModel
     @State private var listTargeted = false
@@ -26,8 +24,6 @@ struct GallerySidebar: View {
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
             }
-            // Dropping on the empty space below the rows takes a folder out of the one it's in, to the top, where the save
-            // folder's row lights up to show it.
             .modifier(FolderDrop(model: model, folder: "", targeted: $listTargeted))
             GalleryStorage(model: model)
             OpenSettingsRow()
@@ -78,21 +74,15 @@ struct GallerySidebar: View {
         }
     }
 
-    /// Opens the sidebar's text field for a new folder inside the folder at `parent`.
     static func beginNewFolder(_ model: GalleryModel, in parent: String) {
         model.expandedFolders.formUnion(Gallery.ancestors(of: parent) + (parent.isEmpty ? [] : [parent]))
         model.folderEdit = .new(parent: parent)
     }
 }
 
-// MARK: Rows
-
-/// How far each level of folder moves a row to the right.
 private let folderIndent: CGFloat = 16
-/// The space before a row's icon, which a folder's arrow sits in.
 private let rowLeading: CGFloat = 8
 
-/// A section's name over its rows, with an optional button at its end.
 private struct SidebarHeading<Accessory: View>: View {
     let title: LocalizedStringResource
     let accessory: Accessory
@@ -118,7 +108,6 @@ private struct SidebarHeading<Accessory: View>: View {
     }
 }
 
-/// A small symbol button at the end of a section's heading.
 private struct SidebarIconButton: View {
     let symbol: String
     let label: LocalizedStringResource
@@ -141,12 +130,10 @@ private struct SidebarIconButton: View {
     }
 }
 
-/// A row's icon, name and count, laid out the same in every section.
 private struct SidebarRowLabel<Icon: View>: View {
     let title: String
     let count: Int?
     let selected: Bool
-    /// Keeps the count's room but hides it, while a folder's menu button sits over it.
     var hidesCount = false
     let icon: Icon
 
@@ -178,7 +165,6 @@ private struct SidebarRowLabel<Icon: View>: View {
     }
 }
 
-/// All Captures, Screenshots, Recordings or GIFs, with how many there are.
 private struct GalleryLibraryRow: View {
     let model: GalleryModel
     let filter: GalleryFilter
@@ -226,7 +212,6 @@ private struct GalleryLibraryRow: View {
     }
 }
 
-/// A tag, with a dot in its Finder colour, or in grey when it isn't named after one.
 private struct GalleryTagRow: View {
     let model: GalleryModel
     let tag: String
@@ -259,20 +244,16 @@ private struct GalleryTagRow: View {
     }
 }
 
-/// A folder in the sidebar, which shows what's directly in it and takes captures and folders dropped on it. The save
-/// folder itself is the empty path, at the top of the tree and always open.
 private struct GalleryFolderRow: View {
     let model: GalleryModel
     let title: String
     let folder: String
-    /// Whether something is held over the empty space below the rows, which drops on the save folder, so its row shows it.
     var extraTargeted = false
     @State private var hovering = false
     @State private var targeted = false
     @State private var openTask: Task<Void, Never>?
     @FocusState private var focused: Bool
 
-    /// How deep a folder is: 0 for the save folder, 1 for a folder in it, and so on.
     static func level(of path: String) -> Int {
         path.isEmpty ? 0 : Gallery.ancestors(of: path).count + 1
     }
@@ -299,7 +280,6 @@ private struct GalleryFolderRow: View {
         let selected = model.source == .folder(folder)
         let leading = rowLeading + CGFloat(Self.level(of: folder)) * folderIndent
         return HStack(spacing: 0) {
-            // Not a Button, which would swallow the mouse-down a drag starts with.
             SidebarRowLabel(title: title, count: model.counts.count(of: .folder(folder)), selected: selected, hidesCount: hovering || selected) {
                 Image(systemName: "folder")
                     .font(.scaled(13, weight: .medium))
@@ -313,7 +293,6 @@ private struct GalleryFolderRow: View {
                     open()
                 }
             }
-            // As a Button takes focus: Tab reaches it while keyboard navigation is on, and a click doesn't focus it.
             .focusable(interactions: .activate)
             .focused($focused)
             .focusEffectDisabled()
@@ -323,7 +302,6 @@ private struct GalleryFolderRow: View {
             }
             .modifier(FolderDrag(model: model, folder: isFolder ? folder : nil))
             .accessibilityElement(children: .combine)
-            // The count fades out under the "…" button on a selected or hovered row, so VoiceOver gets it here instead.
             .accessibilityValue(hiddenCount)
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { open() }
@@ -339,7 +317,6 @@ private struct GalleryFolderRow: View {
         .padding(.vertical, 5)
         .padding(.leading, leading)
         .padding(.trailing, rowLeading)
-        // Over the count, so showing it doesn't change the row's height or move its name.
         .overlay(alignment: .trailing) {
             if hovering || selected {
                 menu.padding(.trailing, 2)
@@ -352,7 +329,6 @@ private struct GalleryFolderRow: View {
         .focusHalo(focused)
         .onHover { hovering = $0 }
         .modifier(FolderDrop(model: model, folder: folder, targeted: $targeted))
-        // Holding something over a closed folder opens it, so it can be dropped deeper.
         .onChange(of: targeted) {
             openTask?.cancel()
             guard targeted, isFolder, model.hasFolders(in: folder), !model.expandedFolders.contains(folder) else {
@@ -372,14 +348,11 @@ private struct GalleryFolderRow: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// Shows what's in the folder, opening the folders above it so its row stays in view.
     private func open() {
         model.source = .folder(folder)
         model.expandedFolders.formUnion(Gallery.ancestors(of: folder))
     }
 
-    /// The arrow that opens or closes the folders inside this one, in the space before its icon. The save folder is always
-    /// open, so it has none.
     @ViewBuilder
     private var disclosure: some View {
         if isFolder, model.hasFolders(in: folder) {
@@ -415,7 +388,6 @@ private struct GalleryFolderRow: View {
     }
 }
 
-/// What can be done to a folder, as the "…" button's menu and the right-click menu both offer it.
 private struct GalleryFolderMenu: View {
     let model: GalleryModel
     let folder: String
@@ -453,12 +425,9 @@ private struct GalleryFolderMenu: View {
     }
 }
 
-/// A text field in the sidebar that names a new folder or renames one. Return or leaving the field keeps the name, and
-/// Escape drops it.
 private struct FolderNameField: View {
     let model: GalleryModel
     let edit: GalleryModel.FolderEdit
-    /// How deep the folder is, which indents the field to where its row goes.
     let level: Int
     @State private var name: String
     @FocusState private var focused: Bool
@@ -490,8 +459,6 @@ private struct FolderNameField: View {
         .padding(.leading, rowLeading + CGFloat(level) * folderIndent)
         .padding(.trailing, 2)
         .padding(.vertical, 2)
-        // On the next turn of the run loop: the click that opened the field settles focus after it appears, and otherwise hands
-        // it to the search field.
         .task {
             await Task.yield()
             focused = true
@@ -522,8 +489,6 @@ private struct FolderNameField: View {
     }
 }
 
-/// Lets a folder be dragged onto another, or onto the save folder to bring it back to the top. It also carries the
-/// folder, so dropping it in Finder shows it there.
 private struct FolderDrag: ViewModifier {
     let model: GalleryModel
     let folder: String?
@@ -541,7 +506,6 @@ private struct FolderDrag: ViewModifier {
     }
 }
 
-/// Moves the captures or the folder dropped on a folder into it.
 private struct FolderDrop: ViewModifier {
     let model: GalleryModel
     let folder: String
@@ -555,7 +519,6 @@ private struct FolderDrop: ViewModifier {
     }
 }
 
-/// The way in to Settings, at the very foot of the library's sidebar.
 private struct OpenSettingsRow: View {
     @State private var hovering = false
 
@@ -585,10 +548,6 @@ private struct OpenSettingsRow: View {
     }
 }
 
-// MARK: Storage
-
-/// The save folder's name, how much room the captures in it take, and a bar of that against the disk, with a link that
-/// shows the largest captures first.
 private struct GalleryStorage: View {
     let model: GalleryModel
 
@@ -616,7 +575,6 @@ private struct GalleryStorage: View {
                 .frame(height: 4)
                 .overlay(alignment: .leading) {
                     GeometryReader { geometry in
-                        // A sliver shows even when the captures are a tiny part of the disk.
                         Capsule(style: .circular)
                             .fill(Theme.ink)
                             .frame(width: bytes > 0 ? max(4, geometry.size.width * share) : 0)
@@ -637,8 +595,6 @@ private struct GalleryStorage: View {
         }
     }
 
-    /// The save folder's path, from the home folder when it's inside it, with Finder's names, such as "Bilder/Shot" in
-    /// German, as the Trash dialog and the empty gallery name it.
     private var folderName: String {
         model.folderPath
     }

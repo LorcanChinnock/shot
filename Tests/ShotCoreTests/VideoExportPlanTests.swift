@@ -9,7 +9,6 @@ private func recording(audio: Bool = true) -> Project {
     Project(source: source, duration: 10, canvasSize: CGSize(width: 1920, height: 1080), hasAudio: audio)
 }
 
-/// More than a trim: muting the recording's sound track means it has to be drawn.
 private func drawn() -> Project {
     var project = recording()
     let audio = project.tracks.firstIndex { $0.kind == .audio }!
@@ -54,7 +53,6 @@ private func drawn() -> Project {
 }
 
 @Test func aDrawnMP4IsEstimatedFromTheCanvasAndSound() async throws {
-    // A typical H.264 rate for 1920 × 1080 at 30 fps, and 128 kb/s of AAC when there's sound, over 10 seconds.
     let video = 1920.0 * 1080 * 30 * 0.07
     let silent = drawn()
     #expect(ProjectExporter.estimatedSize(of: silent) == Int((video * 10 / 8).rounded()))

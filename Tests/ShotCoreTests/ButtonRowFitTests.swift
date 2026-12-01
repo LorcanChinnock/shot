@@ -7,7 +7,6 @@ import Testing
 }
 
 @Test func unequalSharesFollowTheBoard() {
-    // The browser card: Grant Access is 1.3 times as wide as Use Window.
     #expect(ButtonRowFit.widths(width: 260, gap: 8, shares: [1, 1.3]) == [109, 142])
 }
 

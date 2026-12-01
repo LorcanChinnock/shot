@@ -10,7 +10,6 @@ private func grey(width: Int, height: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-/// The alpha of the pixel at (`x`, `y`), top-left origin, from 0 to 255.
 private func alpha(_ image: CGImage, _ x: Int, _ y: Int) throws -> UInt8 {
     let data = try #require(image.dataProvider?.data as Data?)
     return data[y * image.bytesPerRow + x * 4 + 3]
@@ -22,7 +21,6 @@ private func alpha(_ image: CGImage, _ x: Int, _ y: Int) throws -> UInt8 {
     let styled = try #require(copied.styledCapture(capture, scale: 2, background: nil))
     #expect(styled.width > capture.width)
     #expect(styled.height > capture.height)
-    // No background, so the corner of the canvas stays clear for pasting on any page.
     #expect(try alpha(styled, 0, 0) == 0)
 }
 
@@ -91,12 +89,10 @@ func aWindowCapturedWithTheMacOSShadowSaysSoInItsFile(format: ImageFormat) throw
 @Test func aWindowWithTheMacOSShadowTakesNoStyleOfItsOwn() {
     var doc = EditorDocument(base: grey(width: 40, height: 30))
     doc.hasWindowShadow = true
-    // Its image includes the shadow's see-through margin, which a border or corners would go round.
     doc.setStyle(ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 2), border: .hairline), of: .capture, margin: 0)
     doc.setCornerRadius(12, of: .capture)
     #expect(doc.captureStyle.isEmpty)
     #expect(doc.captureCornerRadius == 0)
-    // A pasted style, and the style saved for new captures, change nothing either.
     let copied = CopiedStyle(style: ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1), border: .hairline), cornerRadius: 8, source: .capture)
     doc.pasteStyle(copied, to: [.capture], scale: 2, margin: 0)
     #expect(doc.captureStyle.isEmpty)

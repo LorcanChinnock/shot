@@ -4,7 +4,6 @@ import Testing
 
 private let recording = URL(fileURLWithPath: "/tmp/recording.mov")
 
-/// A 10-second recording cut into clips at 0–4 and 4–10, with an annotation at 2–5.
 private func project() -> (project: Project, first: UUID, second: UUID, note: UUID) {
     var project = Project(source: recording, duration: 10, canvasSize: CGSize(width: 640, height: 360), hasAudio: false)
     let first = Clip(source: recording, sourceDuration: 10, sourceStart: 0, sourceEnd: 4, start: 0)
@@ -25,7 +24,6 @@ private func project() -> (project: Project, first: UUID, second: UUID, note: UU
 @Test func withNothingSelectedOptionArrowsStepFromThePlayhead() {
     let (project, first, second, _) = project()
     #expect(TimelineNavigation.step(forward: true, onTrack: 0, in: project, selected: nil, playhead: 2) == .init(id: second, start: 4))
-    // Inside a clip, ⌥← goes to that clip's start, then to the one before.
     #expect(TimelineNavigation.step(forward: false, onTrack: 0, in: project, selected: nil, playhead: 6) == .init(id: second, start: 4))
     #expect(TimelineNavigation.step(forward: false, onTrack: 0, in: project, selected: nil, playhead: 4) == .init(id: first, start: 0))
     #expect(TimelineNavigation.step(forward: false, onTrack: 0, in: project, selected: nil, playhead: 0) == nil)

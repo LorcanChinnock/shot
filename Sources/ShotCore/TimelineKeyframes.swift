@@ -2,20 +2,14 @@ import CoreGraphics
 import Foundation
 
 extension ClipAnimation {
-    /// How long the in and out presets take, at most.
     static let presetDuration = 0.5
 
-    /// How many times its own elevation a shadow rises to at `time`, in seconds from the clip's start: 1 at rest, and up
-    /// to 2 halfway through an entrance, a move or scale keyed at the very start that settles within `presetDuration`, as
-    /// Pop and Slide in make. The object seems to lift as it comes in and settle as it lands.
     public func lift(at time: Double) -> Double {
         let ends = [Self.entranceEnd(position), Self.entranceEnd(scale)].compactMap(\.self)
         let rise = ends.map { end in time > 0 && time < end ? sin(.pi * time / end) : 0 }.max() ?? 0
         return 1 + rise
     }
 
-    /// When an entrance in `keyframes` lands: their second keyframe, if the first is at the very start, the value changes
-    /// between them, and it's soon enough to be brief.
     private static func entranceEnd<Value>(_ keyframes: [Keyframe<Value>]) -> Double? {
         guard keyframes.count >= 2, keyframes[0].time <= Keyframes.tolerance, keyframes[1].value != keyframes[0].value,
               keyframes[1].time <= presetDuration + Keyframes.tolerance else {
@@ -24,8 +18,6 @@ extension ClipAnimation {
         return keyframes[1].time
     }
 
-    /// This animation with `preset` added, for a clip `length` seconds long whose plain values are `base`,
-    /// over a canvas of `canvas`. Presets add to each other and to keyframes made by hand.
     public func applying(_ preset: AnimationPreset, length: Double, base: PropertyValues, canvas: CGSize) -> ClipAnimation {
         var result = self
         let fade = min(Self.presetDuration, length / 2)
@@ -34,7 +26,6 @@ extension ClipAnimation {
             result = result.settingEasing(easing, at: time, property: property)
         }
         func keep(_ property: AnimatedProperty, from values: PropertyValues, at time: Double) -> PropertyValues {
-            // The value already there when there are keyframes, so a preset doesn't undo what was set by hand.
             hasKeyframes(property) ? self.values(at: time, base: values) : values
         }
         switch preset {
@@ -85,8 +76,6 @@ extension ClipAnimation {
 }
 
 extension Project {
-    /// Sets the properties of a clip at timeline `time` to `values`. A property that has keyframes gets one at `time`
-    /// holding its new value; any other just changes. Properties `values` leaves as they are, stay as they are.
     public func setting(values wanted: PropertyValues, ofClip id: UUID, at time: Double) -> Project? {
         var values = wanted
         values.opacity = min(max(values.opacity, 0), 1)
@@ -136,12 +125,10 @@ extension Project {
         return replacing(annotationClip: changed)
     }
 
-    /// The properties of a clip at timeline `time`, whichever kind of clip it is.
     public func values(ofClip id: UUID, at time: Double) -> PropertyValues? {
         clip(id)?.values(atTimeline: time) ?? annotationClip(id)?.values(atTimeline: time)
     }
 
-    /// The animation of a clip, whichever kind of clip it is.
     public func animation(ofClip id: UUID) -> ClipAnimation? {
         clip(id)?.animation ?? annotationClip(id)?.animation
     }
@@ -150,7 +137,6 @@ extension Project {
         clip(id)?.start ?? annotationClip(id)?.start
     }
 
-    /// Adds a keyframe of `property` at timeline `time` holding what it is there now, or removes the one that's there.
     public func togglingKeyframe(_ property: AnimatedProperty, ofClip id: UUID, at time: Double) -> Project? {
         guard let start = clipStart(id), let current = values(ofClip: id, at: time), let animation = animation(ofClip: id) else {
             return nil
@@ -158,13 +144,10 @@ extension Project {
         return replacing(animation: animation.togglingKeyframe(property, at: max(0, time - start), current: current), ofClip: id)
     }
 
-    /// Takes away the keyframes at `time`, in seconds from the start of the clip.
     public func removingKeyframes(ofClip id: UUID, at time: Double) -> Project? {
         animation(ofClip: id).flatMap { replacing(animation: $0.removingKeyframes(at: time), ofClip: id) }
     }
 
-    /// True when the clip has no keyframes and its position, scale, turn, opacity, volume and drawn amount are
-    /// what a new clip starts with. Its crop and style don't count. False for no clip.
     public func isAtDefaults(clip id: UUID) -> Bool {
         guard let animation = animation(ofClip: id), let base = clip(id)?.propertyValues ?? annotationClip(id)?.propertyValues else {
             return false
@@ -172,7 +155,6 @@ extension Project {
         return animation.isEmpty && base.isDefault
     }
 
-    /// The clip with its keyframes gone and its properties back to a new clip's. Its crop and style stay.
     public func resetting(clip id: UUID) -> Project? {
         if var changed = clip(id) {
             changed.animation = ClipAnimation()
@@ -193,7 +175,6 @@ extension Project {
         animation(ofClip: id).flatMap { replacing(animation: $0.settingEasing(easing, at: time), ofClip: id) }
     }
 
-    /// Moves the keyframes at `time` to `new`, both in seconds from the start of the clip and within it.
     public func movingKeyframes(ofClip id: UUID, from time: Double, to new: Double) -> Project? {
         guard let animation = animation(ofClip: id) else {
             return nil
@@ -211,8 +192,6 @@ extension Project {
         return replacing(animation: animation.applying(preset, length: length, base: base, canvas: canvasSize), ofClip: id)
     }
 
-    /// What the clip can key, which K keys at once and the Inspector shows: the volume of a sound clip; the position,
-    /// scale, rotation and opacity of anything else; and how much is drawn of an arrow, line or pen stroke. Empty for no clip.
     public func keyableProperties(ofClip id: UUID) -> [AnimatedProperty] {
         if let clip = clip(id) {
             let isSound = tracks.contains { $0.kind == .audio && $0.clips.contains { $0.id == clip.id } }
@@ -224,7 +203,6 @@ extension Project {
         return [.position, .scale, .rotation, .opacity] + (note.annotation.canReveal ? [.reveal] : [])
     }
 
-    /// Whether `preset` makes sense for the clip: draw-on needs an arrow, line or pen stroke.
     public func supports(_ preset: AnimationPreset, forClip id: UUID) -> Bool {
         if clip(id) != nil {
             return !preset.needsStroke
@@ -234,8 +212,6 @@ extension Project {
         }
         return !preset.needsStroke || note.annotation.canReveal
     }
-
-    // MARK: Private
 
     private static func differs(_ property: AnimatedProperty, _ a: PropertyValues, _ b: PropertyValues) -> Bool {
         a[property].differs(from: b[property])

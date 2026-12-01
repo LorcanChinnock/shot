@@ -1,8 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// Writes a looping GIF a frame at a time through `GIFEncoder`, drawing each image into a bitmap context for the RGBA
-/// pixels it takes.
 package final class GIFStreamWriter {
     private let output: (Data) throws -> Void
     private var encoder: GIFEncoder?
@@ -13,7 +11,6 @@ package final class GIFStreamWriter {
         self.output = output
     }
 
-    /// Adds `image` for `delay` seconds; later frames are drawn at the first frame's size.
     func add(_ image: CGImage, delay: Double) throws {
         let encoder = encoder ?? GIFEncoder(width: image.width, height: image.height, output: output)
         if self.encoder == nil {
@@ -31,7 +28,6 @@ package final class GIFStreamWriter {
         try encoder.finish()
     }
 
-    /// Read as a `Bitmap`, sRGB, so frames are compared, cropped and quantised in the colors the GIF stores.
     private func draw(_ image: CGImage, width: Int, height: Int) throws {
         guard let canvas = CGContext.bitmap(width: width, height: height, format: .sRGB) else {
             throw GIFExporter.ExportError.cannotCreateDestination

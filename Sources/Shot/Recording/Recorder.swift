@@ -7,22 +7,17 @@ import ShotCore
 
 private let log = Logger.shot("recording")
 
-/// What the on-screen controls show; elapsed time excludes paused stretches.
 @MainActor
 @Observable
 final class RecordingSessionModel {
     var isPaused = false
     var cameraOn = false
     var cameraAvailable = true
-    /// Whether this recording captures the microphone at all; mute only silences it.
     var microphoneOn = false
     private(set) var microphoneMuted = false
     let meter = AudioMeter()
     private(set) var timeline = RecordingTimeline()
-    /// Whole seconds recorded, which the controls and the menu bar show. Set once a second while the clock runs, so
-    /// nothing that reads it redraws more often.
     private(set) var seconds = 0
-    /// Called with each new `seconds`, and with nil once the clock stops.
     @ObservationIgnored var onSecond: ((Int?) -> Void)?
     @ObservationIgnored private var clock: Task<Void, Never>?
 
@@ -40,7 +35,6 @@ final class RecordingSessionModel {
         tick()
     }
 
-    /// Ticks on each whole second until `stopClock`, so the timer never skips or doubles a second.
     func startClock() {
         guard clock == nil else {
             return
@@ -82,7 +76,6 @@ final class RecordingSessionModel {
     }
 }
 
-/// Records one session as segments, so it can pause; segments are joined on stop.
 @MainActor
 final class Recorder: NSObject {
     enum Phase {
@@ -91,10 +84,8 @@ final class Recorder: NSObject {
 
     var onFinish: ((URL) -> Void)?
     var onError: ((Error) -> Void)?
-    /// Called by the on-screen controls; `true` means discard.
     var onStopRequested: ((Bool) -> Void)?
     var onPhaseChange: ((Phase) -> Void)?
-    /// The whole seconds recorded so far, each second while the controls show, then nil.
     var onSecond: ((Int?) -> Void)?
 
     private(set) var phase: Phase = .idle {
@@ -102,36 +93,26 @@ final class Recorder: NSObject {
     }
 
     var isRecording: Bool { phase == .recording || phase == .paused }
-    /// The recording captures the microphone, so the menu bar can mute it.
     var hasMicrophone: Bool { isRecording && session?.microphone == true }
     var isMicrophoneMuted: Bool { model.microphoneMuted }
-    /// The camera bubble can be shown or hidden: anything but a single window, as on the recording controls.
     var canToggleCamera: Bool { isRecording && session?.windowID == nil }
     var isCameraOn: Bool { model.cameraOn }
 
-    /// The file the recording in progress will be saved as.
     var outputURL: URL? { session?.finalURL }
 
-    /// How long the recording in progress has run, leaving out pauses.
     var elapsed: TimeInterval { model.elapsed(at: Date()) }
 
-    /// Choices made for one recording; Settings only holds the defaults they start from.
     struct Options {
         let camera: Bool
         let microphone: Bool
         let showsCursor: Bool
-        /// Sound from other apps on the Mac.
         let systemAudio: Bool
-        /// The frame rate asked for; a display that can't refresh that fast records at the most it offers.
         let fps: Int
-        /// Set when recording one window, which then follows the window and leaves out anything covering it.
         let windowID: CGWindowID?
-        /// Set with `windowID` to record only a browser window's page.
         let pageInsets: PageInsets?
     }
 
     private struct Session {
-        /// Tells a segment start that finished after its session ended apart from one that belongs to the current session.
         let id = UUID()
         let screen: NSScreen
         let region: CGRect
@@ -140,15 +121,11 @@ final class Recorder: NSObject {
         let microphone: Bool
         let showsCursor: Bool
         let showsClicks: Bool
-        /// Shot draws its own ring for each click, except in a window recording, where macOS draws them.
         var drawsClicks: Bool { showsClicks && ClickRing.drawnByShot(recordsWindow: windowID != nil) }
-        /// The microphone picked in Settings, or the default at start; `nil` only with no microphone at all.
         let microphoneID: String?
-        /// Read once at start, so every segment of one recording has the same frame rate, audio tracks and microphone.
         let fps: Int
         let systemAudio: Bool
         let finalURL: URL
-        /// A window recording keeps the size it started at, whatever the window does after, so every segment joins.
         var outputPixels: CGSize?
     }
 
@@ -156,30 +133,23 @@ final class Recorder: NSObject {
     private var segments = RecordingSegments()
     private var stream: SCStream?
     private var streamConfig: SCStreamConfiguration?
-    /// Watches the recorded window, so the border and the video follow it when it moves or resizes.
     private var windowTracker: Task<Void, Never>?
     private var recordingOutput: SCRecordingOutput?
     private var segmentFinished: CheckedContinuation<Void, Never>?
     private var segmentTimeout: Task<Void, Never>?
     private var finishing: Task<Void, Never>?
-    /// A resume's segment start; a stop waits for it so the new stream is stopped and kept rather than left running.
     private var starting: Task<Void, Error>?
     private var border: RecordingBorderPanel?
     private var clickRings: ClickRings?
     private var controls: NSPanel?
     private var sampleSink = SampleSink(meter: AudioMeter())
     private var model = RecordingSessionModel()
-    /// Set once this recording has said its microphone file failed.
     private var microphoneFailureShown = false
 
-    /// Where each segment and its audio are written until the recording is joined.
     nonisolated static var segmentsFolder: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("Shot/segments")
     }
 
-    // MARK: Session
-
-    /// `region` is an AppKit global rect inside `screen`.
     func start(screen: NSScreen, region: CGRect, options: Options) async throws {
         let prefs = Preferences()
         var microphone = options.microphone
@@ -187,7 +157,6 @@ final class Recorder: NSObject {
             microphone = false
             Toast.error("Recording without the microphone. Turn it on in System Settings › Privacy & Security › Microphone.")
         }
-        // A window recording captures only that window, so the bubble would never appear in it.
         let camera = options.camera && options.windowID == nil
         CameraBubble.shared.showsHandle = false
         if camera, !CameraBubble.shared.isVisible {
@@ -206,7 +175,6 @@ final class Recorder: NSObject {
         model.cameraOn = CameraBubble.shared.isVisible
         model.cameraAvailable = options.windowID == nil
         model.microphoneOn = microphone
-        // Panels exist before the stream so the filter can exclude them by window ID.
         showPanels(screen: screen, region: region, border: prefs.showRecordingBorder, clicks: session?.drawsClicks ?? false)
         do {
             try await startSegment()
@@ -238,7 +206,6 @@ final class Recorder: NSObject {
         guard phase == .paused, starting == nil else {
             return
         }
-        // A quick pause then resume would otherwise start a segment while the last one is still being written.
         await finishing?.value
         guard phase == .paused, starting == nil else {
             return
@@ -252,7 +219,6 @@ final class Recorder: NSObject {
         }
         do {
             try await task.value
-            // A stop while the segment started has already ended the recording.
             guard phase == .paused else {
                 return
             }
@@ -283,9 +249,7 @@ final class Recorder: NSObject {
         phase = .finishing
         model.endMute()
         hidePanels()
-        // A resume still starting its segment would otherwise leave a live stream after the session ends.
         _ = try? await starting?.value
-        // Also waits for a segment that a pause is still finishing.
         await finishSegment()
         CameraBubble.shared.hide()
         await complete(discard: discard)
@@ -319,7 +283,6 @@ final class Recorder: NSObject {
         await join(parts, audio: audio, to: finalURL, muting: muted)
     }
 
-    /// Joins the segments into `finalURL`; false when there was nothing to join or joining failed.
     @discardableResult
     private func join(_ parts: [URL], audio: [VideoConcatenator.SegmentAudio], to finalURL: URL?, muting muted: CutList) async -> Bool {
         guard let finalURL, !parts.isEmpty else {
@@ -344,10 +307,6 @@ final class Recorder: NSObject {
         }
     }
 
-    // MARK: Microphone
-
-    /// Mutes or unmutes without a gap in the video: the microphone keeps recording and the muted
-    /// stretches are silenced when the segments are joined.
     func toggleMute() {
         guard isRecording, session?.microphone == true else {
             return
@@ -355,8 +314,6 @@ final class Recorder: NSObject {
         model.toggleMute()
         log.notice("Microphone \(self.model.microphoneMuted ? "muted" : "unmuted")")
     }
-
-    // MARK: Camera
 
     func toggleCamera() async {
         guard let session, session.windowID == nil else {
@@ -370,7 +327,6 @@ final class Recorder: NSObject {
         }
         model.cameraOn = CameraBubble.shared.isVisible
         guard await refreshFilter() else {
-            // The video didn't follow, so the bubble goes back to how the recording has it.
             if wasVisible {
                 await CameraBubble.shared.showFromPreferences(in: session.region)
             } else {
@@ -382,8 +338,6 @@ final class Recorder: NSObject {
         }
     }
 
-    /// Re-applies the filter so a bubble shown or hidden mid-recording is included or dropped. False when that failed;
-    /// while paused there's no stream, and the next segment picks the bubble up.
     private func refreshFilter() async -> Bool {
         guard phase == .recording, let stream, let session else {
             return true
@@ -397,9 +351,6 @@ final class Recorder: NSObject {
         }
     }
 
-    // MARK: Following the window
-
-    /// Fits the window, or its page, inside an output that keeps one size, without stretching it.
     private func applyWindowGeometry(to config: SCStreamConfiguration, windowSize: CGSize, pageInsets: PageInsets?, output: CGSize) {
         let window = CGRect(origin: .zero, size: windowSize)
         let source = pageInsets?.page(in: window) ?? window
@@ -451,11 +402,8 @@ final class Recorder: NSObject {
         return CGRect(dictionaryRepresentation: bounds)
     }
 
-    // MARK: Segments
-
     private func makeFilter(_ session: Session) async throws -> SCContentFilter {
         var content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        // The click ring panel was ordered in just before this, and the window server can take a moment to list it.
         var tries = 0
         while let rings = clickRings, !content.windows.contains(where: { $0.windowID == rings.windowID }), tries < 10 {
             tries += 1
@@ -472,7 +420,6 @@ final class Recorder: NSObject {
             throw CaptureError.displayNotFound
         }
         let ownApps = content.applications.filter { $0.bundleIdentifier == Bundle.main.bundleIdentifier }
-        // Shot's windows stay out of the video, except the camera bubble, the Shot window and the click rings.
         let cameraWindows = content.windows.filter { $0.windowID == CameraBubble.shared.windowID }
         let mainWindows = content.windows.filter { ShotWindows.capturable.contains($0.windowID) }
         let clickWindows = clickRings.map { rings in content.windows.filter { $0.windowID == rings.windowID } } ?? []
@@ -523,7 +470,6 @@ final class Recorder: NSObject {
         let folder = Self.segmentsFolder
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let id = UUID().uuidString
-        // With both on, each is also written apart, to mute only the microphone.
         let (url, audio) = RecordingSegments.files(in: folder, id: id, microphone: session.microphone, systemAudio: session.systemAudio)
         let sink = SampleSink(meter: model.meter, audio: audio)
         let outputConfig = SCRecordingOutputConfiguration()
@@ -533,7 +479,6 @@ final class Recorder: NSObject {
 
         streamConfig = config
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        // Without a screen output SCK logs a dropped-frame error for every frame.
         try stream.addStreamOutput(sink, type: .screen, sampleHandlerQueue: sink.queue)
         if session.microphone {
             try stream.addStreamOutput(sink, type: .microphone, sampleHandlerQueue: sink.queue)
@@ -545,7 +490,6 @@ final class Recorder: NSObject {
         try stream.addRecordingOutput(output)
         try await stream.startCapture()
         guard self.session?.id == session.id else {
-            // The recording ended while this segment started, so nothing would ever stop or join it.
             try? await stream.stopCapture()
             _ = await sink.finish()
             for file in [url] + (audio?.files ?? []) {
@@ -560,8 +504,6 @@ final class Recorder: NSObject {
         log.notice("Segment \(self.segments.videos.count) started: \(config.width)x\(config.height) at \(session.fps) fps, mic \(session.microphone), system audio \(session.systemAudio), camera \(CameraBubble.shared.isVisible)")
     }
 
-    /// Logs an audio file that couldn't be written, and says so once per recording when it's the microphone's: the
-    /// recording then has no microphone in it.
     private func reportAudio(_ failures: SampleSink.Failures) {
         if let message = failures.system {
             log.error("System audio file failed: \(message, privacy: .public)")
@@ -575,8 +517,6 @@ final class Recorder: NSObject {
         }
     }
 
-    /// Stops the current stream and waits until SCK has finished writing its file.
-    /// Concurrent callers (a stop during a pause) share the same wait.
     private func finishSegment() async {
         if let stream {
             self.stream = nil
@@ -619,8 +559,6 @@ final class Recorder: NSObject {
         segmentFinished = nil
     }
 
-    // MARK: Panels
-
     private func showPanels(screen: NSScreen, region: CGRect, border showsBorder: Bool, clicks drawsClicks: Bool) {
         if showsBorder {
             let border = RecordingBorderPanel(region: region, style: .recording)
@@ -657,7 +595,6 @@ final class Recorder: NSObject {
         controls = nil
     }
 
-    /// Keeps the segment a failed recording output left, if it can still be played, as the end of the recording; otherwise deletes it.
     private func keepOrDrop(_ video: URL, audio: VideoConcatenator.SegmentAudio?) async {
         if await Self.isPlayable(video) {
             segments.append(video, audio: audio)
@@ -670,8 +607,6 @@ final class Recorder: NSObject {
         }
     }
 
-    /// Ends the recording after `error`, keeping what was recorded before it. `output` is the recording output that
-    /// failed, if one did: its segment's file is kept only if it can still be played.
     private func failed(_ error: Error, output: ObjectIdentifier? = nil) {
         guard isRecording else {
             return
@@ -680,7 +615,6 @@ final class Recorder: NSObject {
         phase = .finishing
         model.endMute()
         hidePanels()
-        // A recording output can fail, a full disk say, while its stream goes on capturing the display and microphone.
         let stopping = stream
         var truncated: (video: URL, audio: VideoConcatenator.SegmentAudio?)?
         if let output, output == recordingOutput.map(ObjectIdentifier.init), let failed = segments.removeLast() {
@@ -691,9 +625,7 @@ final class Recorder: NSObject {
         resolveSegment()
         CameraBubble.shared.hide()
         onError?(error)
-        // Keep whatever was recorded before the failure, and the failed segment too if it can still be played.
         Task {
-            // Wait for the stream to stop, so the failed segment isn't judged or joined while it's still being written.
             try? await stopping?.stopCapture()
             if let truncated {
                 await keepOrDrop(truncated.video, audio: truncated.audio)
@@ -722,14 +654,11 @@ extension Recorder: SCStreamDelegate, SCRecordingOutputDelegate {
     }
 }
 
-/// Feeds the microphone level meter and, with `audio`, writes system audio and the microphone to their own files.
-/// Screen frames time those files, and are otherwise only taken so SCK doesn't log them as dropped.
 private final class SampleSink: NSObject, SCStreamOutput, @unchecked Sendable {
     let queue = DispatchQueue(label: "Shot.samples")
     private let meter: AudioMeter
     private let system: AudioFileWriter?
     private let microphone: AudioFileWriter?
-    /// Read and written on `queue`.
     private var reported = false
 
     init(meter: AudioMeter, audio: VideoConcatenator.SegmentAudio? = nil) {
@@ -741,7 +670,6 @@ private final class SampleSink: NSObject, SCStreamOutput, @unchecked Sendable {
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         switch type {
         case .screen:
-            // Taken as the start of the recording file, so the audio files line up with it.
             guard system != nil, Self.isComplete(sampleBuffer) else {
                 return
             }
@@ -757,14 +685,11 @@ private final class SampleSink: NSObject, SCStreamOutput, @unchecked Sendable {
         }
     }
 
-    /// Why the system audio or microphone file couldn't be written, if either couldn't; messages, so they can reach
-    /// the main actor.
     struct Failures: Sendable {
         var system: String?
         var microphone: String?
     }
 
-    /// Finishes both files and says which failed. Only the first call reports a failure, so it's told once.
     func finish() async -> Failures {
         await system?.finish()
         await microphone?.finish()

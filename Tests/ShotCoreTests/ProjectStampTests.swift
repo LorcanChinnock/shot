@@ -7,7 +7,6 @@ import Testing
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let movie = folder.appendingPathComponent("Recording.mp4")
-    // An ftyp box, then an mdat of 4 bytes, so the boxes run to the end of the file.
     let boxes = Data([0, 0, 0, 16] + Array("ftypisom".utf8) + [0, 0, 2, 0] + [0, 0, 0, 12] + Array("mdat".utf8) + [1, 2, 3, 4])
     try boxes.write(to: movie)
 

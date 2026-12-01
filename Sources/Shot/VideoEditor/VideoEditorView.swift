@@ -3,11 +3,8 @@ import ShotCore
 import SwiftUI
 
 struct VideoEditorRootView: View {
-    /// Everything but the video: the title bar and its hairline, the well's room above and below the video, and the
-    /// controls area with a plain recording's lanes.
     static let chromeHeight: CGFloat = GlassWindow.titlebarHeight + 1 + VideoWell.verticalInset * 2 + PlaybackControls.areaHeight
 
-    /// The least the video is squeezed to before the lanes scroll instead.
     static let playerFloor: CGFloat = 200
 
     let model: VideoEditorModel
@@ -15,14 +12,11 @@ struct VideoEditorRootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // From Edit › Video editor and export: the title bar over a hairline, the video in its well over the controls area, and
-        // the Inspector or the Export panel beside both once one is open. They take turns, so the video keeps its room.
         VStack(spacing: 0) {
             VideoEditorTitleBar(model: model)
                 .padding(.leading, GlassWindow.trafficLightsWidth)
                 .padding(.trailing, 12)
                 .frame(height: GlassWindow.titlebarHeight)
-                // Above the video, so a button's confirmation bubble shows over it.
                 .zIndex(1)
             Rectangle()
                 .fill(ContrastAware(standard: Theme.hairline, increased: Theme.ink.opacity(0.6)))
@@ -33,7 +27,6 @@ struct VideoEditorRootView: View {
                     well
                     controls
                 }
-                // The side panel sits beside the video and the controls, from under the title bar to the window's foot.
                 switch model.sidePanel {
                 case .inspector:
                     InspectorPanel(model: model)
@@ -58,8 +51,6 @@ struct VideoEditorRootView: View {
         reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity)
     }
 
-    /// The video, centred in the well at its own shape with tiny corners and a soft shadow, the drawing tools beside it,
-    /// the style bar over its top and, in crop mode, the crop bar at its foot.
     private var well: some View {
         GeometryReader { geometry in
             let rect = VideoWell.videoRect(showing: model.shownFrame.size, in: geometry.size, bottomClearance: model.isCropping ? model.cropBarClearance : 0)
@@ -79,15 +70,11 @@ struct VideoEditorRootView: View {
         .background(VideoEditorSurface.well, ignoresSafeAreaEdges: [])
         .overlay(alignment: .leading) { drawTools }
         .overlay(alignment: .top) { VideoStyleBar(model: model) }
-        // In crop mode, the image editor's crop bar at the well's foot, which the video fits above.
         .overlay { CropBarOverlay(model: model) }
         .clipped()
-        // Clipping hides a scaled-up clip's handles past the well, but only a content shape stops them catching clicks
-        // meant for the title bar or the controls.
         .contentShape(Rectangle())
     }
 
-    /// Play, the time and the timeline's actions over the lanes, on the controls area's own surface.
     private var controls: some View {
         VStack(spacing: 0) {
             Rectangle()
@@ -105,7 +92,6 @@ struct VideoEditorRootView: View {
         .background(VideoEditorSurface.controls, ignoresSafeAreaEdges: [])
     }
 
-    /// The drawing tools, 16 pt in from the well's left edge while Draw is on.
     private var drawTools: some View {
         ZStack(alignment: .leading) {
             if model.showsDrawTools {
@@ -117,7 +103,6 @@ struct VideoEditorRootView: View {
         .animation(Motion.animation(.panelArrive, reduceMotion: reduceMotion), value: model.showsDrawTools)
     }
 
-    /// The lanes' height: all of them, unless the window is too short to leave the video `playerFloor`.
     private var lanesHeight: CGFloat {
         let layout = TracksView.layout(for: model.project)
         let everythingElse = Self.chromeHeight + model.tracksExtraHeight - layout.height
@@ -125,8 +110,6 @@ struct VideoEditorRootView: View {
     }
 }
 
-/// The title bar and toolbar in one, from Edit › Video editor and export: the file and what's changed beside the traffic
-/// lights, then Undo, Draw and Inspector, Save or Save Copy, and Export, the one main button.
 private struct VideoEditorTitleBar: View {
     let model: VideoEditorModel
 
@@ -150,7 +133,6 @@ private struct VideoEditorTitleBar: View {
         }
     }
 
-    /// The length while nothing's changed; then "Edited", and what the edit is where it can say.
     private var subtitle: String {
         guard model.isDirty else {
             return Timecode.string(model.keptLength)
@@ -209,9 +191,6 @@ private struct VideoEditorTitleBar: View {
                     saveButton
                 }
                 Button("Export") { model.toggleExportPanel() }
-                    // One main button (rule 1): once the panel is open its own Export GIF or MP4 is the next step, and in
-                    // crop mode the crop bar's Apply is, so Export steps back to secondary. No isOn: a secondary button's
-                    // on state is the accent halo, which would read as focus and put a second yellow mark beside the panel's.
                     .buttonStyle(ThemeButtonStyle(model.isCropping || model.showsExportPanel ? .secondary : .main))
                     .accessibilityAddTraits(model.showsExportPanel ? .isSelected : [])
                     .themeTip("Export", detail: "Opens the Export panel, where you choose a GIF or an MP4 and export it.")
@@ -256,7 +235,6 @@ private struct PlayerHost: NSViewRepresentable {
 private final class PlayerLayerView: NSView {
     let playerLayer = AVPlayerLayer()
 
-    // A clear plain view would otherwise let a click on the video, or on the handles over it, drag the window.
     override var mouseDownCanMoveWindow: Bool { false }
 
     override init(frame frameRect: NSRect) {

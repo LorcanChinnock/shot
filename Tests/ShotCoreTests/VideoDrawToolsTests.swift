@@ -15,7 +15,6 @@ import Testing
         if case let .tool(tool) = button { tool } else { nil }
     }
     #expect(tools == EditorToolbarLayout.drawingTools)
-    // Crop is a button of its own, since the video editor's crop isn't a drawing tool, and the hand has none.
     #expect(!tools.contains(.crop))
     #expect(!tools.contains(.hand))
 }

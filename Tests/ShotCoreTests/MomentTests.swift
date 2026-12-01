@@ -42,7 +42,6 @@ struct MomentTests {
         let samples = stride(from: 0.0, through: 1, by: 0.01).map(Moment.slide)
         #expect(samples.max()! > 1)
         #expect(samples.max()! < 1.03)
-        // Most of the way there by halfway, so it reads as quick.
         #expect(Moment.slide(0.5) > 0.8)
         #expect(Moment.selectionSlide.reduced == .none)
     }

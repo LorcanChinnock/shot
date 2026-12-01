@@ -17,7 +17,6 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <style>
-  /* The board's 404 panel (Site · components and motion): the accent with a 2 px ink outline and a 5 px drop. */
   .notfound { display: grid; gap: 20px; max-width: 900px; padding-block: clamp(48px, 10vw, 120px); }
   .notfound-panel {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 24px;
@@ -30,9 +29,7 @@ import Base from '../layouts/Base.astro';
   .notfound-text > * { margin: 0; }
   .notfound-code { font-size: 13px; font-weight: 800; color: #3a3010; }
   .notfound-why { font-size: 17px; color: #3a3010; }
-  /* White like paper on the yellow, in both themes. */
   .notfound-home { flex: none; color: #16161a; background: #fff; }
-  /* The page's focus ring turns off-white in dark, which barely shows on yellow, so on the panel it stays ink. */
   .notfound-home:focus-visible { outline-color: #16161a; }
   .notfound-help { margin: 0; color: var(--muted); }
   .notfound-help a { font-weight: 600; color: var(--ink); }

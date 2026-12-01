@@ -24,7 +24,6 @@ struct PermissionCardPlacementTests {
     }
 
     @Test func staysOnTheScreen() {
-        // A bar on a second display to the left, pushed to its edge: the card keeps 8 pt inside.
         let left = CGRect(x: -1280, y: 0, width: 1280, height: 800)
         let bar = CGRect(x: -1290, y: 40, width: 200, height: 34)
         let origin = PermissionCardPlacement.origin(for: card, bar: bar, screen: left)

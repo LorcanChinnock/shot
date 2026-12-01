@@ -9,7 +9,6 @@ private func blur(_ rect: CGRect) -> Annotation {
     Annotation(kind: .blur(rect), color: red, lineWidth: 4)
 }
 
-/// Black and white stripes 2 px wide: the sharpest detail an image can have.
 private func stripes(width: Int, height: Int) -> CGImage {
     let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
@@ -21,7 +20,6 @@ private func stripes(width: Int, height: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-/// Renders as the editor does: into a context zoomed by `scale`.
 private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     let size = doc.exportSize
     let ctx = try #require(CGContext(
@@ -34,7 +32,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     return try #require(ctx.makeImage())
 }
 
-/// The pixel at image point (`x`, `y`), top-left origin, as 0...1 components.
 @Test func blurIsAFilledBoxThatMoves() {
     let rect = CGRect(x: 10, y: 10, width: 50, height: 20)
     var a = blur(rect)
@@ -58,7 +55,6 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
             #expect(zip(exported, shown).allSatisfy { abs($0 - $1) < 0.03 }, "at \(x), \(y)")
         }
     }
-    // Outside the region the stripes are untouched.
     #expect(try pixel(flat, 8, 50)[0] < 0.05)
     #expect(try pixel(flat, 10, 50)[0] > 0.95)
 }
@@ -67,7 +63,6 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     let region = CGRect(x: 40, y: 20, width: 120, height: 60)
     let doc = EditorDocument(base: stripes(width: 200, height: 100), annotations: [blur(region)])
     let flat = try #require(AnnotationRenderer.flatten(doc))
-    // The 2 px stripes alternate between 0 and 1; under the blur they're a smooth grey.
     var largestStep: CGFloat = 0
     for x in stride(from: region.minX, to: region.maxX - 1, by: 1) {
         let step = abs(try pixel(flat, x, region.midY)[0] - pixel(flat, x + 1, region.midY)[0])
@@ -75,23 +70,19 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     }
     #expect(largestStep < 0.05)
     let middle = try pixel(flat, region.midX, region.midY)
-    // Core Image mixes in linear light, so half black and half white is a light grey in sRGB.
     #expect(middle[0] > 0.5 && middle[0] < 0.9)
     #expect(middle[3] == 1)
 }
 
 @Test func redactionAmountIsAShareOfTheImageSoRetinaLooksTheSame() {
     #expect(Redaction.size(amount: 0.01, imageLength: 2880) == 2 * Redaction.size(amount: 0.01, imageLength: 1440))
-    // The weakest amount never drops below the size that hides body text, even on a small image.
     #expect(Redaction.size(amount: Redaction.amounts.lowerBound, imageLength: 300) == Redaction.minimumSize)
-    // On a 1000 px capture most of the slider changes the size.
     let small = Redaction.size(amount: Redaction.amounts.lowerBound, imageLength: 1000)
     let large = Redaction.size(amount: Redaction.amounts.upperBound, imageLength: 1000)
     #expect(small == 6 && large == 16)
 }
 
 @Test func aBiggerPixelateAmountMakesBiggerBlocks() throws {
-    // A gradient from black to white across a wide image, so every block averages to its own grey.
     let width = 2000, height = 100
     let ctx = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     for x in 0..<width {
@@ -110,7 +101,6 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
         return greys.count
     }
     let weak = try blocks(Redaction.amounts.lowerBound), strong = try blocks(Redaction.amounts.upperBound)
-    // 8 px blocks against 32 px ones across the 600 px region.
     #expect(strong < weak)
     #expect(weak <= 77 && strong <= 21)
 }
@@ -129,7 +119,6 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     #expect(doc.canvasRect.maxX == 148)
     let image = try #require(AnnotationRenderer.flatten(doc))
     #expect(CGSize(width: image.width, height: image.height) == doc.exportSize)
-    // Like pixelate, the part over the padding repeats the image's edge rather than leaving a hole.
     #expect(try pixel(image, 120, 40)[3] == 1)
     #expect(try pixel(image, 120, 70)[3] == 0)
 }

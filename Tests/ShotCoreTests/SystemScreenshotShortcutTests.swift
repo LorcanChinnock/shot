@@ -52,7 +52,6 @@ import Testing
     #expect(entry?["enabled"] as? Bool == true)
     #expect((entry?["value"] as? [String: Any])?["parameters"] as? [Int] == [54, 22, 1_179_648])
     #expect((hotkeys?["30"] as? [String: Any])?["enabled"] as? Bool == false)
-    // Nothing to give back when macOS already has it.
     #expect(SystemScreenshotShortcut.givingBackTextCaptureKey(in: [:]) == nil)
     #expect(SystemScreenshotShortcut.givingBackTextCaptureKey(in: ["181": ["enabled": true]]) == nil)
 }

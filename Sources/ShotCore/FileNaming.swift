@@ -8,9 +8,6 @@ public enum FileNaming {
         return "\(prefix) \(formatter.string(from: date))"
     }
 
-    /// Whether a file name ends with the date and time `baseName` writes, before any "(2)" or "(recovered)" and the
-    /// extension. Those names share their start, so a name too long for its space is cut from the front, keeping the
-    /// time that tells it apart; any other name is cut in the middle.
     public static func endsWithTimestamp(_ fileName: String) -> Bool {
         fileName.contains(#/\d{4}-\d{2}-\d{2} at \d{2}\.\d{2}\.\d{2}(?: \([^)]*\))*(?:\.\w+)?$/#)
     }
@@ -26,10 +23,6 @@ public enum FileNaming {
         return url
     }
 
-    /// Writes `data` as a new file in `folder` under the name `name` gives, asking again while that name is taken, and
-    /// returns where it went. The data goes to a hidden file first and is renamed into place with `renameExclusively`, so a
-    /// crash or a full disk never leaves a truncated file under the real name and no existing file is ever replaced.
-    /// Foundation can't do both at once: `write(to:options:)` traps on `.atomic` with `.withoutOverwriting`.
     public static func writeNew(_ data: Data, in folder: URL, name: () -> URL) throws -> URL {
         let temporary = folder.appendingPathComponent(".shot-\(UUID().uuidString).tmp")
         try data.write(to: temporary, options: .withoutOverwriting)
@@ -47,14 +40,10 @@ public enum FileNaming {
         throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: folder.path])
     }
 
-    /// Renames `source` to `target` unless `target` exists, which no check made beforehand can promise: 0, or -1 with
-    /// `errno` set, to `EEXIST` when the name is taken. It renames with `RENAME_EXCL`.
     static func renameExclusively(_ source: URL, to target: URL) -> Int32 {
         renamex_np(source.path, target.path, UInt32(RENAME_EXCL))
     }
 
-    /// A name for a recording rescued from its leftover segments: the usual name plus "(recovered)", and "part N" when
-    /// the segments couldn't be joined and each is kept as its own file.
     public static func recoveredURL(in folder: URL, date: Date, part: Int? = nil, prefix: String = Preferences.defaultFilePrefix, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }) -> URL {
         let base = baseName(for: date, prefix: prefix) + (part.map { " (recovered, part \($0))" } ?? " (recovered)")
         var url = folder.appendingPathComponent("\(base).mp4")

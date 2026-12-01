@@ -1,11 +1,9 @@
 import Foundation
 
-/// How long a recording has run, leaving out paused stretches, and which stretches of it are muted.
 public struct RecordingTimeline: Sendable {
     private var accumulated: TimeInterval = 0
     private var runningSince: Date?
     private var mutedSince: TimeInterval?
-    /// Stretches of the recording, in recorded seconds, whose audio is silenced when the segments are joined.
     public private(set) var mutes = CutList()
 
     public init() {}
@@ -33,7 +31,6 @@ public struct RecordingTimeline: Sendable {
         }
     }
 
-    /// Closes a mute in progress, so it ends with the recording.
     public mutating func endMute(at date: Date) {
         if let mutedSince {
             mutes = mutes.adding(mutedSince..<elapsed(at: date))

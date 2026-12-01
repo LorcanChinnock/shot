@@ -6,28 +6,18 @@ import SwiftUI
 
 private let log = Logger.shot("scrolling")
 
-/// What the scrolling capture panel shows.
 @MainActor
 @Observable
 final class ScrollCaptureModel {
     var status: ScrollCaptureStatus = .ready
-    /// The image so far, in pixels.
     var size = CGSize.zero
-    /// Where the area is within the image, in pixels from its top left.
     var viewport = CGRect.zero
-    /// The image so far at an eighth of its size, clear where nothing has been seen.
     var preview: CGImage?
-    /// Frames the image is built from so far.
     var framesKept = 0
-    /// Whether a sticky header was found, which the image shows once.
     var hasStickyHeader = false
-    /// The side the image is growing on, where the preview shows the yellow edge and "Not yet".
     var frontier = ScrollFrontier.bottom
 }
 
-/// Runs one scrolling capture: streams the area while the person scrolls it themselves, stitches the frames as they
-/// come, and shows the panel beside the area. Return or Done finishes, Esc or Cancel discards. Shot never scrolls for
-/// the person, so this needs only the Screen Recording access every capture has.
 @MainActor
 final class ScrollingCaptureController: NSObject {
     enum Result: @unchecked Sendable {
@@ -36,7 +26,6 @@ final class ScrollingCaptureController: NSObject {
     }
 
     private let screen: NSScreen
-    /// AppKit global rect.
     private let region: CGRect
     private let scale: Int
     private let model = ScrollCaptureModel()
@@ -54,7 +43,6 @@ final class ScrollingCaptureController: NSObject {
         scale = max(1, Int(screen.backingScaleFactor.rounded()))
     }
 
-    /// Streams the area until Return or Esc. Throws when the stream can't start.
     func run() async throws -> Result {
         let width = Int((region.width * CGFloat(scale)).rounded()), height = Int((region.height * CGFloat(scale)).rounded())
         guard width >= 16, height >= 16 else {
@@ -69,7 +57,6 @@ final class ScrollingCaptureController: NSObject {
             hidePanels()
             throw error
         }
-        // The panel takes no keyboard focus, so Return and Esc work while the content's app has the keyboard.
         let returnKey = KeyCombo(keyCode: 36, modifiers: 0), enterKey = KeyCombo(keyCode: 76, modifiers: 0), escape = KeyCombo(keyCode: 53, modifiers: 0)
         hotkeys = HotkeyCenter.shared.registerTemporary(combos: [returnKey, enterKey, escape]) { [weak self] combo in
             if combo == escape {
@@ -84,12 +71,10 @@ final class ScrollingCaptureController: NSObject {
         }
     }
 
-    /// Stops and hands back the image so far.
     func finish() {
         end(discard: false)
     }
 
-    /// Stops and keeps nothing.
     func cancel() {
         end(discard: true)
     }
@@ -128,14 +113,11 @@ final class ScrollingCaptureController: NSObject {
         }
     }
 
-    // MARK: Stream
-
     private func startStream(_ sink: ScrollFrameSink, width: Int, height: Int) async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == screen.displayID }) else {
             throw CaptureError.displayNotFound
         }
-        // Shot's own windows, the panel and outline included, never appear in the frames.
         let ownApps = content.applications.filter { $0.bundleIdentifier == Bundle.main.bundleIdentifier }
         let mainWindows = content.windows.filter { ShotWindows.capturable.contains($0.windowID) }
         let filter = SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: mainWindows)
@@ -153,8 +135,6 @@ final class ScrollingCaptureController: NSObject {
         try await stream.startCapture()
         self.stream = stream
     }
-
-    // MARK: Panels
 
     private func showPanels() {
         let border = RecordingBorderPanel(region: region, style: .scrolling)
@@ -197,13 +177,10 @@ enum ScrollCaptureError: LocalizedError {
     }
 }
 
-/// Takes the stream's frames on its own queue, stitches them, and keeps the panel's model up to date: the status and
-/// size after every frame, the preview a few times a second.
 private final class ScrollFrameSink: NSObject, SCStreamOutput, @unchecked Sendable {
     let queue = DispatchQueue(label: "Shot.scrolling", qos: .userInteractive)
     private let scale: Int
     private let model: ScrollCaptureModel
-    /// Made on the first frame, at the frames' size; only used on `queue`.
     private var stitcher: ScrollStitcher?
     private var previewShown = ContinuousClock.now
     private var previewStale = false
@@ -260,7 +237,6 @@ private final class ScrollFrameSink: NSObject, SCStreamOutput, @unchecked Sendab
         }
     }
 
-    /// The stitched image, once every frame so far has been taken.
     func result() async -> SendableImage? {
         await withCheckedContinuation { continuation in
             queue.async {
@@ -275,13 +251,6 @@ private final class ScrollFrameSink: NSObject, SCStreamOutput, @unchecked Sendab
     }
 }
 
-// MARK: Panel
-
-/// The panel beside the area (Capture › Scrolling capture): a status heading, a preview of the image so far with what
-/// isn't covered yet hatched and a yellow edge where the area is, the size, frames kept and whether a sticky header
-/// was found, a warning card when something needs attention, and Cancel and Done. Unlike the other floating panels it
-/// follows the appearance, as the board draws it. It takes no keyboard focus, so the content's app keeps scrolling
-/// with the keyboard, and it grows to fit what it shows.
 private final class ScrollCapturePanel: FloatingPanelWindow {
     struct Actions {
         let done: @MainActor () -> Void
@@ -309,7 +278,6 @@ private final class ScrollCapturePanel: FloatingPanelWindow {
 
     override var canBecomeKey: Bool { false }
 
-    /// Resizes to `size`, keeping the panel where the placement put it: beside the area, lined up with its top.
     private func fit(_ size: CGSize) {
         let wanted = NSSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
         guard wanted != frame.size, wanted.width > 0, wanted.height > 0 else {
@@ -341,7 +309,6 @@ private struct ScrollCaptureView: View {
             Theme.separator.frame(height: 1)
             footer
         }
-        // Wider at larger text sizes, so the facts and the footer keep their size rather than shrinking or truncating.
         .frame(width: (Self.width * textSize.scale).rounded())
         .modifier(ScrollPanelSurface(shape: RoundedRectangle(cornerRadius: Self.radius, style: .circular)))
         .fixedSize()
@@ -429,9 +396,6 @@ private struct ScrollCaptureView: View {
 
 private let scrollPanelFill = Color(light: Color(red: 250 / 255, green: 249 / 255, blue: 246 / 255), dark: Color(hex: 0x2C2C30))
 
-/// The panel's surface: the board's warm white in light, the popover grey in dark. It's solid, unlike the board's 96%,
-/// because the panel sits beside content that's moving and text behind it showed through. The system window shadow
-/// goes round it.
 private struct ScrollPanelSurface<S: InsettableShape>: ViewModifier {
     let shape: S
     @Environment(\.colorSchemeContrast) private var contrast
@@ -444,7 +408,6 @@ private struct ScrollPanelSurface<S: InsettableShape>: ViewModifier {
     }
 }
 
-/// Green with a soft ring while frames are being added; grey otherwise, since the heading and warning card say why.
 private struct StatusDot: View {
     let live: Bool
 
@@ -457,7 +420,6 @@ private struct StatusDot: View {
     }
 }
 
-/// A label over its value, read by VoiceOver as one.
 private struct Fact<Value: View>: View {
     let label: LocalizedStringResource
     @ViewBuilder let value: Value
@@ -476,7 +438,6 @@ private struct Fact<Value: View>: View {
     }
 }
 
-/// The yellow card for a status that needs attention.
 private struct WarningCard: View {
     let title: String
     let advice: String
@@ -502,8 +463,6 @@ private struct WarningCard: View {
     }
 }
 
-/// The image so far over hatching, which shows through where nothing has been seen and fills the room past the
-/// frontier marked "Not yet", with a yellow edge where the area is so the person can tell how far they've come.
 private struct ScrollPreview: View {
     let model: ScrollCaptureModel
 
@@ -547,7 +506,6 @@ private struct ScrollPreview: View {
     }
 }
 
-/// Diagonal stripes on the window colour, which mark what hasn't been seen.
 private struct Hatching: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -555,7 +513,6 @@ private struct Hatching: View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.window))
             var path = Path()
-            // 6 pt stripes every 12 pt, measured across them, as the board's 135° gradient draws them.
             let step = 12 * 2.squareRoot()
             var x = -size.height
             while x < size.width {

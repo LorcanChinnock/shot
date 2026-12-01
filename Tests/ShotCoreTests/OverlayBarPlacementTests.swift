@@ -4,7 +4,6 @@ import Testing
 @testable import ShotCore
 
 private let bar = CGSize(width: 300, height: 38)
-/// What a screen leaves with the menu bar at the top and the Dock hidden.
 private let visible = CGRect(x: 0, y: 0, width: 1440, height: 875)
 
 private func place(
@@ -31,7 +30,6 @@ private func place(
 }
 
 @Test func overlayBarKeepsTheSameGapOverAHiddenDock() {
-    // Before macOS 26, a Dock that hides itself keeps a 4 pt strip.
     let hiddenDock = CGRect(x: 0, y: 4, width: 1440, height: 871)
     #expect(OverlayBarPlacement.bottom.frame(of: bar, visible: hiddenDock) == CGRect(x: 570, y: 20, width: 300, height: 38))
 }
@@ -54,9 +52,7 @@ private func place(
 
 @Test func overlayBarMovesUpWhenAnAreaReachesIt() {
     #expect(place(.area(CGRect(x: 600, y: 40, width: 200, height: 200))) == .top)
-    // Within the clearance counts as touching.
     #expect(place(.area(CGRect(x: 600, y: 60, width: 200, height: 200))) == .top)
-    // Beside the bar, even at the same height, leaves it at the bottom.
     #expect(place(.area(CGRect(x: 10, y: 10, width: 300, height: 200))) == .bottom)
 }
 
@@ -71,7 +67,6 @@ private func place(
 
 @Test func overlayBarMovesOffASmallWindowItWouldMostlyCover() {
     #expect(place(.target(CGRect(x: 600, y: 40, width: 200, height: 80))) == .top)
-    // A window that only grazes the bar keeps it at the bottom.
     #expect(place(.target(CGRect(x: 600, y: 50, width: 200, height: 400))) == .bottom)
 }
 

@@ -41,7 +41,6 @@ private func file(_ name: String, bytes: Int = 100, minutes: Double = 0, folder:
     var index = TextIndex()
     index.set("gone", for: file("gone.png"))
     index.set("elsewhere", for: file("x.png", folder: "/other"))
-    // The gallery lists the folders in the save folder at any depth.
     index.set("in a folder", for: file("x.png", folder: "/shots/inner"))
     index.set("deeper", for: file("x.png", folder: "/shots/inner/deeper"))
     index.set("beside", for: file("x.png", folder: "/shots-old"))

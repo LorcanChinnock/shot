@@ -76,9 +76,6 @@ extension CompositingMediaTests {
     }
 }
 
-// MARK: Streaming writer
-
-/// A GIF's blocks, read without ImageIO.
 struct ParsedGIF {
     struct Frame {
         var x, y, width, height: Int
@@ -149,7 +146,6 @@ private func pixel(_ image: CGImage, x: Int, y: Int) -> [UInt8] {
 
 @Test func streamedGIFStoresOnlyWhatChangedAndStillPlaysEveryFrame() throws {
     let blue = CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
-    // Core Graphics counts up from the bottom; the box is 8 px from the top and 4 from the left.
     let frames = [
         solidImage(width: 64, height: 48, background: blue),
         solidImage(width: 64, height: 48, background: blue, box: CGRect(x: 4, y: 30, width: 10, height: 10)),

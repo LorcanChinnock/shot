@@ -1,12 +1,7 @@
 import Accelerate
 import Foundation
 
-/// Finds how far one grey image moved to become another, by phase correlation: the peaks of the cross-power
-/// spectrum's inverse transform mark the likely translations, however big they are, so a fast flick is found as
-/// readily as a slow scroll. The caller checks each peak against the pixels, since a repeating pattern peaks at
-/// every period and a sticky header peaks at zero.
 final class PhaseCorrelator {
-    /// A translation of the view over the content: the new image at `p` shows what the old one showed at `p + v`.
     struct Peak: Equatable {
         var dx: Int
         var dy: Int
@@ -42,8 +37,6 @@ final class PhaseCorrelator {
         aImaginary = [Float](repeating: 0, count: count)
         bReal = [Float](repeating: 0, count: count)
         bImaginary = [Float](repeating: 0, count: count)
-        // A Tukey window: flat over the middle three quarters, so a big scroll's overlap along one edge still counts,
-        // and tapered at the edges, so the image's hard border doesn't correlate with itself.
         func taper(_ i: Int, _ n: Int) -> Float {
             let edge = max(1, n / 8)
             if i < edge {
@@ -69,15 +62,11 @@ final class PhaseCorrelator {
         vDSP_destroy_fftsetup(setup)
     }
 
-    /// The `count` strongest translations from `old` to `new`, both `width` × `height` greys, strongest first.
-    /// Each peak is given twice when the transform can't tell a move from its wrap-around, so the caller can try both.
     func peaks(from old: [Float], to new: [Float], count: Int) -> [Peak] {
         load(old, into: &aReal, &aImaginary)
         load(new, into: &bReal, &bImaginary)
         transform(&aReal, &aImaginary, direction: FFTDirection(FFT_FORWARD))
         transform(&bReal, &bImaginary, direction: FFTDirection(FFT_FORWARD))
-        // The cross-power spectrum, new × conj(old), normalised to unit magnitude so only the phase, which holds the
-        // shift, is left.
         let total = columns * rows
         aReal.withUnsafeMutableBufferPointer { ar in
             aImaginary.withUnsafeMutableBufferPointer { ai in
@@ -123,8 +112,6 @@ final class PhaseCorrelator {
         }
     }
 
-    /// The `count` highest, well separated maxima of the correlation surface. A peak at index `p` means the view
-    /// moved by `-p`, or by `n - p` if the move wrapped around the transform.
     private func findPeaks(in surface: [Float], count: Int) -> [Peak] {
         var peaks: [Peak] = []
         var surface = surface
@@ -142,7 +129,6 @@ final class PhaseCorrelator {
                     peaks.append(Peak(dx: dx, dy: dy, strength: best))
                 }
             }
-            // Flatten the peak's neighbourhood, so the next one found is a distinct shift.
             for ny in (y - 2)...(y + 2) {
                 for nx in (x - 2)...(x + 2) {
                     surface[((ny + rows) % rows) * columns + (nx + columns) % columns] = -.infinity
@@ -152,7 +138,6 @@ final class PhaseCorrelator {
         return peaks
     }
 
-    /// The moves a peak index can mean, within the image's size.
     private func shifts(_ index: Int, _ n: Int, _ extent: Int) -> [Int] {
         var result = [-index]
         if index > 0, n - index < extent {

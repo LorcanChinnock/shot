@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// A team chat to paste a screenshot or text into: click the composer, ⌘V, then Return.
 struct ChatScene: View {
     private struct Message: Identifiable {
         let id: Int
@@ -70,7 +69,6 @@ struct ChatScene: View {
         }
     }
 
-    // Not a TextField: a text field's editor swallows image pastes, so this takes keys and ⌘V itself.
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let attachment {

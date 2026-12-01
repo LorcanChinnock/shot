@@ -5,14 +5,6 @@ import Sparkle
 
 private let log = Logger.shot("update")
 
-/// Sparkle's user interface for Shot. `UpdatePromptWindow` draws the check you asked for, the offer, the download and
-/// the relaunch, in place of Sparkle's standard windows. Sparkle's own alerts still show its first-run question
-/// (whether to check automatically), "up to date", errors and "installed", through a standard driver this one hands
-/// those to.
-///
-/// Every choice means what it meant in Sparkle's window: Skip never offers that version again, Later asks at the next
-/// check, closing the window is Later, and a critical update can't be put off. One difference: Install and Relaunch
-/// installs as soon as the download is ready, where Sparkle asked a second time, since you already chose to.
 @MainActor
 final class UpdateUserDriver: NSObject, SPUUserDriver {
     private let standard: SPUStandardUserDriver
@@ -27,7 +19,6 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
     private var cancellation: (() -> Void)?
     private var installReply: ((SPUUserUpdateChoice) -> Void)?
     private var retryTermination: (() -> Void)?
-    /// Install and Relaunch was pressed in this session, so the ready step installs without asking again.
     private var choseInstall = false
     private var receivedAttention = false
     private var opportuneTime = ContinuousClock.now
@@ -43,26 +34,20 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
             skip: { [weak self] in self?.choose(.skip) },
             cancel: { [weak self] in self?.cancel() },
             relaunch: { [weak self] in self?.relaunch() },
-            // Sparkle's checkbox changed the setting at once, before any button, and so does this one.
             setInstallsAutomatically: { [weak self] on in self?.updater?.automaticallyDownloadsUpdates = on }
         )
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.noteAttention() }
         })
-        // noteAttention checks that it's the update window that became key.
         observers.append(center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.noteAttention() }
         })
     }
 
-    // MARK: Asking first
-
     func show(_ request: SPUUpdatePermissionRequest, reply: @escaping (SUUpdatePermissionResponse) -> Void) {
         standard.show(request, reply: reply)
     }
-
-    // MARK: Checking
 
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
         self.cancellation = cancellation
@@ -125,8 +110,6 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
         standard.showUpdaterError(error, acknowledgement: acknowledgement)
     }
 
-    // MARK: Downloading and installing
-
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
         self.cancellation = cancellation
         model.download = UpdateDownloadProgress()
@@ -172,8 +155,6 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
             model.phase = .installing
             return
         }
-        // Shot didn't quit, because an editor's Cancel or a recording held it up. Sparkle installs when Shot next
-        // quits, and Check for Updates offers Install and Relaunch again.
         retryTermination = retryTerminatingApplication
         closeWindow()
     }
@@ -207,27 +188,17 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
         owner?.updateSessionEnded()
     }
 
-    // MARK: Gentle reminders
-
-    /// Sparkle calls this, when it's there, at launch and after each check it schedules, so an update found within 3
-    /// seconds can take the keyboard.
     @objc func resetTimeSinceOpportuneUpdateNotice() {
         opportuneTime = .now
     }
 
-    /// Sparkle warns a background app that has no gentle reminders. Shot has them: the menu's "Update to Shot …" row
-    /// and the dot on its menu bar icon.
     @objc func logGentleScheduledUpdateReminderWarningIfNeeded() {}
 
-    /// Shows an update a scheduled check found, always on top of other windows. Near launch it takes the keyboard.
-    /// Otherwise it appears without taking the keyboard from what you're typing in, Shot's own windows included, and
-    /// the menu bar row stays until you look at it.
     private func showScheduled() {
         let nearLaunch = ContinuousClock.now - opportuneTime <= .seconds(3)
         promptWindow().present(activating: nearLaunch)
     }
 
-    /// The person has seen the offer once its window is key while Shot is active, as Sparkle's standard driver judges it.
     private func noteAttention() {
         guard !receivedAttention, model.phase == .offer, let window, window.isKeyWindow, NSApp.isActive else {
             return
@@ -235,8 +206,6 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
         receivedAttention = true
         owner?.updateGotAttention()
     }
-
-    // MARK: Choices
 
     private func install() {
         guard let offer = model.offer else {
@@ -295,8 +264,6 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
             retryTermination()
         }
     }
-
-    // MARK: The window
 
     private func promptWindow() -> UpdatePromptWindow {
         if let window {

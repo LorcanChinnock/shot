@@ -4,8 +4,6 @@ import Synchronization
 import Testing
 @testable import ShotCore
 
-// MARK: Options
-
 @Test func gifSummaryDescribesTheFrameRateWidthAndLengthCap() {
     #expect(VideoExportOptions().gifSummary == "15 fps, up to 720 px wide, first 60 seconds.")
     let full = VideoExportOptions(gifFrameRate: 24, gifWidth: VideoExportOptions.originalWidth)
@@ -21,8 +19,6 @@ import Testing
     #expect(!VideoExportOptions(muted: true).isDefault)
     #expect(!VideoExportOptions(speed: 2).isDefault)
 }
-
-// MARK: GIF frame plan
 
 @Test func gifPlanScalesDownButNeverUp() {
     let range = TrimRange(duration: 2)
@@ -43,7 +39,6 @@ import Testing
 @Test func gifPlanSamplesTheRangeAtTheSpeed() {
     let range = TrimRange(start: 1, end: 3, duration: 4)
     let plan = GIFFramePlan(sourceSize: CGSize(width: 640, height: 360), range: range, fps: 10, maxWidth: nil, speed: 2)
-    // 2 s at 2× plays for 1 s: 10 frames, each 0.1 s on screen and 0.2 s apart in the source.
     #expect(plan.frameCount == 10)
     #expect(plan.frameDelay == 0.1)
     #expect(!plan.truncated)
@@ -59,7 +54,6 @@ import Testing
 @Test func gifPlanCapsTheOutputLength() {
     let long = TrimRange(duration: 130)
     let plan = GIFFramePlan(sourceSize: CGSize(width: 640, height: 360), range: long, fps: 10, maxWidth: nil, speed: 2)
-    // 130 s at 2× is 65 s, over the 60 s cap.
     #expect(plan.truncated)
     #expect(plan.frameCount == 600)
     let fits = GIFFramePlan(sourceSize: CGSize(width: 640, height: 360), range: TrimRange(duration: 110), fps: 10, maxWidth: nil, speed: 2)
@@ -88,33 +82,24 @@ import Testing
     options.speed = 2
     #expect(options.outputLength(of: range, cuts: cuts) == 2)
     let plan = GIFFramePlan(sourceSize: CGSize(width: 640, height: 360), range: range, cuts: cuts, fps: 10, maxWidth: nil, speed: 2)
-    // 4 s kept at 2× plays for 2 s.
     #expect(plan.frameCount == 20)
-    // Kept: 2–3, 4–5, 6–8. Frame i is 0.2 × i s into the kept time.
     #expect(plan.sourceTime(ofFrame: 0) == 2)
     #expect(abs(plan.sourceTime(ofFrame: 4) - 2.8) < 1e-9)
     #expect(abs(plan.sourceTime(ofFrame: 7) - 4.4) < 1e-9)
     #expect(abs(plan.sourceTime(ofFrame: 15) - 7) < 1e-9)
 }
 
-// MARK: Size estimates
-
 @Test func mp4EstimateDropsMutedAudioAndSqueezesItWithSpeed() {
-    // 2 Mbit/s video and 128 kbit/s audio for 10 s.
     let full = VideoTrimmer.estimatedBytes(videoBitRate: 2_000_000, audioBitRate: 128_000, length: 10, speed: 1, muted: false)
     #expect(full == 2_660_000)
     #expect(VideoTrimmer.estimatedBytes(videoBitRate: 2_000_000, audioBitRate: 128_000, length: 10, speed: 1, muted: true) == 2_500_000)
-    // Every video frame is kept at any speed; the audio is retimed to the shorter length.
     #expect(VideoTrimmer.estimatedBytes(videoBitRate: 2_000_000, audioBitRate: 128_000, length: 10, speed: 2, muted: false) == 2_580_000)
 }
 
 @Test func gifEstimateScalesTheSampleToEveryFrame() {
-    // One whole frame, then only what changes in each of the other 99.
     #expect(GIFExporter.extrapolate(wholeFrameBytes: 40_000, changeBytes: 1_000, totalFrames: 100) == 139_000)
     #expect(GIFExporter.extrapolate(wholeFrameBytes: 40_000, changeBytes: 1_000, totalFrames: 1) == 40_000)
 }
-
-// MARK: Rendering
 
 extension MediaTests {
     @Test func gifExportUsesTheRangeFrameRateWidthAndSpeed() async throws {
@@ -136,8 +121,6 @@ extension MediaTests {
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
         let gifProperties = try #require(properties[kCGImagePropertyGIFDictionary] as? [CFString: Any])
         #expect(abs((gifProperties[kCGImagePropertyGIFDelayTime] as? Double ?? 0) - 0.1) < 0.005)
-        // Each source frame has its own gray level, so the frames show which source times were used:
-        // output frame i comes from 1 s + i × 0.2 s.
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: video))
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
@@ -147,7 +130,6 @@ extension MediaTests {
             grayLevel(of: generator.image(at: CMTime(seconds: 1, preferredTimescale: 600)).image),
             grayLevel(of: generator.image(at: CMTime(seconds: 1.4, preferredTimescale: 600)).image),
         ]
-        // Within a frame either way (4 levels apart), as the exporter allows half an output frame of slack.
         #expect(abs(levels[0] - expected[0]) <= 6)
         #expect(abs(levels[1] - expected[1]) <= 6)
     }
@@ -195,8 +177,6 @@ extension MediaTests {
         let input = folder.appendingPathComponent("in.mp4")
         try await writeScreenRecording(to: input, seconds: 20, audio: true)
         let output = folder.appendingPathComponent("fast.mp4")
-        // A retimed export copies the retimed video and audio into the output last. Stopping that copy after a few
-        // samples cancels it partway through every time, where cancelling the task raced a copy that can finish first.
         let checks = Mutex(0)
         let stopAfterThreeSamples: @Sendable () -> Bool = { checks.withLock { $0 += 1; return $0 > 3 } }
 
@@ -238,12 +218,9 @@ extension MediaTests {
         let video = try #require(try await asset.loadTracks(withMediaType: .video).first)
         let (size, formats) = try await video.load(.naturalSize, .formatDescriptions)
         #expect(size == CGSize(width: 640, height: 400))
-        // The frames are copied, not re-encoded, and none are dropped.
         #expect(formats.map(CMFormatDescriptionGetMediaSubType) == [kCMVideoCodecType_H264])
-        // 3 s at 30 fps; passthrough may keep one frame at the cut.
         let frames = try sampleCount(of: video, in: asset)
         #expect((90...91).contains(frames))
-        // Both tracks are really retimed rather than stretched by an edit list that most players ignore.
         let audio = try #require(try await asset.loadTracks(withMediaType: .audio).first)
         for track in [video, audio] {
             let segments = try await track.load(.segments)
@@ -283,8 +260,6 @@ extension MediaTests {
         #expect(abs(try await AVURLAsset(url: output).load(.duration).seconds - 1) < 0.1)
     }
 
-    // "Within roughly 25% of the actual size for typical screen recordings." One GIF case covers speed,
-    // which only changes how many frames the same path writes.
     @Test(arguments: [(VideoExportFormat.mp4, 1.0, false), (.mp4, 2.0, false), (.mp4, 1.5, true), (.gif, 2.0, false)])
     func sizeEstimateIsWithinAQuarterOfTheResult(format: VideoExportFormat, speed: Double, muted: Bool) async throws {
         let folder = try temporaryFolder()
@@ -308,8 +283,6 @@ extension MediaTests {
         #expect(abs(Double(estimate) / Double(actual) - 1) <= 0.25, "estimate \(estimate) vs actual \(actual)")
     }
 }
-
-// MARK: Helpers
 
 private func sampleCount(of track: AVAssetTrack, in asset: AVAsset) throws -> Int {
     let reader = try AVAssetReader(asset: asset)

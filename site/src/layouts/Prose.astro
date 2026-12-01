@@ -7,9 +7,6 @@ interface Props {
   image?: string;
   imageAlt?: string;
   headings?: { depth: number; slug: string; text: string }[];
-  /** Links to every page of a multi-page document, such as the guide, in the left column under their group's name.
-   * `color` is the token behind the group's marker. Passing pages gives the guide's three columns and "Shot guide" header.
-   * Without it, the page is long-form text (privacy, other screenshot apps): the guide's article style in one centred column. */
   pages?: { href: string; title: string; current?: boolean; group?: string; color?: string }[];
 }
 const { title, description, image, imageAlt, headings = [], pages = [] } = Astro.props;
@@ -64,8 +61,6 @@ const toc = headings.filter((h) => h.depth === 2);
   .longform { padding-block: 36px 24px; }
   article { min-width: 0; }
 
-  /* The guide: the page list, the article and "On this page" side by side on wide screens (the board's 1360 px container).
-     Between 1000 and 1280 px "On this page" moves under the page list; on phones both become rows above the article. */
   .guide-layout { display: grid; gap: 12px; padding-block: 12px 24px; }
   .guide-article { order: 1; margin-top: 16px; padding: 0; }
   @media (min-width: 1000px) {
@@ -83,7 +78,6 @@ const toc = headings.filter((h) => h.depth === 2);
   nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   nav a { display: block; text-decoration: none; }
 
-  /* Phones: each list is a quiet card that opens. Wide screens open them (the script below) and drop the card. */
   details { background: var(--surface); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--hairline); padding: 0 16px; }
   summary { display: flex; align-items: center; min-height: 52px; font-weight: 800; font-size: 15px; cursor: pointer; }
   details[open] { padding-bottom: 12px; }
@@ -95,7 +89,6 @@ const toc = headings.filter((h) => h.depth === 2);
     .on-page summary { min-height: 0; padding: 0 12px; margin-bottom: 8px; font-size: 12.5px; }
   }
 
-  /* The page list: a colour marker for each group, and the current page as a yellow ink chip. */
   .guide-pages { font-size: 14px; }
   .group + .group { margin-top: 20px; }
   .group-name { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px 6px; font-size: 12.5px; font-weight: 800; }
@@ -108,7 +101,6 @@ const toc = headings.filter((h) => h.depth === 2);
     .group + .group { margin-top: 14px; }
   }
 
-  /* On this page: a grey track down the side, with the section you're reading marked in red. */
   .on-page { font-size: 13.5px; }
   .on-page a { padding: 4px 12px; line-height: 1.4; color: var(--tertiary); box-shadow: inset 3px 0 0 var(--hairline); transition: color 150ms, box-shadow 150ms; }
   .on-page a:hover { color: var(--ink); }
@@ -119,8 +111,6 @@ const toc = headings.filter((h) => h.depth === 2);
 </style>
 
 <style is:global>
-  /* Long-form pages: the guide's article (board "Site · guide page") without its side columns.
-     The page opens with a .longform-head: a meta line, the title with the highlighter under one word, and the lede. */
   .prose.longform-article { display: grid; gap: 22px; padding: 0; font-size: 16.5px; line-height: 1.65; }
   .prose.longform-article > * { margin: 0; min-width: 0; }
   .prose.longform-article .longform-head { display: grid; gap: 12px; }
@@ -131,19 +121,16 @@ const toc = headings.filter((h) => h.depth === 2);
   .prose.longform-article h2 + * { margin-top: -8px; }
   .prose.longform-article ul { display: grid; gap: 10px; margin: 0; }
   .prose.longform-article li { margin: 0; padding-left: 4px; }
-  /* The install command (Copy.astro) keeps its own type on the dark band, not .prose's inline code. */
   .prose.longform-article .copy code { padding: 0; font-size: 13.5px; background: none; border-radius: 0; }
 </style>
 
 <script>
-  // Mark the section being read in "On this page", and offer a way back up once the title has scrolled away.
   const links = new Map<string, HTMLAnchorElement>();
   for (const a of document.querySelectorAll<HTMLAnchorElement>('.on-page a')) links.set(a.hash.slice(1), a);
   const headings = [...document.querySelectorAll<HTMLElement>('.prose h2[id]')].filter((h) => links.has(h.id));
   const title = document.querySelector('.prose h1');
   const toTop = document.querySelector<HTMLElement>('.to-top');
 
-  // The current section is the last one whose heading has passed the top third of the window.
   const mark = () => {
     const line = innerHeight * 0.34;
     const current = headings.findLast((h) => h.getBoundingClientRect().top <= line);
@@ -152,15 +139,11 @@ const toc = headings.filter((h) => h.depth === 2);
       else a.removeAttribute('aria-current');
     }
   };
-  // The observed area runs from far above the window down to that line, so every heading that crosses it fires,
-  // even when a single jump (End, Page Down, a dragged scrollbar) carries it past.
   const sections = new IntersectionObserver(mark, { rootMargin: '100000px 0px -66% 0px' });
   headings.forEach((h) => sections.observe(h));
 
-  // The lists start open, so they show without this script. On phones they close, so they don't push the guide down.
   const details = document.querySelectorAll<HTMLDetailsElement>('.guide-layout details');
   const wide = matchMedia('(min-width: 1000px)');
-  // Wide screens show the lists' contents only, so their summaries leave the Tab order too.
   const fit = () =>
     details.forEach((d) => {
       d.open = wide.matches;

@@ -8,54 +8,40 @@ enum Toast {
     private static var panel: FloatingPanelWindow?
     private static var hideTask: Task<Void, Never>?
     private static var duration: Duration?
-    /// What's holding the toast on screen: the pointer over it, VoiceOver's focus on it, or both.
     private static var holders: Set<ToastHold> = []
     private static var undoable: PendingAction?
     private static var shown: ToastText?
     private static var action: ToastView.Action?
     private static var tick: ToastView.Tick?
-    /// Where the panel rests once it has arrived. Changes work from this, not from `panel.frame`, which is still rising
-    /// for the first 240 ms.
     private static var restingFrame = NSRect.zero
-    /// The Quick Access corner the toast sits in, which it keeps its outer edge against as it changes size.
     private static var side = QuickAccessPosition.left
     fileprivate static let font = ScaledFont.scaled(13, weight: .medium)
     fileprivate static let actionFont = ScaledFont.scaled(12, weight: .semibold)
     fileprivate static let height: CGFloat = 36
     fileprivate static let barWidth: CGFloat = 96
 
-    /// Shows `message` for something that didn't happen or went wrong, long enough to read.
     static func error(_ message: LocalizedStringResource) {
         error(String(localized: message))
     }
 
-    /// An error whose text is already localized, such as an error's `localizedDescription`.
     @_disfavoredOverload
     static func error<S: StringProtocol>(_ message: S) {
         show(String(message), duration: .seconds(5))
     }
 
-    /// Shows `message`; `duration` nil keeps it visible until the next call. The pointer holds it, and a click dismisses it.
-    /// With `undoable`, the toast offers Undo, which ⌘Z also presses from any app while the toast shows, and the action
-    /// commits once the toast goes away any other way.
-    /// With `cancel`, it offers Cancel for the work it describes. With `reveal`, it offers Show, which selects that file in Finder.
     static func show(_ message: LocalizedStringResource, duration: Duration? = .seconds(1.5), undoable: PendingAction? = nil, cancel: (() -> Void)? = nil, reveal: URL? = nil) {
         show(String(localized: message), duration: duration, undoable: undoable, cancel: cancel, reveal: reveal)
     }
 
-    /// A toast whose text is already localized.
     @_disfavoredOverload
     static func show<S: StringProtocol>(_ message: S, duration: Duration? = .seconds(1.5), undoable: PendingAction? = nil, cancel: (() -> Void)? = nil, reveal: URL? = nil) {
         present(String(message), duration: duration, undoable: undoable, cancel: cancel, reveal: reveal, tick: nil)
     }
 
-    /// Shows `message` after a copy or save worked, led by an accent tick that draws itself. `drawsTick` false shows the
-    /// tick already drawn, for when another moment has just played, such as the viewfinder snapping in over a capture.
     static func done(_ message: LocalizedStringResource, drawsTick: Bool = true, duration: Duration? = .seconds(1.5)) {
         done(String(localized: message), drawsTick: drawsTick, duration: duration)
     }
 
-    /// A done toast whose text is already localized.
     @_disfavoredOverload
     static func done<S: StringProtocol>(_ message: S, drawsTick: Bool = true, duration: Duration? = .seconds(1.5)) {
         present(String(message), duration: duration, undoable: nil, cancel: nil, reveal: nil, tick: drawsTick ? .draws : .drawn)
@@ -66,7 +52,6 @@ enum Toast {
         self.undoable = undoable
         let panel = panel ?? makePanel()
         if let undoable {
-            // The panel never becomes key, so ⌘Z can't reach it through the responder chain.
             HotkeyCenter.shared.registerTemporary(KeyCombo(keyCode: UInt32(kVK_ANSI_Z), modifiers: KeyCombo.command)) {
                 undoable.undo()
                 hide()
@@ -103,13 +88,10 @@ enum Toast {
         scheduleHide()
     }
 
-    /// Shows `message` until the next call with a progress bar filled to `fraction`, from 0 to 1, changing the toast in place
-    /// without announcing it, so the bar can fill without VoiceOver reading every step. Does nothing when nothing changed.
     static func progress(_ message: LocalizedStringResource, fraction: Double) {
         progress(String(localized: message), fraction: fraction)
     }
 
-    /// Progress whose text is already localized.
     @_disfavoredOverload
     static func progress<S: StringProtocol>(_ message: S, fraction: Double) {
         let message = String(message)
@@ -143,7 +125,6 @@ enum Toast {
         place(panel, at: ToastLayout.resized(restingFrame, to: size, side: side))
     }
 
-    /// Moves the panel straight to `frame`, replacing any arrival still running so it can't carry the panel elsewhere.
     private static func place(_ panel: FloatingPanelWindow, at frame: NSRect) {
         restingFrame = frame
         NSAnimationContext.runAnimationGroup { context in
@@ -153,8 +134,6 @@ enum Toast {
         }
     }
 
-    /// Puts the panel at `frame`. A toast that wasn't showing springs up a few points as it fades in, or only fades with
-    /// Reduce Motion; one already showing changes in place.
     private static func arrive(_ panel: FloatingPanelWindow, at frame: NSRect) {
         guard !panel.isVisible else {
             place(panel, at: frame)
@@ -223,13 +202,10 @@ enum Toast {
         }
     }
 
-    /// Commits what an undo toast would undo, for when Shot quits while one shows, so a discarded recording's parts are
-    /// deleted rather than offered back by the recovery dialog the next time Shot opens.
     static func commitPending() {
         settle()
     }
 
-    /// Takes the toast away now, such as "Exporting…" once a button says the export is done.
     static func dismiss() {
         hide()
     }
@@ -262,7 +238,6 @@ enum Toast {
 @Observable
 private final class ToastText {
     var message: String
-    /// How far the work has got, from 0 to 1, for a toast that shows a progress bar.
     var fraction: Double?
 
     init(message: String) {
@@ -270,12 +245,10 @@ private final class ToastText {
     }
 }
 
-/// A dark pill, like the other floating panels in both appearances, with the message, any progress bar and one button.
 fileprivate enum ToastHold {
     case pointer, voiceOver
 }
 
-/// The parts of a toast VoiceOver can land on.
 private enum ToastPart: Hashable {
     case message, action
 }
@@ -283,12 +256,10 @@ private enum ToastPart: Hashable {
 private struct ToastView: View {
     struct Action {
         let title: String
-        /// The shortcut that also presses it, shown faded after the title.
         var key: String?
         let perform: () -> Void
     }
 
-    /// The accent tick that leads a done toast: drawing itself, or already drawn.
     enum Tick {
         case draws, drawn
     }
@@ -354,14 +325,12 @@ private struct ToastView: View {
         .floatingPanel(Capsule(), opacity: FloatingPanel.Opacity.toast)
         .contentShape(Capsule())
         .onHover { hold($0, .pointer) }
-        // VoiceOver's focus holds the toast as the pointer does, so it stays while its text is read or its button reached.
         .onChange(of: voiceOverFocus != nil) { _, focused in hold(focused, .voiceOver) }
         .onTapGesture(perform: dismiss)
         .accessibilityElement(children: .contain)
     }
 }
 
-/// The toast's one button: a white-tinted pill, brighter while pressed.
 private struct ToastButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

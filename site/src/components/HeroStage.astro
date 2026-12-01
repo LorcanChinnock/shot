@@ -1,13 +1,4 @@
 ---
-/**
- * The hero's product scene: a real editor screenshot on the sand panel, with the capture bar under it and the Quick Access
- * card floating beside it. Badges 1–3 label the capture bar, the arrow and Copy, and a Copied toast pops beside Copy.
- * Every mark is positioned in percentages of the screenshot it labels, so it stays on its target at any width.
- *
- * scripts/og.mjs renders this markup for the social cards: it slices everything from `<div class="hero-scene` to
- * `<style>` and swaps each `<Image src={name} … />` for a plain <img> of the imported file. Keep the markup free of other
- * expressions, and keep each Image on one line in that shape.
- */
 import { Image } from 'astro:assets';
 import editor from '../../../docs/media/editor.png';
 import captureBar from '../../../docs/media/capture-bar.png';
@@ -44,18 +35,14 @@ import quickAccess from '../../../docs/media/quick-access.png';
     width: 100%;
     max-width: 1120px;
     margin-inline: auto;
-    /* The bottom padding holds the lower half of the capture bar, so the bar stays inside the panel, clear of the tilted
-       band that overlaps the panel's square bottom. */
     padding: clamp(28px, 4.5vw, 52px) clamp(12px, 3vw, 24px) clamp(36px, 4.5vw, 56px);
     border-radius: 32px 32px 0 0;
   }
   .scene { position: relative; width: min(820px, 100%); margin-inline: auto; }
 
-  /* Crops: each screenshot is cropped to its window in the source file's pixels, so marks can be placed in the same space. */
   .editor-crop, .bar-crop, .quick-crop { position: relative; overflow: hidden; }
   .editor-crop :global(img), .bar-crop :global(img), .quick-crop :global(img) { position: absolute; max-width: none; height: auto; }
 
-  /* editor.png is 3200 × 2000; the window's top 1642 px, from (440, 78), is shown. */
   .editor-crop {
     aspect-ratio: 2320 / 1642;
     border-radius: 1.4% 1.4% 0 0 / 1.95% 1.95% 0 0;
@@ -63,16 +50,12 @@ import quickAccess from '../../../docs/media/quick-access.png';
   }
   .editor-crop :global(img) { width: calc(3200 / 2320 * 100%); left: calc(-440 / 2320 * 100%); top: calc(-78 / 1642 * 100%); }
 
-  /* capture-bar.png is 1173 × 150; the bar is 1113 × 90 from (30, 30). It straddles the editor's bottom edge, at most 557 px wide so it stays 2x. */
   .bar-anchor { position: absolute; left: 50%; bottom: 0; width: 68%; max-width: 557px; translate: -50% 50%; }
   .bar-crop { aspect-ratio: 1113 / 90; border-radius: 2.7% / 33%; box-shadow: 0 14px 30px rgb(0 0 0 / 0.3); }
   .bar-crop :global(img) { width: calc(1173 / 1113 * 100%); left: calc(-30 / 1113 * 100%); top: calc(-30 / 90 * 100%); }
-  /* On the Area button, which runs from 25% to 38% of the bar. */
   .mark-bar { position: absolute; left: 25.5%; top: 0; display: flex; margin: -16px 0 0 -16px; --delay: 1500ms; }
   .mark-bar .counter { width: 34px; height: 34px; font-size: 17px; }
 
-  /* quick-access.png is 648 × 400; the card is 558 × 316 from (46, 45). It hangs off the left into the panel's margin,
-     by as much as the margin allows. */
   .quick-anchor {
     position: absolute; top: 30%; width: 25%;
     left: calc(-1 * clamp(0px, (min(1120px, 100vw - 32px) - 836px) / 2, 74px));
@@ -86,16 +69,12 @@ import quickAccess from '../../../docs/media/quick-access.png';
   }
   .quick-crop :global(img) { width: calc(648 / 558 * 100%); left: calc(-46 / 558 * 100%); top: calc(-45 / 316 * 100%); }
 
-  /* A badge with a dark label, as the board draws them. */
   .mark { position: absolute; display: flex; align-items: center; gap: 6px; }
   .label { padding: 3px 9px; border-radius: 8px; background: #16161a; color: #fff; font: 700 13px/1.4 var(--font); white-space: nowrap; }
-  /* Below and left of the arrow's middle, which crosses (67.2%, 70.3%) of the crop. */
   .mark-arrow { right: 33.7%; top: 71.8%; --delay: 1400ms; }
-  /* Above Copy, whose centre is 96.2% across the crop. */
   .mark-copy { right: calc(3.8% - 22px); bottom: calc(100% + 8px); flex-direction: column; width: 44px; --delay: 1700ms; }
   .mark .counter { --delay: 2000ms; }
 
-  /* The Copied toast pops in just under Copy, then fades, on a 4 s loop. Reduce Motion shows it standing. */
   .toast {
     position: absolute; right: 1.1%; top: 7%;
     display: flex; align-items: center; gap: 9px;

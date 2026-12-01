@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-/// Registered defaults are shared by the whole process, so tests that register them run one at a time.
 @Suite(.serialized) struct RegisteredDefaultsTests {
     @Test func registeringDefaultsFollowsReplacementButKeepsCustomShortcuts() throws {
         let suite = try TestDefaults()
@@ -109,7 +108,6 @@ import Testing
         let prefs = Preferences(store: store)
         Preferences.remember(VideoExportOptions(format: .gif, gifFrameRate: 24, gifWidth: VideoExportOptions.originalWidth, muted: true, speed: 2), in: store)
         #expect(prefs.videoExportOptions == VideoExportOptions(format: .gif, gifFrameRate: 24, gifWidth: VideoExportOptions.originalWidth))
-        // Values Shot doesn't offer fall back to the defaults.
         store.set(12, forKey: PreferenceKey.gifFrameRate)
         store.set(333, forKey: PreferenceKey.gifWidth)
         store.set("webm", forKey: PreferenceKey.videoExportFormat)
@@ -141,7 +139,6 @@ import Testing
         defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
-        // The Done-when case: the star shape, blue and the thick width carry over to the next editor.
         let blue = RGBA(0, 0.48, 1)
         let custom = RGBA(0.2, 0.4, 0.6, 0.5)
         let style = EditorStyle(
@@ -168,7 +165,6 @@ import Testing
         Preferences.remember(EditorStyle(tool: .pen), in: store)
         Preferences.changeEditorStyle(in: store) { $0.color = RGBA.presets[2] }
         #expect(prefs.editorStyle.color == RGBA.presets[2])
-        // Every key the change didn't touch is left as it was, here with nothing stored at all.
         store.removeObject(forKey: PreferenceKey.editorTool)
         store.removeObject(forKey: PreferenceKey.editorLineWidth)
         Preferences.changeEditorStyle(in: store) { $0.color = RGBA.presets[3] }
@@ -204,7 +200,6 @@ import Testing
             #expect(prefs.editorStyle.color == RGBA.presets[4])
         }
         #expect(EditorTool.allCases.filter { !$0.isDrawing } == [.select, .hand, .crop])
-        // Even if a stored value says otherwise.
         store.set(EditorTool.crop.rawValue, forKey: PreferenceKey.editorTool)
         #expect(prefs.editorStyle.tool == .arrow)
     }
@@ -215,8 +210,6 @@ import Testing
         defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
-        // From an older or newer Shot: a tool it doesn't have, and indexes past the palette and widths.
-        // Colours older versions saved are palette indexes.
         store.set("lasso", forKey: PreferenceKey.editorTool)
         store.set(RGBA.presets.count, forKey: PreferenceKey.editorColor)
         store.set(-1, forKey: PreferenceKey.editorNoteColor)
@@ -225,7 +218,6 @@ import Testing
         #expect(prefs.editorStyle == EditorStyle())
         store.set("thick", forKey: PreferenceKey.editorWidth)
         #expect(prefs.editorStyle.width == EditorStyle().width)
-        // Each value falls back on its own, so one bad value keeps the rest.
         store.set(EditorTool.text.rawValue, forKey: PreferenceKey.editorTool)
         store.set(5, forKey: PreferenceKey.editorColor)
         #expect(prefs.editorStyle == EditorStyle(tool: .text, color: RGBA.presets[5]))
@@ -237,16 +229,13 @@ import Testing
         defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
-        // Thin, Medium and Thick were saved as 0, 1 and 2, for 2, 4 and 8 points.
         for (index, points) in [(0, CGFloat(2)), (1, 4), (2, 8)] {
             store.set(index, forKey: PreferenceKey.editorWidth)
             #expect(prefs.editorStyle.width == points)
         }
-        // A width saved by this version wins over the old index, and is saved in points.
         Preferences.changeEditorStyle(in: store) { $0.width = 12 }
         #expect(store.double(forKey: PreferenceKey.editorLineWidth) == 12)
         #expect(prefs.editorStyle.width == 12)
-        // A width between steps, as typed in the size box, stays; one past the scale comes back within it.
         store.set(7.2, forKey: PreferenceKey.editorLineWidth)
         #expect(prefs.editorStyle.width == 7.2)
         store.set(40.0, forKey: PreferenceKey.editorLineWidth)
@@ -263,7 +252,6 @@ import Testing
         let prefs = Preferences(store: store)
         #expect(prefs.editorStyle.noteAlignment == .center)
         #expect(prefs.editorStyle.verticalAlignment == .middle)
-        // Older versions saved every default, so the top they saved isn't a choice to keep.
         store.set("top", forKey: "editorVerticalAlignment")
         #expect(prefs.editorStyle.verticalAlignment == .middle)
         Preferences.changeEditorStyle(in: store) { $0.verticalAlignment = .bottom }
@@ -328,8 +316,6 @@ import Testing
     }
 }
 
-/// `@Setting(key)` with no default of its own takes the one `Preferences` registers, so every key a view declares that way
-/// must have one. Reads the app's sources, since the views can't be built here; a `PreferenceKey` is named as its value.
 @Test func everySettingKeyHasARegisteredDefault() throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let sources = root.appendingPathComponent("Sources/Shot")
@@ -372,8 +358,6 @@ import Testing
     #expect(store.bool(forKey: "unrelatedKey"))
 }
 
-/// Every test's `remove()` synchronizes, so a key one test removes must stay removed when another test synchronizes in
-/// between (#777).
 @Test func aTestStoreKeepsARemovedKeyRemovedWhenAnotherSynchronizes() throws {
     let suite = try TestDefaults()
     let other = try TestDefaults()
@@ -404,7 +388,6 @@ import Testing
     for key in ["hotkey.capture-area", "hotkey.capture-fullscreen", "hotkey.capture-window", "recordingCountdown"] {
         #expect(store.object(forKey: key) == nil)
     }
-    // Running again, with nothing left to move, keeps the shortcut.
     Preferences.migrateCaptureActions(in: store)
     #expect(store.string(forKey: PreferenceKey.hotkey(.screenshot)) == custom)
 }
@@ -417,7 +400,6 @@ import Testing
     Preferences.keepEarlierSelectionAids(saved: [:], in: store)
     let prefs = Preferences(store: store)
     #expect(!prefs.showMagnifier && !prefs.showCrosshair && !prefs.showSizeLabel)
-    // The next launch, with settings saved by now, leaves them off.
     Preferences.keepEarlierSelectionAids(saved: store.persistentDomain(forName: suite.name) ?? [:], in: store)
     #expect(!prefs.showMagnifier && !prefs.showCrosshair && !prefs.showSizeLabel)
 }
@@ -428,7 +410,6 @@ import Testing
     defer { suite.remove() }
     Preferences.registerDefaults(in: store)
     store.set(true, forKey: PreferenceKey.gaveBackTextCaptureKey)
-    // A choice they made is theirs to keep.
     store.set(false, forKey: PreferenceKey.showCrosshair)
     Preferences.keepEarlierSelectionAids(saved: store.persistentDomain(forName: suite.name) ?? [:], in: store)
     let prefs = Preferences(store: store)

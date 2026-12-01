@@ -6,7 +6,6 @@ private func line(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat = 100, 
     CaptureText.Line(text: text, box: CGRect(x: x, y: y, width: width, height: height))
 }
 
-/// A line whose words are each 10 pixels a character with a 10 pixel space, from x 0.
 private func spaced(_ text: String) -> CaptureText.Line {
     let words = CaptureText.Line.wordRanges(in: text).map { range in
         CaptureText.Word(
@@ -16,8 +15,6 @@ private func spaced(_ text: String) -> CaptureText.Line {
     }
     return CaptureText.Line(text: text, box: CGRect(x: 0, y: 40, width: CGFloat(text.count) * 10, height: 20), words: words)
 }
-
-// MARK: Reading order
 
 @Test func linesReadTopToBottomThenLeftToRight() {
     let ordered = CaptureText.readingOrder([
@@ -34,7 +31,6 @@ private func spaced(_ text: String) -> CaptureText.Line {
         line("Lower", x: 0, y: 15),
         line("Upper", x: 300, y: 0),
     ])
-    // Lower's middle, 25, is below Upper's bottom, 20, so it reads after it though it's further left.
     #expect(ordered.map(\.text) == ["Upper", "Lower"])
 }
 
@@ -42,8 +38,6 @@ private func spaced(_ text: String) -> CaptureText.Line {
     let text = CaptureText(width: 400, height: 200, lines: [line("One", x: 0, y: 0), line("Two", x: 0, y: 30)])
     #expect(text.string == "One\nTwo")
 }
-
-// MARK: Words
 
 @Test func wordRangesSplitAtAnyRunOfWhitespace() {
     let text = "  Save \t changes  now"

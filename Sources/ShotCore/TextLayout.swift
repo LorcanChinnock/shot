@@ -1,22 +1,14 @@
 import Foundation
 
-/// A text annotation's lines in the bold system font: one per paragraph, or wrapped to `width` when it has one.
 public struct TextLayout {
     public let lines: [CoreTextLine]
-    /// The height and ascent of a line in `fontSize`; a line with larger text in it is taller.
     public let lineHeight: CGFloat
     public let ascent: CGFloat
-    /// How far down from the top each line's baseline is, which mixed sizes push down by their tallest text.
     public let baselines: [CGFloat]
-    /// As wide as the longest line, or `width` for wrapped text, so its lines align across the whole box.
     public let size: CGSize
 
-    /// The narrowest a text box wraps to.
     public static func minWidth(fontSize: CGFloat) -> CGFloat { fontSize * 2 }
 
-    /// The box a press at `start` released at `end` drags out for text, from corner to corner as a slide app's text box
-    /// is, and at least `minWidth` wide; `nil` for a click, a move under `threshold`, which places text as wide as what's
-    /// typed. The drag preview shows this box too, so it follows the pointer both ways.
     public static func box(from start: CGPoint, to end: CGPoint, fontSize: CGFloat, threshold: CGFloat) -> CGRect? {
         guard hypot(end.x - start.x, end.y - start.y) >= threshold else {
             return nil
@@ -26,14 +18,10 @@ public struct TextLayout {
         return rect
     }
 
-    /// A text box's size: the width its text wraps to, and as tall as `minHeight` or, when the text needs more, the text.
     public static func boxSize(text: CGSize, minHeight: CGFloat?) -> CGSize {
         CGSize(width: text.width, height: max(text.height, minHeight ?? 0))
     }
 
-    /// `frame`, a text box, with `handle`'s sides moved to `point`. Left and right change its width, never below `minWidth`;
-    /// top and bottom its height, never below the height of its text at the new width, which `textHeight` gives. The other
-    /// sides stay put, so the box never flips.
     public static func resizedBox(
         _ frame: CGRect, handle: AnnotationHandle, to point: CGPoint, minWidth: CGFloat, textHeight: (CGFloat) -> CGFloat
     ) -> CGRect {
@@ -60,12 +48,10 @@ public struct TextLayout {
         return box
     }
 
-    /// How tall a line of text in `fontSize` is.
     public static func lineHeight(fontSize: CGFloat) -> CGFloat {
         CoreTextShaper.metrics(of: TextFont(size: fontSize, bold: true)).lineHeight
     }
 
-    /// `runs` gives each part of the text its own size, in pixels; `nil` sets it all in `fontSize`.
     public init(string: String, fontSize: CGFloat, color: RGBA, width: CGFloat? = nil, runs: TextRuns? = nil) {
         let font = TextFont(size: fontSize, bold: true)
         let sizes = Self.sizes(of: string, runs: runs, fontSize: fontSize)
@@ -94,7 +80,6 @@ public struct TextLayout {
         size = CGSize(width: lineWidth.rounded(.up), height: stacked.height)
     }
 
-    /// A line and the fonts in it, which set how tall it is.
     struct LaidLine {
         let line: CoreTextLine
         let fonts: [TextFont]
@@ -105,9 +90,6 @@ public struct TextLayout {
         }
     }
 
-    /// Each line's baseline from the top, and the height of them all. A line is as tall as the tallest of its fonts
-    /// reaches above the baseline and the deepest reaches below it, rounded up to a whole point, so text all in one size
-    /// steps down by its font's `lineHeight`.
     static func stack(_ lines: [LaidLine]) -> (baselines: [CGFloat], height: CGFloat) {
         var top: CGFloat = 0
         var baselines: [CGFloat] = []
@@ -121,7 +103,6 @@ public struct TextLayout {
         return (baselines, top)
     }
 
-    /// The runs of `string`, or all of it in `fontSize` when `runs` doesn't cover it.
     static func sizes(of string: String, runs: TextRuns?, fontSize: CGFloat) -> TextRuns {
         let length = string.utf16.count
         guard let runs, runs.length == length else {
@@ -130,19 +111,15 @@ public struct TextLayout {
         return runs
     }
 
-    /// An empty paragraph at `offset`, as tall as the line break that ends it, or the text before it at the end;
-    /// `fallback` tall when there's no text.
     static func emptyLine(at offset: Int, sizes: TextRuns, fallback: CGFloat, bold: Bool, color: RGBA) -> LaidLine {
         let font = TextFont(size: sizes.size(at: offset) ?? sizes.caretSize(at: offset) ?? fallback, bold: bold)
         return LaidLine(CoreTextShaper.line("", font: font, color: color), fonts: [font])
     }
 
-    /// The fonts for `runs`, each with its length.
     static func fonts(_ runs: [TextRun], bold: Bool) -> [(length: Int, font: TextFont)] {
         runs.map { ($0.length, TextFont(size: $0.size, bold: bold)) }
     }
 
-    /// `string` split at its line breaks, each part with where it sits in the whole, in UTF-16 code units.
     static func paragraphs(of string: String) -> [(text: String, range: Range<Int>)] {
         var start = 0
         return string.components(separatedBy: "\n").map { paragraph in
@@ -152,9 +129,6 @@ public struct TextLayout {
         }
     }
 
-    /// `string`'s paragraphs broken into lines no wider than `width`, between words where it can and between characters
-    /// for a word wider than that, each part in its size from `sizes`. An empty paragraph is as tall as the line break
-    /// that ends it.
     static func wrapped(_ string: String, width: CGFloat, sizes: TextRuns, fallback: CGFloat, bold: Bool, color: RGBA) -> [LaidLine] {
         var lines: [LaidLine] = []
         for (paragraph, range) in paragraphs(of: string) {
@@ -181,7 +155,6 @@ public struct TextLayout {
     }
 }
 
-/// A sticky note's text wrapped to its width, with the paper around it. Image pixels, top-left origin.
 public struct NoteLayout {
     public let fontSize: CGFloat
     public let padding: CGFloat
@@ -191,21 +164,15 @@ public struct NoteLayout {
     public let fill: RGBA
     public let ink: RGBA
     public let lines: [CoreTextLine]
-    /// The height and ascent of a line in `fontSize`; a line with larger text in it is taller.
     public let lineHeight: CGFloat
     public let ascent: CGFloat
-    /// How far down from the top of the text each line's baseline is.
     public let baselines: [CGFloat]
-    /// How tall the lines are together.
     public let textHeight: CGFloat
-    /// The paper: the rect's origin and width (at least `minWidth`), and at least tall enough for the text.
     public let frame: CGRect
     public let verticalAlignment: VerticalTextAlign
 
     public var textRect: CGRect { frame.insetBy(dx: padding, dy: padding) }
 
-    /// The part of `textRect` from the top of the first line down: the spare height `verticalAlignment` puts above the
-    /// text is left off.
     public var alignedTextRect: CGRect {
         let text = textRect
         let spare = max(0, text.height - textHeight)
@@ -216,7 +183,6 @@ public struct NoteLayout {
     public static func minWidth(fontSize: CGFloat) -> CGFloat { fontSize * 3 + padding(fontSize: fontSize) * 2 }
     public static func defaultWidth(fontSize: CGFloat) -> CGFloat { fontSize * 10 }
 
-    /// The note rect for a press at `start` released at `end`: a click places a default-width note, a drag sets its size.
     public static func placementRect(from start: CGPoint, to end: CGPoint, fontSize: CGFloat) -> CGRect {
         guard abs(end.x - start.x) >= 4 || abs(end.y - start.y) >= 4 else {
             return CGRect(origin: start, size: CGSize(width: defaultWidth(fontSize: fontSize), height: 0))
@@ -225,8 +191,6 @@ public struct NoteLayout {
         return CGRect(x: rect.minX, y: rect.minY, width: max(rect.width, minWidth(fontSize: fontSize)), height: rect.height)
     }
 
-    /// `textColor` colours the text; `nil` picks black or white, whichever reads better on the paper. `runs` gives each
-    /// part of the text its own size, in pixels; `nil` sets it all in `fontSize`, which the padding follows either way.
     public init(
         string: String, rect: CGRect, fontSize: CGFloat, color: RGBA, textColor: RGBA? = nil, verticalAlignment: VerticalTextAlign = .top,
         runs: TextRuns? = nil
@@ -257,9 +221,6 @@ public struct NoteLayout {
 }
 
 extension TextLayout {
-    /// The typing field's frame for text placed with a click, whose lines fill `box`, each as wide as its words. It's
-    /// wider than the text by room to type into, and at least `minWidth`, so it reaches back past the anchor by the spare
-    /// width the alignment puts before the text.
     public static func fieldFrame(unwrapping box: CGRect, isEmpty: Bool, alignment: TextAlign, minWidth: CGFloat) -> CGRect {
         let fitted = isEmpty ? 0 : box.width
         let width = max(minWidth, fitted + 20)

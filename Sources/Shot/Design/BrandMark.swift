@@ -2,19 +2,14 @@ import AppKit
 import Observation
 import ShotCore
 
-/// The app icon's viewfinder mark as a menu bar template image; macOS tints it for light and dark menu bars.
-/// The centre mark shows the state, and a corner dot shows an update is waiting. While counting down the digit flips each
-/// second (`MenuBarAnimation`). While recording, the mark gives way to the time (`timerImage`).
 enum BrandMark {
     enum State: Equatable {
         case idle, recording, paused
-        /// Seconds left before a timed screenshot or a recording starts.
         case countdown(Int)
     }
 
     static let size = NSSize(width: 18, height: 18)
 
-    /// `flip` is the digit counted down from and how far through its flip the icon is; `pulse` is how far through a breath.
     static func menuBarImage(_ state: State, updateAvailable: Bool = false, flip: MenuBarAnimation.Flip? = nil, pulse: Double? = nil) -> NSImage {
         let image = NSImage(size: size, flipped: false) { rect in
             NSColor.black.set()
@@ -55,9 +50,6 @@ enum BrandMark {
         return image
     }
 
-    /// The time recorded, in place of the mark (Record › While recording). Recording, it's white on a record red pill with a
-    /// stop square that a ring breathes out of; paused, it's a template image of the pause marks and the time, which macOS
-    /// tints like the rest of the menu bar, so red shows only while something is being recorded.
     static func timerImage(seconds: Int, paused: Bool, pulse: Double? = nil) -> NSImage {
         let text = RecordingClock.label(seconds)
         let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
@@ -88,7 +80,6 @@ enum BrandMark {
                 ink.set()
                 NSBezierPath(roundedRect: mark, xRadius: 1.5, yRadius: 1.5).fill()
             }
-            // Centre the digits' cap height, as `drawNumber` does.
             string.draw(at: CGPoint(x: mark.maxX + 5, y: rect.midY - font.capHeight / 2 + font.descender))
             return true
         }
@@ -98,8 +89,6 @@ enum BrandMark {
         return image
     }
 
-    /// The seconds left, sized so two digits still fit between the brackets.
-    /// `height` squashes it towards its middle, for a flip.
     private static func drawNumber(_ number: Int, centeredAt center: CGPoint, height: Double = 1) {
         guard height > 0.02 else {
             return
@@ -115,12 +104,10 @@ enum BrandMark {
         let font = NSFont.systemFont(ofSize: text.count > 1 ? 8.5 : 10.5, weight: .heavy)
         let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.black])
         let bounds = string.boundingRect(with: .zero, options: [.usesLineFragmentOrigin, .usesFontLeading])
-        // Centre the digits' cap height rather than the line, whose descender would push them up.
         let origin = CGPoint(x: center.x - bounds.width / 2, y: center.y - font.capHeight / 2 + font.descender)
         string.draw(at: origin)
     }
 
-    /// A faint disc behind the recording mark, growing and fading as `phase` runs through a breath.
     private static func drawPulse(_ phase: Double, centeredAt center: CGPoint) {
         let breath = Moment.pulse(phase)
         guard breath.opacity > 0.01 else {
@@ -132,12 +119,10 @@ enum BrandMark {
         NSColor.black.set()
     }
 
-    /// A dot in place of the top-right bracket.
     private static func drawBadge(in rect: CGRect) {
         NSBezierPath(ovalIn: CGRect(x: rect.maxX - 5.75, y: rect.maxY - 5.75, width: 5, height: 5)).fill()
     }
 
-    /// Corner brackets matching the app icon's proportions. `badged` leaves out the top-right one, where the badge goes.
     private static func drawBrackets(in frame: CGRect, badged: Bool) {
         let arm = frame.width * 0.32
         let path = NSBezierPath()
@@ -159,8 +144,6 @@ enum BrandMark {
     }
 }
 
-/// Drives the menu bar icon's moments: the countdown digit flipping each second, and the recording mark breathing. It runs
-/// a frame loop only while one is playing, so the icon costs nothing at rest. Reduce Motion turns both off.
 @MainActor
 @Observable
 final class MenuBarAnimation {
@@ -204,7 +187,6 @@ final class MenuBarAnimation {
         }
         loop = Task { [weak self] in
             while let self, flipStart != nil || pulseStart != nil {
-                // Smooth for the short flip, gentler on the long breath.
                 try? await Task.sleep(for: .milliseconds(flipStart != nil ? 33 : 50))
                 step()
             }

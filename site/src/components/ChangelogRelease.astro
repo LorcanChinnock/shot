@@ -4,13 +4,11 @@ import { prURL, releaseURL, type Release } from '../lib/changelog';
 interface Props {
   release: Release;
   latest?: boolean;
-  /** The "Big one" sentence from src/data/changelog-highlights.ts. */
   highlight?: string;
 }
 const { release, latest = false, highlight } = Astro.props;
 const { version, date, entries, summary } = release;
 const labels = { new: 'New', fixed: 'Fixed', faster: 'Faster', changed: 'Changed' };
-// The New filter shows features and breaking changes, and Fixes shows bug fixes and speed-ups.
 const group = (kind: keyof typeof labels) => (kind === 'new' || kind === 'changed' ? 'is-new' : 'is-fix');
 const day = new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---

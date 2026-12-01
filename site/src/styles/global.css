@@ -1,4 +1,3 @@
-/* Tokens from docs/redesign/spec.md (App values and Website values); DESIGN.md says how the site uses them. */
 @font-face {
   font-family: "Caveat";
   src: url("/fonts/caveat-700.woff2") format("woff2");
@@ -8,7 +7,6 @@
 }
 
 :root {
-  /* Neutrals: the app's window, group and text colours. */
   --bg: #f7f6f3;
   --surface: #fff;
   --paper: #fff;
@@ -25,25 +23,21 @@
   --float-shadow: 0 12px 32px rgb(22 22 26 / 0.14);
   --code-bg: #fff;
 
-  /* Ink: outlines and hard drops. Text on the accent stays near-black in both themes. */
   --line: #16161a;
   --on-accent: #16161a;
 
-  /* Each colour has one job: yellow is the accent, red is Shot's own marks. */
   --accent: #ffd43b;
   --accent-text: #8a6a00;
   --record: #e5352b;
   --red-text: #c4271e;
   --copied: #7fd8a0;
 
-  /* Pastel panels sit behind product shots, never behind text-only content. */
   --sand: #f3d9b1;
   --lilac: #dcd6f2;
   --sky-panel: #c9dceb;
   --blush: #f2d3d8;
   --sage: #d8e8d0;
 
-  /* Sticky notes, callouts and scope tags keep their light colours in dark too, like paper. */
   --note: #fff1a8;
   --note-text: #3d3000;
   --note-heading: #6b4f00;
@@ -52,12 +46,10 @@
   --tag-gallery: #d8e8d0;
   --tag-release: #dcd6f2;
 
-  /* The dark band: the scrolling strip, the install command and dark cards. */
   --band: #16161a;
   --band-text: #edebe6;
   --band-muted: #b9b7be;
 
-  /* Shape and ink. */
   --border: 2px;
   --radius: 12px;
   --radius-card: 18px;
@@ -67,7 +59,6 @@
   --ink-ring: 0 0 0 2px var(--line);
   --ink-drop: 0 4px 0 var(--line);
 
-  /* Motion tokens (spec › Website values › Motion). */
   --press: 80ms linear;
   --pop: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --sweep: 700ms cubic-bezier(0.6, 0, 0.2, 1);
@@ -83,7 +74,6 @@
   color-scheme: light dark;
 }
 
-/* Dark mode: the app's dark neutrals and dark accent, until the Website boards get a dark version. */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1c1f;
@@ -100,7 +90,6 @@
     --dots: rgb(255 255 255 / 0.06);
     --soft-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
     --float-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
-    /* Code sits in the app's dark well, where Shiki's dark colours pass 4.5:1. */
     --code-bg: #1c1c1f;
 
     --line: #050507;
@@ -109,7 +98,6 @@
     --record: #ff453a;
     --red-text: #ff7b72;
 
-    /* Pastels step down into the dark surface so a panel doesn't glare. */
     --sand: color-mix(in srgb, #f3d9b1 26%, #2c2c30);
     --lilac: color-mix(in srgb, #dcd6f2 26%, #2c2c30);
     --sky-panel: color-mix(in srgb, #c9dceb 26%, #2c2c30);
@@ -137,7 +125,6 @@ body {
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--accent); }
-/* An ink ring, so focus shows on the page, on yellow and on the dark band alike. */
 :focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
 .dark-band :focus-visible, .marquee :focus-visible { outline-color: var(--band-text); }
 ::selection { background: var(--accent); color: var(--on-accent); }
@@ -160,9 +147,6 @@ code, kbd { font-family: var(--mono); }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---------- Surfaces ---------- */
-
-/* A quiet card: the app's group fill and a hairline. Ink is saved for the action. */
 .card {
   background: var(--surface);
   border-radius: var(--radius-card);
@@ -171,7 +155,6 @@ code, kbd { font-family: var(--mono); }
 a.card { text-decoration: none; transition: transform var(--hover-ease), box-shadow var(--hover-ease); }
 a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), var(--float-shadow); }
 
-/* An ink card. Add .tilt to tilt it at rest and straighten and lift it on hover. */
 .ink-card {
   background: var(--surface);
   border-radius: var(--radius-ink);
@@ -180,7 +163,6 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), v
 .tilt { transform: rotate(var(--tilt, -1.2deg)); transition: transform var(--hover-ease), box-shadow var(--hover-ease); }
 .tilt:hover, .tilt:focus-within { transform: rotate(0deg) translateY(-4px); }
 
-/* A pastel panel behind a product shot: .panel.sand, .lilac, .sky, .blush or .sage. */
 .panel { border-radius: var(--radius-panel); background: var(--panel, var(--sand)); color: var(--ink); }
 .panel.sand { --panel: var(--sand); }
 .panel.lilac { --panel: var(--lilac); }
@@ -188,12 +170,8 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), v
 .panel.blush { --panel: var(--blush); }
 .panel.sage { --panel: var(--sage); }
 
-/* The dark band, for the scrolling strip and dark cards. */
 .dark-band { background: var(--band); color: var(--band-text); border-radius: var(--radius-card); }
 
-/* ---------- Buttons ---------- */
-
-/* The ink button: the one action a page wants you to take next. */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 48px; padding: 11px 22px;
@@ -213,7 +191,6 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), v
   box-shadow: 0 2px 0 var(--line);
 }
 .button.small:active { transform: translateY(2px); box-shadow: 0 0 0 var(--line); }
-/* Secondary: white (raised grey in dark), a soft edge and no ink. */
 .button.secondary, .button.white {
   color: var(--ink); background: var(--surface); font-weight: 600;
   border-color: transparent;
@@ -223,14 +200,10 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), v
 .button.secondary:active, .button.white:active { transform: none; box-shadow: 0 0 0 1px var(--edge); background: var(--control); }
 .button .sub { font-weight: 600; font-size: 13px; opacity: 0.7; }
 
-/* A plain link to what's next. */
 .go { font-weight: 800; font-size: 15px; text-decoration: none; }
 .go::after { content: " →"; display: inline-block; white-space: pre; transition: transform var(--hover-ease); }
 .go:hover::after { transform: translateX(3px); }
 
-/* ---------- Keys, badges and tags ---------- */
-
-/* Key caps press down into their shadow. In text they use 1.5 px ink and a 2 px drop. */
 kbd.key, .prose kbd {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 1.9em; padding: 0.05em 0.45em; margin-bottom: 2px;
@@ -241,16 +214,12 @@ kbd.key, .prose kbd {
   box-shadow: 0 0 0 1.5px var(--line), 0 2px 0 var(--line);
   transition: transform var(--press), box-shadow var(--press);
 }
-/* Keys in a row, such as ⌘ ⇧ 4 in a sentence, keep a small gap so their ink rings don't touch. */
 kbd.key:not(.big) + kbd.key, .prose kbd + kbd { margin-left: 0.3em; }
-/* A key cap presses down on hover, and while the reader holds that key on their keyboard (.down, set by Base.astro). */
 kbd.key:hover, .prose kbd:hover, kbd.key.down, .prose kbd.down { transform: translateY(2px); box-shadow: 0 0 0 1.5px var(--line), 0 0 0 var(--line); }
-/* A big key cap, in a heading or the hero: 2 px ink and a 4 px drop. */
 kbd.key.big { min-width: 1.6em; padding: 0.05em 0.3em; margin-bottom: 4px; border-radius: 10px; box-shadow: var(--ink-ring), var(--ink-drop); }
 kbd.key.big:hover, kbd.key.big.down { transform: translateY(3px); box-shadow: var(--ink-ring), 0 1px 0 var(--line); }
 kbd.key.accent { background: var(--accent); color: var(--on-accent); }
 
-/* A badge: Latest on the accent with an ink ring, .dark for Free, .quiet for beta. */
 .badge, .chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 2px 10px;
@@ -263,7 +232,6 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
 .badge.dark { padding: 1px 8px; font-size: 11px; font-weight: 700; color: var(--bg); background: var(--ink); box-shadow: none; }
 .badge.quiet { padding: 1px 6px; font-size: 11px; font-weight: 600; border-radius: 5px; color: var(--muted); background: var(--well); box-shadow: none; }
 
-/* A scope tag, for the changelog's areas. Like paper, it keeps its light colour in dark, so its dark text stays readable. */
 .tag {
   display: inline-block; padding: 0 7px;
   font: 700 12px/1.6 var(--font); color: #16161a;
@@ -273,8 +241,6 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
 .tag.editor { --tag: var(--tag-editor); }
 .tag.gallery { --tag: var(--tag-gallery); }
 .tag.release { --tag: var(--tag-release); }
-
-/* ---------- Tabs and questions ---------- */
 
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs [role="tab"], .tabs label {
@@ -289,14 +255,11 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   box-shadow: 0 3px 0 var(--line); transform: translateY(-2px);
 }
 
-/* Tabs without a script: a radio group whose labels look like tabs. The arrow keys move between them, and the page
-   shows the checked one's panel with :has() (the landing page's Capture section). */
 .tabs label { display: inline-flex; align-items: center; gap: 8px; }
 .tabs label svg { flex: none; }
 .tabs label input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .tabs label:has(input:focus-visible) { outline: 2.5px solid var(--ink); outline-offset: 3px; }
 
-/* A question that opens: <details class="faq"><summary>…</summary><p>…</p></details>. No script. */
 .faq {
   background: var(--surface); border-radius: 16px;
   box-shadow: 0 0 0 1px var(--hairline);
@@ -311,7 +274,6 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   border-radius: 16px;
 }
 .faq summary::-webkit-details-marker { display: none; }
-/* The plus turns into a cross as the answer opens. */
 .faq summary::after {
   content: ""; flex: none; width: 28px; height: 28px; border-radius: 9px;
   background:
@@ -331,9 +293,6 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
 }
 .faq > :not(summary) { margin: 0; padding: 0 16px 14px; color: var(--muted); font-size: 15px; line-height: 1.55; }
 
-/* ---------- Shot's marks: page ornament drawn with the app's own tools ---------- */
-
-/* The highlighter under one word per heading. */
 .hl {
   padding: 0 0.06em;
   background-image: linear-gradient(transparent 56%, var(--accent) 56%, var(--accent) 94%, transparent 94%);
@@ -341,17 +300,13 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 @media (prefers-color-scheme: dark) {
-  /* Light text on yellow fails contrast, so in dark the stroke sits lower, under the letters. */
   .hl { background-image: linear-gradient(transparent 80%, var(--accent) 80%, var(--accent) 96%, transparent 96%); }
 }
 
-/* Marks are decoration: anchored to what they label, hidden from assistive tech, and gone under 860 px. */
 .anchor { position: relative; }
 .deco { pointer-events: none; user-select: none; }
 @media (max-width: 860px) { .deco { display: none !important; } }
 
-/* The counter badge, as the app's step tool draws it. The red is a shade darker than the app's so the white numerals,
-   13 to 17 px, reach 4.5:1 (5.74:1); #e5352b measures 4.31:1. */
 .counter {
   display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 50%;
@@ -360,12 +315,10 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   box-shadow: 0 0 0 2.5px #fff;
 }
 
-/* A drawn arrow, from Arrow.astro: an SVG with a .shaft path and a .head shape, and --len set to the shaft's length. */
 .arrow { overflow: visible; color: #e5352b; }
 .arrow .shaft { fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: var(--len, 120); }
 .arrow .head { fill: currentColor; }
 
-/* A sticky note. Handwriting appears here only, never in text you need to read. */
 .note {
   display: inline-block; max-width: 190px;
   padding: 12px 14px 16px;
@@ -375,30 +328,23 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   transform: rotate(var(--r, -3deg));
 }
 
-/* The scrolling band: list the items twice so the loop is seamless, and hide the copy from assistive tech. */
 .marquee { display: flex; overflow: hidden; padding: 12px 0; background: var(--band); color: var(--band-text); border-radius: 14px; transform: rotate(-0.8deg); }
 .marquee > ul { flex: none; display: flex; width: max-content; margin: 0; padding: 0; list-style: none; }
 .marquee li { padding-right: 36px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 
-/* ---------- Layout ---------- */
-
 .wrap { width: min(1240px, 100% - 32px); margin-inline: auto; }
 .narrow { width: min(760px, 100% - 32px); margin-inline: auto; }
-/* Guide pages are wider, header and footer included. */
 .wide .wrap { width: min(1360px, 100% - 32px); }
 section { padding-block: clamp(48px, 8vw, 96px); }
 .section-head { max-width: 660px; margin-bottom: 36px; }
 .section-head h2 { font-size: clamp(30px, 4vw, 44px); margin-top: 14px; }
 .section-head p { color: var(--muted); font-size: 19px; margin: 14px 0 0; }
 
-/* ---------- Header ---------- */
-
 .site-header { position: relative; z-index: 10; view-transition-name: site-header; }
 .site-header .bar { display: flex; align-items: center; gap: 12px 24px; padding-block: 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font: 800 19px/1 var(--display); text-decoration: none; letter-spacing: -0.01em; }
 .brand img { width: 36px; height: 36px; transition: transform var(--hover-ease); }
 .brand:hover img { transform: rotate(-6deg); }
-/* "Shot guide" on the guide's pages: the board's red, in the system font, since handwriting is for sticky notes only. */
 .brand .brand-guide { margin-left: -4px; color: var(--red-text); font-weight: 800; }
 .site-header .links { display: flex; align-items: center; gap: 4px; margin-left: auto; font-size: 14.5px; }
 .site-header .links a:not(.button) { padding: 6px 12px; font-weight: 500; text-decoration: none; border-radius: 8px; transition: background-color 150ms; }
@@ -406,7 +352,6 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .site-header .links a[aria-current="page"] { font-weight: 700; }
 .site-header .links .button { margin-left: 6px; white-space: nowrap; }
 
-/* The phone menu: the logo and Download stay, and the links move behind a Menu button. */
 .site-header .menu { display: none; position: relative; }
 .site-header .menu summary {
   display: inline-flex; align-items: center; gap: 8px;
@@ -429,13 +374,10 @@ section { padding-block: clamp(48px, 8vw, 96px); }
   .site-header .menu { display: block; }
   .site-header .bar { gap: 8px; }
 }
-/* Phones drop the beta badge so Download and Menu fit on one line. */
 @media (max-width: 430px) {
   .brand .badge, .brand .brand-guide { display: none; }
   .site-header .links .button { padding-inline: 12px; margin-left: 0; }
 }
-
-/* ---------- Footer ---------- */
 
 .site-footer { margin-top: 48px; border-top: 1px solid var(--hairline); }
 .site-footer .cols { display: flex; flex-wrap: wrap; gap: 32px 64px; padding: 40px 0 32px; }
@@ -451,19 +393,15 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .site-footer .credit { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 18px 0 48px; border-top: 1px solid var(--hairline); color: var(--muted); font-size: 14px; }
 .site-footer .credit a { color: var(--ink); font-weight: 700; }
 @media (max-width: 560px) {
-  /* In a column the about block's 260px basis would become its height. */
   .site-footer .cols { flex-direction: column; gap: 28px; }
   .site-footer .about { flex: none; }
   .site-footer nav { gap: 0; }
   .site-footer nav h2 { margin-bottom: 4px; }
   .site-footer nav a { padding-block: 6px; }
 }
-/* The maker's mark: LC_ from lorcanchinnock.com, in Shot's ink with a yellow underscore. */
 .mark { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
 .mark b { font: 900 15px/1 var(--mono); letter-spacing: -0.04em; padding: 4px 5px; border-radius: 6px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line); }
 .mark b i { font-style: normal; color: var(--accent); -webkit-text-stroke: 0.5px var(--line); }
-
-/* ---------- Prose: the base for the guide and the long-form pages (Prose.astro and the guide's page add the board's look) ---------- */
 
 .prose { padding: clamp(20px, 4vw, 44px); }
 .prose h1 { margin-bottom: 20px; }
@@ -474,12 +412,10 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .prose li { margin: 6px 0; }
 .prose li::marker { color: var(--ink); }
 .prose strong { font-weight: 800; }
-/* A long address in running text, like the source code link, breaks rather than widening the page on a phone. */
 .prose a { overflow-wrap: anywhere; }
 .prose code { font-size: 0.86em; padding: 0.1em 0.35em; background: var(--well); border-radius: 5px; overflow-wrap: anywhere; }
 .prose pre { margin: 0; padding: 16px; overflow-x: auto; border-radius: 12px; background: var(--code-bg) !important; box-shadow: 0 0 0 1px var(--edge); }
 .prose pre code { padding: 0; background: none; }
-/* Shiki writes both themes; dark mode swaps to the dark one. */
 @media (prefers-color-scheme: dark) {
   .prose .astro-code, .prose .astro-code span { color: var(--shiki-dark) !important; }
 }
@@ -489,7 +425,6 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .prose a { font-weight: 600; }
 .prose img { border-radius: 12px; box-shadow: 0 0 0 1px var(--edge); }
 
-/* A code block with its Copy button (rehypeCodeCopy in src/lib/guide.ts). */
 .prose .code { position: relative; margin: 16px 0; }
 .prose .code .copy-code { position: absolute; top: 8px; right: 8px; min-height: 30px; padding: 3px 10px; font-size: 13px; border-radius: 8px; opacity: 0; }
 .prose .code .copy-code[hidden] { display: none; }
@@ -497,11 +432,9 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 @media (hover: none) { .prose .code .copy-code { opacity: 1; } }
 .prose .code .copy-code.done { color: #16161a; background: var(--copied); }
 
-/* Guide pieces: key caps, numbered steps and callouts (written as GitHub alerts, `> [!TIP]`). */
 .prose kbd { min-width: 1.7em; padding: 0 0.4em; font-size: 0.86em; line-height: 1.5; border-radius: 6px; }
 .prose ol { list-style: none; counter-reset: step; padding-left: 0; display: grid; gap: 10px; }
 .prose ol > li { counter-increment: step; position: relative; margin: 0; padding-left: 44px; min-height: 30px; }
-/* Numbered steps use the counter badge, in its darker red so the numerals pass 4.5:1, with a white ring. */
 .prose ol > li::before {
   content: counter(step);
   position: absolute; left: 2px; top: 0;
@@ -523,26 +456,18 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .prose .callout a, .prose .callout code { color: inherit; }
 .prose .callout kbd { color: #16161a; background: #fff; }
 
-/* ---------- Motion ----------
-   Everything here is decoration on content that's already visible, so a browser without it loses nothing.
-   It all sits behind no-preference: with Reduce Motion on, nothing moves and the page shows its last frame. */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 
-  /* Cross-document view transitions: the header stays put and the page fades through. */
   @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation: 160ms ease-in both page-out; }
   ::view-transition-new(root) { animation: 260ms var(--ease-out) both page-in; }
 
-  /* Pop: badges, notes and counters arrive with a small overshoot. Set --delay to stagger them. */
   .pop { animation: pop var(--pop) var(--delay, 0ms) both; }
-  /* Sweep: the highlighter draws under its word. */
   .hl { animation: sweep var(--sweep) var(--delay, 300ms) both; }
-  /* Draw: an arrow draws towards what it points at, then its head appears. */
   .arrow .shaft { animation: draw var(--draw) var(--delay, 600ms) both; }
   .arrow .head { animation: fade-in 120ms calc(var(--delay, 600ms) + 400ms) both; }
 
-  /* Ambient loops. */
   .counter.pulse { animation: pulse 2.4s var(--delay, 0ms) infinite; }
   .note.wobble { animation: wobble 4s ease-in-out infinite; }
   .float { animation: float 5s ease-in-out infinite; }
@@ -551,16 +476,11 @@ section { padding-block: clamp(48px, 8vw, 96px); }
   .marquee > ul { animation: marquee var(--marquee, 32s) linear infinite; }
   .marquee:hover > ul { animation-play-state: paused; }
 
-  /* The numbered steps in the guide pop in. */
   .prose ol > li::before { animation: pop var(--pop) 150ms both; }
 
-  /* Rise: sections fade up as they scroll into view. The timeline and range sit in their own, more specific rules: the
-     minifier folds an animation-timeline that shares a rule with the animation shorthand into the shorthand, which can't
-     hold it, so browsers dropped the whole declaration and nothing moved. */
   @supports (animation-timeline: view()) {
     .reveal { animation: rise linear both; }
     .reveal.reveal { animation-timeline: view(); animation-range: entry 0% cover 28%; }
-    /* A mark inside a section can wait for it: .pop.on-view pops as it scrolls into view. */
     .pop.on-view { animation: pop linear both; }
     .pop.on-view.on-view { animation-timeline: view(); animation-range: entry 20% cover 40%; }
   }
@@ -589,7 +509,6 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 @keyframes marquee { to { transform: translateX(-100%); } }
 @keyframes rise { from { opacity: 0; transform: translateY(36px); } }
 
-/* Reduce Motion: nothing moves. Colour and opacity changes stay as a 120 ms fade, and buttons darken instead of dropping. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, box-shadow !important; transition-duration: 120ms !important; }
   .tilt:hover, .tilt:focus-within { transform: rotate(var(--tilt, -1.2deg)); }

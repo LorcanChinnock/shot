@@ -8,15 +8,12 @@ struct GalleryRootView: View {
     @FocusState private var searchFocused: Bool
     private let mainWindow = MainWindowNavigation.shared
 
-    /// Whether a setting matched, so search results cover the grid.
     private var showsResults: Bool { mainWindow.content == .results }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Room after the traffic lights for the sidebar button, which the toolbar keeps clear of while the sidebar is hidden.
     static let sidebarButtonEnd = GlassWindow.trafficLightsWidth + 34
 
     var body: some View {
-        // The preview covers the grid rather than replacing it, so the grid keeps its scroll position for the way back.
         let previewing = model.previewing != nil
         ZStack {
             browser
@@ -30,7 +27,6 @@ struct GalleryRootView: View {
         .sheet(isPresented: Bindable(model).showsMakeRoom) {
             MakeRoomSheet(model: model)
         }
-        // While Make room is open, it shows the Trash dialog itself, since a window shows one sheet at a time.
         .sheet(item: Binding(get: { model.showsMakeRoom ? nil : model.trashRequest }, set: { model.trashRequest = $0 })) { request in
             TrashConfirmation(model: model, request: request)
         }
@@ -41,18 +37,15 @@ struct GalleryRootView: View {
             searchFocused = false
         }
         .background {
-            // A search on the library also looks for settings that match.
             if model.isSearching {
                 SettingsMatchProbe(query: model.query) { mainWindow.settingsMatch = $0 }
             }
         }
     }
 
-    /// The sidebar, the toolbar and the grid.
     private var browser: some View {
         HStack(spacing: 0) {
             if sidebarShown {
-                // The see-through sidebar runs the window's full height, under the traffic lights.
                 GallerySidebar(model: model)
                     .padding(.top, GlassWindow.titlebarHeight)
                     .frame(width: model.sidebarWidth)
@@ -87,14 +80,12 @@ struct GalleryRootView: View {
         }
     }
 
-    /// Whether the sidebar shows: the sidebar button's choice, unless the window is too narrow for it (#1460).
     private var sidebarShown: Bool {
         mainWindow.showsSidebar(wanted: model.showsSidebar, width: model.sidebarWidth)
     }
 
     private func setSidebar(shown: Bool) {
         withAnimation(Motion.animation(.panelArrive, reduceMotion: reduceMotion)) {
-            // In a narrow window the button shows the sidebar for now, and keeps the choice for a wider one.
             if !mainWindow.sidebarFits(width: model.sidebarWidth) {
                 mainWindow.revealsSidebar = shown
             } else {
@@ -103,9 +94,6 @@ struct GalleryRootView: View {
         }
     }
 
-    // MARK: Header
-
-    /// The toolbar, in the title bar beside the sidebar: what's shown and how many, then search, sort and thumbnail size.
     private var header: some View {
         HStack(spacing: 12) {
             if showsResults {
@@ -177,8 +165,6 @@ struct GalleryRootView: View {
         .themeTip("Sort")
     }
 
-    // MARK: Grid
-
     @ViewBuilder
     private var content: some View {
         if showsResults {
@@ -190,7 +176,6 @@ struct GalleryRootView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else if model.hasLoaded, model.items.isEmpty {
-            // Nothing saved yet: the empty library runs edge to edge, under its dot grid.
             GalleryEmptyLibrary(model: model)
         } else if model.sections.isEmpty {
             emptyState
@@ -216,35 +201,22 @@ struct GalleryRootView: View {
     }
 }
 
-/// The grid is its own view, so a selection change re-evaluates it and the tiles that changed, not the header or footer.
-/// It builds only the headers and tiles near the view, at the places `GalleryGridLayout` gives them. A lazy grid
-/// estimates the height of rows it hasn't built, and as that estimate changes the scroll bar jumps.
 private struct GalleryGrid: View {
     static let spacing: CGFloat = 16
-    /// Room under the last row for the selection bar, which floats over the grid's foot.
     static let barClearance: CGFloat = 64
-    /// Room above the first section and below the last.
     static let margin: CGFloat = 8
-    /// How far past the view headers and tiles are built. The built range moves in steps this size, so scrolling
-    /// re-evaluates the grid only every so often.
     private static let overscan: CGFloat = 400
 
     let model: GalleryModel
     @State private var position = ScrollPosition()
-    /// The tile VoiceOver is on, which follows the selection as the arrow keys move it.
     @AccessibilityFocusState private var voiceOverTile: URL?
-    /// The part of the layout that's built, in steps of `overscan`.
     @State private var built: Range<CGFloat> = 0..<(overscan * 3)
-    /// A tile's height below its thumbnail, and a header's height. They start at typical values, and the first tile
-    /// and header built correct them.
     @State private var captionHeight: CGFloat = 26
     @State private var headerHeight: CGFloat = 20
-    /// Where the pointer is over the grid, kept out of SwiftUI's sight so moving it doesn't redraw the grid.
     @State private var pointer = HoverPoint()
 
     var body: some View {
         GeometryReader { geometry in
-            // An overlay scroller needs the content's room; a legacy one takes the same width from the scroll view.
             let available = geometry.size.width - Theme.groupInset * 2 - SystemScroller.shared.width
             let (layout, cell, columns) = layout(tileSize: model.tileSize, available: available)
             ScrollView {
@@ -301,7 +273,6 @@ private struct GalleryGrid: View {
             }
             .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, visible in
                 model.viewport = visible
-                // Mid-zoom, the scroll view can still report where it was before the last resize scrolled it.
                 if Date.now.timeIntervalSince(pointer.zoomedAt) > 0.3 {
                     pointer.top = visible.minY
                 }
@@ -329,16 +300,12 @@ private struct GalleryGrid: View {
         return (layout, cell, columns)
     }
 
-    /// After a pinch or ⌘-scroll resizes the tiles, scrolls so the tile under the pointer stays under it, at the same point
-    /// of its row, rather than the grid zooming from its top.
     private func keepTileUnderPointer(from old: Double, to new: Double, available: CGFloat) {
         guard let point = pointer.location else {
             return
         }
         let (before, oldCell, _) = layout(tileSize: old, available: available)
         let (after, _, _) = layout(tileSize: new, available: available)
-        // The layout starts below the top margin and inside the group inset. A pinch resizes many times a second, faster than
-        // the scroll view reports where it scrolled, so this starts from where the last resize scrolled to.
         let y = pointer.top + point.y - Self.margin
         let column = Int(((point.x - Theme.groupInset) / (oldCell + Self.spacing)).rounded(.down))
         guard let index = before.item(at: y, column: column), let was = before.rowSpan(ofItem: index), let now = after.rowSpan(ofItem: index) else {
@@ -352,7 +319,6 @@ private struct GalleryGrid: View {
         position.scrollTo(y: top)
     }
 
-    /// The headers and tiles of `blocks`, each where it goes in the grid.
     private func placed(_ blocks: [GalleryGridLayout.Block], cell: CGFloat) -> [Placed] {
         blocks.flatMap { block -> [Placed] in
             let section = model.sections[block.section]
@@ -369,7 +335,6 @@ private struct GalleryGrid: View {
         case header(GallerySection, top: CGFloat)
         case tile(GalleryItem, x: CGFloat, y: CGFloat)
 
-        /// A tile keeps its identity, and so its hover and loaded thumbnail, when a new capture moves it to another row.
         var id: String {
             switch self {
             case let .header(section, _): "header " + section.title
@@ -379,8 +344,6 @@ private struct GalleryGrid: View {
     }
 }
 
-/// A capture that arrives while the gallery is open grows from 60% with a small overshoot, around its own middle,
-/// while the tiles around it slide aside. Every other tile, and every tile with Reduce Motion, shows at once.
 private struct ArrivalPop: ViewModifier {
     let arrives: Bool
     @State private var landed = false
@@ -403,12 +366,9 @@ private struct ArrivalPop: ViewModifier {
     }
 }
 
-/// The name of the sidebar row picked and how many captures it holds, or how many match a search. It's its own view, so
-/// only it re-evaluates when they change.
 private struct GalleryHeading: View {
     let model: GalleryModel
 
-    /// How many captures the row holds, or while searching how many of them match, such as "1 of 11".
     private var countText: Text {
         let count = model.counts.count(of: model.source)
         return model.isSearching ? Text("\(model.visible.count) of \(count)") : Text("\(count) items")
@@ -425,7 +385,6 @@ private struct GalleryHeading: View {
                 .font(.scaled(11, tabular: true))
                 .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
         }
-        // The title bar behind it moves the window.
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -440,8 +399,6 @@ private struct GalleryHeading: View {
     }
 }
 
-/// Floats over the grid's foot while something is selected: how many, what can be done to them, and Copy as the one ink
-/// button. It's its own view, so only it re-evaluates when the selection changes, not the grid around it.
 private struct GallerySelectionBar: View {
     let model: GalleryModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -459,8 +416,6 @@ private struct GallerySelectionBar: View {
     }
 }
 
-/// The selection bar's buttons. It takes the selection's summary rather than the items, and its actions read the selection
-/// when clicked, so moving through the grid with the arrow keys doesn't rebuild its buttons, tips and menu.
 private struct GallerySelectionBarContent: View, Equatable {
     let model: GalleryModel
     let summary: Gallery.SelectionSummary
@@ -481,7 +436,6 @@ private struct GallerySelectionBarContent: View, Equatable {
                 .lineLimit(1)
             Button("Edit") { model.edit(model.selectedItems) }
                 .buttonStyle(ThemeButtonStyle(.toolbar))
-                // Whether a GIF has a project is read from the store only on a click, so one never greys it out.
                 .disabled(!summary.canEdit)
                 .themeTip("Open in the editor (Return)")
             ThemeDropdown(title: "Move to", entries: moveEntries) {
@@ -496,8 +450,6 @@ private struct GallerySelectionBarContent: View, Equatable {
             Button("Show in Finder") { model.reveal(model.selectedItems) }
                 .buttonStyle(ThemeButtonStyle(.toolbar))
                 .themeTip("Show in Finder (⌘R)")
-            // One menu rather than three buttons, so the bar stays short; the keyboard reaches these here too, not only
-            // from a tile's right-click menu.
             if !summary.singleItemActions.isEmpty {
                 ThemeDropdown(title: "More", entries: moreEntries) {
                     Image(systemName: "ellipsis")
@@ -530,7 +482,6 @@ private struct GallerySelectionBarContent: View, Equatable {
         .accessibilityLabel(Text("Selection"))
     }
 
-    /// Read when the menu opens, so the actions act on the capture selected then.
     private var moreEntries: [ThemeMenuEntry] {
         summary.singleItemActions.map { action in
             switch action {
@@ -546,7 +497,6 @@ private struct GallerySelectionBarContent: View, Equatable {
 
     private var moveEntries: [ThemeMenuEntry] {
         var entries: [ThemeMenuEntry] = ([""] + folders).map { path in
-            // A folder inside another reads as its path, such as Clients › Acme.
             let title = path.isEmpty ? rootName : path.replacingOccurrences(of: "/", with: " › ")
             return .item(title, symbol: "folder", enabled: path != summary.sharedFolder) { [model] in model.move(model.selectedItems, to: path) }
         }
@@ -556,9 +506,6 @@ private struct GallerySelectionBarContent: View, Equatable {
     }
 }
 
-/// Moves VoiceOver to the tile the selection moved to, so it reads that capture rather than staying where it was, as the
-/// arrow keys change the selection without moving focus. Only while VoiceOver runs, since setting the focus re-evaluates the
-/// grid, and a view of its own for the same reason as `LeadScroller`.
 private struct VoiceOverFollower: View {
     let model: GalleryModel
     var focus: AccessibilityFocusState<URL?>.Binding
@@ -569,7 +516,6 @@ private struct VoiceOverFollower: View {
                 return
             }
             Task { @MainActor in
-                // A tile `LeadScroller` has just scrolled into view is built a moment later.
                 try? await Task.sleep(for: .milliseconds(80))
                 guard model.lead == lead else {
                     return
@@ -580,17 +526,12 @@ private struct VoiceOverFollower: View {
     }
 }
 
-/// The pointer's place over the grid. A class, so updating it doesn't make SwiftUI redraw the grid on every move.
 private final class HoverPoint {
     var location: CGPoint?
-    /// How far the grid is scrolled, as last reported or asked for.
     var top: CGFloat = 0
-    /// When a resize last scrolled the grid.
     var zoomedAt = Date.distantPast
 }
 
-/// Scrolls the grid to the lead item, unless it is already fully in view. It is a view of its own so the grid doesn't
-/// re-evaluate when the lead changes.
 private struct LeadScroller: View {
     let model: GalleryModel
     let layout: GalleryGridLayout
@@ -601,34 +542,26 @@ private struct LeadScroller: View {
             guard let lead = model.lead, let index = model.visible.firstIndex(where: { $0.url == lead }), let row = layout.rowSpan(ofItem: index) else {
                 return
             }
-            // The layout starts below the top margin.
             let top = row.lowerBound + GalleryGrid.margin, bottom = row.upperBound + GalleryGrid.margin
             let view = model.viewport
             if top < view.minY {
                 position.scrollTo(y: top)
             } else if bottom > view.maxY - GalleryGrid.barClearance {
-                // Clear of the selection bar, which floats over the grid's foot while something is selected.
                 position.scrollTo(y: bottom - view.height + GalleryGrid.barClearance)
             }
         }
     }
 }
 
-/// A tile takes its selection state as plain values and is `Equatable`, so one click re-evaluates only the tiles whose
-/// values changed. Don't read `model.selection` in here.
 private struct GalleryTile: View, Equatable {
     let item: GalleryItem
     let model: GalleryModel
     let slot: ThumbnailStore.Slot
     let width: CGFloat
     let selected: Bool
-    /// Whether anything is selected, which shows every tile's checkbox.
     let selectionActive: Bool
-    /// Whether the Tag popover is open on this tile.
     let tagging: Bool
-    /// The capture's first tag, which shows as a dot before its detail.
     let tag: String?
-    /// The file's type and the time, size or date, as `Gallery.tileDetail` gives it.
     let detail: String
     @State private var hovering = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -686,14 +619,12 @@ private struct GalleryTile: View, Equatable {
             .clipShape(shape)
             .overlay {
                 if selected {
-                    // A 2.5 pt ring in selection blue with a soft halo outside it.
                     shape.inset(by: -1.25).stroke(Theme.selection, lineWidth: 2.5)
                     shape.inset(by: -3.5).stroke(Theme.selection.opacity(0.2), lineWidth: 2)
                 } else {
                     Color.clear.inkBorder(shape, width: 1, color: Theme.hairline)
                 }
             }
-            // Dark takes black at 30%, as the dark board does; 6% vanishes on the dark window.
             .shadow(color: selected ? .clear : Color(light: .black.opacity(0.06), dark: .black.opacity(0.3)), radius: 1.5, y: 1)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.name)
@@ -720,10 +651,8 @@ private struct GalleryTile: View, Equatable {
                 hovering = inside
             }
         }
-        // One gesture, so a click selects at once instead of waiting out the double-click interval; the second click opens.
         .onTapGesture {
             let event = NSApp.currentEvent
-            // A click in the grid leaves the search field, so the keys after it act on the grid.
             if NSApp.keyWindow?.firstResponder is NSText {
                 model.searchBlurRequest += 1
             }
@@ -734,7 +663,6 @@ private struct GalleryTile: View, Equatable {
             let flags = event?.modifierFlags ?? NSEvent.modifierFlags
             model.click(item, command: flags.contains(.command), shift: flags.contains(.shift))
         }
-        // The file itself, so it drops into a chat or Finder. A folder in the sidebar moves the whole selection it's in.
         .onDrag {
             model.dragged = model.targets(for: item).map(\.url)
             return NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
@@ -750,11 +678,9 @@ private struct GalleryTile: View, Equatable {
         .accessibilityLabel(Text(item.name))
         .accessibilityValue(Text(verbatim: spokenDetail))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-        // Pressing selects, as a click does. Its own action, since the tap gesture reads a mouse event's click count.
         .accessibilityAction {
             model.click(item, command: false, shift: false)
         }
-        // The checkbox shows only on hover and sits inside this one element, so its ⌘-click toggle is an action here.
         .accessibilityAction(named: Text(selected ? "Deselect" : "Select")) {
             model.click(item, command: true, shift: false)
         }
@@ -763,7 +689,6 @@ private struct GalleryTile: View, Equatable {
         }
     }
 
-    /// What the caption and badge show, for VoiceOver: the tag, the kind, date and size, and a recording's length.
     private var spokenDetail: String {
         var parts = [tag, detail].compactMap(\.self)
         if item.kind == .video, let length = thumbnail?.duration.map(Gallery.duration) {
@@ -772,7 +697,6 @@ private struct GalleryTile: View, Equatable {
         return parts.joined(separator: ", ")
     }
 
-    /// A recording's length or "GIF", in white on a dark tab in the thumbnail's corner.
     @ViewBuilder
     private var badge: some View {
         let text: String? = switch item.kind {
@@ -793,7 +717,6 @@ private struct GalleryTile: View, Equatable {
     }
 }
 
-/// The context menu is its own view, so reading the selection for its targets happens when it opens, not on every click.
 private struct GalleryTileMenu: View {
     let model: GalleryModel
     let item: GalleryItem
@@ -817,7 +740,6 @@ private struct GalleryTileMenu: View {
         }
         Menu("Move to") {
             ForEach([""] + model.folders, id: \.self) { path in
-                // A folder inside another reads as its path, such as Clients › Acme.
                 Button(path.isEmpty ? model.rootName : path.replacingOccurrences(of: "/", with: " › ")) { model.move(targets, to: path) }
                     .disabled(targets.allSatisfy { $0.folder == path })
             }
@@ -831,7 +753,6 @@ private struct GalleryTileMenu: View {
     }
 }
 
-/// Toggles one tile in or out of the selection without touching the rest, like ⌘-click.
 private struct SelectionCheckbox: View {
     let checked: Bool
     let action: () -> Void
@@ -846,7 +767,6 @@ private struct SelectionCheckbox: View {
                         .font(.system(size: 10, weight: .heavy))
                         .foregroundStyle(.white)
                 } else {
-                    // Increase Contrast makes the empty circle solid with a darker edge, so it holds 3:1 over a light capture.
                     Circle().fill(.white.opacity(contrast == .increased ? 1 : 0.85))
                     Circle().strokeBorder(Color(hex: 0x16161A).opacity(contrast == .increased ? 0.7 : 0.25), lineWidth: 1)
                 }
@@ -859,7 +779,6 @@ private struct SelectionCheckbox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // Focus stays on the grid, so the keyboard shortcuts keep working after a click.
         .focusable(false)
         .themeTip(checked ? "Deselect (⌘-click)" : "Select (⌘-click)")
         .accessibilityLabel(Text("Select"))
@@ -867,10 +786,6 @@ private struct SelectionCheckbox: View {
     }
 }
 
-// MARK: Tags
-
-/// Every tag in use, each with a field to rename it and a button to remove it from all the captures that have it.
-/// Renaming one to the name of another merges them.
 struct GalleryTagManager: View {
     let model: GalleryModel
     @Environment(\.textSize) private var textSize
@@ -941,7 +856,6 @@ private struct GalleryTagManagerRow: View {
     }
 }
 
-/// A Finder tag's colour, for the tags named like Finder's coloured ones; other tags are grey.
 struct TagDot: View {
     let tag: String
     var size: CGFloat = 9
@@ -954,7 +868,6 @@ struct TagDot: View {
 
     static func color(of tag: String) -> NSColor? {
         let labels = NSWorkspace.shared.fileLabels, colors = NSWorkspace.shared.fileLabelColors
-        // The first label is None.
         guard let index = labels.firstIndex(where: { $0.caseInsensitiveCompare(tag) == .orderedSame }), index > 0, index < colors.count else {
             return nil
         }
@@ -962,7 +875,6 @@ struct TagDot: View {
     }
 }
 
-/// Adds a tag to the files it opened on, or takes one off them, from the tags already used.
 struct GalleryTagPopover: View {
     let model: GalleryModel
     let targets: [URL]
@@ -998,8 +910,6 @@ struct GalleryTagPopover: View {
         }
         .padding(12)
         .frame(width: (230 * textSize.scale).rounded())
-        // A turn after it appears: taking focus at once loses it while the popover is still opening, and the keys
-        // typed next reach the gallery instead.
         .onAppear { DispatchQueue.main.async { focused = true } }
     }
 
@@ -1025,7 +935,6 @@ struct GalleryTagPopover: View {
         }
         .buttonStyle(.halo)
         .accessibilityAddTraits(coverage == .all ? .isSelected : [])
-        // The minus box shows a tag on only some of the captures, which the selected trait can't say.
         .accessibilityValue(coverage == .some ? Text("On some") : Text(verbatim: ""))
     }
 }

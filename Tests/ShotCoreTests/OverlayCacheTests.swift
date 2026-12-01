@@ -12,7 +12,6 @@ private func solid(_ color: CIColor) -> CIImage {
     CIImage(color: color).cropped(to: canvas)
 }
 
-/// The red of the pixel in the middle of `image`, from 0 to 255.
 private func middleRed(of image: CIImage) -> UInt8 {
     var bytes = [UInt8](repeating: 0, count: 4)
     CIContext().render(image, toBitmap: &bytes, rowBytes: 4, bounds: CGRect(x: 10, y: 10, width: 1, height: 1), format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))

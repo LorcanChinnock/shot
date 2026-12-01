@@ -10,10 +10,6 @@ export interface Release {
 
 let cached: Promise<Release> | undefined;
 
-/**
- * The latest published release. Read from GitHub at build time so the download button never points at a draft
- * (release-please tags first and attaches the zip later); falls back to the release-please manifest offline.
- */
 export function latestRelease(): Promise<Release> {
   cached ??= fetchLatest().catch(async (error) => {
     console.warn(`[release] GitHub API unavailable (${error.message}); using .release-please-manifest.json`);

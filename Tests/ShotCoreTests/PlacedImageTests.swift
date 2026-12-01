@@ -13,8 +13,6 @@ private func placed(cropped: Bool) -> Annotation {
     return a
 }
 
-// MARK: Soft shadow
-
 @Test func aPlacedImageStartsWithTheSoftShadowInTheImageEditor() {
     let style = EditorStyle().editorObjectStyle(for: .image, scale: 2)
     #expect(style == ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 2)))
@@ -48,8 +46,6 @@ private func placed(cropped: Bool) -> Annotation {
     #expect(StyleKind.mark.isEditorDefault(style: ObjectStyle(), cornerRadius: 0, scale: 2))
 }
 
-// MARK: Crop badge
-
 @Test func theCropBadgeShowsOnACroppedImageWhileHoveredOrSelected() {
     let image = placed(cropped: true)
     #expect(CanvasCropBadge.shows(on: image, selected: true, hovered: false))
@@ -77,16 +73,13 @@ private func placed(cropped: Bool) -> Annotation {
 
 @Test func theCropBadgeStaysInsideTheCanvas() {
     let view = CGRect(x: 0.0, y: 0.0, width: 400.0, height: 300.0)
-    // An image against the top right edge: the badge moves in until all of it shows.
     let center = CanvasCropBadge.center(of: CGRect(x: 200.0, y: 0.0, width: 200.0, height: 100.0), clearOfHandle: true, in: view)
     #expect(center == CGPoint(x: 391.0, y: 9.0))
-    // With room around it, the view changes nothing.
     let free = CGRect(x: 100.0, y: 100.0, width: 100.0, height: 100.0)
     #expect(CanvasCropBadge.center(of: free, clearOfHandle: true, in: view) == CanvasCropBadge.center(of: free, clearOfHandle: true))
 }
 
 @Test func theCropBadgeClearsTheCornerHandle() {
-    // The handle is 8 pt square on the corner; the moved badge's edge stays clear of it.
     let center = CanvasCropBadge.center(of: CGRect(x: 0.0, y: 100.0, width: 50.0, height: 50.0), clearOfHandle: true)
     let corner = CGPoint(x: 50.0, y: 100.0)
     let gap = hypot(center.x - corner.x, center.y - corner.y) - CanvasCropBadge.diameter / 2

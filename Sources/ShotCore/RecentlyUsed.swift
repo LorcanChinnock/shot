@@ -1,4 +1,3 @@
-/// Keys in order of last use, each with a cost, keeping the total within `limit` by dropping the least recently used.
 public struct RecentlyUsed<Key: Hashable> {
     public let limit: Int
     public private(set) var total = 0
@@ -11,8 +10,6 @@ public struct RecentlyUsed<Key: Hashable> {
 
     public var isEmpty: Bool { order.isEmpty }
 
-    /// Marks `key` as just used, adding it at `cost` if it's new, and returns the keys dropped to stay within the limit.
-    /// `key` itself is never dropped, even when it costs more than the limit alone.
     public mutating func use(_ key: Key, cost: Int) -> [Key] {
         if let index = order.firstIndex(of: key) {
             order.remove(at: index)

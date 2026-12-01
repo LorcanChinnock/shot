@@ -13,7 +13,6 @@ public enum VideoConcatenator {
         }
     }
 
-    /// A segment's system audio and microphone, recorded to their own files so muting can silence only the microphone.
     public struct SegmentAudio: Sendable {
         public let system: URL
         public let microphone: URL
@@ -26,9 +25,6 @@ public enum VideoConcatenator {
         public var files: [URL] { [system, microphone] }
     }
 
-    /// Joins recording segments end to end without re-encoding the video; one segment with nothing
-    /// muted is moved as is. `muted` holds stretches of the joined recording, in seconds, that become silent.
-    /// With `audio`, one per segment, the segments' own audio is replaced by a mix of those files, and only the microphone is muted.
     public static func concatenate(_ segments: [URL], audio: [SegmentAudio] = [], to output: URL, muting muted: CutList = CutList()) async throws {
         guard let first = segments.first else {
             throw ConcatError.noSegments

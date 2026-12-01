@@ -6,9 +6,7 @@ import SwiftUI
 
 private let log = Logger.shot("recording")
 
-/// Rescuing what a recording that never finished left behind, rather than throwing it away.
 extension Recorder {
-    /// Whether AVFoundation can read a duration and a picture from `url`, which a segment cut short by a crash or a full disk may not have.
     nonisolated static func isPlayable(_ url: URL) async -> Bool {
         let asset = AVURLAsset(url: url)
         guard let duration = try? await asset.load(.duration), duration.seconds.isFinite, duration.seconds > 0,
@@ -19,14 +17,12 @@ extension Recorder {
         return true
     }
 
-    /// Where a recovered recording goes. Always the save folder: with saving off the capture folder is temporary and cleaned up.
     private nonisolated static func recoveryFolder() throws -> URL {
         let folder = Preferences().saveFolder
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
     }
 
-    /// Moves `parts` to the save folder as separate files, when they couldn't be joined. Returns where they went, or nil if none could move.
     nonisolated static func keepAsIs(_ parts: [URL], date: Date) async -> [URL]? {
         guard let folder = try? recoveryFolder() else {
             return nil
@@ -45,10 +41,6 @@ extension Recorder {
         return kept.isEmpty ? nil : kept
     }
 
-    /// Looks for the segments a recording left in the temporary folder when it never finished, a crash say, and asks
-    /// what to do with them. Call at launch, before anything records. Files that are empty or unreadable are deleted
-    /// first; if any part still plays, the recovery dialog shows its length and offers to recover or discard it. Files
-    /// written in the last ten minutes are left alone, in case another copy of Shot is recording into the same folder.
     nonisolated static func recoverLeftoverSegments() async {
         let folder = segmentsFolder
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
@@ -74,7 +66,6 @@ extension Recorder {
         await MainActor.run { RecordingRecoveryDialog.show(leftover) }
     }
 
-    /// The length of the segment at `url` in seconds, or nil when it can't be played.
     private nonisolated static func playableDuration(_ url: URL) async -> TimeInterval? {
         guard await isPlayable(url) else {
             return nil
@@ -88,8 +79,6 @@ extension Recorder {
         }
     }
 
-    /// The recovery dialog's Recover: joins `leftover`'s parts into "… (recovered).mp4" in the save folder, or moves them
-    /// there as separate parts when they can't be joined, with a toast to show the file.
     nonisolated static func recover(_ leftover: SegmentRecovery.Leftover) async {
         let folder = segmentsFolder
         guard let first = leftover.segments.first, let saveFolder = try? recoveryFolder() else {
@@ -102,7 +91,6 @@ extension Recorder {
             VideoConcatenator.SegmentAudio(system: folder.appendingPathComponent($0.system), microphone: folder.appendingPathComponent($0.microphone))
         }
         let output = FileNaming.recoveredURL(in: saveFolder, date: first.modified, prefix: Preferences().filePrefix)
-        // The audio files only let the microphone be muted, so if they're what stops a join, the segments' own audio will do.
         for attempt in audio.map({ [$0, []] }) ?? [[]] {
             do {
                 try await VideoConcatenator.concatenate(videos, audio: attempt, to: output)
@@ -117,7 +105,6 @@ extension Recorder {
         }
         let remaining = videos.filter { FileManager.default.fileExists(atPath: $0.path) }
         if let kept = await keepAsIs(remaining, date: first.modified) {
-            // Only the audio of parts that moved; a part whose move failed keeps its files, for the next launch to offer.
             let moved = leftover.segments.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.video).path) }
             removeSegmentFiles(moved.flatMap(\.files))
             await MainActor.run { Toast.show("Saved the parts of an interrupted recording", duration: .seconds(8), reveal: kept[0]) }
@@ -126,22 +113,16 @@ extension Recorder {
         }
     }
 
-    /// The recovery dialog's Discard recording: deletes every file `leftover`'s parts were written to.
     nonisolated static func discard(_ leftover: SegmentRecovery.Leftover) {
         removeSegmentFiles(leftover.files)
         log.notice("Leftover recording discarded")
     }
 
-    /// Where `leftover`'s parts are, for the dialog's Show Parts.
     nonisolated static func partURLs(_ leftover: SegmentRecovery.Leftover) -> [URL] {
         leftover.segments.map { segmentsFolder.appendingPathComponent($0.video) }
     }
 }
 
-/// The centred dialog that asks what to do with a recording that never finished (Capture › Permission card… ›
-/// Recovering a recording). It says how long the recording is and how many parts it was saved in, and offers Show Parts,
-/// Recover as the main button, and Discard recording, which the discard toast can undo. It takes the keyboard: Return
-/// recovers, and Esc puts the choice off until Shot next opens.
 final class RecordingRecoveryDialog: FloatingPanelWindow {
     struct Actions {
         let showParts: @MainActor () -> Void
@@ -167,7 +148,6 @@ final class RecordingRecoveryDialog: FloatingPanelWindow {
         self.leftover = leftover
         let size = NSSize(width: RecordingRecoveryView.width(Preferences().textSize), height: 240)
         super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless])
-        // Shot is a menu bar app, so macOS may refuse to bring it forward at launch; the level keeps the dialog in view anyway.
         level = .floating
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
@@ -196,7 +176,6 @@ final class RecordingRecoveryDialog: FloatingPanelWindow {
         contentView?.layoutSubtreeIfNeeded()
     }
 
-    /// Esc closes the dialog without deciding. The parts stay, so Shot asks again the next time it opens.
     override func cancelOperation(_ sender: Any?) {
         log.notice("Leftover recording put off until the next launch")
         dismiss()
@@ -209,8 +188,6 @@ final class RecordingRecoveryDialog: FloatingPanelWindow {
         }
     }
 
-    /// Centres the dialog on the screen with the pointer and brings it forward. It fades in as it rises a few points, or
-    /// only fades with Reduce Motion.
     private func present() {
         let frame = centred(frame.size)
         let reduced = Motion.reduced
@@ -238,7 +215,6 @@ final class RecordingRecoveryDialog: FloatingPanelWindow {
         return NSRect(x: (screen.midX - size.width / 2).rounded(), y: (screen.midY - size.height / 2).rounded(), width: size.width, height: size.height)
     }
 
-    /// Takes the height the text needs at the chosen text size, keeping the dialog's middle where it was.
     private func fit(_ size: CGSize) {
         let wanted = NSSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
         guard wanted != frame.size, wanted.width > 0, wanted.height > 0 else {
@@ -272,7 +248,6 @@ private struct RecordingRecoveryView: View {
         return String(localized: "Shot stopped while recording. \(length) was saved in \(leftover.parts) parts, and Shot can join them now.")
     }
 
-    /// 320 pt on the board, wider with Settings › Text size so the text wraps as it does there.
     static func width(_ textSize: TextSize) -> CGFloat {
         (320 * CGFloat(textSize.scale)).rounded()
     }
@@ -331,7 +306,6 @@ private struct RecordingRecoveryView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { onSize($0) }
     }
 
-    /// The Float edge: black at 20% in light and white at 14% in dark, and 60% ink with Increase Contrast.
     private var edge: Color {
         if increased {
             return Theme.ink.opacity(0.6)

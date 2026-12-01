@@ -2,9 +2,6 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// An action's global shortcut in Settings › Shortcuts (Library & Settings › Settings · Shortcuts): its keys as keycaps,
-/// "Record Shortcut" when it has none, and "Press keys…" in the focus halo while it listens, with the keys that cancel
-/// and clear beside it. Clicking it listens; clicking again, or Esc, stops.
 struct ShortcutRecorderView: View {
     let action: ShotAction
     @Setting private var encoded: String
@@ -18,7 +15,6 @@ struct ShortcutRecorderView: View {
 
     private var combo: KeyCombo? { KeyCombo(encoded: encoded) }
 
-    /// What VoiceOver reads as the shortcut's value.
     private var value: String {
         if isRecording {
             return String(localized: "Press keys…")
@@ -82,7 +78,6 @@ struct ShortcutRecorderView: View {
                 stop()
             default:
                 let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
-                // Shift alone would hijack ordinary typing.
                 guard !flags.subtracting(.shift).isEmpty else {
                     NSSound.beep()
                     return nil
@@ -115,10 +110,6 @@ struct ShortcutRecorderView: View {
     }
 }
 
-/// The recorder's three looks from the board, at least 120 pt wide and rounded at 7: keycaps on a field-fill pill with a
-/// hairline edge, an empty box with a control edge and tertiary text, and, while listening, the accent at 18% in the
-/// focus halo with accent text. The listening box has no ink edge, so the sidebar's selected row stays the window's one
-/// ink control.
 private struct RecorderButtonStyle: ButtonStyle {
     enum State {
         case set, empty, listening
@@ -182,8 +173,6 @@ private struct RecorderButtonStyle: ButtonStyle {
     }
 }
 
-/// One key of a set shortcut: 12 pt semibold on a white cap (the secondary fill in dark) with a control edge and a 1 pt
-/// drop, as the board draws them inside the recorder.
 private struct RecorderKeycap: View {
     let key: String
     @Environment(\.colorSchemeContrast) private var contrast

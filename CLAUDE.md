@@ -100,6 +100,7 @@ Read the note in `docs/architecture/` before changing the area it covers:
 - Put a `# macOS: <reason>` comment above each macOS `runs-on` in `.github/workflows/`, saying why the job can't run on Linux, since macOS jobs queue.
 - On the site, no card has one thick coloured edge: `border-top-color` and its kin, or a colour on a one-edge border, are rejected (`site/DESIGN.md`). `HeroStage.astro` is exempt.
 - On the site, draw arrows with `<Arrow from={…} to={…} />` (`site/src/components/Arrow.astro`), never a hand-written SVG arrow, whose head drifts off its shaft when either is edited.
+- No code comments (`scripts/comments.py --check`): name things so the code explains itself, and put the why in the PR. `scripts/comments-baseline.txt` only ever goes down; the `delete-comment` skill clears comments and files issues for hacky code they excused. Tool directives (shebangs, `# shellcheck`, `# macOS:`, `x-release-please`) are exempt.
 - When `shellcheck` is installed, it checks the install and uninstall scripts and their tests.
 
 ## CI

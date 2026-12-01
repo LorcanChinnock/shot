@@ -19,7 +19,6 @@ import gallery from '../../../docs/media/gallery.png';
 const release = await latestRelease();
 const install = 'curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash';
 
-// Icon paths for the scrolling band and the capture tabs, drawn on a 24 px grid.
 const icon = {
   area: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5',
   window: 'M3 5h18v14H3zM3 9h18',
@@ -31,7 +30,6 @@ const icon = {
   search: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14M21 21l-6-6',
 };
 
-// What Shot does, on the dark band under the hero. Each icon takes one of the light colours.
 const band: [string, string, string][] = [
   ['Area, window or page', icon.area, 'var(--accent)'],
   ['Long pages', icon.scroll, 'var(--tag-editor)'],
@@ -42,7 +40,6 @@ const band: [string, string, string][] = [
   ['Searchable library', icon.search, 'var(--tag-gallery)'],
 ];
 
-// The Capture tabs. Each mode's panel holds its real still (cropped closer to the window, in the still's pixels), what it does and its keys (Keyboard shortcuts › While selecting).
 const modes = [
   {
     id: 'area', label: 'Area', icon: icon.area, image: captureArea, crop: '--iw: 2534; --x: 0; --y: 0; --w: 2534; --h: 1987',
@@ -67,7 +64,6 @@ const modes = [
   },
 ];
 
-// The Mark up cards, each with its tool's key (Annotate a screenshot › Tools).
 const tools = [
   { id: 'arrow', name: 'Arrows', key: 'A', body: 'Straight or bent, solid, dashed or dotted, in any colour.', tilt: '-1.2deg' },
   { id: 'blur', name: 'Blur and pixelate', key: 'B', body: 'Hide emails, names and card numbers.', tilt: '1deg' },
@@ -349,7 +345,6 @@ const software = {
 </Base>
 
 <style>
-  /* ---------- Hero ---------- */
   .hero { padding: clamp(36px, 6vw, 64px) 0 0; }
   .hero-head { display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; }
   .pill {
@@ -358,12 +353,10 @@ const software = {
     font-size: 13.5px; color: var(--muted);
     background: var(--surface); box-shadow: 0 0 0 1px var(--edge), var(--soft-shadow);
   }
-  /* Hero H1 (spec › Website values): the board's size, on the landing hero only. */
   .hero h1 { font-size: clamp(52px, 8.5vw, 112px); line-height: 0.98; letter-spacing: -0.045em; max-width: 1000px; }
   .hero h1 .hl { --delay: 500ms; }
   .hero-keys {
     display: inline-flex; gap: 0.12em; margin-top: 0.12em;
-    /* The keys are drawn at heading size, so the ink scales with them. */
     --ink-ring: 0 0 0 3px var(--line);
     --ink-drop: 0 0.09em 0 var(--line);
   }
@@ -381,12 +374,6 @@ const software = {
     .scene-wrap { animation: rise 1s 500ms var(--ease-out) both; }
   }
 
-  /* ---------- The scrolling band ---------- */
-  /* The band is tilted and wider than the page, so its wrapper clips its overhanging ends, sideways only, so its shadow
-     and tilted edges still show. The wrapper is pulled up by the tilt's rise across the sand panel (half of at most
-     1120px, at tan(1.6deg)), so the band's top meets the panel's lower-left corner and covers the strip under the capture
-     bar on the right: no gap at any width. The band paints over the hero. Its left end drops about 1.4vw, so the margin
-     below makes room for that. */
   .band-wrap {
     position: relative; overflow-x: clip; overflow-y: visible;
     margin-block: calc(-1 * min(16px, 1.4vw)) calc(1.4vw + 8px);
@@ -395,19 +382,15 @@ const software = {
   .band li { display: flex; align-items: center; gap: 10px; padding-right: 44px; font-size: 17px; font-weight: 700; }
   .band svg { fill: none; stroke: var(--icon); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* The board's rhythm: more room above each section than below it. */
   section:not(.hero) { padding-block: clamp(56px, 8vw, 120px) clamp(24px, 3vw, 40px); }
 
-  /* ---------- Section heads ---------- */
   .step { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 800; }
   .step .counter { width: 30px; height: 30px; font-size: 15px; box-shadow: 0 0 0 2.5px #fff, 0 4px 10px rgb(0 0 0 / 0.15); }
-  /* The aside is the section's intro: straight under its heading, so it reads with it rather than floating at the far side. */
   .head-row { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 32px; }
   .head-row .section-head { margin-bottom: 0; }
   .aside { margin: 0; max-width: 620px; font-size: 18px; line-height: 1.55; color: var(--muted); }
   h3 { font-size: 20px; }
 
-  /* ---------- 1 Capture: tabs that are a radio group, with panels switched by :has() ---------- */
   .mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 28px; }
   .capture .tabs { gap: 10px; }
   .capture .tabs label { padding: 10px 18px; font-size: 15px; border-radius: 12px; }
@@ -415,7 +398,6 @@ const software = {
   .try { display: flex; align-items: center; gap: 4px; }
   .try :global(.arrow) { flex: none; }
   .try .note { --r: 4deg; padding: 6px 10px 8px; font-size: 20px; }
-  /* Every panel sits in the same cell, so the tallest sets the height and switching never moves the page. */
   .modes { display: grid; }
   .mode { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 32px; }
   .mode :global(.shot-panel) { flex: 2 1 600px; min-width: 0; align-self: stretch; }
@@ -425,7 +407,6 @@ const software = {
   .mode-text p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); }
   .keys { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
   .keys li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-  /* Area shows until :has() says otherwise, so a browser without it still shows one panel. */
   .mode:not(.area) { visibility: hidden; }
   .capture:has(input[value="window"]:checked) .mode.area,
   .capture:has(input[value="scroll"]:checked) .mode.area { visibility: hidden; }
@@ -437,7 +418,6 @@ const software = {
     .capture:has(input[value="scroll"]:checked) .mode.scroll :global(.shot-frame) { animation: pop var(--pop) both; --r: var(--tilt); }
   }
 
-  /* Two features the tabs only hint at: scroll capture and browser pages, each with a picture above its text. */
   .extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 22px; margin-top: 48px; }
   .extra { padding: 14px 14px 22px; border-radius: 22px; display: flex; flex-direction: column; gap: 16px; }
   .extra-art { height: 240px; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: hidden; }
@@ -447,7 +427,6 @@ const software = {
   .extra-text h3 kbd { flex: none; font-size: 14px; }
   .extra-text p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--muted); }
 
-  /* A browser window drawn small: its tabs and address bar greyed and hatched, and the page outlined in Shot's yellow. */
   .browser { width: min(340px, 100%); border-radius: 12px; overflow: hidden; background: #fff; color: #16161a; box-shadow: 0 14px 30px rgb(20 40 70 / 0.22); }
   .chrome {
     display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; padding: 10px 12px;
@@ -467,11 +446,9 @@ const software = {
   .page i:nth-of-type(4) { width: 54%; }
   .captured { position: absolute; right: 10px; bottom: 9px; padding: 2px 8px; border-radius: 7px; font-size: 11px; font-weight: 800; color: var(--on-accent); background: var(--accent); }
 
-  /* ---------- Crops: show part of a screenshot, in its own pixels (--iw wide; --w × --h from --x, --y) ---------- */
   .crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
   .crop :global(img) { position: absolute; max-width: none; height: auto; width: calc(var(--iw) / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); }
 
-  /* ---------- 2 Mark up ---------- */
   .markup { display: flex; flex-wrap: wrap; gap: 18px; }
   .editor-card { flex: 1.3 1 520px; min-width: 0; padding: 32px; border-radius: 28px; display: flex; flex-direction: column; gap: 22px; }
   .editor-text { display: flex; flex-direction: column; gap: 8px; max-width: 440px; }
@@ -479,8 +456,6 @@ const software = {
   .editor-text p { margin: 0; font-size: 16px; line-height: 1.5; }
   .editor-shot { width: 100%; max-width: 563px; align-self: center; }
   .editor-shot .crop { border-radius: 12px; box-shadow: 0 24px 50px rgb(20 40 70 / 0.25); }
-  /* .editable is the point the arrow's tip lands on: the middle of the screenshot's own arrow, at (61%, 80%) of the crop.
-     The note sits above and right of it, where the drawn arrow starts. */
   .editable { position: absolute; left: 61%; top: 80%; width: 0; height: 0; }
   .editable .note { position: absolute; left: 34px; bottom: 32px; width: 140px; padding: 10px 12px 14px; }
   .tools { flex: 1 1 420px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
@@ -489,7 +464,6 @@ const software = {
   .tools h3 kbd { font-size: 13px; }
   .tools p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 
-  /* The tool demos: Shot's marks, drawn small. Their fills are paper colours, so they stay light in dark. */
   .demo { position: relative; height: 64px; overflow: hidden; border-radius: 12px; color: #16161a; }
   .demo.d-arrow { background: #fde2df; }
   .demo.d-blur { background: #e2e8f6; }
@@ -499,8 +473,6 @@ const software = {
   .demo.d-note { background: #e6f2e1; }
   .blurred { position: absolute; left: 14px; top: 20px; font-size: 15px; font-weight: 600; filter: blur(4px); }
   .marker { position: absolute; left: 14px; top: 20px; padding: 1px 6px; font-size: 15px; font-weight: 700; background: linear-gradient(var(--accent), var(--accent)) no-repeat; background-size: 100% 100%; }
-  /* Spotlight: a few lines of "text" with everything but one line softly dimmed, as the tool does. The bright window has a
-     thin white rim and a soft glow, and glides from line to line. */
   .spot { position: absolute; inset: 13px 16px; display: flex; flex-direction: column; justify-content: space-between; }
   .spot i { display: block; height: 6px; border-radius: 3px; background: #5b5870; }
   .spot i:nth-child(1) { width: 82%; }
@@ -514,7 +486,6 @@ const software = {
   .counts .counter { width: 30px; height: 30px; font-size: 14px; box-shadow: 0 0 0 2px #fff; }
   .mini-note { position: absolute; left: 14px; top: 10px; width: 110px; padding: 6px 8px; font-size: 11.5px; line-height: 1.25; font-weight: 600; background: var(--note); color: var(--note-text); box-shadow: 0 4px 10px rgb(0 0 0 / 0.12); rotate: -3deg; }
   @media (prefers-reduced-motion: no-preference) {
-    /* The arrow draws, its head appears once the shaft reaches it, it holds, then it fades and starts again. */
     .demo :global(.arrow .shaft) { animation: demo-shaft 3s ease-out infinite; }
     .demo :global(.arrow .head) { animation: demo-head 3s infinite; }
     .blurred { animation: blur-pulse 2.4s ease-in-out infinite alternate; }
@@ -531,7 +502,6 @@ const software = {
   @keyframes spot { 0%, 25% { transform: translateY(0); } 40%, 60% { transform: translateY(16px); } 75%, 100% { transform: translateY(32px); } }
   @keyframes count { 0%, 15% { transform: scale(0); } 25% { transform: scale(1.2); } 32%, 100% { transform: scale(1); } }
 
-  /* ---------- 3 Record ---------- */
   .stages { margin: 0; padding: 32px; list-style: none; border-radius: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 22px; }
   .stages li { padding: 12px 12px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 36px rgb(90 30 40 / 0.14); }
   .stages h3 { margin: 8px 8px 0; letter-spacing: -0.015em; }
@@ -540,14 +510,12 @@ const software = {
   .stage-shot :global(img), .stage-shot :global(video) { width: 100%; height: 100%; object-fit: cover; }
   .stage-shot .counter { position: absolute; left: 10px; top: 10px; width: 28px; height: 28px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
 
-  /* ---------- 4 Find ---------- */
   .find { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
   .find-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
   .find-text h2 { font-size: clamp(30px, 4vw, 44px); }
   .find-text p:not(.step) { margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); }
   .find :global(.find-shot) { flex: 1.5 1 560px; min-width: 0; }
   .find :global(.shot-anchor) { max-width: 640px; }
-  /* Over the library's search field, which spans 55% to 79% of the window. */
   .search-label {
     position: absolute; left: 67%; top: -20px; translate: -50% 0;
     display: flex; align-items: center; gap: 8px; padding: 9px 14px;
@@ -557,14 +525,12 @@ const software = {
   .search-label svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .found { padding: 1px 7px; border-radius: 8px; background: var(--accent); font-size: 12px; font-weight: 800; }
 
-  /* ---------- Privacy ---------- */
   .privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 40px; padding: clamp(28px, 5vw, 56px) clamp(20px, 4vw, 44px); border-radius: 32px; }
   .privacy-text { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
   .privacy h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1.02; letter-spacing: -0.04em; color: #fff; }
   .mac { color: var(--accent); }
   .privacy p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--band-muted); }
   .privacy a { color: var(--band-text); }
-  /* Shot's blur tool at work on a made-up address: the address blurs and clears on a loop, and stays blurred with Reduce Motion. */
   .blur-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: 100%; padding: 8px 12px; border-radius: 10px; background: #2c2c30; font-size: 14px; color: var(--band-muted); }
   .blur-chip svg { flex: none; fill: none; stroke: var(--tag-editor); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .blur-chip b { font-weight: 600; color: var(--band-text); filter: blur(4px); }
@@ -580,7 +546,6 @@ const software = {
     background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316161A' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 14px no-repeat;
   }
 
-  /* ---------- FAQ ---------- */
   .faq-list { display: flex; flex-direction: column; gap: 12px; max-width: 880px; }
   .faq-list h2 { margin-bottom: 16px; text-align: center; font-size: clamp(36px, 4.6vw, 56px); letter-spacing: -0.04em; }
   .faq-list .faq { border-radius: 18px; }
@@ -588,7 +553,6 @@ const software = {
   .faq-list .faq > p { padding: 0 22px 22px; font-size: 16px; line-height: 1.6; }
   .faq-list .faq a { color: var(--ink); font-weight: 600; }
 
-  /* ---------- Install: the last call ---------- */
   section.install-section { padding-block: clamp(48px, 7vw, 80px) clamp(56px, 8vw, 100px); }
   .install {
     max-width: 1180px; margin: 0 auto; padding: clamp(40px, 7vw, 72px) clamp(16px, 4vw, 32px);

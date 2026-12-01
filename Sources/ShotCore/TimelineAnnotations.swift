@@ -6,27 +6,21 @@ extension Project {
         tracks.lazy.flatMap(\.annotations).first { $0.id == id }
     }
 
-    /// Every annotation clip, bottom track first, which is also the order they're drawn in.
     public var annotationClips: [AnnotationClip] {
         tracks.flatMap(\.annotations)
     }
 
-    /// The clips on tracks that aren't hidden, in drawing order.
     public var shownAnnotationClips: [AnnotationClip] {
         tracks.filter { !$0.isHidden }.flatMap(\.annotations)
     }
 
-    /// The clips showing at `time`, in drawing order.
     public func annotationClips(at time: Double) -> [AnnotationClip] {
         shownAnnotationClips.filter { $0.start <= time && time < $0.end }
     }
 
-    /// Shows `annotation` from `start` on the first overlay track it fits on, or on a new one above the rest,
-    /// for `duration` seconds or until the project ends, whichever comes first, but never under `TrimRange.minimumLength`.
     public func adding(annotation: Annotation, at start: Double, duration: Double = AnnotationClip.defaultDuration) -> (project: Project, clip: UUID) {
         let start = max(0, start)
         let room = self.duration - start
-        // With nothing of the project left to show it over, it runs its full length past the end.
         let length = room > 0 ? max(TrimRange.minimumLength, min(duration, room)) : duration
         let clip = AnnotationClip(annotation: annotation, start: start, duration: length)
         var result = self
@@ -43,7 +37,6 @@ extension Project {
         return (result, clip.id)
     }
 
-    /// Replaces what an annotation clip shows, keeping its place on the timeline.
     public func setting(annotation: Annotation, ofClip id: UUID) -> Project? {
         guard annotationClip(id) != nil else {
             return nil
@@ -51,18 +44,14 @@ extension Project {
         return changingAnnotations([id]) { $0.annotation = annotation }
     }
 
-    /// Gives every spotlight on the timeline `effect` and `strength`, since spotlights showing together share one dim.
     public func settingSpotlights(effect: SpotlightStyle.Effect, strength: Double) -> Project {
         let spotlights = annotationClips.filter { if case .spotlight = $0.annotation.kind { true } else { false } }.map(\.id)
         return changingAnnotations(spotlights) { $0.annotation.setSpotlightLook(effect: effect, strength: strength) }
     }
 
-    /// The next counter number: one more than the highest on the timeline.
     public var nextCounterNumber: Int {
         annotationClips.map(\.annotation).nextCounterNumber
     }
-
-    // MARK: Used by moving, trimming and deleting a clip
 
     func deletingAnnotation(_ id: UUID) -> Project? {
         var result = self
@@ -85,8 +74,6 @@ extension Project {
         return changingAnnotations([id]) { $0.start = max(0, clamped) }
     }
 
-    /// Where annotation clip `clip` starts when dragged to `start`: never before 0, and with `threshold`, its start or end
-    /// jumped to the nearest clip edge, or of `extra`, inside that many seconds.
     func snappedStart(of clip: AnnotationClip, at start: Double, within threshold: Double?, to extra: [Double]) -> Double {
         var target = max(0, start)
         if let threshold {

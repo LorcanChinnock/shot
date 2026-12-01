@@ -2,13 +2,11 @@ import AVFoundation
 import Observation
 import SwiftUI
 
-/// Runs a camera or microphone so people can check it before recording, from Settings or the check-before-recording bar.
 @MainActor
 @Observable
 final class DevicePreview {
     static let camera = DevicePreview(mediaType: .video)
     static let microphone = DevicePreview(mediaType: .audio)
-    /// The check-before-recording bar's level meter, apart from Settings' Test, so neither shows the other running.
     static let setupMicrophone = DevicePreview(mediaType: .audio)
 
     let meter = AudioMeter()
@@ -17,7 +15,6 @@ final class DevicePreview {
 
     @ObservationIgnored private let mediaType: AVMediaType
     @ObservationIgnored private let sink: AudioSink
-    /// Bumped by every start and stop, so a start still waiting on the device can tell it was superseded.
     @ObservationIgnored private var generation = 0
 
     private init(mediaType: AVMediaType) {
@@ -30,7 +27,6 @@ final class DevicePreview {
         microphone.stop()
     }
 
-    /// `deviceID` empty means the system default.
     func start(deviceID: String) async {
         stop()
         let current = generation
@@ -95,7 +91,6 @@ private final class AudioSink: NSObject, AVCaptureAudioDataOutputSampleBufferDel
     }
 }
 
-/// Live, mirrored camera video, as the camera bubble shows it.
 struct CameraPreviewView: NSViewRepresentable {
     let session: AVCaptureSession
 

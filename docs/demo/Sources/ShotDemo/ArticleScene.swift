@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// A help centre article much taller than the window, for the scrolling capture's guide media: a toolbar that stays
-/// at the top, a sidebar that stays at the left, a floating button over the text, and enough sections to scroll
-/// through. Everything is fixed, so a re-shoot lines up with the last one.
 struct ArticleScene: View {
     static let sections: [(title: String, paragraphs: [String])] = [
         ("Refunds and returns", [
@@ -86,7 +83,6 @@ struct ArticleScene: View {
         }
     }
 
-    /// Stays at the top of the article while it scrolls.
     private var toolbar: some View {
         HStack(spacing: 12) {
             Text("Support guide").font(.system(size: 13, weight: .semibold))

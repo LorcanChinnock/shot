@@ -1,5 +1,4 @@
 ---
-/** Under a download link: tells phone and other non-Mac visitors that Shot needs a Mac, and lets them copy the link. */
 const url = Astro.site!.href;
 ---
 
@@ -17,7 +16,6 @@ const url = Astro.site!.href;
 </style>
 
 <script>
-  // iPadOS asks for desktop sites as a Mac, so a touch screen rules it out too.
   const mac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2;
   for (const note of document.querySelectorAll<HTMLElement>('.for-macs')) {
     if (mac) continue;

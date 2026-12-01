@@ -2,10 +2,6 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// The recording controls (Record › While recording): a dark bar under the recorded area with the breathing red dot and
-/// the timer, the microphone and its level, the camera bubble, Pause, Discard, and Stop as the one ink button. While paused,
-/// Resume takes Pause's place as the ink button and Stop turns secondary. Shot's windows are left out of the capture, so
-/// the bar never appears in the video.
 final class RecordingControlPanel: FloatingPanelWindow {
     struct Actions {
         let togglePause: @MainActor () -> Void
@@ -14,7 +10,6 @@ final class RecordingControlPanel: FloatingPanelWindow {
         let stop: @MainActor (_ discard: Bool) -> Void
     }
 
-    /// From the recorded area's bottom edge to the bar, clear of the recording border's glow.
     static let gap: CGFloat = 22
     private let region: CGRect
     private let visibleFrame: CGRect
@@ -38,8 +33,6 @@ final class RecordingControlPanel: FloatingPanelWindow {
         fit(content.fittingSize)
     }
 
-    /// The bar grows to fit its buttons at the chosen text size. It starts centred under the area; after that it keeps
-    /// its middle and top edge as it changes size, so a bar you've dragged aside stays where you put it.
     private func fit(_ size: CGSize) {
         let wanted = NSSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
         guard wanted.width > 0, wanted.height > 0, wanted != frame.size || !placed else {
@@ -63,9 +56,7 @@ private struct RecordingControlView: View {
     let onSize: (CGSize) -> Void
     @Environment(\.textSize) private var textSize
 
-    /// Buttons are 36 pt tall on the board: a floating toolbar button's 5 pt padding either side of this.
     static let toolbarContent: CGFloat = 26
-    /// Stop and Resume at the same height, inside the main button's 8 pt padding.
     static let buttonContent: CGFloat = 20
 
     var body: some View {
@@ -204,8 +195,6 @@ private struct RecordingControlView: View {
     }
 }
 
-/// The dot and the timer. Recording, the red dot breathes once every 1.6 s (a steady dot under Reduce Motion). Paused,
-/// two amber marks take its place and the timer dims. VoiceOver reads it as one element: the state, then the time.
 private struct RecordingStatus: View {
     let model: RecordingSessionModel
     @Environment(\.colorSchemeContrast) private var contrast
@@ -218,7 +207,6 @@ private struct RecordingStatus: View {
             } else {
                 BreathingDot()
             }
-            // Tabular figures and the hidden zeroes hold the width, so the timer never jitters or nudges the bar.
             ZStack(alignment: .leading) {
                 Text(verbatim: RecordingClock.placeholder(label)).hidden()
                 Text(verbatim: label)
@@ -233,7 +221,6 @@ private struct RecordingStatus: View {
         .accessibilityValue(Text(Duration.seconds(model.seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))))
     }
 
-    /// White while recording; 70% while paused, as on the board (90% with Increase Contrast).
     private var timerColor: Color {
         guard model.isPaused else {
             return .white
@@ -242,14 +229,11 @@ private struct RecordingStatus: View {
     }
 }
 
-/// Record red with a halo that breathes out of it over `Moment.recordingPulse`. Reduce Motion holds the board's steady
-/// 4 pt halo instead. The frame loop runs at 30 fps, only while the dot shows.
 private struct BreathingDot: View {
     @Environment(\.textSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
 
-    /// Record red as it reads on a dark panel, in both appearances.
     static let red = Color(hex: 0xFF453A)
 
     var body: some View {
@@ -278,7 +262,6 @@ private struct BreathingDot: View {
     }
 }
 
-/// Two amber bars, the board's paused mark. Amber reads as a hold without taking record red.
 private struct PausedMarks: View {
     @Environment(\.textSize) private var textSize
 

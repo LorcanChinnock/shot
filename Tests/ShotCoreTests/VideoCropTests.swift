@@ -9,7 +9,6 @@ private func temp(_ name: String) -> URL {
     FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-\(name)")
 }
 
-/// A red recording whose top-left quarter, 160 × 90, is blue.
 private func writeMarkedRecording(to url: URL) async throws {
     try await writeSolidVideo(to: url, color: .red, corner: .blue, size: canvas, seconds: 1)
 }
@@ -25,7 +24,6 @@ extension MediaTests {
 
         let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .video).first)
         #expect(try await track.load(.naturalSize) == CGSize(width: 400, height: 226))
-        // Canvas point (120, 60) is in the blue quarter and (300, 200) isn't, wherever the crop puts them.
         #expect(try await pixel(in: output, at: 0.5, x: (120 - 80) / 400, y: (60 - 45) / 226.0).isNear(.blue), "the blue quarter stays where it was")
         #expect(try await pixel(in: output, at: 0.5, x: (300 - 80) / 400, y: (200 - 45) / 226.0).isNear(.red))
         #expect(try await pixel(in: output, at: 0.5, x: (200 - 80) / 400, y: (60 - 45) / 226.0).isNear(.red), "just right of the quarter")
@@ -60,7 +58,6 @@ extension MediaTests {
         try await writeMarkedRecording(to: source)
         let plain = Project(source: source, duration: 1, canvasSize: canvas, hasAudio: false)
         let id = plain.main.clips[0].id
-        // Only the blue quarter is left.
         let project = try #require(plain.setting(crop: ImageCrop(left: 0, top: 0, right: 0.75, bottom: 0.75), of: id))
         try await ProjectExporter.export(project, to: output)
 
@@ -77,7 +74,6 @@ extension MediaTests {
         let plain = Project(source: source, duration: 1, canvasSize: canvas, hasAudio: false)
         let id = plain.main.clips[0].id
         let cropped = try #require(plain.setting(crop: ImageCrop(left: 0, top: 0, right: 0.75, bottom: 0.75), of: id))
-        // Turned half round about the whole picture's centre, the quarter that's left lands in the bottom right.
         let project = try #require(cropped.setting(transform: ClipTransform(rotation: .pi), of: id))
         try await ProjectExporter.export(project, to: output)
 
@@ -96,7 +92,6 @@ extension MediaTests {
         let project = try #require(cropped.setting(style: ObjectStyle(border: Border(kind: .solid, lineWidth: 12, color: RGBA(0, 1, 0))), of: id))
         try await ProjectExporter.export(project, to: output)
 
-        // The quarter ends at x = 160, so a 12-pixel border runs from there to 172.
         let border = try await pixel(in: output, at: 0.5, x: 166 / 640.0, y: 40 / 360.0)
         #expect(border.g > 150 && border.r < 100 && border.b < 100, "the border is at the cropped edge")
         #expect(try await pixel(in: output, at: 0.5, x: 0.6, y: 0.6).isNear(.black))
@@ -112,7 +107,6 @@ extension MediaTests {
     #expect(decoded.frameCrop == CGRect(x: 0, y: 30, width: 640, height: 330))
     #expect(decoded.main.clips[0].crop == ImageCrop(left: 0.1, top: 0, right: 0.2, bottom: 0.3))
 
-    // A project saved before crops has neither key.
     let plain = Project(source: URL(fileURLWithPath: "/tmp/a.mp4"), duration: 2, canvasSize: canvas, hasAudio: true)
     let old = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(plain))
     #expect(old.frameCrop == nil && old.main.clips[0].crop == nil)

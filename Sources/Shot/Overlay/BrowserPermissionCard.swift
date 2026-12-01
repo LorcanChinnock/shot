@@ -2,10 +2,6 @@ import AppKit
 import ShotCore
 import SwiftUI
 
-/// The dark card the selection overlay shows when Browser is picked without Accessibility access (Capture › Permission
-/// card…). It says why Shot needs the permission and offers Use Window, or Grant Access as the main button. It floats
-/// just above the overlay in its own `FloatingPanelWindow`, so it adds no screen-sized layer, and takes the keyboard while
-/// it shows: Return grants access and Esc closes the card, leaving the overlay in the mode it was in.
 final class BrowserPermissionCard: FloatingPanelWindow {
     struct Actions {
         let useWindow: @MainActor () -> Void
@@ -19,15 +15,12 @@ final class BrowserPermissionCard: FloatingPanelWindow {
 
     override var canBecomeKey: Bool { true }
 
-    /// `bar` is the capture bar's frame in AppKit global space, or nil while it's hidden, and `screen` the frame of the
-    /// display it's on.
     init(bar: CGRect?, screen: CGRect, actions: Actions) {
         self.bar = bar
         screenFrame = screen
         self.actions = actions
         let size = NSSize(width: BrowserPermissionCardView.width(Preferences().textSize), height: 180)
         super.init(contentRect: NSRect(origin: PermissionCardPlacement.origin(for: size, bar: bar, screen: screen), size: size))
-        // Over the selection overlay, which sits at the screen saver level.
         level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -41,7 +34,6 @@ final class BrowserPermissionCard: FloatingPanelWindow {
         actions.close()
     }
 
-    /// Takes the height the text needs at the chosen text size, keeping the card next to the bar.
     private func fit(_ size: CGSize) {
         let wanted = NSSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
         guard wanted != frame.size, wanted.width > 0, wanted.height > 0 else {
@@ -50,7 +42,6 @@ final class BrowserPermissionCard: FloatingPanelWindow {
         setFrame(NSRect(origin: PermissionCardPlacement.origin(for: wanted, bar: bar, screen: screenFrame), size: wanted), display: true)
     }
 
-    /// Reads the card out when it appears, since VoiceOver stays on the overlay under it.
     func announce() {
         let text = "\(BrowserPermissionCardView.title). \(BrowserPermissionCardView.detail)"
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
@@ -68,7 +59,6 @@ private struct BrowserPermissionCardView: View {
     static let padding: CGFloat = 18
     static let spacing: CGFloat = 10
     static let tile: CGFloat = 36
-    /// The board gives Grant Access 1.3 times the width of Use Window.
     static let mainShare: CGFloat = 1.3
     static let buttonGap: CGFloat = 8
 
@@ -77,7 +67,6 @@ private struct BrowserPermissionCardView: View {
         String(localized: "Shot uses it only to find where the page sits inside the browser window, so it can leave out the tabs and address bar.")
     }
 
-    /// 300 pt on the board, wider with Settings › Text size so the text wraps as it does there.
     static func width(_ textSize: TextSize) -> CGFloat {
         (300 * CGFloat(textSize.scale)).rounded()
     }
@@ -124,7 +113,6 @@ private struct BrowserPermissionCardView: View {
         .fixedSize(horizontal: false, vertical: true)
         .floatingPanel(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .circular), opacity: FloatingPanel.Opacity.card)
         .onHover { inside in
-            // The overlay's crosshair would otherwise stay over the buttons.
             (inside ? NSCursor.arrow : SelectionOverlayView.cursor).set()
         }
         .accessibilityElement(children: .contain)

@@ -1,19 +1,14 @@
 import ShotCore
 import SwiftUI
 
-/// The preset colours and a rainbow swatch for a custom one. With `allowsNone`,
-/// a first swatch clears the colour: `nil` is transparent, with nothing drawn.
 struct ColorSwatches: View {
     let selected: RGBA?
-    /// The custom colour picked last in this palette, which the rainbow swatch applies again.
     let lastCustom: RGBA?
     var allowsNone = false
     let customHelp: LocalizedStringResource
     let choose: (RGBA?) -> Void
     let pickCustom: (RGBA) -> Void
-    /// Called as the colour editor opens, so its picks are an undo step of their own rather than joining the last time's.
     let beginPicking: () -> Void
-    /// Called with true as the colour editor opens and false as it closes.
     var editorShown: (Bool) -> Void = { _ in }
 
     var body: some View {
@@ -37,13 +32,9 @@ struct ColorSwatches: View {
     }
 }
 
-/// A rainbow chip that applies the last custom colour and opens the colour editor on it in a popover,
-/// so picking stays inside the app. While a custom colour is in use, it shows inside the rainbow ring. `compact` draws it
-/// as the style bar's 20 pt swatches are drawn.
 struct CustomColorButton: View {
     let custom: RGBA?
     let lastCustom: RGBA?
-    /// What the colour editor starts on when no custom colour has been picked yet.
     let fallback: RGBA
     let help: String
     let pick: (RGBA) -> Void
@@ -81,7 +72,6 @@ struct CustomColorButton: View {
         AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center)
     }
 
-    /// The style bar's swatch: an ink ring outside a gap while chosen, and the focus halo, as `StyleBarSwatch` draws them.
     private var compactLabel: some View {
         ZStack {
             Circle().fill(rainbow)
@@ -113,7 +103,6 @@ struct CustomColorButton: View {
         .inkBorder(Circle(), width: 2)
         .background(Circle().fill(Theme.line).offset(x: isSelected ? 2 : 0, y: isSelected ? 2 : 0))
         .frame(width: isSelected ? 22 : 18, height: isSelected ? 22 : 18)
-        // The accent halo, round like the compact swatch's, in place of the system's square focus ring.
         .background {
             if focused {
                 Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(-4)
@@ -136,9 +125,6 @@ struct CustomColorButton: View {
     }
 }
 
-/// Picks a custom colour. Letting go of the saturation and brightness field, or sampling a colour on screen, picks it and
-/// calls `done`, so its popover closes without a click outside. The hue and opacity sliders leave it open, as they're
-/// usually set before the field.
 struct ColorEditor: View {
     let pick: (RGBA) -> Void
     let done: () -> Void
@@ -146,9 +132,7 @@ struct ColorEditor: View {
     @State private var saturation: Double
     @State private var brightness: Double
     @State private var opacity: Double
-    /// The colour sampled last and the values it set, so committing those values applies it exactly, not its HSB round trip.
     @State private var sampled: (color: RGBA, values: [Double])?
-    /// The colour applied last, which joins the recent colours as the editor closes rather than at every step of a drag.
     @State private var applied: RGBA?
     @Setting(PreferenceKey.recentCustomColors) private var recentData: Data
 
@@ -223,7 +207,6 @@ struct ColorEditor: View {
 
     private var values: [Double] { [hue, saturation, brightness, opacity] }
 
-    /// The colour the editor shows, exact when it was sampled or picked from the recent colours.
     private var current: RGBA {
         if let sampled, sampled.values == values {
             return sampled.color
@@ -236,7 +219,6 @@ struct ColorEditor: View {
         pick(current)
     }
 
-    /// Moves the editor to `color` and applies it exactly, not its HSB round trip.
     private func move(to color: RGBA) {
         let c = NSColor(srgbRed: color.r, green: color.g, blue: color.b, alpha: color.a)
         sampled = (color, [Double(c.hueComponent), Double(c.saturationComponent), Double(c.brightnessComponent), Double(color.a)])
@@ -244,12 +226,10 @@ struct ColorEditor: View {
         saturation = Double(c.saturationComponent)
         brightness = Double(c.brightnessComponent)
         opacity = Double(color.a)
-        // The values may not have changed, which commits nothing, so apply it here too.
         applied = color
         pick(color)
     }
 
-    /// Moves the editor to the colour sampled and applies it exactly, in the same undo step as the editor's other picks.
     private func sample() {
         Task {
             guard let picked = await ColorSampler.sample(for: .pick) else {
@@ -261,12 +241,10 @@ struct ColorEditor: View {
     }
 }
 
-/// Dragging sets saturation across and brightness up. Once focused, the arrow keys do too, ⇧ in bigger steps.
 private struct SaturationBrightnessField: View {
     let hue: Double
     @Binding var saturation: Double
     @Binding var brightness: Double
-    /// Called as a drag or click on the field ends, but not after the arrow keys.
     let released: () -> Void
     @FocusState private var isFocused: Bool
 
@@ -279,7 +257,6 @@ private struct SaturationBrightnessField: View {
                 LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
             }
             .inkBorder(RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .circular), width: 2)
-            // Outside the border's clip, so at an edge the marker and its focus ring draw whole, over the border.
             .overlay {
                 Circle().fill(Color(hue: hue, saturation: saturation, brightness: brightness))
                     .frame(width: 14, height: 14)
@@ -308,7 +285,6 @@ private struct SaturationBrightnessField: View {
             }
             return .handled
         }
-        // One slider can't hold two values, so assistive tech sees a group of two sliders, one per axis.
         .accessibilityRepresentation {
             VStack {
                 Slider(value: $saturation, in: 0...1, step: 0.1) { Text("Saturation") }
@@ -324,15 +300,7 @@ private struct SaturationBrightnessField: View {
     private func percent(_ value: Double) -> Int { Int((value * 100).rounded()) }
 }
 
-/// A slider, from Components › Choice: a 4 pt track filled in ink up to an 18 pt white knob. A colour slider passes a
-/// `track` gradient instead, drawn 8 pt tall so the colours show. Once focused, the arrow keys step it by 1% of its range,
-/// ⇧ by 10%. `onEditingChanged` reports a drag, or an arrow key held down, starting and ending, so a caller can make each
-/// one undo step. A `floating` slider is for the dark floating panels: a 3 pt white track at 25% filled in white up to a
-/// 12 pt knob. A slider with a `defaultValue` inside its range marks it with a notch under the track, and holds on to
-/// it: a drag within `snapDistance` of it lands on it exactly, and a step that would pass over it stops on it.
 struct ThemeSlider: View {
-    /// How near the default, in points of knob travel, a drag snaps to it: far enough to catch with a trackpad, near
-    /// enough that a 60 pt slider still reaches all but a few percent of its range around the default by dragging.
     static let snapDistance: CGFloat = 4
 
     @Binding var value: Double
@@ -341,23 +309,15 @@ struct ThemeSlider: View {
     var checkerboard = false
     var width: CGFloat = 200
     var floating = false
-    /// What a new install or Reset gives, marked on the track; `nil` for a slider with no default, such as a colour's.
     var defaultValue: Double?
-    /// The default the slider marks and snaps to. One at either end of the track gets neither: dragging past the end
-    /// already lands on it, and a snap there would only stop the values beside it being reached.
     private var markedDefault: Double? {
         defaultValue.flatMap { $0 > range.lowerBound && $0 < range.upperBound ? $0 : nil }
     }
     var onEditingChanged: (Bool) -> Void = { _ in }
-    /// What VoiceOver reads for `value`, such as a zoom level, in place of how far along the track the knob is.
     var accessibilityValue: ((Double) -> String)?
     @State private var isDragging = false
-    /// Whether the drag sits on the default, so the trackpad taps once as it snaps there, not on every move.
     @State private var isOnDefault = false
-    /// Whether an arrow key is down, so its repeats join one edit.
     @State private var isStepping = false
-    /// The value the arrow key held down set last. Its repeats reach the handler its press began with, whose `value` may
-    /// be a copy from before the press, so each repeat steps from this instead.
     @State private var steppedValue: Double?
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
@@ -444,8 +404,6 @@ struct ThemeSlider: View {
                 endStepping()
             }
         }
-        // A real slider to assistive tech, stepping by 10% of the range, and stopping on the default on the way past.
-        // A caller's label after this applies to it.
         .accessibilityRepresentation {
             Slider(value: accessibleValue, in: range, step: accessibleStep)
                 .accessibilityValue(accessibilityValue.map { Text(verbatim: $0(value)) } ?? Text("\(Int((fraction * 100).rounded())) percent"))
@@ -454,8 +412,6 @@ struct ThemeSlider: View {
 
     private var accessibleStep: Double { (range.upperBound - range.lowerBound) / 10 }
 
-    /// `value`, where one step that passes over the default stops on it. A bigger jump, such as a value set outright,
-    /// goes where it was sent.
     private var accessibleValue: Binding<Double> {
         Binding {
             value
@@ -464,10 +420,7 @@ struct ThemeSlider: View {
         }
     }
 
-    /// A tick under the track at `defaultValue`, under the knob's centre when the slider is set to it. It's in the
-    /// track's quiet colour, or the floating track's white, and Increase Contrast takes it to full ink.
     private func notch(at defaultValue: Double) -> some View {
-        // On whole points, so it's crisp at 1x.
         let top = (knob / 2 + trackHeight / 2 + 1.5).rounded()
         let height = min(4, knob - top)
         let color: Color = floating ? .white.opacity(increased ? 1 : 0.5) : increased ? Theme.ink : Theme.tertiaryText
@@ -478,7 +431,6 @@ struct ThemeSlider: View {
             .accessibilityHidden(true)
     }
 
-    /// The plain track, filled in ink up to the knob, or a colour slider's gradient over an optional checkerboard.
     @ViewBuilder
     private var trackView: some View {
         if let track {
@@ -516,7 +468,6 @@ struct ThemeSlider: View {
         }
     }
 
-    /// Ends the edit a held arrow key started. A key let go after focus moved away never reports its release.
     private func endStepping() {
         guard isStepping else {
             return
@@ -568,17 +519,12 @@ struct ToolGroup<Content: View>: View {
     }
 }
 
-/// A toolbar button with a tip. A tool tile (`tool`) draws the selected tool in ink; any other tile fills while it's on.
 struct Tile<Label: View>: View {
     let selected: Bool
-    /// Picks a tool, so the selected one is the toolbar's ink control.
     var tool = false
     let help: String
-    /// The tile's shortcut, shown on a keycap beside `help` in its tip.
     var key: String?
-    /// What the tile does, shown under `help` in its tip.
     var detail: String?
-    /// A disabled tile is dimmed but still shows its tip.
     var isEnabled = true
     let action: () -> Void
     @ViewBuilder let label: Label
@@ -587,7 +533,6 @@ struct Tile<Label: View>: View {
         self.init(selected: selected, tool: tool, help: String(localized: help), key: key, detail: detail.map { String(localized: $0) }, isEnabled: isEnabled, action: action, label: label)
     }
 
-    /// A tile whose help is already localized, such as a tool's title.
     @_disfavoredOverload
     init<S: StringProtocol>(selected: Bool, tool: Bool = false, help: S, key: String? = nil, detail: String? = nil, isEnabled: Bool = true, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
         self.selected = selected

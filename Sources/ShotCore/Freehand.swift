@@ -1,10 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A freehand pen stroke's geometry. Image pixels, top-left origin.
 public enum Freehand {
-    /// `points` with `point` added, unless it's within `minDistance` of the last one,
-    /// so a slow drag doesn't pile up points the curve can't use.
     public static func adding(_ point: CGPoint, to points: [CGPoint], minDistance: CGFloat) -> [CGPoint] {
         if let last = points.last, hypot(point.x - last.x, point.y - last.y) < minDistance {
             return points
@@ -12,8 +9,6 @@ public enum Freehand {
         return points + [point]
     }
 
-    /// `points` without the ones that only wobble: each point left is more than `tolerance` from the straight line
-    /// between its neighbours, so the ends and real corners stay and the curve through them is even. Ramer–Douglas–Peucker.
     public static func steadied(_ points: [CGPoint], tolerance: CGFloat) -> [CGPoint] {
         guard points.count > 2 else {
             return points
@@ -43,8 +38,6 @@ public enum Freehand {
         return points.indices.filter { keep[$0] }.map { points[$0] }
     }
 
-    /// A smooth curve through every point: a Catmull-Rom spline drawn as cubic Béziers.
-    /// One point is a zero-length line, which a round cap draws as a dot.
     public static func path(through points: [CGPoint]) -> CGPath {
         let path = CGMutablePath()
         guard let first = points.first else {
@@ -56,7 +49,6 @@ public enum Freehand {
             return path
         }
         for i in 0..<points.count - 1 {
-            // The ends repeat themselves, so the curve starts and finishes heading at its neighbour.
             let p0 = points[max(i - 1, 0)], p1 = points[i], p2 = points[i + 1], p3 = points[min(i + 2, points.count - 1)]
             path.addCurve(
                 to: p2,
@@ -67,7 +59,6 @@ public enum Freehand {
         return path
     }
 
-    /// The smallest rect holding every point.
     static func bounds(of points: [CGPoint]) -> CGRect {
         guard let first = points.first else {
             return .null
@@ -82,9 +73,6 @@ public enum Freehand {
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 
-    /// Maps each point from where it sits in `rect` to the same place in the box from `min` to `max`.
-    /// The box may be flipped (`max` less than `min`), which mirrors the stroke. A flat side of `rect`
-    /// has nothing to scale, so its points keep that coordinate.
     static func scaled(_ points: [CGPoint], from rect: CGRect, min: CGPoint, max: CGPoint) -> [CGPoint] {
         points.map { p in
             CGPoint(

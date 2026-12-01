@@ -6,23 +6,14 @@ import Sparkle
 
 private let log = Logger.shot("update")
 
-/// Wraps Sparkle. Nothing goes over the network until the user agrees: Sparkle asks once whether to
-/// check automatically (Info.plist leaves SUEnableAutomaticChecks unset), and "Check for Updates…" is always manual.
-/// Local builds have an empty SUFeedURL, so the updater never starts and Sparkle can't replace them with a release.
-/// Homebrew or a drag-and-drop can replace the app while it runs, so before offering an update it checks the
-/// copy on disk and offers a relaunch instead.
 @MainActor
 @Observable
 final class Updater: NSObject {
     static let shared = Updater()
 
-    /// Set while a scheduled check has found an update the user hasn't looked at yet. A menu bar app's
-    /// update alert can open behind other windows, so the menu offers it too.
     private(set) var pendingVersion: String?
     private(set) var canCheckForUpdates = false
-    /// What the last check in this session found, for Settings' status. Nil until one finishes.
     private(set) var lastCheckResult: UpdateCheckResult?
-    /// False in builds without an update feed, such as ShotDev, which never check.
     let isEnabled: Bool
 
     @ObservationIgnored private var updater: SPUUpdater!
@@ -33,7 +24,6 @@ final class Updater: NSObject {
         let feed = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String
         isEnabled = !(feed ?? "").isEmpty
         super.init()
-        // Shot's own driver draws the update window; see UpdateUserDriver.
         driver = UpdateUserDriver(owner: self, standardDelegate: self)
         updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
         driver.updater = updater
@@ -50,7 +40,6 @@ final class Updater: NSObject {
         }
     }
 
-    /// Starts Sparkle, as `SPUStandardUpdaterController` did, with its alert if the updater can't start.
     private func start() {
         do {
             try updater.start()
@@ -79,7 +68,6 @@ final class Updater: NSObject {
         }
     }
 
-    /// What Settings shows about updates: About's header and the sidebar's footer.
     var status: UpdateStatus {
         UpdateStatus(hasFeed: isEnabled, pendingVersion: pendingVersion, lastResult: lastCheckResult, lastCheck: isEnabled ? updater.lastUpdateCheckDate : nil)
     }
@@ -89,14 +77,12 @@ final class Updater: NSObject {
         updater.checkForUpdates()
     }
 
-    /// The window offered a version. A scheduled check's offer can open behind other windows, so the menu offers it too.
     func updateShown(version: String, userInitiated: Bool) {
         if !userInitiated {
             pendingVersion = version
         }
     }
 
-    /// The person looked at the offer or answered it.
     func updateGotAttention() {
         pendingVersion = nil
     }
@@ -148,6 +134,4 @@ extension Updater: SPUUpdaterDelegate {
     }
 }
 
-/// Sparkle's standard driver still shows the alerts UpdateUserDriver hands it, such as errors and "up to date", and
-/// reads its delegate for them.
 extension Updater: SPUStandardUserDriverDelegate {}

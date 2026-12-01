@@ -4,10 +4,8 @@ import Testing
 
 @Test func captureBarLaysOutGroupsWithDividers() {
     let layout = CaptureBarLayout(groups: [[80, 38], [34], [34, 34]], height: 34)
-    // 6 padding, 80, 4 gap, 38, then 4 gap + 4 margin to the divider.
     #expect(layout.frames[0] == [CGRect(x: 6, y: 6, width: 80, height: 34), CGRect(x: 90, y: 6, width: 38, height: 34)])
     #expect(layout.dividers == [136, 187])
-    // Divider at 136, 1 wide, then 4 margin and 4 gap after it.
     #expect(layout.frames[1] == [CGRect(x: 145, y: 6, width: 34, height: 34)])
     #expect(layout.frames[2].map(\.minX) == [196, 234])
     #expect(layout.size == CGSize(width: 274, height: 46))
@@ -17,7 +15,6 @@ import Testing
     let layout = CaptureBarLayout(groups: [[50], [], [34]], height: 34)
     #expect(layout.frames.count == 2)
     #expect(layout.dividers == [64])
-    // 6 + 50 + 4 gap + 4 margin + 1 + 4 margin + 4 gap + 34 + 6.
     #expect(layout.size.width == 113)
 }
 

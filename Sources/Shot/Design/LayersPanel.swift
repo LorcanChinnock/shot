@@ -8,72 +8,50 @@ struct LayerRow: Identifiable, Equatable {
     let symbol: String
     let isHidden: Bool
     let isLocked: Bool
-    /// Whether it's a placed image, which can be cropped.
     let isImage: Bool
-    /// Whether it's a placed image with a crop of its own, which its badge shows.
     let isCropped: Bool
 }
 
-/// The crop of the whole image, listed above the layers while there is one.
 struct FrameRow: Equatable {
     let isHidden: Bool
-    /// Whether the crop tool is adjusting it.
     let isSelected: Bool
-    /// The crop's shape or size on the right, from ShotCore's `FrameRowDetail`.
     let detail: String
 }
 
-/// The photo editor's annotations as a stack of layers, frontmost first, with the crop pinned above them and the image
-/// locked at the bottom, from Edit › Image editor · crop and combine: a side panel flush with the canvas.
 struct LayersPanel: View {
     static let width: CGFloat = 256
-    /// A row's 28 pt and the 1 pt gap after it.
     nonisolated static let rowHeight: CGFloat = 29
     private static let space = "layers"
-    /// How far a drag scrolls the list each frame with the pointer at its edge.
     private static let edgeScrollStep: CGFloat = 10
 
     let rows: [LayerRow]
     let frame: FrameRow?
     @Binding var selection: Set<UUID>
-    /// The rows at the offsets moved to before the row at the destination, as `List`'s `onMove` passes them.
     let onMove: (IndexSet, Int) -> Void
     let onHide: (Set<UUID>, Bool) -> Void
     let onLock: (Set<UUID>, Bool) -> Void
-    /// Layer `id` was given a name; an empty one goes back to the automatic name.
     let onRename: (UUID, String) -> Void
     let onDuplicate: (Set<UUID>) -> Void
     let onDelete: (Set<UUID>) -> Void
-    /// Crop Image or a crop badge was chosen for the placed image with this id.
     let onCropImage: (UUID) -> Void
     let onResetImageCrop: (UUID) -> Void
-    /// The Frame row was chosen: `true` when the arrow keys moved onto it, so the list keeps focus, and `false` for a click
-    /// or Return, which hand the keys to the crop.
     let onSelectFrame: (Bool) -> Void
     let onHideFrame: (Bool) -> Void
     let onDeleteFrame: () -> Void
-    /// A tool's key was pressed while the list had focus and no name was being edited.
     let onTool: (EditorTool) -> Void
 
     @FocusState private var isFocused: Bool
-    /// Whether the focus came from the keyboard rather than a click, which shows itself in the selection, so only then
-    /// does the halo show, as it does on a Button.
     @State private var showsHalo = false
-    /// Whether one of the rows' buttons has focus, rather than the list itself.
     @State private var buttonFocused = false
     @State private var drag: RowDrag?
-    /// Set by Escape, so the rest of that drag does nothing.
     @State private var dragCancelled = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var escapeMonitor: Any?
     @State private var listSize: CGSize = .zero
     @State private var position = ScrollPosition()
     @State private var scroll = ListScroll()
-    /// Scrolls the list while a drag is held near its top or bottom.
     @State private var edgeScroll: Task<Void, Never>?
-    /// Where a ⇧-click range starts.
     @State private var anchor: UUID?
-    /// The layer whose name is being edited in place.
     @State private var renaming: UUID?
 
     var body: some View {
@@ -91,8 +69,6 @@ struct LayersPanel: View {
         .onDisappear(perform: stopDragging)
     }
 
-    /// The Frame row and the layers under it, which take focus together, so the arrow keys move between them and the halo
-    /// goes round both.
     private var list: some View {
         VStack(spacing: 0) {
             if let frame {
@@ -128,7 +104,6 @@ struct LayersPanel: View {
         .focused($isFocused)
         .focusEffectDisabled()
         .focusHalo(showsHalo)
-        // The list counts as focused while one of its rows' buttons is, and those draw their own halo.
         .onPreferenceChange(RowButtonFocus.self) { focused in
             buttonFocused = focused
             updateHalo()
@@ -146,7 +121,6 @@ struct LayersPanel: View {
             guard renaming == nil else {
                 return .ignored
             }
-            // On the Frame row, Return hands the keys to the crop, as clicking the row does.
             if frame?.isSelected == true {
                 onSelectFrame(false)
                 return .handled
@@ -157,7 +131,6 @@ struct LayersPanel: View {
             renaming = id
             return .handled
         }
-        // Tool keys work here too, as they do on the canvas.
         .onKeyPress(phases: .down) { press in
             guard renaming == nil, press.modifiers.isDisjoint(with: [.command, .control, .option]), let tool = EditorTool(key: press.characters) else {
                 return .ignored
@@ -167,7 +140,6 @@ struct LayersPanel: View {
         }
     }
 
-    /// "Layers" in 13 pt bold, and its shortcut in the tertiary text on the right.
     private var header: some View {
         HStack {
             Text("Layers")
@@ -185,7 +157,6 @@ struct LayersPanel: View {
         .padding(.bottom, 10)
     }
 
-    /// The screenshot under every layer, which can't be moved or hidden.
     private var footer: some View {
         HStack(spacing: 9) {
             Image(systemName: "photo")
@@ -228,9 +199,7 @@ struct LayersPanel: View {
         )
         .frame(height: Self.rowHeight, alignment: .top)
         .contentShape(Rectangle())
-        // The whole row drags, not just its grip; off while renaming, so a drag in the field selects text.
         .gesture(rowDrag(for: row), isEnabled: renaming != row.id)
-        // One gesture, so a click selects at once instead of waiting out the double-click interval; the second click renames.
         .onTapGesture {
             guard renaming != row.id else {
                 return
@@ -244,7 +213,6 @@ struct LayersPanel: View {
             }
         }
         .contextMenu { menu(for: selection.contains(row.id) ? selection : [row.id]) }
-        // Pressing selects the layer, as a click does. Its own action, since the tap gesture reads a mouse event's click count.
         .accessibilityAction(.default) {
             isFocused = true
             selection = [row.id]
@@ -254,7 +222,6 @@ struct LayersPanel: View {
             selection = [row.id]
             renaming = row.id
         }
-        // Dragging needs a pointer, so VoiceOver moves a layer one place at a time.
         .accessibilityActions {
             if let index = rows.firstIndex(where: { $0.id == row.id }) {
                 if index > 0 {
@@ -265,9 +232,7 @@ struct LayersPanel: View {
                 }
             }
         }
-        // Carried rows ride under the lifted one, which fades while a drop would cancel.
         .opacity(carried ? 0 : lifted && drag?.isOutside == true ? 0.5 : 1)
-        // The lifted row follows the pointer; the others glide to open the gap.
         .offset(y: y(of: row.id))
         .animation(lifted || reduceMotion ? nil : .snappy(duration: 0.2), value: drag?.gap)
         .zIndex(lifted ? 1 : 0)
@@ -306,9 +271,6 @@ struct LayersPanel: View {
         showsHalo = isFocused && !buttonFocused && !mouse.contains { $0 == NSApp.currentEvent?.type }
     }
 
-    // MARK: Selection
-
-    /// A click selects the row, ⌘-click adds or removes it, and ⇧-click selects the rows from the last one clicked.
     private func click(_ id: UUID) {
         isFocused = true
         let flags = NSEvent.modifierFlags
@@ -332,7 +294,6 @@ struct LayersPanel: View {
         guard step != 0 else {
             return
         }
-        // The Frame row sits above the layers, at -1.
         let top = frame == nil ? 0 : -1
         let current = frame?.isSelected == true ? -1 : rows.firstIndex { selection.contains($0.id) }
         let next = current.map { min(max($0 + step, top), rows.count - 1) } ?? (step > 0 ? top : rows.count - 1)
@@ -347,10 +308,6 @@ struct LayersPanel: View {
         }
     }
 
-    // MARK: Dragging
-
-    /// Where a row sits: its place in the list, or while a drag is under way, its place among the rows that stay with a
-    /// gap where the dragged ones will land, or for the row being dragged, under the pointer.
     private func y(of id: UUID) -> CGFloat {
         guard let drag else {
             return CGFloat(rows.firstIndex { $0.id == id } ?? 0) * Self.rowHeight
@@ -374,7 +331,6 @@ struct LayersPanel: View {
                     }
                     watchEscape()
                 }
-                // A row past the top or bottom still drops, so the list can scroll under it.
                 drag?.isOutside = !CGRect(origin: .zero, size: listSize).insetBy(dx: 0, dy: -Self.rowHeight).contains(value.location)
                 drag?.translation = value.translation.height
                 drag?.pointer = value.location.y
@@ -395,12 +351,10 @@ struct LayersPanel: View {
             }
     }
 
-    /// The rows a drag moves: the selection when it includes the grabbed row, else just that row.
     private func movingIDs(grabbing id: UUID) -> Set<UUID> {
         selection.contains(id) ? selection.intersection(rows.map(\.id)) : [id]
     }
 
-    /// Scrolls towards the edge the pointer is held near, faster the closer it gets, until it moves away or the list ends.
     private func scrollAtEdges() {
         guard edgeScroll == nil else {
             return
@@ -445,7 +399,6 @@ struct LayersPanel: View {
         escapeMonitor = nil
     }
 
-    /// Rows glide aside while one is dragged, or jump straight there with Reduce Motion.
     private func glide(_ duration: Double) -> Animation? {
         reduceMotion ? nil : .snappy(duration: duration)
     }
@@ -462,8 +415,6 @@ struct LayersPanel: View {
     }
 }
 
-/// The Frame row: click it to adjust the crop. Unlike a layer it can't be moved, locked or duplicated. While the crop tool
-/// adjusts it, it's yellow with an ink edge, as the selected tool is.
 private struct FrameRowView: View {
     let row: FrameRow
     let onSelect: () -> Void
@@ -492,7 +443,6 @@ private struct FrameRowView: View {
                 RowButton(symbol: "trash", isOn: false, label: "Delete", isShown: isHovered, action: onDelete)
             }
         }
-        // As a layer row's, so the eyes line up.
         .padding(.leading, 8)
         .padding(.trailing, 4)
         .frame(height: layerRowHeight)
@@ -522,7 +472,6 @@ private struct FrameRowView: View {
     }
 }
 
-/// A 1 pt hairline between the panel's parts.
 private struct PanelHairline: View {
     var body: some View {
         Rectangle()
@@ -532,7 +481,6 @@ private struct PanelHairline: View {
     }
 }
 
-/// What the list shows before anything is drawn.
 private struct EmptyLayers: View {
     var body: some View {
         EmptyState(symbol: "scribble.variable", title: "Nothing drawn yet", message: "Pick a tool, or press A for an arrow.")
@@ -545,20 +493,14 @@ private struct ListScroll: Equatable {
     var viewport: CGFloat = 0
 }
 
-/// A drag of one row, carrying the others in `moving` with it.
 private struct RowDrag {
     let id: UUID
     let moving: Set<UUID>
-    /// The rows that stay, in order.
     let rest: [UUID]
-    /// The dragged row's place among `rest`, where it started.
     let start: Int
-    /// How far the list was scrolled when the drag began.
     let startOffset: CGFloat
     var translation: CGFloat = 0
-    /// How far the list has scrolled since the drag began.
     var scrolled: CGFloat = 0
-    /// The pointer's height in the visible list.
     var pointer: CGFloat = 0
     var isOutside = false
 
@@ -571,23 +513,19 @@ private struct RowDrag {
         start = rows[..<index].filter { !moving.contains($0.id) }.count
     }
 
-    /// How far the dragged row has moved through the list.
     var offset: CGFloat {
         translation + scrolled
     }
 
-    /// Where among `rest` the dragged rows land; where they started while the pointer is outside the list.
     var gap: Int {
         isOutside ? start : min(max(start + Int((offset / LayersPanel.rowHeight).rounded()), 0), rest.count)
     }
 
-    /// The row in `rows` the dragged rows go before, or `nil` if they'd land where they are.
     func destination(in rows: [LayerRow]) -> Int? {
         LayerList.destination(of: rows.map(\.id), moving: moving, gap: gap)
     }
 }
 
-/// A row's height, less the 1 pt gap after it.
 private let layerRowHeight: CGFloat = 28
 
 private struct LayerRowView: View {
@@ -599,7 +537,6 @@ private struct LayerRowView: View {
     let onLock: () -> Void
     let onDelete: () -> Void
     let onCrop: () -> Void
-    /// The name typed into the field, or `nil` when Escape cancelled it.
     let onRename: (String?) -> Void
     @State private var isHovered = false
     @Environment(\.colorSchemeContrast) private var contrast
@@ -611,7 +548,6 @@ private struct LayerRowView: View {
                 .frame(width: 10, height: layerRowHeight)
                 .contentShape(Rectangle())
                 .pointerStyle(isLifted ? .grabActive : .grabIdle)
-                // VoiceOver moves a layer with the row's Move Up and Move Down actions instead.
                 .accessibilityHidden(true)
             Image(systemName: row.symbol)
                 .font(.scaled(12, weight: .medium))
@@ -632,7 +568,6 @@ private struct LayerRowView: View {
                     .disabled(row.isLocked)
             }
             HStack(spacing: 0) {
-                // The lock shows while it's set; the lock and bin of an unlocked row show while the pointer is on it.
                 RowButton(symbol: row.isLocked ? "lock.fill" : "lock.open", isOn: row.isLocked, label: row.isLocked ? "Unlock" : "Lock", isShown: row.isLocked || isHovered, action: onLock)
                 RowButton(symbol: row.isHidden ? "eye.slash" : "eye", isOn: row.isHidden, label: row.isHidden ? "Show" : "Hide", action: onHide)
                 RowButton(symbol: "trash", isOn: false, label: "Delete", isShown: isHovered, action: onDelete)
@@ -643,7 +578,6 @@ private struct LayerRowView: View {
         .padding(.trailing, 4)
         .frame(height: layerRowHeight)
         .foregroundStyle(Theme.ink)
-        // Lighter under Increase Contrast too, but enough that the eye in a hidden row keeps 3:1.
         .opacity(row.isHidden && !isLifted ? (contrast == .increased ? 0.8 : 0.5) : 1)
         .background { background }
         .scaleEffect(isLifted ? 1.03 : 1)
@@ -652,7 +586,6 @@ private struct LayerRowView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(row.name))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        // The lock and bin hide until the pointer is on the row, so VoiceOver reaches them as actions too.
         .accessibilityAction(named: Text(row.isLocked ? "Unlock" : "Lock"), onLock)
         .accessibilityActions {
             if !row.isLocked {
@@ -675,7 +608,6 @@ private struct LayerRowView: View {
         }
     }
 
-    /// Selection blue at 14% with a 1 pt edge at 35%, solid under Increase Contrast.
     private func selectionFill(_ shape: RoundedRectangle) -> some View {
         shape
             .fill(Theme.selection.opacity(0.14))
@@ -683,7 +615,6 @@ private struct LayerRowView: View {
     }
 }
 
-/// The drag handle: two columns of three dots, 2.4 pt across, as on the board.
 private struct GripDots: View {
     var body: some View {
         VStack(spacing: 1.6) {
@@ -697,7 +628,6 @@ private struct GripDots: View {
     }
 }
 
-/// The Crop badge on a placed image with a crop of its own: click it to adjust the crop.
 private struct CropBadge: View {
     let action: () -> Void
     @FocusState private var focused: Bool
@@ -715,7 +645,6 @@ private struct CropBadge: View {
                 .opacity(isEnabled ? 1 : 0.5)
                 .contentShape(Rectangle())
         }
-        // As `RowButton` does: the accent halo, and telling the list it has focus, so the list doesn't draw its own halo too.
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .focused($focused)
@@ -726,20 +655,15 @@ private struct CropBadge: View {
     }
 }
 
-/// A layer's name edited in place, pre-filled and selected: Return or clicking away commits it, and Escape cancels.
 struct LayerNameField: View {
     let name: String
     let fontSize: CGFloat
     let onCommit: (String) -> Void
     let onCancel: () -> Void
     @State private var text: String
-    /// Set once it has committed or cancelled, so losing focus as it goes doesn't commit again.
     @State private var isDone = false
     @FocusState private var isFocused: Bool
-    /// Whether the focus came from the keyboard rather than a click, which shows itself in the selection, so only then
-    /// does the halo show, as it does on a Button.
     @State private var showsHalo = false
-    /// Whether one of the rows' buttons has focus, rather than the list itself.
     @State private var buttonFocused = false
 
     init(name: String, fontSize: CGFloat, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
@@ -764,7 +688,6 @@ struct LayerNameField: View {
                     finish(commit: true)
                 }
             }
-            // Focus once it's in the window; AppKit selects a field's text as it takes focus.
             .task { isFocused = true }
     }
 
@@ -781,9 +704,6 @@ struct LayerNameField: View {
     }
 }
 
-/// A row's eye, lock or bin. Unset, it's in a quieter grey; `isShown` false leaves its room empty until the pointer is on
-/// the row, so a plain row shows only its eye, as on the board.
-/// Whether any of the rows' buttons has focus, which the list reads so it draws its own halo only when it has focus itself.
 private struct RowButtonFocus: SwiftUI.PreferenceKey {
     static let defaultValue = false
 
@@ -816,7 +736,6 @@ private struct RowButton: View {
         .focused($focused)
         .focusHalo(focused && isEnabled, radius: Theme.Radius.tiny)
         .preference(key: RowButtonFocus.self, value: focused)
-        // A button that only shows on hover shows while Tab has reached it too, so the halo isn't round an empty space.
         .opacity(isShown || focused ? 1 : 0)
         .allowsHitTesting(isShown)
         .onHover { isHovered = $0 }

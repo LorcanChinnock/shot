@@ -22,7 +22,6 @@ private func palette(tool: EditorTool?, selection: Annotation? = nil, style: Edi
     #expect(Annotation(kind: .shape(.rectangle, rect: CGRect(x: 0, y: 0, width: 10, height: 10)), color: blue, lineWidth: 2).takesGlow)
     #expect(Annotation(kind: .freehand([.zero, CGPoint(x: 4, y: 4)]), color: blue, lineWidth: 2).takesGlow)
     #expect(!Annotation(kind: .highlight(CGRect(x: 0, y: 0, width: 10, height: 10)), color: blue, lineWidth: 2).takesGlow)
-    // Every tool whose marks start with the shared mark style can turn its glow off.
     #expect(EditorTool.allCases.filter(\.takesGlow) == [.arrow, .line, .shape, .pen, .counter])
 }
 
@@ -51,7 +50,6 @@ private func palette(tool: EditorTool?, selection: Annotation? = nil, style: Edi
     #expect(decoded.glows)
     #expect(decoded.style.shadow == mark.style.shadow)
 
-    // A mark saved before it had a style, with no objectStyle key at all.
     var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(arrow())) as? [String: Any])
     json.removeValue(forKey: "objectStyle")
     let old = try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: json))
@@ -121,7 +119,6 @@ private func palette(tool: EditorTool?, selection: Annotation? = nil, style: Edi
     #expect(highlight.style.shadow == nil)
 }
 
-/// The blue level 6 px below a 6 px blue arrow drawn over a red image, from 0 to 255.
 private func blueBelowTheStroke(of mark: Annotation) throws -> UInt8 {
     let doc = EditorDocument(base: solidImage(width: 200, height: 60), annotations: [mark])
     let image = try #require(AnnotationRenderer.flatten(doc))
@@ -136,15 +133,12 @@ private func blueBelowTheStroke(of mark: Annotation) throws -> UInt8 {
 }
 
 @Test func theSwitchAndTheStylePanelShareOneGlow() {
-    // The Style panel's Glow, given to a mark, is what the switch shows for the next one.
     var style = EditorStyle(objectStyles: [.mark: ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 1))])
     #expect(style.glow)
     #expect(palette(tool: .arrow, style: style).glow == true)
-    // Turning the switch off takes the glow out of the style new marks start with, so the next arrow doesn't glow.
     style.glow = false
     #expect(style.objectStyles[.mark] == nil)
     #expect(style.editorObjectStyle(for: .mark, scale: 1).shadow == nil)
-    // Turning it on gives new marks the Glow shadow, in points.
     style.glow = true
     #expect(style.objectStyles[.mark]?.shadow == ShadowPreset.glow.shadow(scale: 1))
 }
@@ -158,7 +152,6 @@ private func blueBelowTheStroke(of mark: Annotation) throws -> UInt8 {
 }
 
 @Test func aTunedGlowIsStillTheGlowNewMarksStartWith() {
-    // A glow made stronger in the Style panel still counts as glowing, and new marks start with it, not the preset.
     let tuned = Shadow(elevation: 18, opacity: 0.6, tint: .object, isOffset: false)
     let style = EditorStyle(objectStyles: [.mark: ObjectStyle(shadow: tuned)])
     #expect(style.glow)

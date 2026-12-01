@@ -1,28 +1,17 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// A `shot://` URL, which runs Shot from a launcher, the Shortcuts app or a script, and drives it in
-/// `perf.sh`. Every route is parsed here, so a typo in one fails a test rather than a run.
 public enum ShotURL: Equatable, Sendable {
-    /// `target` is the part of the screen to take, or `nil` to open the overlay on area. A `.screen` target takes the
-    /// screen under the pointer at once, with no overlay.
     case action(ShotAction, target: CaptureTarget? = nil)
-    /// Pauses or resumes the recording.
     case pause
     case gallery
-    /// `section` is the raw name of a Settings section, `nil` for none.
     case settings(section: String?)
-    /// Opens the welcome window again.
     case welcome
-    /// Takes a full-screen screenshot after counting down `seconds`.
     case captureTimer(seconds: Int)
     case edit(EditorRoute)
 
-    /// Releases register `shot`. Dev builds (ShotDev.app) register `shot-dev`, so the two can run side by side without
-    /// one answering URLs meant for the other.
     public static let schemes: Set<String> = ["shot", "shot-dev"]
 
-    /// The routes from before Screenshot and Record took a target.
     private static let captureAliases: [String: (ShotAction, CaptureTarget)] = [
         "capture-area": (.screenshot, .area),
         "capture-window": (.screenshot, .window),
@@ -32,7 +21,6 @@ public enum ShotURL: Equatable, Sendable {
     ]
 
     public enum ParseError: LocalizedError, Equatable {
-        /// Not a `shot://` URL at all, which is ignored.
         case notShot
         case missingPath(host: String)
         case unknownHost(String)
@@ -62,7 +50,6 @@ public enum ShotURL: Equatable, Sendable {
         case "gallery":
             self = .gallery
         case "settings":
-            // The gallery was once a Settings section, so links to it open the library.
             let section = value("section")
             self = section == "gallery" ? .gallery : .settings(section: section)
         case "welcome":
@@ -85,7 +72,6 @@ public enum ShotURL: Equatable, Sendable {
             if let (action, target) = Self.captureAliases[host] {
                 self = .action(action, target: target)
             } else if let action = ShotAction(rawValue: host) {
-                // `shot://record?full=1` predates `shot://record-fullscreen`; keep it working.
                 self = .action(action, target: action == .record && value("full") == "1" ? .screen : nil)
             } else {
                 throw .unknownHost(host)
@@ -94,7 +80,6 @@ public enum ShotURL: Equatable, Sendable {
     }
 }
 
-/// Which editor a file opens in: `shot://annotate` picks by file type, `shot://edit-video` always uses the video editor.
 public enum EditorRoute: Equatable, Sendable {
     case image(URL)
     case video(URL)

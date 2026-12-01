@@ -6,7 +6,6 @@ public enum LayerMove: Sendable {
 }
 
 extension Array where Element: Identifiable {
-    /// The elements, back to front, with those in `ids` moved one step or all the way. Selected elements keep their order among themselves.
     public func moving(_ ids: Set<Element.ID>, _ move: LayerMove) -> [Element] {
         var result = self
         var selected = result.map { ids.contains($0.id) }
@@ -29,7 +28,6 @@ extension Array where Element: Identifiable {
         return result
     }
 
-    /// The elements with those in `ids` lifted out and put back together at `index` among the rest, back to front.
     public func moving(_ ids: Set<Element.ID>, toIndex index: Int) -> [Element] {
         var rest = filter { !ids.contains($0.id) }
         rest.insert(contentsOf: filter { ids.contains($0.id) }, at: Swift.min(Swift.max(index, 0), rest.count))
@@ -38,15 +36,11 @@ extension Array where Element: Identifiable {
 }
 
 public enum LayerList {
-    /// Where a drop in a frontmost-first list of `count` layers puts the dragged rows, as the index `moving(_:toIndex:)`
-    /// takes: among the layers that stay, counted back to front. `destination` is the row they were dropped before.
     public static func backToFrontIndex(movingOffsets offsets: IndexSet, toOffset destination: Int, count: Int) -> Int {
         let frontIndex = destination - offsets.filter { $0 < destination }.count
         return count - offsets.count - frontIndex
     }
 
-    /// The `destination` that drops the rows in `moving` into the gap before the `gap`th of the rows that stay, as
-    /// `backToFrontIndex` takes it, or `nil` when they'd land where they are.
     public static func destination<ID: Hashable>(of ids: [ID], moving: Set<ID>, gap: Int) -> Int? {
         var rest = ids.filter { !moving.contains($0) }
         let staying = rest
@@ -59,7 +53,6 @@ public enum LayerList {
 }
 
 extension Annotation {
-    /// The SF Symbol for it in the layers panel and the video editor's tracks.
     public var layerSymbol: String {
         switch kind {
         case .arrow: "arrow.up.right"
@@ -77,7 +70,6 @@ extension Annotation {
         }
     }
 
-    /// Where drawing it changes the canvas: what it paints, or for a spotlight, everywhere, since the spotlights share one dim.
     public func drawnArea() -> CGRect {
         if case .spotlight = kind {
             return .infinite
@@ -86,33 +78,24 @@ extension Annotation {
     }
 }
 
-/// Where a clip dragged up or down the lanes lands.
 public enum LaneDrop: Equatable, Sendable {
-    /// Onto the track at this index of `tracks`, or a new one just above it where that's locked, taken or of another kind.
     case onto(Int)
-    /// Onto a new track put at this index of `tracks`.
     case insert(Int)
 }
 
 extension Project {
-    /// The overlay tracks, back to front.
     public var overlayTracks: [Track] {
         tracks.filter { $0.kind == .overlay }
     }
 
-    /// The tracks above the main one, annotations and pictures, which draw in this order, bottom first.
     public var stackedTrackIndices: [Int] {
         tracks.indices.filter { $0 != 0 && tracks[$0].kind != .audio }
     }
 
-    /// The id of the track clip or annotation clip `id` is on.
     public func trackID(of id: UUID) -> UUID? {
         tracks.first { $0.annotations.contains { $0.id == id } || $0.clips.contains { $0.id == id } }?.id
     }
 
-    /// Moves clip `id`, an annotation or a picture off the main track, to start at `start` on the track `drop` picks, as dragging
-    /// it up or down the lanes does, snapping as `moving(clip:toStart:snapWithin:snapTo:)` does. A picture's sound stays on its
-    /// own track and moves with it in time. The track it leaves goes if that empties it. Nil when it can't move.
     public func moving(clip id: UUID, toStart start: Double, onto drop: LaneDrop, snapWithin threshold: Double? = nil, snapTo extra: [Double] = []) -> Project? {
         guard let source = tracks.firstIndex(where: { $0.annotations.contains { $0.id == id } || $0.clips.contains { $0.id == id } }),
               source != 0, tracks[source].kind != .audio else {
@@ -153,7 +136,6 @@ extension Project {
                 result.tracks.insert(Track(kind: kind), at: target)
             }
         case let .insert(index):
-            // A new track right next to one it would leave empty is that track, which keeps its lock and visibility.
             if alone, index == source || index == source + 1 {
                 return stayPut()
             }
@@ -182,8 +164,6 @@ extension Project {
         return result
     }
 
-    /// Moves clip `id`, an annotation or a picture off the main track, one lane up or down, or to the top or bottom lane, keeping
-    /// its time. At the top or bottom it takes a lane of its own unless it's already alone there. Nil when it can't move.
     public func moving(clip id: UUID, _ move: LayerMove) -> Project? {
         guard let source = tracks.firstIndex(where: { $0.annotations.contains { $0.id == id } || $0.clips.contains { $0.id == id } }),
               let start = annotationClip(id)?.start ?? clip(id)?.start else {
@@ -203,7 +183,6 @@ extension Project {
         return moved
     }
 
-    /// Moves clip `id` onto the lane of track `index`, or onto a new one just under it where that can't take it.
     private func movingDown(_ id: UUID, toStart start: Double, onto index: Int?) -> Project? {
         guard let index, let onto = moving(clip: id, toStart: start, onto: .onto(index)) else {
             return nil
@@ -211,7 +190,6 @@ extension Project {
         return onto.trackID(of: id) == tracks[index].id ? onto : moving(clip: id, toStart: start, onto: .insert(index))
     }
 
-    /// Removes every annotation on the overlay tracks in `ids`, and the tracks.
     public func deletingOverlays(_ ids: Set<UUID>) -> Project {
         var result = self
         result.tracks.removeAll { $0.kind == .overlay && ids.contains($0.id) }
@@ -219,16 +197,11 @@ extension Project {
     }
 }
 
-/// What the Layers panel's Frame row shows on its right: the crop's shape when it's one the crop tool offers, such as
-/// "16:9" or "3:4", else the pixels it keeps, "1,480 × 560".
 public enum FrameRowDetail {
-    /// The shapes named by ratio, landscape and portrait, as width over height.
     static let named: [(name: String, width: CGFloat, height: CGFloat)] = [
         ("1:1", 1, 1), ("4:3", 4, 3), ("3:4", 3, 4), ("16:9", 16, 9), ("9:16", 9, 16),
     ]
 
-    /// The label for a crop of `size` pixels. A crop is a named shape when either side is within a pixel of it, since
-    /// crops land on whole pixels.
     public static func label(for size: CGSize, locale: Locale = .current) -> String {
         guard size.width >= 1, size.height >= 1 else {
             return ""

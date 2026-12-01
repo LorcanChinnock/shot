@@ -9,6 +9,5 @@ import Testing
         let combo = KeyCombo(keyCode: 21, modifiers: modifiers)
         #expect(KeyCombo(keyCode: 21, eventFlags: combo.eventFlags) == combo)
     }
-    // NSEvent.ModifierFlags share CGEventFlags' bits: ⌘ is 1 << 20.
     #expect(KeyCombo(keyCode: 21, eventFlags: CGEventFlags(rawValue: 1 << 20)).modifiers == KeyCombo.command)
 }

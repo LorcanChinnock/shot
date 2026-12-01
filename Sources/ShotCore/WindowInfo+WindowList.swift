@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 
 extension WindowInfo {
-    /// Keeps normal-layer windows of other apps that are at least 40 × 40 pt.
     public static func parse(_ list: [[String: Any]], excludingPID: pid_t) -> [WindowInfo] {
         list.compactMap { entry in
             guard (entry[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,

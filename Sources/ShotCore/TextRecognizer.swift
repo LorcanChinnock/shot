@@ -5,8 +5,6 @@ import os
 
 private let log = Logger.shot("text")
 
-/// Vision blocks the thread a read runs on while it waits for work of its own, so reads at once can take every thread
-/// Swift's concurrency has on a Mac with few cores, and never finish: CI's 3-core virtual machine hung that way.
 private let reads = Turns()
 
 private actor Turns {
@@ -28,8 +26,6 @@ private actor Turns {
     }
 }
 
-/// Reads the text in an image with Vision, on the device: nothing leaves the Mac. Boxes come back in the image's
-/// pixels with a top-left origin, rounded out to whole pixels, so a box covers all of its text.
 public enum TextRecognizer {
     public static func recognize(_ image: CGImage) async throws -> CaptureText {
         do {
@@ -37,8 +33,6 @@ public enum TextRecognizer {
         } catch is CancellationError {
             throw CancellationError()
         } catch let accurateError {
-            // The accurate model can't run everywhere: in a macOS 27 virtual machine, with no Neural Engine, it fails to
-            // compile on every device. The fast one still reads screen text, which is clean.
             log.error("Accurate text recognition failed, so reading with the fast one: \(accurateError, privacy: .public)")
             do {
                 return try await recognize(image, level: .fast)
@@ -48,7 +42,6 @@ public enum TextRecognizer {
         }
     }
 
-    /// The text in `image`, read at `level` alone.
     static func recognize(_ image: CGImage, level: RecognizeTextRequest.RecognitionLevel) async throws -> CaptureText {
         let observations = try await reads.oneAtATime {
             var request = RecognizeTextRequest()
@@ -75,7 +68,6 @@ public enum TextRecognizer {
         return CaptureText(width: image.width, height: image.height, lines: CaptureText.readingOrder(lines))
     }
 
-    /// The text in the image file at `url`, or `nil` when it isn't an image. A GIF's first frame.
     public static func recognize(fileAt url: URL) async throws -> CaptureText? {
         guard let image = ImageCodec.image(at: url) else {
             return nil

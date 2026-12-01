@@ -1,11 +1,8 @@
 ---
-/** A one-line shell command on the dark band, with a Copy button that says Copied ✓. */
 interface Props {
   command: string;
 }
 const { command } = Astro.props;
-// Let a long command wrap after its slashes and before the dots in its address on narrow screens,
-// instead of scrolling out of sight or breaking in the middle of a word.
 const parts = command.split(/(?<=\/)|(?=\.)/);
 ---
 
@@ -24,7 +21,6 @@ const parts = command.split(/(?<=\/)|(?=\.)/);
     border-radius: 14px;
   }
   code { flex: 1; min-width: 0; font: 600 13.5px/1.45 var(--mono); overflow-wrap: anywhere; }
-  /* Generated content, so selecting the command (triple-click included) never picks up the prompt. */
   code::before { content: '$ '; color: var(--accent); font-weight: 700; }
   button {
     flex: none; min-width: 84px; min-height: 36px; padding: 7px 13px;
@@ -46,7 +42,6 @@ const parts = command.split(/(?<=\/)|(?=\.)/);
 
 <script>
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    // Screen readers don't reliably read a button's new label, so the live region says it too.
     const status = button.nextElementSibling!;
     let reset: ReturnType<typeof setTimeout> | undefined;
     button.addEventListener('click', async () => {

@@ -1,8 +1,6 @@
 import ShotCore
 import SwiftUI
 
-/// The settings every view reads, refreshed in the same update as any write to the defaults. `@AppStorage` catches up an
-/// update later, so a view combining it with other state could briefly show a combination that never existed.
 @MainActor
 @Observable
 final class SettingsStore {
@@ -15,7 +13,6 @@ final class SettingsStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         reload()
-        // Posted on the writing thread before the write returns, so writes from the main thread land in the same update.
         observers.append(NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: defaults, queue: nil) { [weak self] _ in
             if Thread.isMainThread {
                 MainActor.assumeIsolated { self?.reload() }
@@ -23,7 +20,6 @@ final class SettingsStore {
                 Task { @MainActor in self?.reload() }
             }
         })
-        // Other processes, such as `defaults write`, don't post that notification here.
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         })
@@ -42,18 +38,14 @@ final class SettingsStore {
         for key in Preferences.defaults.keys {
             fresh[key] = defaults.object(forKey: key)
         }
-        // Unrelated writes, such as window positions, shouldn't redraw every settings view.
         if !(fresh as NSDictionary).isEqual(to: values) {
             values = fresh
         }
     }
 }
 
-/// The defaults `Setting` falls back to, worked out once.
 @MainActor private let registeredDefaults = Preferences.defaults
 
-/// A setting in a view, declared like `@AppStorage` but read from `SettingsStore`. `@Setting(key) var name: Type` takes
-/// the default `Preferences` registers for `key`, so it's written in one place; an enum is stored as its raw value.
 @MainActor
 @propertyWrapper
 struct Setting<Value> {
@@ -62,7 +54,6 @@ struct Setting<Value> {
     private let read: (Any?) -> Value?
     private let write: (Value) -> Any
 
-    /// For a key with no registered default, such as a shortcut's.
     init(wrappedValue: Value, _ key: String) {
         self.key = key
         fallback = wrappedValue
@@ -70,7 +61,6 @@ struct Setting<Value> {
         write = { $0 }
     }
 
-    /// For a key `Preferences.defaults` registers, which a test checks every such `@Setting` is.
     init(_ key: String) {
         guard let fallback = registeredDefaults[key] as? Value else {
             preconditionFailure("\(key) has no registered default of type \(Value.self)")
@@ -89,7 +79,6 @@ struct Setting<Value> {
 }
 
 extension Setting where Value: RawRepresentable, Value.RawValue == String {
-    /// An enum stored as its raw value, falling back to the registered default when the stored one isn't a case.
     init(_ key: String) {
         guard let fallback = (registeredDefaults[key] as? String).flatMap({ Value(rawValue: $0) }) else {
             preconditionFailure("\(key) has no registered default that is a \(Value.self)")

@@ -6,11 +6,8 @@ import SwiftUI
 
 private let log = Logger.shot("welcome")
 
-/// The first-launch window: Screen Recording and Accessibility access, the macOS screenshot keys and Open at login, then a first capture.
-/// Closing it never changes anything on the Mac.
 @MainActor
 enum WelcomeWindow {
-    /// The board's window, grown with Settings › Text size so the larger text still fits.
     static func size(_ textSize: TextSize) -> NSSize {
         let scale = CGFloat(textSize.scale)
         return NSSize(width: (808 * scale).rounded(), height: (548 * scale).rounded())
@@ -20,14 +17,10 @@ enum WelcomeWindow {
     private static var model: WelcomeModel?
     private static var closeObserver: NSObjectProtocol?
 
-    /// Saved by `loadProgress()` at launch, so it's always there afterwards.
     static var progress: OnboardingProgress {
         OnboardingProgress(rawValue: UserDefaults.standard.string(forKey: PreferenceKey.onboarding) ?? "") ?? .done
     }
 
-    /// Works out and saves the progress. Call first at launch: launch saves `gaveBackTextCaptureKey` every time, which
-    /// would make a first launch look like an earlier user's. Reads the saved domain, since `UserDefaults` also answers
-    /// with registered defaults.
     static func loadProgress() {
         let saved = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain(forName:)) ?? [:]
         let progress = OnboardingProgress(saved: saved[PreferenceKey.onboarding] as? String, hasSavedSettings: Preferences.hasSavedSettings(saved.keys))
@@ -35,8 +28,6 @@ enum WelcomeWindow {
         log.notice("Onboarding: \(progress.rawValue, privacy: .public)")
     }
 
-    /// Opens the steps still to do, at launch or after a capture fails: all of them for someone new, otherwise Screen
-    /// Recording access while it's missing.
     static func showIfNeeded() {
         let steps = progress.steps(hasPermission: Permissions.hasScreenCapture, hasAccessibility: Permissions.hasAccessibility)
         if !steps.isEmpty {
@@ -44,12 +35,10 @@ enum WelcomeWindow {
         }
     }
 
-    /// Opens it again from Settings or `shot://welcome`, starting from the current settings. Closing it changes nothing.
     static func showAgain() {
         show(OnboardingProgress.replaySteps(hasPermission: Permissions.hasScreenCapture, hasAccessibility: Permissions.hasAccessibility), replay: true)
     }
 
-    /// Called when a capture finishes, so the Try it step can say it worked.
     static func captureFinished() {
         guard let model, let window, model.step == .tryIt, !model.captured else {
             return
@@ -77,7 +66,6 @@ enum WelcomeWindow {
         window?.close()
     }
 
-    /// Someone new closing it at the setup step is done with it, and macOS keeps its keys. Login items are left alone.
     private static func closed() {
         if let model {
             model.stop()
@@ -108,11 +96,7 @@ private final class WelcomeModel {
     var index = 0
     var hasPermission = Permissions.hasScreenCapture
     var hasAccessibility = Permissions.hasAccessibility
-    /// Set once Grant or Open Settings sent the user to System Settings. macOS can report access only after a
-    /// relaunch, so from then on the step asks for one rather than waiting for the check below.
     var visitedSettings = Permissions.requestedScreenCapture
-    /// Set once Grant, or Allow… in Settings › About, has asked. It clears Shot's entry first, so a second Grant would
-    /// wipe a grant made since.
     var requestedAccess = Permissions.requestedScreenCapture
     var usesSystemKeys: Bool
     var opensAtLogin: Bool
@@ -124,11 +108,9 @@ private final class WelcomeModel {
     init(steps: [OnboardingStep], replay: Bool) {
         self.steps = steps
         self.replay = replay
-        // Someone new sees the defaults; opened again, it shows what's set now.
         usesSystemKeys = replay ? Preferences().replacesSystemScreenshots : true
         opensAtLogin = replay ? SMAppService.mainApp.status == .enabled : true
         if steps.contains(where: { $0 == .permission || $0 == .accessibility }) {
-            // Only while the window is open, so access granted in System Settings shows up without a click.
             permissionCheck = Task { [weak self] in
                 while !Task.isCancelled, let self {
                     try? await Task.sleep(for: .seconds(1))
@@ -145,8 +127,6 @@ private final class WelcomeModel {
 
     var canGoBack: Bool { index > 0 }
 
-    /// Back to the step before, which the board's footer offers. Nothing is undone: Continue on setup applies its
-    /// choices again.
     func back() {
         if canGoBack {
             index -= 1
@@ -161,7 +141,6 @@ private final class WelcomeModel {
         }
     }
 
-    /// Applies both choices, then moves on to Try it.
     func finishSetup() {
         SystemShortcuts.useShot(usesSystemKeys)
         let service = SMAppService.mainApp
@@ -182,8 +161,6 @@ private final class WelcomeModel {
     }
 }
 
-/// Library & Settings › Welcome: the steps in the title bar, the step's title, words and controls on the left, a picture
-/// on the right, and its buttons along the bottom with Back on the left.
 private struct WelcomeView: View {
     let model: WelcomeModel
 
@@ -204,7 +181,6 @@ private struct WelcomeView: View {
     }
 }
 
-/// One step's layout, the same for every step as the board's Make it yours.
 private struct StepPage<Content: View, Picture: View, Leading: View, Trailing: View>: View {
     let model: WelcomeModel
     let title: LocalizedStringResource
@@ -258,7 +234,6 @@ private struct StepPage<Content: View, Picture: View, Leading: View, Trailing: V
             .padding(.top, 18)
             .padding(.bottom, 24)
         }
-        // VoiceOver starts each step at its title.
         .onAppear { titleFocused = true }
     }
 }
@@ -320,8 +295,6 @@ private struct PermissionStep: View {
                 .fixedSize()
             }
         } trailing: {
-            // Only Grant puts Shot in the System Settings list, so Open Settings leaves it. Once it has asked, it goes:
-            // macOS can keep reporting access as missing until the relaunch, and asking again would wipe the grant.
             let asks = !model.hasPermission && !model.requestedAccess
             Button("Relaunch") { Permissions.relaunch() }
                 .buttonStyle(ThemeButtonStyle(asks ? .secondary : .main, large: true))
@@ -382,7 +355,6 @@ private struct AccessibilityStep: View {
 private struct SetupStep: View {
     @Bindable var model: WelcomeModel
 
-    /// The keys Shot uses when macOS keeps its own.
     private var ownKeys: String {
         let keys = [ShotAction.screenshot, .record].compactMap { $0.defaultCombo(replacingSystemScreenshots: false)?.displayString }
         return keys.formatted(.list(type: .and))
@@ -466,7 +438,6 @@ private struct TryItStep: View {
     }
 }
 
-/// A numbered row in a step's grouped panel.
 private struct Instruction: View {
     let number: Int
     let text: LocalizedStringResource
@@ -491,7 +462,6 @@ private struct Instruction: View {
     }
 }
 
-/// A row of Try it's tips, its icon in ink.
 private struct Tip: View {
     let symbol: String
     let text: LocalizedStringResource
@@ -514,10 +484,6 @@ private struct Tip: View {
     }
 }
 
-// MARK: Step indicator
-
-/// The steps, centred in the title bar: a tick for each one done, the step showing numbered on the accent, and the rest
-/// numbered in outline, joined by short lines.
 private struct StepIndicator: View {
     let items: [OnboardingIndicatorItem]
 
@@ -592,7 +558,6 @@ private struct StepIndicatorItem: View {
 }
 
 extension OnboardingStep {
-    /// The step's name in the title bar.
     fileprivate var name: String {
         switch self {
         case .permission: String(localized: "Permission")
@@ -603,9 +568,6 @@ extension OnboardingStep {
     }
 }
 
-// MARK: Pictures
-
-/// A big key, white with an ink outline and a hard drop, as the board draws the shortcut.
 private struct BigKeycap: View {
     let label: String
     @Environment(\.displayScale) private var scale
@@ -638,7 +600,6 @@ private struct BigKeycaps: View {
     }
 }
 
-/// A shortcut on a quiet tile, then what it does. The tiles share one width, so the words line up.
 private struct PictureLine: View {
     let keys: String
     let text: String
@@ -662,8 +623,6 @@ private struct PictureLine: View {
     }
 }
 
-/// Setup's picture: the screenshot keys, then what each shortcut does. It follows the first switch, so it shows the keys
-/// Shot will use.
 private struct ShortcutPicture: View {
     let usesSystemKeys: Bool
 
@@ -684,7 +643,6 @@ private struct ShortcutPicture: View {
     var body: some View {
         let screenshot = combo(.screenshot)
         let record = combo(.record)
-        // The keys and the lines share a left edge, and the whole group is centred.
         VStack(alignment: .leading, spacing: 22) {
             if let screenshot {
                 BigKeycaps(keys: screenshot.keycaps)
@@ -702,7 +660,6 @@ private struct ShortcutPicture: View {
     }
 }
 
-/// The permission steps' picture: the list in System Settings with Shot's switch on, under a row of another app.
 private struct PermissionPicture: View {
     let list: LocalizedStringResource
     let isOn: Bool
@@ -745,8 +702,6 @@ private struct PermissionPicture: View {
     }
 }
 
-/// Try it's picture: the screenshot keys over a small screen with an area being picked, drawn as the overlay draws it
-/// (Capture › Area capture). Once the capture is done, the dim lifts and the area shows a tick.
 private struct TryItPicture: View {
     let keys: [String]?
     let captured: Bool
@@ -762,8 +717,6 @@ private struct TryItPicture: View {
     }
 }
 
-/// A screen in miniature, a window on it, and an area dragged across the window, with the overlay's dim, edge, handles,
-/// size chip and crosshair.
 private struct AreaPickPicture: View {
     let captured: Bool
 
@@ -802,12 +755,10 @@ private struct AreaPickPicture: View {
         .animation(.easeOut(duration: 0.25), value: captured)
     }
 
-    /// The screen's own colours, lighter than the window's fills in dark mode so the dim shows over them.
     private static let wallpaper = Color(light: Color(hex: 0xE4E0D8), dark: Color(hex: 0x4A4A52))
     private static let windowFill = Color(light: .white, dark: Color(hex: 0x66666E))
     private static let textLine = Color(light: Color(hex: 0xE4E0D8), dark: Color(hex: 0x86868D))
 
-    /// A plain window on the desktop, with lines standing in for its text.
     private var desktop: some View {
         ZStack(alignment: .topLeading) {
             Self.wallpaper
@@ -827,7 +778,6 @@ private struct AreaPickPicture: View {
         }
     }
 
-    /// The overlay's dim outside the area.
     private var dim: some View {
         Path { path in
             path.addRect(CGRect(origin: .zero, size: Self.screen))
@@ -836,7 +786,6 @@ private struct AreaPickPicture: View {
         .fill(Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255).opacity(0.42), style: FillStyle(eoFill: true))
     }
 
-    /// 1 pt white just outside the area, then 1 pt dark outside that.
     private var edge: some View {
         let area = Self.area
         return ZStack(alignment: .topLeading) {
@@ -849,7 +798,6 @@ private struct AreaPickPicture: View {
         }
     }
 
-    /// White circles with an ink edge at the corners and the middle of each side, except the corner under the pointer.
     private var handles: some View {
         let area = Self.area
         let points = [
@@ -868,7 +816,6 @@ private struct AreaPickPicture: View {
         }
     }
 
-    /// The area's size in pixels, above its top-left corner, as the overlay's size chip shows it.
     private var sizeChip: some View {
         Text(verbatim: "1280 × 720")
             .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -881,7 +828,6 @@ private struct AreaPickPicture: View {
     }
 }
 
-/// The overlay's crosshair: white under ink, with a gap in the middle.
 private struct Crosshair: View {
     static let size: CGFloat = 18
 

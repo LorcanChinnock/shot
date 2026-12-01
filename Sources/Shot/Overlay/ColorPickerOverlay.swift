@@ -1,12 +1,8 @@
 import AppKit
 import ShotCore
 
-/// Pick Colour's loupe over a still of every display (Capture › Permission card, colour loupe…): the pixels round the
-/// pointer in a round grid centred on it, the middle pixel's colour and hex in a label below, and a hint. A click, Return or
-/// Space picks the middle pixel, the arrow keys move the pointer a pixel at a time, and Esc cancels.
 @MainActor
 final class ColorPickerOverlay {
-    /// What the pick is for, which the hint names: copying its hex, or setting a colour in the editor.
     enum Purpose {
         case copy
         case pick
@@ -21,11 +17,8 @@ final class ColorPickerOverlay {
         self.purpose = purpose
     }
 
-    /// The colour of the pixel picked on one of `displays`, in sRGB, or nil when the person cancels. Each display needs its
-    /// frozen image.
     static func pick(displays: [OverlayDisplay], purpose: Purpose) async -> RGBA? {
         let overlay = ColorPickerOverlay(purpose: purpose)
-        // The views hold the overlay unowned; keep it alive until the person picks or cancels.
         let color = await withCheckedContinuation { continuation in
             overlay.continuation = continuation
             overlay.show(displays)
@@ -50,7 +43,6 @@ final class ColorPickerOverlay {
             let bounds = NSRect(origin: .zero, size: display.frame.size)
             let content = NSView(frame: bounds)
             content.wantsLayer = true
-            // The still sits in its own view, so moving the loupe doesn't redraw it.
             let frozen = NSImageView(frame: bounds)
             frozen.image = NSImage(cgImage: image, size: bounds.size)
             frozen.imageScaling = .scaleAxesIndependently
@@ -97,12 +89,10 @@ final class ColorPickerOverlay {
     }
 }
 
-/// One display's loupe. The pointer is hidden while it's on the overlay, since the loupe's middle cell marks the pixel.
 final class ColorPickerView: NSView {
     private let image: CGImage
     private let scale: CGFloat
     private unowned let overlay: ColorPickerOverlay
-    /// Where the pointer is in this view, or nil while it's on another display.
     var pointer: CGPoint? {
         didSet {
             let hex = color?.hex
@@ -151,7 +141,6 @@ final class ColorPickerView: NSView {
     }
 
     override func mouseExited(with event: NSEvent) {
-        // A tracking area added under the pointer can report an exit straight away; only a real one clears the loupe.
         if let window, NSMouseInRect(NSEvent.mouseLocation, window.frame, false) {
             return
         }
@@ -173,7 +162,6 @@ final class ColorPickerView: NSView {
         overlay.finish(nil)
     }
 
-    /// Esc can arrive as this rather than as a key press, as in the pin and recording panels.
     override func cancelOperation(_ sender: Any?) {
         overlay.finish(nil)
     }
@@ -185,7 +173,6 @@ final class ColorPickerView: NSView {
         case 36, 76, 49:
             overlay.finish(color)
         case 123, 124, 125, 126:
-            // One device pixel a press, or ten with Shift, so a pixel can be reached exactly without the mouse.
             let step = (event.modifierFlags.contains(.shift) ? 10 : 1) / scale
             let dx: CGFloat = event.keyCode == 123 ? -step : event.keyCode == 124 ? step : 0
             let dy: CGFloat = event.keyCode == 125 ? -step : event.keyCode == 126 ? step : 0
@@ -195,7 +182,6 @@ final class ColorPickerView: NSView {
         }
     }
 
-    /// Moves the pointer itself, so the next mouse move carries on from there, and says the new colour to VoiceOver.
     private func nudge(dx: CGFloat, dy: CGFloat) {
         guard let window else {
             return
@@ -206,7 +192,6 @@ final class ColorPickerView: NSView {
         let onScreen = window.convertPoint(toScreen: convert(moved, to: nil))
         let primaryHeight = NSScreen.screens.first?.frame.maxY ?? 0
         CGWarpMouseCursorPosition(CGPoint(x: onScreen.x, y: primaryHeight - onScreen.y))
-        // A warp holds back mouse events for a moment; let them through at once.
         CGAssociateMouseAndMouseCursorPosition(1)
         pointer = moved
         needsDisplay = true
@@ -220,7 +205,6 @@ final class ColorPickerView: NSView {
 
     private var imageSize: CGSize { CGSize(width: image.width, height: image.height) }
 
-    /// The colour of the device pixel under the pointer.
     private var color: RGBA? {
         guard let pointer else {
             return nil
@@ -255,7 +239,6 @@ final class ColorPickerView: NSView {
         let layout = ColorLoupe.layout(pointer: pointer, side: side, outset: outset, label: labelSize, hint: hintSize, in: bounds)
         let loupe = layout.loupe
 
-        // The rings, with the board's `0 12px 28px rgba(0,0,0,0.3)` under the outer one.
         ctx.saveGState()
         let shadow = NSShadow()
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
@@ -268,7 +251,6 @@ final class ColorPickerView: NSView {
         ctx.setFillColor(NSColor.white.cgColor)
         ctx.fillEllipse(in: loupe.insetBy(dx: -3, dy: -3))
 
-        // The pixels, one a cell. A pixel near the screen's edge stays in the middle, with black beyond the edge.
         ctx.saveGState()
         ctx.addEllipse(in: loupe)
         ctx.clip()
@@ -279,8 +261,6 @@ final class ColorPickerView: NSView {
             ctx.interpolationQuality = .none
             ctx.draw(crop, in: placed.rect)
         }
-        // The board's grid is ink at 6%, which vanishes over dark pixels, so it's mid-grey to show over both, as in the
-        // area overlay's loupe.
         ctx.setFillColor(NSColor(white: 0.5, alpha: 0.3).cgColor)
         let hairline = 1 / backing
         for step in 1..<Loupe.cells {
@@ -288,7 +268,6 @@ final class ColorPickerView: NSView {
             ctx.fill(CGRect(x: loupe.minX + offset - hairline / 2, y: loupe.minY, width: hairline, height: side))
             ctx.fill(CGRect(x: loupe.minX, y: loupe.minY + offset - hairline / 2, width: side, height: hairline))
         }
-        // The middle pixel: 1.5 pt of ink round it, then 1.5 pt of white, both outside it so its colour shows whole.
         let middle = CGFloat(Loupe.cells / 2)
         let centre = CGRect(x: loupe.minX + middle * cell, y: loupe.minY + middle * cell, width: cell, height: cell)
         ctx.setStrokeColor(NSColor.white.cgColor)
@@ -298,7 +277,6 @@ final class ColorPickerView: NSView {
         ctx.stroke(centre.insetBy(dx: -inkRing / 2, dy: -inkRing / 2))
         ctx.restoreGState()
 
-        // The label: a floating-panel pill with a swatch of the colour and its hex.
         let label = layout.label
         let pill = NSBezierPath(roundedRect: label, xRadius: 9, yRadius: 9)
         FloatingPanel.fillNS(0.92, solid: FloatingPanel.solidNS).setFill()
@@ -316,8 +294,6 @@ final class ColorPickerView: NSView {
         swatchEdge.stroke()
         hex.draw(at: CGPoint(x: swatchRect.maxX + 8, y: (label.midY - hexSize.height / 2).rounded()))
 
-        // The hint, on a light pill so it reads over the dark label and any content; solid with Increase Contrast or
-        // Reduce Transparency.
         let hintRect = layout.hint
         let hintPill = NSBezierPath(roundedRect: hintRect, xRadius: 8, yRadius: 8)
         NSColor.white.withAlphaComponent(FloatingPanel.solidNS ? 1 : 0.85).setFill()
@@ -337,9 +313,7 @@ final class ColorPickerView: NSView {
         }
     }
 
-    /// The board's hint text, `#3A393F`.
     private static let hintText = NSColor(srgbRed: 0x3A / 255, green: 0x39 / 255, blue: 0x3F / 255, alpha: 1)
 
-    /// An empty cursor: the loupe's middle cell shows where the pointer is.
     static let cursor = NSCursor(image: NSImage(size: NSSize(width: 1, height: 1)), hotSpot: .zero)
 }

@@ -27,7 +27,6 @@ import Testing
 
 @Test func resizingACroppedImageScalesTheWholeImageWithIt() {
     let crop = ImageCrop(left: 0.25, top: 0, right: 0.25, bottom: 0.5)
-    // Half the width and half the height are left, so the whole image is twice the visible size each way.
     let visible = CGRect(x: 10, y: 20, width: 300, height: 80)
     #expect(crop.fullRect(forVisible: visible) == CGRect(x: -140, y: 20, width: 600, height: 160))
     let doubled = CGRect(x: 10, y: 20, width: 600, height: 160)

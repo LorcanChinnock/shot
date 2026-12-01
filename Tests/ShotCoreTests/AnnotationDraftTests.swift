@@ -98,7 +98,6 @@ private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y 
 @Test func notesTakeTheNoteColourAndBothAlignments() throws {
     let note = try #require(draft(.note, to: CGPoint(x: 200, y: 100)))
     #expect(note.color == style.noteColor)
-    // A note keeps its own alignment, not the text's.
     #expect(note.alignment == .right)
     #expect(note.verticalAlignment == .bottom)
     #expect(note.text == "")
@@ -109,8 +108,6 @@ private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y 
         #expect(draft(tool, to: CGPoint(x: 40, y: 30)) == nil)
     }
 }
-
-// MARK: Finishing a pen stroke
 
 private let wobbly = (0...20).map { i in CGPoint(x: CGFloat(i) * 5, y: 50 + (i.isMultiple(of: 2) ? 1 : -1)) }
 

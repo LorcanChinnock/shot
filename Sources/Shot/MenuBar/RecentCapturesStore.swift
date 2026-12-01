@@ -1,8 +1,6 @@
 import Foundation
 import ShotCore
 
-/// The menu's newest captures and their small pictures. It reads the save folder and decodes off the main thread, and keeps
-/// what it found, so opening the menu shows the last pictures at once and swaps in anything newer when it arrives.
 @MainActor
 final class RecentCapturesStore {
     struct Entry {
@@ -10,7 +8,6 @@ final class RecentCapturesStore {
         var thumbnail: Thumbnail?
     }
 
-    /// Enough for a 60 × 40 pt thumbnail of a tall or wide capture at 2×.
     private static let maxPixels = 240
 
     private(set) var entries: [Entry] = []

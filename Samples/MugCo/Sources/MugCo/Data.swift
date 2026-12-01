@@ -1,8 +1,5 @@
 import Foundation
 
-// Everything here is made up. The email address uses example.com and the card number is a well-known test number,
-// so a capture of the app is safe to publish.
-
 struct Message: Identifiable {
     let id = UUID()
     let fromCustomer: Bool
