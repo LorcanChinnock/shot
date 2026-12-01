@@ -17,7 +17,9 @@ group: Capture
 
 To wait first, click **Delay** (the timer) on the bar or press <kbd>D</kbd> to step through Off, 3, 5 and 10 seconds. After you pick, a small panel in the middle of the area counts down in a yellow ring, then recording starts. It is back to Off the next time.
 
-The camera bubble, microphone and cursor are on or off as you set them in **Settings › Recording**.
+The bar has a **Microphone** and a **Camera** switch while you're in Record mode. They start as you set them in **Settings › Recording**, and one that's off has its icon struck through. Click one to change it for this recording only, and Settings stays as it was. The first time you turn one on, macOS asks if Shot may use it. There's no Camera switch when you record a single window, since a window recording has no camera bubble.
+
+With the camera on, point at its switch and the bar reminds you to hold <kbd>⌥</kbd> as you pick, to place the camera bubble. The cursor, **Mac sound** and frame rate are set in **Settings › Recording**, or in the check step below.
 
 ## Check everything before you start
 
@@ -25,7 +27,7 @@ Hold <kbd>⌥</kbd> as you finish picking an area or window. The rest of the scr
 
 - move and resize the frame with its handles, or drag the grip above it. If you picked an area with a ratio, the handles keep it, and the size shows the ratio. From the keyboard, the arrow keys move the frame and <kbd>⌥</kbd> with the arrow keys resizes it, with <kbd>Shift</kbd> for a point at a time. VoiceOver has the same moves as actions on the bar.
 - switch between an area, a window and the full screen.
-- turn the microphone, camera bubble, **Mac sound** and **Cursor** on or off, just for this recording. One that's off has its icon struck through. With the microphone on, the bars under its name move as you speak, so you can check it's working before you start.
+- turn the microphone, camera bubble, **Mac sound** and **Cursor** on or off, just for this recording. The microphone and camera start as you set them on the bar. One that's off has its icon struck through. With the microphone on, the bars under its name move as you speak, so you can check it's working before you start.
 - pick the frame rate for this recording from the menu that shows it, such as **60 fps**.
 
 Press <kbd>Return</kbd> or click **Record** to start, or <kbd>Esc</kbd> to cancel. To get this step every time, turn on **Adjust before recording** in **Settings › Recording**.
