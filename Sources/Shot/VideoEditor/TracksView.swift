@@ -16,7 +16,7 @@ struct TracksView: View {
     private enum Gesture {
         case scrub
         case select(anchor: Double)
-        case trimMain(TrimHandle, edge: Double)
+        case trimMain(TrimHandle, edge: Double, speed: Double)
         case move(UUID, grab: Double)
         case trim(UUID, TrimHandle)
         case keyframe(UUID, time: Double)
@@ -116,7 +116,8 @@ struct TracksView: View {
         for (index, track) in model.timelineProject.tracks.enumerated() where track.kind == .video {
             for clip in track.clips where clip.size.height > 0 && !requests.contains(where: { $0.source == clip.source }) {
                 let height = index == 0 ? LaneLayout.mainHeight : LaneLayout.pictureHeight
-                let wholeWidth = width * clip.sourceDuration / max(model.fitDuration, .leastNonzeroMagnitude)
+                let slowest = min(1, model.project.tracks.flatMap(\.clips).filter { $0.source == clip.source }.map(\.speed).min() ?? 1)
+                let wholeWidth = width * clip.sourceDuration / slowest / max(model.fitDuration, .leastNonzeroMagnitude)
                 let aspect = clip.size.width / clip.size.height
                 requests.append(ThumbnailRequest(source: clip.source, duration: clip.sourceDuration, aspectRatio: aspect, count: min(300, TrimTimeline.thumbnailCount(width: wholeWidth, height: height, aspectRatio: aspect)), height: height))
             }
@@ -187,6 +188,11 @@ struct TracksView: View {
                     .accessibilityHidden(true)
                 handle(.end, height: main.height).offset(x: timeline.x(for: last.end) - TrimTimeline.handleWidth, y: main.y)
                     .accessibilityHidden(true)
+                ForEach(project.speedMarks, id: \.range.lowerBound) { mark in
+                    SpeedBadge(speed: mark.speed)
+                        .offset(x: timeline.x(for: mark.range.lowerBound) + 6, y: main.y + main.height - 22)
+                        .allowsHitTesting(false)
+                }
                 ForEach(project.mainCutMarks, id: \.time) { mark in
                     CutBadge(length: mark.length)
                         .frame(width: CutBadge.centringFrameWidth)
@@ -419,7 +425,7 @@ struct TracksView: View {
                 return
             }
             for index in 0..<Int((size.width / tile).rounded(.up)) {
-                let time = clip.sourceStart + (Double(index) + 0.5) * Double(tile / pointsPerSecond)
+                let time = clip.sourceStart + (Double(index) + 0.5) * Double(tile / pointsPerSecond) * clip.speed
                 let slot = min(thumbnails.count - 1, max(0, Int(time / max(clip.sourceDuration, .leastNonzeroMagnitude) * Double(thumbnails.count))))
                 if let image = thumbnails[slot] {
                     context.draw(Image(decorative: image, scale: 2), in: CGRect(x: CGFloat(index) * tile, y: 0, width: tile, height: size.height))
@@ -545,8 +551,8 @@ struct TracksView: View {
                     model.scrub(toTimeline: time, snapThreshold: reach)
                 case .select(let anchor):
                     model.select(fromTimeline: anchor, toTimeline: time)
-                case .trimMain(let handle, let edge):
-                    model.drag(handle, to: edge + Double((value.location.x - gesture.startX) / gesture.pointsPerSecond))
+                case .trimMain(let handle, let edge, let speed):
+                    model.drag(handle, to: edge + Double((value.location.x - gesture.startX) / gesture.pointsPerSecond) * speed)
                 case .move(let id, let grab):
                     let drop = model.timelineProject.stackedTrackIndices.contains(trackIndex(of: id)) ? layout.laneDrop(at: value.location.y, in: model.timelineProject) : nil
                     model.moveClip(id, toStart: time - grab, snapThreshold: reach, drop: drop)
@@ -608,10 +614,10 @@ struct TracksView: View {
             let reach = TrimTimeline.handleWidth + TrimTimeline.slop
             if let first = project.main.clips.first, let last = project.main.clips.last {
                 if abs(point.x - timeline.x(for: first.start)) <= reach, point.x < timeline.x(for: first.start) + reach {
-                    return .trimMain(.start, edge: first.sourceStart)
+                    return .trimMain(.start, edge: first.sourceStart, speed: first.speed)
                 }
                 if abs(point.x - timeline.x(for: last.end)) <= reach, point.x > timeline.x(for: last.end) - reach {
-                    return .trimMain(.end, edge: last.sourceEnd)
+                    return .trimMain(.end, edge: last.sourceEnd, speed: last.speed)
                 }
             }
             model.selectClip(clip?.id)
@@ -684,6 +690,26 @@ private struct CutBadge: View {
         .background(Theme.line, in: RoundedRectangle(cornerRadius: Theme.Radius.tiny, style: .circular))
         .fixedSize()
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct SpeedBadge: View {
+    let speed: Double
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: speed > 1 ? "forward.fill" : "backward.fill")
+                .font(.scaled(8, weight: .bold))
+            Text(verbatim: SectionSpeed.label(speed))
+        }
+        .font(.scaled(9.5, weight: .bold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1)
+        .background(Theme.selection, in: RoundedRectangle(cornerRadius: Theme.Radius.tiny, style: .circular))
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Speed \(SectionSpeed.label(speed))"))
     }
 }
 

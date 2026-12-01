@@ -92,6 +92,10 @@ public enum Keyframes {
         keyframes.map { Keyframe(time: $0.time + delta, value: $0.value, easing: $0.easing) }
     }
 
+    public static func scaled<V>(_ keyframes: [Keyframe<V>], by factor: Double) -> [Keyframe<V>] {
+        keyframes.map { Keyframe(time: $0.time * factor, value: $0.value, easing: $0.easing) }
+    }
+
     public static func splitting<V>(_ keyframes: [Keyframe<V>], at time: Double) -> (before: [Keyframe<V>], after: [Keyframe<V>]) {
         guard !keyframes.isEmpty else {
             return ([], [])
@@ -276,6 +280,13 @@ public enum PropertyKeyframes: Equatable, Sendable {
         }
     }
 
+    public func scaled(by factor: Double) -> PropertyKeyframes {
+        switch self {
+        case let .size(keyframes): .size(Keyframes.scaled(keyframes, by: factor))
+        case let .number(keyframes): .number(Keyframes.scaled(keyframes, by: factor))
+        }
+    }
+
     public func splitting(at time: Double) -> (before: PropertyKeyframes, after: PropertyKeyframes) {
         switch self {
         case let .size(keyframes):
@@ -414,6 +425,10 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
 
     public func cuttingOut(_ range: Range<Double>) -> ClipAnimation {
         mapped { $0.cuttingOut(range) }
+    }
+
+    public func scaled(by factor: Double) -> ClipAnimation {
+        mapped { $0.scaled(by: factor) }
     }
 
     public func splitting(at time: Double) -> (before: ClipAnimation, after: ClipAnimation) {

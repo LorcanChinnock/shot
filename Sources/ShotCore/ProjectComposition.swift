@@ -31,13 +31,13 @@ extension CompositionBuilder {
             guard let target = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
                 throw BuildError.cannotInsert(String(localized: "the video"))
             }
-            for clip in track.clips {
+            for clip in track.clips.sorted(by: { $0.start < $1.start }) {
                 guard let source = try await asset(clip.source).loadTracks(withMediaType: .video).first else {
                     throw BuildError.noVideo(clip.source.lastPathComponent)
                 }
                 let (naturalSize, transform, rate) = try await source.load(.naturalSize, .preferredTransform, .nominalFrameRate)
                 do {
-                    try target.insertTimeRange(timeRange(clip.sourceStart, clip.length), of: source, at: time(clip.start))
+                    try insert(clip, of: source, into: target)
                 } catch {
                     throw BuildError.cannotInsert(clip.source.lastPathComponent)
                 }
@@ -59,11 +59,11 @@ extension CompositionBuilder {
                 throw BuildError.cannotInsert(String(localized: "the sound"))
             }
             let mix = AVMutableAudioMixInputParameters(track: target)
-            for clip in track.clips {
+            for clip in track.clips.sorted(by: { $0.start < $1.start }) {
                 guard let source = try await asset(clip.source).loadTracks(withMediaType: .audio).first else {
                     continue
                 }
-                try target.insertTimeRange(timeRange(clip.sourceStart, clip.length), of: source, at: time(clip.start))
+                try insert(clip, of: source, into: target)
                 setVolume(of: clip, in: mix, ducking: track.isVoiceover ? nil : duck)
             }
             parameters.append(mix)
@@ -99,6 +99,14 @@ extension CompositionBuilder {
             return mix
         }()
         return ProjectComposition(asset: composition, videoComposition: video, audioMix: audioMix, duration: duration.seconds, live: live)
+    }
+
+    private static func insert(_ clip: Clip, of source: AVAssetTrack, into target: AVMutableCompositionTrack) throws {
+        let start = time(clip.start)
+        try target.insertTimeRange(timeRange(clip.sourceStart, clip.sourceLength), of: source, at: start)
+        if clip.speed != 1 {
+            target.scaleTimeRange(CMTimeRange(start: start, duration: time(clip.sourceLength)), toDuration: time(clip.end) - start)
+        }
     }
 
     private static func setVolume(of clip: Clip, in mix: AVMutableAudioMixInputParameters, ducking: VoiceoverDucking.Envelope?) {

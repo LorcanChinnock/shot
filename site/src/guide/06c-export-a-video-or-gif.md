@@ -11,7 +11,7 @@ group: Edit and share
 In the video editor, click **Export** at the right of the title bar to open the Export panel beside the video. Click **Export** again, or press <kbd>Esc</kbd>, to close it. The Export panel and the Inspector share the space beside the video, so opening one closes the other. In the panel, choose:
 
 - **MP4** or **GIF**.
-- **Speed:** 1×, 1.5× or 2×. For an MP4, speed is available only while the edit is trims and cuts, when Save reads **Save**, not **Save Copy**.
+- **Speed:** 1×, 1.5× or 2×. For an MP4, speed is available only while the edit is trims and cuts, when Save reads **Save**, not **Save Copy**. A section you sped up in the editor is part of the edit and plays at its own speed in an MP4 or a GIF. A GIF's speed applies on top of it.
 - **For a GIF:** 10, 15 or 24 frames per second, and 480, 720 or 1080 pixels wide, or the recording's own width (**Full**). It's never wider than the recording.
 - **For an MP4:** **Mute** to leave the sound out.
 

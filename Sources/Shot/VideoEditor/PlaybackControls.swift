@@ -41,6 +41,10 @@ struct PlaybackControls: View {
                 VoiceoverButton(model: model, named: named)
                 CaptionsButton(model: model, named: named)
             }
+            if model.selection != nil, model.pausePreview == nil {
+                divider
+                sectionSpeed(named: named)
+            }
             Spacer(minLength: 8)
             snap
             divider
@@ -110,6 +114,30 @@ struct PlaybackControls: View {
         .disabled(!model.canCutPauses)
         .themeTip("Cut pauses", detail: "Finds pauses in speech longer than a second and shows them on the timeline first, so you can keep any you want before they are cut.")
         .accessibilityLabel(Text("Cut pauses"))
+    }
+
+    private func sectionSpeed(named: Bool) -> some View {
+        HStack(spacing: 2) {
+            if named {
+                Text("Speed")
+                    .font(.scaled(12))
+                    .foregroundStyle(Theme.secondaryText)
+                    .padding(.trailing, 4)
+                    .accessibilityHidden(true)
+            }
+            ForEach(SectionSpeed.choices, id: \.self) { speed in
+                Button { model.setSelectionSpeed(speed) } label: {
+                    Text(verbatim: SectionSpeed.label(speed))
+                        .font(.scaled(12, weight: .semibold))
+                        .monospacedDigit()
+                        .frame(minWidth: 22)
+                }
+                .buttonStyle(ThemeButtonStyle(.toolbar, isOn: model.selectionSpeed == speed))
+                .accessibilityLabel(Text("Speed \(SectionSpeed.label(speed))"))
+            }
+        }
+        .fixedSize()
+        .themeTip("Section speed", detail: "Plays the selected section faster or slower. Sound in it keeps its pitch. Choose 1× to put it back.")
     }
 
     private func pauseReview(_ preview: PausePreview, named: Bool) -> some View {

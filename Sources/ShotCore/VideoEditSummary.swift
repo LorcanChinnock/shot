@@ -4,6 +4,7 @@ public struct VideoEditSummary: Equatable, Sendable {
     public enum Part: Equatable, Sendable {
         case trimmed
         case cuts(Int)
+        case speedChanged
         case annotations(Int)
         case addedClips(Int)
         case cropped
@@ -22,6 +23,9 @@ public struct VideoEditSummary: Equatable, Sendable {
         let cuts = zip(own, own.dropFirst()).count { $1.sourceStart > $0.sourceEnd + slack }
         if cuts > 0 {
             parts.append(.cuts(cuts))
+        }
+        if own.contains(where: { $0.speed != 1 }) {
+            parts.append(.speedChanged)
         }
         let annotations = project.tracks.reduce(0) { $0 + $1.annotations.count }
         if annotations > 0 {

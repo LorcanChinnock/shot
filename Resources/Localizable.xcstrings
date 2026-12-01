@@ -7558,6 +7558,58 @@
         }
       }
     },
+    "Can't change the speed there" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Tempo kann dort nicht geändert werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede cambiar la velocidad ahí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de changer la vitesse à cet endroit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile cambiare la velocità lì"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その部分の速度は変更できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그 위치에서는 속도를 변경할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível mudar a velocidade ali"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在此处更改速度"
+          }
+        }
+      }
+    },
     "Can't cut all of the video" : {
       "localizations" : {
         "de" : {
@@ -35373,6 +35425,58 @@
         }
       }
     },
+    "Plays the selected section faster or slower. Sound in it keeps its pitch. Choose 1× to put it back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt den ausgewählten Abschnitt schneller oder langsamer ab. Der Ton behält seine Tonhöhe. Wähle 1×, um es zurückzusetzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduce la sección seleccionada más rápido o más lento. El sonido mantiene su tono. Elige 1× para volver a la normalidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit la section sélectionnée plus vite ou plus lentement. Le son garde sa hauteur. Choisissez 1× pour revenir à la normale."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduce la sezione selezionata più veloce o più lenta. L’audio mantiene la sua tonalità. Scegli 1× per ripristinarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択した部分を速く、または遅く再生します。音の高さは変わりません。元に戻すには1×を選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 구간을 더 빠르게 또는 더 느리게 재생합니다. 소리의 음높이는 유지됩니다. 되돌리려면 1×를 선택하십시오."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduz a seção selecionada mais rápido ou mais devagar. O som mantém o tom. Escolha 1× para voltar ao normal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以更快或更慢的速度播放所选部分，其中的声音音调不变。选择 1× 即可恢复。"
+          }
+        }
+      }
+    },
     "Pointer" : {
       "localizations" : {
         "de" : {
@@ -43499,6 +43603,58 @@
         }
       }
     },
+    "Section speed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abschnittstempo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidad de la sección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse de la section"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocità della sezione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セクションの速度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구간 속도"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidade da seção"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片段速度"
+          }
+        }
+      }
+    },
     "Select" : {
       "localizations" : {
         "de" : {
@@ -48779,54 +48935,106 @@
         }
       }
     },
-    "Speed isn't available for an MP4 with imports, annotations or transforms. A GIF can change speed." : {
+    "Speed %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tempo ist bei einem MP4 mit Importen, Markierungen oder Transformationen nicht verfügbar. Ein GIF kann das Tempo ändern."
+            "value" : "Tempo %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La velocidad no está disponible en un MP4 con importaciones, anotaciones o transformaciones. Un GIF sí puede cambiar de velocidad."
+            "value" : "Velocidad %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vitesse n'est pas disponible pour un MP4 avec des imports, des annotations ou des transformations. Un GIF peut changer de vitesse."
+            "value" : "Vitesse %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La velocità non è disponibile per un MP4 con importazioni, annotazioni o trasformazioni. Una GIF può cambiare velocità."
+            "value" : "Velocità %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読み込み、注釈、変形を含むMP4では速度を変更できません。GIFなら速度を変更できます。"
+            "value" : "速度 %@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가져온 클립, 주석 또는 변형이 있는 MP4에서는 속도를 변경할 수 없습니다. GIF는 속도를 변경할 수 있습니다."
+            "value" : "속도 %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A velocidade não está disponível para MP4 com importações, anotações ou transformações. Um GIF pode mudar de velocidade."
+            "value" : "Velocidade %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含导入内容、标注或变换的 MP4 无法调整速度。GIF 可以调整速度。"
+            "value" : "速度 %@"
+          }
+        }
+      }
+    },
+    "Speed isn't available for an MP4 with imports, annotations, transforms or sped-up sections. A GIF can change speed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo ist bei einem MP4 mit Importen, Markierungen, Transformationen oder beschleunigten Abschnitten nicht verfügbar. Ein GIF kann das Tempo ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La velocidad no está disponible en un MP4 con importaciones, anotaciones, transformaciones o secciones aceleradas. Un GIF sí puede cambiar de velocidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vitesse n'est pas disponible pour un MP4 avec des imports, des annotations, des transformations ou des sections accélérées. Un GIF peut changer de vitesse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La velocità non è disponibile per un MP4 con importazioni, annotazioni, trasformazioni o sezioni accelerate. Una GIF può cambiare velocità."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込み、注釈、変形、速度を変えた部分を含むMP4では速度を変更できません。GIFなら速度を変更できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져온 클립, 주석, 변형 또는 속도를 바꾼 구간이 있는 MP4에서는 속도를 변경할 수 없습니다. GIF는 속도를 변경할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A velocidade não está disponível para MP4 com importações, anotações, transformações ou seções com velocidade alterada. Um GIF pode mudar de velocidade."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含导入内容、标注、变换或变速片段的 MP4 无法调整速度。GIF 可以调整速度。"
           }
         }
       }
@@ -58640,6 +58848,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "吸附 45°"
+          }
+        }
+      }
+    },
+    "speed changed" : {
+      "comment" : "Video editor title bar, after Edited: part of the recording was sped up or slowed down.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo geändert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "velocidad cambiada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vitesse modifiée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "velocità modificata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "速度を変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "속도 변경됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "velocidade alterada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已变速"
           }
         }
       }
