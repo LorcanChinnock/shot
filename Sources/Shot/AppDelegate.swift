@@ -63,6 +63,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if pruned > 0 {
                 log.notice("Pruned \(pruned) projects whose files are gone")
             }
+            let takes = VoiceoverTakes.removeUnused(in: VoiceoverRecorder.folder, projects: ProjectStore.app)
+            if takes > 0 {
+                log.notice("Removed \(takes) voiceover takes no project uses")
+            }
         }
         WelcomeWindow.showIfNeeded()
         if Permissions.hasScreenCapture, WelcomeWindow.progress == .done {
