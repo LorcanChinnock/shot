@@ -382,6 +382,9 @@ struct UpdatePromptView: View {
 }
 
 private struct Highlights: View {
+    private static let mostItemsShownWithoutScrolling = 6
+    private static let scrollingListHeight: CGFloat = 180
+
     let items: [String]
     let increased: Bool
     @Environment(\.textSize) private var textSize
@@ -407,9 +410,9 @@ private struct Highlights: View {
         .padding(.bottom, 12)
 
         Group {
-            if items.count > 6 {
+            if items.count > Self.mostItemsShownWithoutScrolling {
                 ScrollView { list }
-                    .frame(height: (180 * CGFloat(textSize.scale)).rounded())
+                    .frame(height: (Self.scrollingListHeight * CGFloat(textSize.scale)).rounded())
             } else {
                 list
             }

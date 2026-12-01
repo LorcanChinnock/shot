@@ -1,5 +1,9 @@
+public enum VideoTimescale {
+    public static let standard: Int32 = 600
+}
+
 public struct CutList: Equatable, Sendable {
-    public static let shortestSection: Double = 1.0 / 600
+    public static let shortestSection: Double = 1.0 / Double(VideoTimescale.standard)
 
     public private(set) var cuts: [Range<Double>] = []
 

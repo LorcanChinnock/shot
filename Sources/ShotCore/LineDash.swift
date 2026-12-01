@@ -4,6 +4,8 @@ import Foundation
 public enum LineDash: String, Codable, CaseIterable, Sendable {
     case solid, dashed, dotted
 
+    private static let lastDotInsideEndFactor: CGFloat = 0.9999
+
     public func pattern(width: CGFloat, length: CGFloat) -> [CGFloat]? {
         guard width > 0, length > 0, length.isFinite else {
             return nil
@@ -18,7 +20,7 @@ public enum LineDash: String, Codable, CaseIterable, Sendable {
             return [dash * stretch, gap * stretch]
         case .dotted:
             let spaces = max(1, (length / (width * 2)).rounded())
-            return [0, length / spaces * 0.9999]
+            return [0, length / spaces * Self.lastDotInsideEndFactor]
         }
     }
 

@@ -20,7 +20,9 @@ struct FrameRow: Equatable {
 
 struct LayersPanel: View {
     static let width: CGFloat = 256
-    nonisolated static let rowHeight: CGFloat = 29
+    nonisolated static let rowContentHeight: CGFloat = 28
+    nonisolated static let rowGap: CGFloat = 1
+    nonisolated static let rowHeight: CGFloat = rowContentHeight + rowGap
     private static let space = "layers"
     private static let edgeScrollStep: CGFloat = 10
 
@@ -445,7 +447,7 @@ private struct FrameRowView: View {
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
-        .frame(height: layerRowHeight)
+        .frame(height: LayersPanel.rowContentHeight)
         .foregroundStyle(Theme.ink)
         .opacity(row.isHidden ? (contrast == .increased ? 0.8 : 0.5) : 1)
         .inkOnFill(row.isSelected ? Theme.yellow : nil)
@@ -526,8 +528,6 @@ private struct RowDrag {
     }
 }
 
-private let layerRowHeight: CGFloat = 28
-
 private struct LayerRowView: View {
     let row: LayerRow
     let isSelected: Bool
@@ -545,7 +545,7 @@ private struct LayerRowView: View {
         HStack(spacing: 9) {
             GripDots()
                 .foregroundStyle(Theme.faded(isLifted ? 0.8 : 0.4))
-                .frame(width: 10, height: layerRowHeight)
+                .frame(width: 10, height: LayersPanel.rowContentHeight)
                 .contentShape(Rectangle())
                 .pointerStyle(isLifted ? .grabActive : .grabIdle)
                 .accessibilityHidden(true)
@@ -576,7 +576,7 @@ private struct LayerRowView: View {
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
-        .frame(height: layerRowHeight)
+        .frame(height: LayersPanel.rowContentHeight)
         .foregroundStyle(Theme.ink)
         .opacity(row.isHidden && !isLifted ? (contrast == .increased ? 0.8 : 0.5) : 1)
         .background { background }

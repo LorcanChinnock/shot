@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 extension TrimRange {
     public var timeRange: CMTimeRange {
-        CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), end: CMTime(seconds: end, preferredTimescale: 600))
+        CMTimeRange(start: CMTime(seconds: start, preferredTimescale: VideoTimescale.standard), end: CMTime(seconds: end, preferredTimescale: VideoTimescale.standard))
     }
 }
 
@@ -241,7 +241,7 @@ public enum AVVideoAssembler {
     private static func silence(_ tracks: [AVMutableCompositionTrack], over muted: CutList, before end: CMTime) {
         for track in tracks {
             for cut in muted.cuts {
-                let range = CMTimeRange(start: CMTime(seconds: cut.lowerBound, preferredTimescale: 600), end: min(CMTime(seconds: cut.upperBound, preferredTimescale: 600), end))
+                let range = CMTimeRange(start: CMTime(seconds: cut.lowerBound, preferredTimescale: VideoTimescale.standard), end: min(CMTime(seconds: cut.upperBound, preferredTimescale: VideoTimescale.standard), end))
                 guard range.duration > .zero else {
                     continue
                 }

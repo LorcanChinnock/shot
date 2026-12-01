@@ -206,6 +206,7 @@ private struct GalleryGrid: View {
     static let barClearance: CGFloat = 64
     static let margin: CGFloat = 8
     private static let overscan: CGFloat = 400
+    private static let staleScrollReportWindowAfterZoom: TimeInterval = 0.3
 
     let model: GalleryModel
     @State private var position = ScrollPosition()
@@ -273,7 +274,7 @@ private struct GalleryGrid: View {
             }
             .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, visible in
                 model.viewport = visible
-                if Date.now.timeIntervalSince(pointer.zoomedAt) > 0.3 {
+                if Date.now.timeIntervalSince(pointer.zoomedAt) > Self.staleScrollReportWindowAfterZoom {
                     pointer.top = visible.minY
                 }
                 let lower = ((visible.minY - Self.margin - Self.overscan) / Self.overscan).rounded(.down) * Self.overscan

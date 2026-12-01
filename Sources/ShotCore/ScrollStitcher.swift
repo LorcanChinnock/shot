@@ -92,16 +92,22 @@ public final class ScrollStitcher {
     public var collectsDiagnostics = false
     public private(set) var diagnostics = ""
 
-    private static let textureThreshold: Float = 8
-    private static let agree2: Float = 10, cap2: Float = 24
-    private static let agree1: Float = 14, cap1: Float = 32
-    private static let agreeDevice: Float = 28, capDevice: Float = 56, gateDevice: Float = 14
-    private static let voteMargin: Float = 8
+    private struct GreyLevelThresholds: Sendable {
+        let agree: Float
+        let cap: Float
+    }
+
+    private static let halfPointLevel = GreyLevelThresholds(agree: 10, cap: 24)
+    private static let pointLevel = GreyLevelThresholds(agree: 14, cap: 32)
+    private static let deviceLevel = GreyLevelThresholds(agree: 28, cap: 56)
+    private static let deviceAcceptGreyLimit: Float = 14
+    private static let texturedGreyDeviation: Float = 8
+    private static let decisiveVoteGreyGap: Float = 8
     private static let peakCount = 5
     private static let rivalCount = 12
     private static let voteSpacing = 12
-    private static let partsMargin: Float = 0.08
-    private static let stayPutLimit: Float = 3
+    private static let decisivePartsShareGap: Float = 0.08
+    private static let stayPutGreyResidual: Float = 3
     private static let barWidth = 16
 
     public init(width: Int, height: Int, scale: Int, byteOrder: ByteOrder, limits: ScrollCaptureLimits = .standard) {
@@ -182,7 +188,7 @@ public final class ScrollStitcher {
         bands = previousBands
         texturedCount = measureTexture()
         for t in 0..<(columns * rows) {
-            stayPut[t] = textured[t] && deviceResidual(tile: t, shift: (0, 0)) < Self.stayPutLimit
+            stayPut[t] = textured[t] && deviceResidual(tile: t, shift: (0, 0)) < Self.stayPutGreyResidual
         }
         lap("texture")
         guard texturedCount >= 10 else {
@@ -316,7 +322,7 @@ public final class ScrollStitcher {
                     best = min(best, residual)
                 }
             }
-            if best > Self.agreeDevice {
+            if best > Self.deviceLevel.agree {
                 changing[t] = min(1, changing[t] + 0.34)
                 if changing[t] >= 0.5 {
                     unmatched += 1
@@ -400,7 +406,7 @@ public final class ScrollStitcher {
                             deviation += abs(grey[y * width1 + x] - mean)
                         }
                     }
-                    textured[t] = deviation / n > Self.textureThreshold
+                    textured[t] = deviation / n > Self.texturedGreyDeviation
                     if textured[t] {
                         count += 1
                     }
@@ -470,7 +476,7 @@ public final class ScrollStitcher {
             }
             tried.append(around)
             levelResiduals(level: 2, shift: (around.x / 2, around.y / 2), rowStep: 1)
-            if let candidate = score(shift: around, agree: Self.agree2, cap: Self.cap2), candidate.evaluable >= minimum {
+            if let candidate = score(shift: around, agree: Self.halfPointLevel.agree, cap: Self.halfPointLevel.cap), candidate.evaluable >= minimum {
                 coarse.append(candidate)
             }
         }
@@ -478,7 +484,7 @@ public final class ScrollStitcher {
         var rungScores: [Candidate] = []
         for rung in rungs where abs(rung.x) * 4 <= width1 * 3 && abs(rung.y) * 4 <= height1 * 3 && !rungScores.contains(where: { abs($0.shift.x - rung.x) <= 1 && abs($0.shift.y - rung.y) <= 1 }) {
             levelResiduals(level: 1, shift: rung, rowStep: 4, every: 3)
-            if let candidate = score(shift: rung, agree: Self.agree1, cap: Self.cap1) {
+            if let candidate = score(shift: rung, agree: Self.pointLevel.agree, cap: Self.pointLevel.cap) {
                 rungScores.append(candidate)
             }
         }
@@ -524,7 +530,7 @@ public final class ScrollStitcher {
         var decidedByParts = false
         if judged.count > 1, (judged[0].shift.x != 0 && judged[0].shift.y != 0) || (judged[1].shift.x != 0 && judged[1].shift.y != 0) {
             let first = agreementWithParts(judged[0].shift), second = agreementWithParts(judged[1].shift)
-            if second > first + Self.partsMargin {
+            if second > first + Self.decisivePartsShareGap {
                 judged.swapAt(0, 1)
                 decidedByParts = true
             }
@@ -534,7 +540,7 @@ public final class ScrollStitcher {
         }
         let continues = lastShift != (0, 0) && abs(best.shift.x - lastShift.x) <= scale && abs(best.shift.y - lastShift.y) <= scale
         let clearlyBest = best.agreement >= 0.65 && judged.dropFirst().allSatisfy { $0.agreement + 0.25 <= best.agreement }
-        guard best.score <= Self.gateDevice || (continues && clearlyBest && best.score <= Self.gateDevice * 1.5) else {
+        guard best.score <= Self.deviceAcceptGreyLimit || (continues && clearlyBest && best.score <= Self.deviceAcceptGreyLimit * 1.5) else {
             return nil
         }
         if !decidedByParts, judged.count > 1, judged[1].score < best.score * 1.25 + 0.5 {
@@ -557,7 +563,7 @@ public final class ScrollStitcher {
             }
             if !least.isNaN {
                 counted += 1
-                if least < Self.agreeDevice {
+                if least < Self.deviceLevel.agree {
                     fitting += 1
                 }
             }
@@ -572,14 +578,14 @@ public final class ScrollStitcher {
             for dx in -1...1 {
                 let shift = (x: around.x + dx, y: around.y + dy)
                 levelResiduals(level: 1, shift: shift, rowStep: 4, every: 3)
-                if let candidate = score(shift: shift, agree: Self.agree1, cap: Self.cap1), candidate.score < bestScore {
+                if let candidate = score(shift: shift, agree: Self.pointLevel.agree, cap: Self.pointLevel.cap), candidate.score < bestScore {
                     bestScore = candidate.score
                     best = shift
                 }
             }
         }
         levelResiduals(level: 1, shift: best, rowStep: 4, every: 1)
-        return score(shift: best, agree: Self.agree1, cap: Self.cap1)
+        return score(shift: best, agree: Self.pointLevel.agree, cap: Self.pointLevel.cap)
     }
 
     private func settle(_ around: (x: Int, y: Int)) -> Candidate? {
@@ -603,14 +609,14 @@ public final class ScrollStitcher {
                 for dx in -reach...reach {
                     let shift = (x: around.x + dx, y: around.y + dy)
                     residuals(shift: shift, every: 5)
-                    if let candidate = score(shift: shift, agree: Self.agreeDevice, cap: Self.capDevice, unit: 1), candidate.score < bestScore {
+                    if let candidate = score(shift: shift, agree: Self.deviceLevel.agree, cap: Self.deviceLevel.cap, unit: 1), candidate.score < bestScore {
                         bestScore = candidate.score
                         bestShift = shift
                     }
                 }
             }
             residuals(shift: bestShift, every: 1)
-            best = score(shift: bestShift, agree: Self.agreeDevice, cap: Self.capDevice, unit: 1)
+            best = score(shift: bestShift, agree: Self.deviceLevel.agree, cap: Self.deviceLevel.cap, unit: 1)
             if let best, best.evaluable >= minimum {
                 note("device \(best.shift) score \(best.score) agree \(best.agreement) n \(best.evaluable)\(againstCanvas ? "" : " vs frame")")
                 return best
@@ -662,7 +668,7 @@ public final class ScrollStitcher {
             for dx in -1...1 {
                 let shift = (x: around.x + dx, y: around.y + dy)
                 levelResiduals(level: 1, shift: shift, rowStep: 2)
-                if let candidate = score(shift: shift, agree: Self.agree1, cap: Self.cap1), candidate.score < bestScore {
+                if let candidate = score(shift: shift, agree: Self.pointLevel.agree, cap: Self.pointLevel.cap), candidate.score < bestScore {
                     bestScore = candidate.score
                     best = shift
                 }
@@ -731,21 +737,21 @@ public final class ScrollStitcher {
                 continue
             }
             let least = [rS, rZ, rX, rY].filter { !$0.isNaN }.min() ?? rS
-            if least > Self.agreeDevice {
+            if least > Self.deviceLevel.agree {
                 changing[t] = min(1, changing[t] + 0.34)
                 continue
             }
             changing[t] *= 0.5
             if shift.x != 0 {
                 let follows = min(rS.orInfinite, rX.orInfinite), stays = min(rY.orInfinite, rZ.orInfinite)
-                if min(follows, stays) <= Self.agreeDevice, abs(stays - follows) >= Self.voteMargin {
+                if min(follows, stays) <= Self.deviceLevel.agree, abs(stays - follows) >= Self.decisiveVoteGreyGap {
                     followX[t] = followX[t] * 0.6 + 0.4 * max(-1, min(1, (stays - follows) / (stays + follows + 4)))
                     voted = true
                 }
             }
             if shift.y != 0 {
                 let follows = min(rS.orInfinite, rY.orInfinite), stays = min(rX.orInfinite, rZ.orInfinite)
-                if min(follows, stays) <= Self.agreeDevice, abs(stays - follows) >= Self.voteMargin {
+                if min(follows, stays) <= Self.deviceLevel.agree, abs(stays - follows) >= Self.decisiveVoteGreyGap {
                     followY[t] = followY[t] * 0.6 + 0.4 * max(-1, min(1, (stays - follows) / (stays + follows + 4)))
                     voted = true
                 }
@@ -957,9 +963,9 @@ public final class ScrollStitcher {
             }
             let stays = acrossRows ? min(rZ.orInfinite, rX.orInfinite) : min(rZ.orInfinite, rY.orInfinite)
             let follows = acrossRows ? min(rS.orInfinite, rY.orInfinite) : min(rS.orInfinite, rX.orInfinite)
-            if stays <= Self.agreeDevice, stays * 1.5 + 2 < follows {
+            if stays <= Self.deviceLevel.agree, stays * 1.5 + 2 < follows {
                 verdicts.append(.stays)
-            } else if follows <= Self.agreeDevice, follows * 1.5 + 2 < stays {
+            } else if follows <= Self.deviceLevel.agree, follows * 1.5 + 2 < stays {
                 verdicts.append(.follows)
             } else {
                 verdicts.append(.unsure)

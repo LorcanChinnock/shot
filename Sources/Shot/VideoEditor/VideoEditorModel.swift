@@ -626,7 +626,7 @@ final class VideoEditorModel {
         guard !itemIsComposite else {
             return
         }
-        player.currentItem?.forwardPlaybackEndTime = CMTime(seconds: cuts.playbackEnd(in: range), preferredTimescale: 600)
+        player.currentItem?.forwardPlaybackEndTime = CMTime(seconds: cuts.playbackEnd(in: range), preferredTimescale: VideoTimescale.standard)
         if let cutObserver {
             player.removeTimeObserver(cutObserver)
         }
@@ -635,7 +635,7 @@ final class VideoEditorModel {
         guard !starts.isEmpty else {
             return
         }
-        cutObserver = player.addBoundaryTimeObserver(forTimes: starts.map { NSValue(time: CMTime(seconds: $0, preferredTimescale: 600)) }, queue: .main) { [weak self] in
+        cutObserver = player.addBoundaryTimeObserver(forTimes: starts.map { NSValue(time: CMTime(seconds: $0, preferredTimescale: VideoTimescale.standard)) }, queue: .main) { [weak self] in
             MainActor.assumeIsolated {
                 self?.skipCut()
             }
@@ -673,7 +673,7 @@ final class VideoEditorModel {
 
     func seek(to time: Double) {
         currentTime = time
-        player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        player.seek(to: CMTime(seconds: time, preferredTimescale: VideoTimescale.standard), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
     func seekTimeline(to time: Double) {
@@ -701,7 +701,7 @@ final class VideoEditorModel {
         guard !missing.isEmpty else {
             return
         }
-        let requested = missing.map { CMTime(seconds: times[$0], preferredTimescale: 600) }
+        let requested = missing.map { CMTime(seconds: times[$0], preferredTimescale: VideoTimescale.standard) }
         var lastWrite = ContinuousClock.now
         var unwritten = false
         for await result in fetcher.generator.images(for: requested) {
@@ -1031,7 +1031,7 @@ extension VideoEditorModel {
 
     var styleScale: CGFloat { max(1, project.canvasSize.width / 960) }
     var lineWidth: CGFloat { annotationStyle.width * styleScale }
-    var fontSize: CGFloat { lineWidth * 6 }
+    var fontSize: CGFloat { lineWidth * Annotation.textSizePerLineWidth }
     var draftStyle: AnnotationDraft.Style {
         let style = annotationStyle
         return AnnotationDraft.Style(

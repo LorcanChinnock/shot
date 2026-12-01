@@ -124,7 +124,7 @@ extension CompositionBuilder {
     }
 
     private static func time(_ seconds: Double) -> CMTime {
-        CMTime(seconds: seconds, preferredTimescale: 600)
+        CMTime(seconds: seconds, preferredTimescale: VideoTimescale.standard)
     }
 
     private static func timeRange(_ start: Double, _ length: Double) -> CMTimeRange {

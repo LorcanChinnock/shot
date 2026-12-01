@@ -94,7 +94,7 @@ enum Thumbnails {
             let generator = AVAssetImageGenerator(asset: asset)
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: maxPixels, height: maxPixels)
-            let time = CMTime(seconds: min(1, (duration ?? 0) / 2), preferredTimescale: 600)
+            let time = CMTime(seconds: min(1, (duration ?? 0) / 2), preferredTimescale: VideoTimescale.standard)
             guard let image = try? await generator.image(at: time).image else {
                 return nil
             }

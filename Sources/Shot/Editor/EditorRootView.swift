@@ -70,6 +70,16 @@ struct EditorRootView: View {
     }
 }
 
+enum EditorTitleBarMetrics {
+    static let minimumWindowWidth: CGFloat = 1060
+    static let nameMinWidth: CGFloat = 100
+    static let tightNameMinWidth: CGFloat = 80
+    static let nameMaxWidth: CGFloat = 190
+    static let nameLeadingPadding: CGFloat = 8
+    static let spacing: CGFloat = 12
+    static let tightSpacing: CGFloat = 8
+}
+
 private struct EditorTitleBar: View {
     @Bindable var model: EditorModel
     @Environment(\.textSize) private var textSize
@@ -84,8 +94,12 @@ private struct EditorTitleBar: View {
         }
     }
 
+    private func nameMinWidth(tight: Bool) -> CGFloat {
+        tight ? EditorTitleBarMetrics.tightNameMinWidth : EditorTitleBarMetrics.nameMinWidth
+    }
+
     private func row(compactCanvas: Bool, tight: Bool = false) -> some View {
-        HStack(spacing: tight ? 8 : 12) {
+        HStack(spacing: tight ? EditorTitleBarMetrics.tightSpacing : EditorTitleBarMetrics.spacing) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.fileURL.lastPathComponent)
                     .font(Theme.label)
@@ -97,8 +111,8 @@ private struct EditorTitleBar: View {
                     .monospacedDigit()
             }
             .lineLimit(1)
-            .frame(minWidth: tight ? 80 : 100, idealWidth: tight ? 80 : 100, maxWidth: 190, alignment: .leading)
-            .padding(.leading, 8)
+            .frame(minWidth: nameMinWidth(tight: tight), idealWidth: nameMinWidth(tight: tight), maxWidth: EditorTitleBarMetrics.nameMaxWidth, alignment: .leading)
+            .padding(.leading, EditorTitleBarMetrics.nameLeadingPadding)
             .layoutPriority(1)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)

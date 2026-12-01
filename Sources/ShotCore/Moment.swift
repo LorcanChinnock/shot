@@ -60,9 +60,10 @@ public enum Moment: CaseIterable, Sendable {
         let t = min(max(progress, 0), 1)
         let peak = 1.22
         let turn = 0.6
+        let startScale = 0.05
         if t < turn {
             let u = t / turn
-            return 0.05 + (peak - 0.05) * (1 - (1 - u) * (1 - u))
+            return startScale + (peak - startScale) * (1 - (1 - u) * (1 - u))
         }
         let u = (t - turn) / (1 - turn)
         return peak - (peak - 1) * (u * u * (3 - 2 * u))
