@@ -210,19 +210,36 @@ private struct VoiceoverButton: View {
         Button {
             model.toggleVoiceover()
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(Theme.toolIcon)
-                    .foregroundStyle(model.voiceover.isRecording ? Theme.record : Theme.ink)
-                if named {
-                    Text(title)
+            if model.isCleaningVoiceover {
+                HStack(spacing: 5) {
+                    ProgressView().controlSize(.mini)
+                    if named {
+                        Text(cleaningTitle)
+                    }
+                }
+            } else {
+                HStack(spacing: 5) {
+                    Image(systemName: symbol)
+                        .font(Theme.toolIcon)
+                        .foregroundStyle(model.voiceover.isRecording ? Theme.record : Theme.ink)
+                    if named {
+                        Text(title)
+                    }
                 }
             }
         }
         .buttonStyle(ThemeButtonStyle(.toolbar, isOn: model.voiceover.isActive))
-        .disabled(!model.voiceover.isActive && !model.canRecordVoiceover)
-        .themeTip(title, key: model.voiceover.isActive ? "Space" : nil, detail: detail)
-        .accessibilityLabel(Text(title))
+        .disabled(model.isCleaningVoiceover || (!model.voiceover.isActive && !model.canRecordVoiceover))
+        .themeTip(model.isCleaningVoiceover ? cleaningTitle : title, key: model.voiceover.isActive ? "Space" : nil, detail: model.isCleaningVoiceover ? cleaningDetail : detail)
+        .accessibilityLabel(Text(model.isCleaningVoiceover ? cleaningTitle : title))
+    }
+
+    private var cleaningTitle: LocalizedStringResource {
+        LocalizedStringResource("Cleaning up…", comment: "Video editor: the voiceover button while Shot reduces background noise in the take just recorded.")
+    }
+
+    private var cleaningDetail: LocalizedStringResource {
+        LocalizedStringResource("Reducing background noise in your take. A long take can take a few seconds.", comment: "Video editor: tooltip on the voiceover button while Shot reduces background noise in the take just recorded.")
     }
 
     private var symbol: String {

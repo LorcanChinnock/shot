@@ -830,6 +830,8 @@ final class VideoEditorModel {
         finishVoiceover(because: reason)
     }
 
+    private(set) var isCleaningVoiceover = false
+
     private func finishVoiceover(because reason: String) {
         guard case .recording(let start) = voiceover, let recorder = voiceoverRecorder, let take = liveTake else {
             return
@@ -881,6 +883,8 @@ final class VideoEditorModel {
     }
 
     private func isolateVoice(in url: URL) async {
+        isCleaningVoiceover = true
+        defer { isCleaningVoiceover = false }
         do {
             try await VoiceIsolation.clean(url)
             log.notice("Voiceover cleaned up with voice isolation")

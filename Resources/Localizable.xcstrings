@@ -9593,6 +9593,59 @@
         }
       }
     },
+    "Cleaning up…" : {
+      "comment" : "Video editor: the voiceover button while Shot reduces background noise in the take just recorded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird bereinigt …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpiando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoyage…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulizia in corso…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリーンアップ中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정리하는 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpando…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在清理…"
+          }
+        }
+      }
+    },
     "Clear Keyframes" : {
       "localizations" : {
         "de" : {
@@ -37557,6 +37610,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "降低旁白中的噪音"
+          }
+        }
+      }
+    },
+    "Reducing background noise in your take. A long take can take a few seconds." : {
+      "comment" : "Video editor: tooltip on the voiceover button while Shot reduces background noise in the take just recorded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrundgeräusche in deiner Aufnahme werden reduziert. Bei einer langen Aufnahme kann das ein paar Sekunden dauern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduciendo el ruido de fondo de tu toma. Una toma larga puede tardar unos segundos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduction du bruit de fond de votre prise. Une longue prise peut prendre quelques secondes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riduzione del rumore di fondo nella tua ripresa. Una ripresa lunga può richiedere qualche secondo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テイクの背景ノイズを減らしています。長いテイクでは数秒かかることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테이크의 배경 소음을 줄이는 중입니다. 긴 테이크는 몇 초 걸릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduzindo o ruído de fundo da sua tomada. Uma tomada longa pode levar alguns segundos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在降低这段录音的背景噪音。较长的录音可能需要几秒钟。"
           }
         }
       }
