@@ -14,8 +14,6 @@ Open Terminal (in Applications › Utilities), paste this line and press Return.
 curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash
 ```
 
-macOS doesn't check apps that Terminal downloads, so Shot opens without a warning.
-
 ## If you downloaded the zip instead
 
 Download the zip from the [latest release](https://github.com/LorcanChinnock/shot/releases/latest), unzip it, and move **Shot.app** to Applications. Apple hasn't notarized Shot, so macOS checks a browser download and asks you to confirm it once.

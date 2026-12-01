@@ -35,6 +35,8 @@ struct PlaybackControls: View {
                 .padding(.horizontal, 6)
             divider
             actions(named: named)
+                .disabled(model.voiceover.isActive)
+            VoiceoverButton(model: model, named: named)
             if showsReason, let reason = zoomReason {
                 Text(reason)
                     .font(.scaled(12))
@@ -109,7 +111,7 @@ struct PlaybackControls: View {
         }
         .buttonStyle(ThemeButtonStyle(.toolbar))
         .disabled(!model.canTrimIdleTime)
-        .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. It works while the edit is only trims and cuts.")
+        .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. Anything you added moves with the video, and the trim stops before it.")
         .accessibilityLabel(Text("Trim idle"))
     }
 
@@ -237,5 +239,53 @@ private struct AddMediaMenu: View {
             return
         }
         model.importMedia(panel.urls, appendToMain: appendToMain)
+    }
+}
+
+private struct VoiceoverButton: View {
+    let model: VideoEditorModel
+    let named: Bool
+
+    var body: some View {
+        Button {
+            model.toggleVoiceover()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(Theme.toolIcon)
+                    .foregroundStyle(model.voiceover.isRecording ? Theme.record : Theme.ink)
+                if named {
+                    Text(title)
+                }
+            }
+        }
+        .buttonStyle(ThemeButtonStyle(.toolbar, isOn: model.voiceover.isActive))
+        .disabled(!model.voiceover.isActive && !model.canRecordVoiceover)
+        .themeTip(title, key: model.voiceover.isActive ? "Space" : nil, detail: detail)
+        .accessibilityLabel(Text(title))
+    }
+
+    private var symbol: String {
+        switch model.voiceover {
+        case .idle: "mic"
+        case .countingDown: "xmark"
+        case .recording: "stop.fill"
+        }
+    }
+
+    private var title: LocalizedStringResource {
+        switch model.voiceover {
+        case .idle: LocalizedStringResource("Voiceover", comment: "Video editor: voiceover, the voice the person records over the video from the playhead. Names both its timeline lane and the button that records it.")
+        case .countingDown: LocalizedStringResource("Cancel", comment: "Video editor: the voiceover button during the countdown before recording, which stops it starting.")
+        case .recording: LocalizedStringResource("Stop", comment: "Video editor: the voiceover button while recording, which ends this take.")
+        }
+    }
+
+    private var detail: LocalizedStringResource {
+        switch model.voiceover {
+        case .idle: "Records your voice over the video from the playhead. Stop when you like, then record again from anywhere. Each take is a clip on the Voiceover lane, and a new take replaces what it covers."
+        case .countingDown: "Stops the voiceover before it starts."
+        case .recording: "Ends this take. Move the playhead and press Voiceover again to record more."
+        }
     }
 }

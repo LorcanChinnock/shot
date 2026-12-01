@@ -100,6 +100,10 @@ public enum VideoInspectorPanel {
         }
     }
 
+    public static func dropLabel(_ drop: Double) -> String {
+        percent(drop)
+    }
+
     private static func percent(_ value: Double) -> String {
         "\(whole(value * 100))%"
     }
