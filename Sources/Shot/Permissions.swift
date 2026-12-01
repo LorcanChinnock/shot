@@ -10,16 +10,24 @@ enum Permissions {
 
     static func requestScreenCapture() {
         requestedScreenCapture = true
-        clearStaleGrantFromADifferentlySignedBuild()
-        CGRequestScreenCaptureAccess()
+        Task {
+            await clearStaleGrantFromADifferentlySignedBuild()
+            CGRequestScreenCaptureAccess()
+        }
     }
 
-    private static func clearStaleGrantFromADifferentlySignedBuild() {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-        process.arguments = ["reset", "ScreenCapture", Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot"]
-        if (try? process.run()) != nil {
-            process.waitUntilExit()
+    private nonisolated static func clearStaleGrantFromADifferentlySignedBuild() async {
+        let bundleID = Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot"
+        await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            process.arguments = ["reset", "ScreenCapture", bundleID]
+            process.terminationHandler = { _ in finished.resume() }
+            do {
+                try process.run()
+            } catch {
+                finished.resume()
+            }
         }
     }
 
