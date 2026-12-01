@@ -5,24 +5,19 @@ import os
 
 private let log = Logger.shot("text")
 
-private let visionBlocksItsThreadSoReadsTakeTurns = OneAtATimeQueue()
+private enum VisionQueueOffTheCooperativePool {
+    static let readsAtOnce = 2
+    static let queue = DispatchQueue(label: "dev.lorcan.Shot.text-recognition", qos: .userInitiated, attributes: .concurrent)
+    static let freeReadSlots = DispatchSemaphore(value: readsAtOnce)
 
-private actor OneAtATimeQueue {
-    private var busy = false
-    private var waiting: [CheckedContinuation<Void, Never>] = []
-
-    func run<T: Sendable>(_ work: @Sendable () async throws -> T) async rethrows -> T {
-        while busy {
-            await withCheckedContinuation { waiting.append($0) }
-        }
-        busy = true
-        defer {
-            busy = false
-            if !waiting.isEmpty {
-                waiting.removeFirst().resume()
+    static func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                freeReadSlots.wait()
+                defer { freeReadSlots.signal() }
+                continuation.resume(with: Result { try work() })
             }
         }
-        return try await work()
     }
 }
 
@@ -42,18 +37,31 @@ public enum TextRecognizer {
         }
     }
 
-    static func recognize(_ image: CGImage, level: RecognizeTextRequest.RecognitionLevel) async throws -> CaptureText {
-        let observations = try await visionBlocksItsThreadSoReadsTakeTurns.run {
-            var request = RecognizeTextRequest()
-            request.recognitionLevel = level
-            return try await request.perform(on: image)
+    static func recognize(_ image: CGImage, level: VNRequestTextRecognitionLevel) async throws -> CaptureText {
+        try Task.checkCancellation()
+        let text = try await VisionQueueOffTheCooperativePool.run {
+            try readBlockingTheThread(image, level: level)
         }
+        try Task.checkCancellation()
+        return text
+    }
+
+    private static func readBlockingTheThread(_ image: CGImage, level: VNRequestTextRecognitionLevel) throws -> CaptureText {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = level
+        try VNImageRequestHandler(cgImage: image).perform([request])
         let size = CGSize(width: image.width, height: image.height)
         let bounds = CGRect(origin: .zero, size: size)
-        func pixels(_ rect: NormalizedRect) -> CGRect {
-            rect.toImageCoordinates(size, origin: .upperLeft).integral.intersection(bounds)
+        func pixels(_ normalizedFromBottomLeft: CGRect) -> CGRect {
+            let fromTopLeft = CGRect(
+                x: normalizedFromBottomLeft.minX * size.width,
+                y: (1 - normalizedFromBottomLeft.maxY) * size.height,
+                width: normalizedFromBottomLeft.width * size.width,
+                height: normalizedFromBottomLeft.height * size.height
+            )
+            return fromTopLeft.integral.intersection(bounds)
         }
-        let lines = observations.compactMap { observation -> CaptureText.Line? in
+        let lines = (request.results ?? []).compactMap { observation -> CaptureText.Line? in
             guard let candidate = observation.topCandidates(1).first,
                   !candidate.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return nil
@@ -61,7 +69,7 @@ public enum TextRecognizer {
             let text = candidate.string
             let box = pixels(observation.boundingBox)
             let words = CaptureText.Line.wordRanges(in: text).map { range in
-                CaptureText.Word(text: String(text[range]), box: candidate.boundingBox(for: range).map { pixels($0.boundingBox) } ?? box)
+                CaptureText.Word(text: String(text[range]), box: (try? candidate.boundingBox(for: range)).map { pixels($0.boundingBox) } ?? box)
             }
             return CaptureText.Line(text: text, box: box, confidence: Double(candidate.confidence), words: words)
         }
