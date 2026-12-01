@@ -845,10 +845,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return true
     }
 
-    private static let nudgeDirections: [UInt16: NudgeDirection] = [123: .left, 124: .right, 125: .down, 126: .up]
+    private static let nudgeDirections: [KeyCode: NudgeDirection] = [.leftArrow: .left, .rightArrow: .right, .downArrow: .down, .upArrow: .up]
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 49 {
+        if event.key == .space {
             if !spaceHeld, dragStart == nil {
                 spaceHeld = true
                 NSCursor.openHand.set()
@@ -859,33 +859,32 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         if model.tool == .crop {
-            switch event.keyCode {
-            case 36, 76:
+            switch event.key {
+            case .returnKey, .keypadEnter:
                 model.applyCrop()
                 return
-            case 53:
+            case .escape:
                 cropDrag = nil
                 dragStart = nil
                 model.cancelCrop()
                 return
-            case 51, 117:
+            case .delete, .forwardDelete:
                 model.resetCrop()
                 return
-            case 123...126 where model.cropDraft != nil && event.modifierFlags.intersection([.command, .control]).isEmpty:
+            case let key? where key.isArrow && model.cropDraft != nil && event.modifierFlags.intersection([.command, .control]).isEmpty:
                 let step = event.modifierFlags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step
-                let right: CGFloat = event.keyCode == 124 ? step : event.keyCode == 123 ? -step : 0
-                let up: CGFloat = event.keyCode == 126 ? step : event.keyCode == 125 ? -step : 0
-                stepCrop(right: right, up: up, resizing: event.modifierFlags.contains(.option), announcing: !event.isARepeat)
+                let offset = key.arrow(step: step) ?? (right: 0, up: 0)
+                stepCrop(right: offset.right, up: offset.up, resizing: event.modifierFlags.contains(.option), announcing: !event.isARepeat)
                 return
             default:
                 break
             }
         }
-        if event.keyCode == 51 || event.keyCode == 117 {
+        if event.key?.isDelete == true {
             model.deleteSelection()
             return
         }
-        if event.keyCode == 53 {
+        if event.key == .escape {
             if dragStart != nil, resizeHandle == nil, !movedSinceMouseDown {
                 draft = nil
                 dragStart = nil
@@ -896,7 +895,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         let modifiers = event.modifierFlags.intersection([.command, .control, .option])
-        if modifiers.isEmpty, model.selectedID != nil, let direction = Self.nudgeDirections[event.keyCode] {
+        if modifiers.isEmpty, model.selectedID != nil, let key = event.key, let direction = Self.nudgeDirections[key] {
             model.nudgeSelection(direction, large: event.modifierFlags.contains(.shift), repeated: event.isARepeat)
             return
         }
@@ -915,7 +914,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func keyUp(with event: NSEvent) {
-        guard event.keyCode == 49 else {
+        guard event.key == .space else {
             super.keyUp(with: event)
             return
         }

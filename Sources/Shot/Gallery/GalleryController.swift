@@ -80,7 +80,7 @@ final class GalleryController {
             return false
         }
         if isTyping(in: window) {
-            guard event.keyCode == 53 else {
+            guard event.key == .escape else {
                 return false
             }
             window.makeFirstResponder(nil)
@@ -91,29 +91,29 @@ final class GalleryController {
             return handlePreviewKey(event, in: window)
         }
         let extending = event.modifierFlags.contains(.shift)
-        switch event.keyCode {
-        case 123: model.move(.left, extending: extending)
-        case 124: model.move(.right, extending: extending)
-        case 125: model.move(.down, extending: extending)
-        case 126: model.move(.up, extending: extending)
-        case 115: model.move(.first, extending: extending)
-        case 119: model.move(.last, extending: extending)
-        case 36, 76:
+        switch event.key {
+        case .leftArrow: model.move(.left, extending: extending)
+        case .rightArrow: model.move(.right, extending: extending)
+        case .downArrow: model.move(.down, extending: extending)
+        case .upArrow: model.move(.up, extending: extending)
+        case .home: model.move(.first, extending: extending)
+        case .end: model.move(.last, extending: extending)
+        case .returnKey, .keypadEnter:
             guard !model.selection.isEmpty else {
                 return false
             }
             model.edit(model.selectedItems)
-        case 49:
+        case .space:
             guard !model.selection.isEmpty else {
                 return false
             }
             model.previewSelection()
-        case 51, 117:
+        case .delete, .forwardDelete:
             guard !model.selection.isEmpty else {
                 return false
             }
             model.askToTrash(model.selectedItems)
-        case 53:
+        case .escape:
             guard !model.selection.isEmpty else {
                 return false
             }
@@ -125,14 +125,14 @@ final class GalleryController {
     }
 
     private func handlePreviewKey(_ event: NSEvent, in window: NSWindow) -> Bool {
-        switch event.keyCode {
-        case 123, 126: model.stepPreview(by: -1)
-        case 124, 125: model.stepPreview(by: 1)
-        case 115: model.previewEnd(last: false)
-        case 119: model.previewEnd(last: true)
-        case 49, 53: model.closePreview()
-        case 36, 76: model.edit(model.selectedItems)
-        case 51, 117: model.askToTrash(model.selectedItems)
+        switch event.key {
+        case .leftArrow, .upArrow: model.stepPreview(by: -1)
+        case .rightArrow, .downArrow: model.stepPreview(by: 1)
+        case .home: model.previewEnd(last: false)
+        case .end: model.previewEnd(last: true)
+        case .space, .escape: model.closePreview()
+        case .returnKey, .keypadEnter: model.edit(model.selectedItems)
+        case .delete, .forwardDelete: model.askToTrash(model.selectedItems)
         default: return false
         }
         return true

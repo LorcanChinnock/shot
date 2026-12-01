@@ -70,10 +70,10 @@ struct ShortcutRecorderView: View {
         SettingsNavigation.shared.recordingShortcut = true
         HotkeyCenter.shared.suspend()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            switch event.keyCode {
-            case 53:
+            switch event.key {
+            case .escape:
                 stop()
-            case 51, 117:
+            case .delete, .forwardDelete:
                 encoded = ""
                 stop()
             default:

@@ -132,9 +132,9 @@ private final class PinPanel: FloatingPanelWindow {
     }
 
     override func keyDown(with event: NSEvent) {
-        switch event.keyCode {
-        case 126: state.setOpacity(PinOpacity.stepped(state.opacity, up: true))
-        case 125: state.setOpacity(PinOpacity.stepped(state.opacity, up: false))
+        switch event.key {
+        case .upArrow: state.setOpacity(PinOpacity.stepped(state.opacity, up: true))
+        case .downArrow: state.setOpacity(PinOpacity.stepped(state.opacity, up: false))
         default: super.keyDown(with: event)
         }
     }

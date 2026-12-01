@@ -262,15 +262,15 @@ private final class MenuActionItem: NSMenuItem {
 }
 
 extension KeyCombo {
-    private static let specialKeys: [UInt32: Int] = [
-        49: 0x20, 36: 0x0D, 48: 0x09, 53: 0x1B, 51: 0x08, 117: NSDeleteFunctionKey,
-        123: NSLeftArrowFunctionKey, 124: NSRightArrowFunctionKey, 125: NSDownArrowFunctionKey, 126: NSUpArrowFunctionKey,
-        115: NSHomeFunctionKey, 119: NSEndFunctionKey, 116: NSPageUpFunctionKey, 121: NSPageDownFunctionKey,
+    private static let specialKeys: [KeyCode: Int] = [
+        .space: 0x20, .returnKey: 0x0D, .tab: 0x09, .escape: 0x1B, .delete: 0x08, .forwardDelete: NSDeleteFunctionKey,
+        .leftArrow: NSLeftArrowFunctionKey, .rightArrow: NSRightArrowFunctionKey, .downArrow: NSDownArrowFunctionKey, .upArrow: NSUpArrowFunctionKey,
+        .home: NSHomeFunctionKey, .end: NSEndFunctionKey, .pageUp: NSPageUpFunctionKey, .pageDown: NSPageDownFunctionKey,
     ]
 
     var menuKeyEquivalent: (String, NSEvent.ModifierFlags)? {
         let key: String
-        if let special = Self.specialKeys[keyCode], let scalar = UnicodeScalar(special) {
+        if let special = key.flatMap({ Self.specialKeys[$0] }), let scalar = UnicodeScalar(special) {
             key = String(Character(scalar))
         } else if keyLabel.count == 1 {
             key = keyLabel.lowercased()

@@ -57,7 +57,7 @@ final class ScrollingCaptureController: NSObject {
             hidePanels()
             throw error
         }
-        let returnKey = KeyCombo(keyCode: 36, modifiers: 0), enterKey = KeyCombo(keyCode: 76, modifiers: 0), escape = KeyCombo(keyCode: 53, modifiers: 0)
+        let returnKey = KeyCombo(key: .returnKey, modifiers: 0), enterKey = KeyCombo(key: .keypadEnter, modifiers: 0), escape = KeyCombo(key: .escape, modifiers: 0)
         hotkeys = HotkeyCenter.shared.registerTemporary(combos: [returnKey, enterKey, escape]) { [weak self] combo in
             if combo == escape {
                 self?.cancel()

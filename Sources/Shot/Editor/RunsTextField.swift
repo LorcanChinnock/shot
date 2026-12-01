@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import ShotCore
 
 final class RunsTextField: NSTextField {
@@ -119,7 +118,7 @@ final class RunsTextField: NSTextField {
 
     static func finishTyping(on event: NSEvent, in window: NSWindow) -> Bool {
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
-        guard flags == .command, [kVK_Return, kVK_ANSI_KeypadEnter].contains(Int(event.keyCode)),
+        guard flags == .command, event.key?.isReturn == true,
               let editor = window.firstResponder as? NSTextView, let field = editor.delegate as AnyObject? as? RunsTextField, let onFinish = field.onFinish
         else {
             return false

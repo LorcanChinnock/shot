@@ -167,16 +167,16 @@ final class ColorPickerView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        switch event.keyCode {
-        case 53:
+        switch event.key {
+        case .escape:
             overlay.finish(nil)
-        case 36, 76, 49:
+        case .returnKey, .keypadEnter, .space:
             overlay.finish(color)
-        case 123, 124, 125, 126:
+        case let key? where key.isArrow:
             let step = (event.modifierFlags.contains(.shift) ? 10 : 1) / scale
-            let dx: CGFloat = event.keyCode == 123 ? -step : event.keyCode == 124 ? step : 0
-            let dy: CGFloat = event.keyCode == 125 ? -step : event.keyCode == 126 ? step : 0
-            nudge(dx: dx, dy: dy)
+            if let offset = key.arrow(step: step) {
+                nudge(dx: offset.right, dy: offset.up)
+            }
         default:
             super.keyDown(with: event)
         }
