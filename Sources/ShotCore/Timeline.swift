@@ -144,6 +144,7 @@ public struct Project: Equatable, Codable, Sendable {
     public var canvasSize: CGSize
     public var tracks: [Track]
     public var frameCrop: CGRect?
+    var duckDrop: Double?
 
     public var outputRect: CGRect { VideoFrameCrop.outputRect(crop: frameCrop, canvas: canvasSize) }
 
