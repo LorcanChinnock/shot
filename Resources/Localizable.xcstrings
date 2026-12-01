@@ -8030,6 +8030,7 @@
       }
     },
     "Cancel" : {
+      "comment" : "Video editor: the voiceover button during the countdown before recording, which stops it starting.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13272,6 +13273,9 @@
           }
         }
       }
+    },
+    "Couldn't keep the voiceover: %@" : {
+
     },
     "Couldn't move %lld files" : {
       "localizations" : {
@@ -19426,6 +19430,9 @@
           }
         }
       }
+    },
+    "Ends this take. Move the playhead and press Voiceover again to record more." : {
+
     },
     "Enter a name" : {
       "localizations" : {
@@ -28146,6 +28153,9 @@
         }
       }
     },
+    "Move the playhead back to record a voiceover" : {
+
+    },
     "Move the pointer or press the arrow keys to choose a pixel. Click or press Return to pick its colour. Esc cancels." : {
       "localizations" : {
         "de" : {
@@ -36257,6 +36267,9 @@
     "Recording ready in Quick Access" : {
 
     },
+    "Recording voiceover" : {
+
+    },
     "Recording without the microphone. Turn it on in System Settings › Privacy & Security › Microphone." : {
       "localizations" : {
         "de" : {
@@ -36568,6 +36581,9 @@
           }
         }
       }
+    },
+    "Records your voice over the video from the playhead. Stop when you like, then record again from anywhere. Each take is a clip on the Voiceover lane, and a new take replaces what it covers." : {
+
     },
     "Recover" : {
       "localizations" : {
@@ -47635,6 +47651,7 @@
       }
     },
     "Stop" : {
+      "comment" : "Video editor: the voiceover button while recording, which ends this take.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -47997,6 +48014,9 @@
           }
         }
       }
+    },
+    "Stops the voiceover before it starts." : {
+
     },
     "Strength" : {
       "localizations" : {
@@ -49827,6 +49847,9 @@
           }
         }
       }
+    },
+    "The microphone didn't start recording" : {
+
     },
     "The quick path saves and copies each capture and shows it in Quick Access, without opening a window." : {
       "localizations" : {
@@ -53061,6 +53084,12 @@
           }
         }
       }
+    },
+    "Voiceover" : {
+      "comment" : "Video editor: voiceover, the voice the person records over the video from the playhead. Names both its timeline lane and the button that records it."
+    },
+    "Voiceover starts in %lld" : {
+
     },
     "Volume" : {
       "localizations" : {

@@ -19,7 +19,7 @@ struct InspectorPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.automatic)
-            .disabled(model.isExporting)
+            .disabled(model.isExporting || model.isVoiceoverBusy)
         }
         .sidePanel(width: Self.width)
         .accessibilityElement(children: .contain)
