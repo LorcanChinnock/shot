@@ -45,6 +45,7 @@ final class VideoEditorModel {
     private(set) var exportFraction: Double?
     private(set) var lastExport: URL?
     @ObservationIgnored private var showsExportToast = false
+    private(set) var clicks: RecordedClicks?
     private(set) var history = VideoEditHistory()
     private var savedProject: Project?
     @ObservationIgnored private var restoring: Project?
@@ -154,6 +155,7 @@ final class VideoEditorModel {
             project = restoring ?? Project(source: fileURL, duration: duration, canvasSize: CGSize(width: abs(size.width), height: abs(size.height)), hasAudio: hasAudio)
             restoring = nil
             savedProject = project
+            clicks = RecordedClicks.read(for: fileURL)
         } catch let failure as LoadFailure {
             throw failure
         } catch {
@@ -751,6 +753,7 @@ final class VideoEditorModel {
         if isComposite {
             return await saveCopy()
         }
+        let edited = project
         let replacements: URL
         do {
             replacements = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: fileURL, create: true)
@@ -774,6 +777,7 @@ final class VideoEditorModel {
             Toast.error("Couldn't save: \(error.localizedDescription)")
             return false
         }
+        keepClicks(through: edited)
         version = nil
         log.notice("Saved edited video: \(self.fileURL.path)")
         Clipboard.copy(fileURL: fileURL)
@@ -1516,6 +1520,33 @@ extension VideoEditorModel {
             return
         }
         replaceProject(with: changed)
+    }
+
+    var clickZoomState: Project.ClickZoomState { project.clickZoomState(clicks: clicks, source: fileURL) }
+
+    var canZoomOnClicks: Bool { clickZoomState == .ready && !isExporting }
+
+    func zoomOnClicks() {
+        guard canZoomOnClicks, let clicks, let changed = project.zoomingOnClicks(clicks.clicks, source: fileURL),
+              replaceProject(with: changed) else {
+            return
+        }
+        selectedKeyframe = nil
+        selectClip(changed.main.clips.first { !$0.animation.isEmpty }?.id)
+        Toast.show("Added zoom keyframes. Select one to adjust or delete it.")
+    }
+
+    private func keepClicks(through saved: Project) {
+        guard let clicks else {
+            return
+        }
+        let kept = RecordedClicks(clicks: saved.clicksKept(clicks.clicks, source: fileURL))
+        do {
+            try kept.write(for: fileURL)
+        } catch {
+            log.error("Saving the clicks failed: \(error.localizedDescription, privacy: .public)")
+            try? FileManager.default.removeItem(at: RecordedClicks.sidecarURL(for: fileURL))
+        }
     }
 
     func applyPreset(_ preset: AnimationPreset) {

@@ -4108,6 +4108,58 @@
         }
       }
     },
+    "Added zoom keyframes. Select one to adjust or delete it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom-Keyframes hinzugefügt. Wähle eines aus, um es anzupassen oder zu löschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotogramas clave de zoom añadidos. Selecciona uno para ajustarlo o borrarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images clés de zoom ajoutées. Sélectionnez-en une pour l'ajuster ou la supprimer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotogrammi chiave dello zoom aggiunti. Selezionane uno per regolarlo o eliminarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ズームのキーフレームを追加しました。選ぶと調整や削除ができます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확대 키프레임을 추가했습니다. 하나를 선택하면 조정하거나 삭제할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadros-chave de zoom adicionados. Selecione um para ajustar ou apagar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加缩放关键帧。选择其中一个即可调整或删除。"
+          }
+        }
+      }
+    },
     "Adds a soft glow in the mark's colour around it." : {
 
     },
@@ -29707,6 +29759,110 @@
         }
       }
     },
+    "No clicks in this recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Klicks in dieser Aufnahme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay clics en esta grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun clic dans cette vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun clic in questa registrazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録画にはクリックがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 녹화에는 클릭이 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há cliques nesta gravação"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段录制中没有点击"
+          }
+        }
+      }
+    },
+    "No clicks saved with this recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese Aufnahme wurden keine Klicks gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se guardaron clics con esta grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun clic enregistré avec cette vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun clic salvato con questa registrazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録画にはクリックが保存されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 녹화에는 저장된 클릭이 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum clique foi salvo com esta gravação"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段录制没有保存点击记录"
+          }
+        }
+      }
+    },
     "No copies of the same capture." : {
       "localizations" : {
         "de" : {
@@ -31211,6 +31367,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅用于摄像头气泡。"
+          }
+        }
+      }
+    },
+    "Only recordings made with this version of Shot or later save their clicks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Aufnahmen, die mit dieser oder einer neueren Version von Shot entstanden sind, speichern ihre Klicks."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo las grabaciones hechas con esta versión de Shot o una posterior guardan sus clics."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seules les vidéos enregistrées avec cette version de Shot ou une version plus récente conservent leurs clics."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo le registrazioni fatte con questa versione di Shot o successive salvano i clic."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックが保存されるのは、このバージョン以降の Shot で録画したものだけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 버전 이후의 Shot으로 녹화한 영상만 클릭을 저장합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só as gravações feitas com esta versão do Shot ou mais recente guardam os cliques."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有用此版本或更新版本的 Shot 录制的视频才会保存点击记录。"
           }
         }
       }
@@ -43599,6 +43807,58 @@
         }
       }
     },
+    "Shot saw no clicks in the part of the recording you kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot hat im behaltenen Teil der Aufnahme keine Klicks gesehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot no vio clics en la parte de la grabación que conservaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot n'a vu aucun clic dans la partie de la vidéo que vous avez gardée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot non ha visto clic nella parte della registrazione che hai tenuto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残した部分にクリックは見つかりませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남겨 둔 부분에서 클릭을 찾지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Shot não viu cliques na parte da gravação que você manteve."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你保留的部分中没有发现点击。"
+          }
+        }
+      }
+    },
     "Shot stopped while recording. %@ was saved in %lld parts, and Shot can join them now." : {
       "localizations" : {
         "de" : {
@@ -49880,6 +50140,58 @@
         }
       }
     },
+    "The recording already has Position or Scale keyframes. Delete them to add the zoom again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme hat bereits Keyframes für Position oder Größe. Lösche sie, um den Zoom erneut hinzuzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación ya tiene fotogramas clave de posición o escala. Bórralos para añadir el zoom de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vidéo a déjà des images clés de position ou d'échelle. Supprimez-les pour ajouter de nouveau le zoom."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La registrazione ha già fotogrammi chiave di posizione o scala. Eliminali per aggiungere di nuovo lo zoom."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録画にはすでに位置または拡大率のキーフレームがあります。ズームを付け直すには、それらを削除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 녹화에는 이미 위치 또는 크기 키프레임이 있습니다. 확대를 다시 추가하려면 먼저 삭제하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gravação já tem quadros-chave de posição ou escala. Apague-os para adicionar o zoom de novo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段录制已有位置或缩放关键帧。删除它们后才能重新添加缩放。"
+          }
+        }
+      }
+    },
     "The recording has no video track" : {
       "localizations" : {
         "de" : {
@@ -54417,6 +54729,110 @@
         }
       }
     },
+    "Zoom keyframes are already there" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom-Keyframes sind bereits vorhanden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay fotogramas clave de zoom"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les images clés de zoom sont déjà là"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I fotogrammi chiave dello zoom ci sono già"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ズームのキーフレームはすでにあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확대 키프레임이 이미 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os quadros-chave de zoom já existem"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放关键帧已存在"
+          }
+        }
+      }
+    },
+    "Zoom on clicks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Klicks zoomen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom en los clics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoomer sur les clics"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom sui clic"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックにズーム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭에 확대"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom nos cliques"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大点击处"
+          }
+        }
+      }
+    },
     "Zoom out" : {
       "localizations" : {
         "de" : {
@@ -54517,6 +54933,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缩放以适合"
+          }
+        }
+      }
+    },
+    "Zooms in towards each click and back out afterwards, as keyframes you can adjust or delete." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoomt zu jedem Klick hin und danach wieder heraus, als Keyframes, die du anpassen oder löschen kannst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca el zoom hacia cada clic y luego lo aleja, como fotogramas clave que puedes ajustar o borrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoome doucement vers chaque clic puis dézoome ensuite, sous forme d'images clés que vous pouvez ajuster ou supprimer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zooma verso ogni clic e poi torna indietro, come fotogrammi chiave che puoi regolare o eliminare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックごとにゆっくりズームインし、その後ズームアウトします。キーフレームなので、調整も削除もできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭할 때마다 부드럽게 확대했다가 다시 축소합니다. 키프레임이라 조정하거나 삭제할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aproxima o zoom em direção a cada clique e depois afasta, como quadros-chave que você pode ajustar ou apagar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在每次点击时缓缓放大，之后再缩小，生成的关键帧可以调整或删除。"
           }
         }
       }

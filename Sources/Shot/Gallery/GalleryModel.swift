@@ -496,6 +496,7 @@ final class GalleryModel {
         }
         do {
             try FileManager.default.moveItem(at: item.url, to: destination)
+            RecordedClicks.move(from: item.url, to: destination)
             selection = [destination]
             lead = destination
             anchor = destination

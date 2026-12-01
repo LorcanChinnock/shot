@@ -141,6 +141,8 @@ final class Recorder: NSObject {
     private var starting: Task<Void, Error>?
     private var border: RecordingBorderPanel?
     private var clickRings: ClickRings?
+    private var clickLog: ClickLog?
+    private var recordedClicks: [RecordedClick] = []
     private var controls: NSPanel?
     private var sampleSink = SampleSink(meter: AudioMeter())
     private var model = RecordingSessionModel()
@@ -170,6 +172,7 @@ final class Recorder: NSObject {
         let microphoneID = CaptureDevices.device(id: prefs.microphoneDeviceID, for: .audio)?.uniqueID
         session = Session(screen: screen, region: region, windowID: options.windowID, pageInsets: options.pageInsets, microphone: microphone, showsCursor: options.showsCursor, showsClicks: prefs.recordShowsClicks, microphoneID: microphoneID, fps: RecordingFrameRate.effective(setting: options.fps, displayRate: screen.maximumFramesPerSecond), systemAudio: options.systemAudio, finalURL: finalURL)
         segments = RecordingSegments()
+        recordedClicks = []
         microphoneFailureShown = false
         model = RecordingSessionModel()
         model.cameraOn = CameraBubble.shared.isVisible
@@ -261,6 +264,8 @@ final class Recorder: NSObject {
         let audio = segments.joinableAudio
         let finalURL = session?.finalURL
         let muted = model.timeline.mutes
+        let clicks = recordedClicks
+        recordedClicks = []
         segments = RecordingSegments()
         session = nil
         phase = .idle
@@ -274,22 +279,27 @@ final class Recorder: NSObject {
                 },
                 undo: { [weak self] in
                     log.notice("Discard undone")
-                    Task { await self?.join(parts, audio: audio, to: finalURL, muting: muted) }
+                    Task { await self?.join(parts, audio: audio, to: finalURL, muting: muted, clicks: clicks) }
                 }
             )
             Toast.show("Recording discarded", duration: .seconds(5), undoable: pending)
             return
         }
-        await join(parts, audio: audio, to: finalURL, muting: muted)
+        await join(parts, audio: audio, to: finalURL, muting: muted, clicks: clicks)
     }
 
     @discardableResult
-    private func join(_ parts: [URL], audio: [VideoConcatenator.SegmentAudio], to finalURL: URL?, muting muted: CutList) async -> Bool {
+    private func join(_ parts: [URL], audio: [VideoConcatenator.SegmentAudio], to finalURL: URL?, muting muted: CutList, clicks: [RecordedClick]) async -> Bool {
         guard let finalURL, !parts.isEmpty else {
             return false
         }
         do {
             try await VideoConcatenator.concatenate(parts, audio: audio, to: finalURL, muting: muted)
+            do {
+                try RecordedClicks(clicks: clicks).write(for: finalURL)
+            } catch {
+                log.error("Saving the clicks failed: \(error.localizedDescription, privacy: .public)")
+            }
             let size = (try? FileManager.default.attributesOfItem(atPath: finalURL.path)[.size] as? Int) ?? 0
             log.notice("Recording finished: \(finalURL.path), \(parts.count) segments, \(size) bytes")
             onFinish?(finalURL)
@@ -392,6 +402,17 @@ final class Recorder: NSObject {
                 log.error("Following the window failed: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    private func clickPage(region: CGRect) -> ClickLog.Page? {
+        guard let session, let windowID = session.windowID else {
+            return ClickLog.Page(rect: region, outputSize: nil)
+        }
+        guard let frame = Self.frame(ofWindow: windowID), let output = session.outputPixels else {
+            return nil
+        }
+        let page = session.pageInsets?.page(in: frame) ?? frame
+        return ClickLog.Page(rect: Geometry.flip(page, primaryHeight: NSScreen.screens.first?.frame.height ?? 0), outputSize: output)
     }
 
     private nonisolated static func frame(ofWindow id: CGWindowID) -> CGRect? {
@@ -584,6 +605,12 @@ final class Recorder: NSObject {
             toggleCamera: { [weak self] in Task { await self?.toggleCamera() } },
             stop: { [weak self] discard in self?.onStopRequested?(discard) }
         )
+        let clickLog = ClickLog(
+            elapsed: { [weak self] in self?.phase == .recording ? self?.model.elapsed(at: Date()) : nil },
+            page: { [weak self] in self?.clickPage(region: region) }
+        )
+        clickLog.start()
+        self.clickLog = clickLog
         let controls = RecordingControlPanel(region: region, screen: screen, model: model, actions: actions)
         controls.orderFrontRegardless()
         self.controls = controls
@@ -599,6 +626,8 @@ final class Recorder: NSObject {
         border = nil
         clickRings?.stop()
         clickRings = nil
+        recordedClicks = clickLog?.stop() ?? []
+        clickLog = nil
         controls?.orderOut(nil)
         controls = nil
     }
