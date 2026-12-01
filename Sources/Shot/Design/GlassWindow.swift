@@ -42,6 +42,10 @@ enum GlassWindow {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+        activateAgainOnceTheActivationPolicyHasSettled()
+    }
+
+    private static func activateAgainOnceTheActivationPolicyHasSettled() {
         DispatchQueue.main.async {
             NSApp.activate()
         }
