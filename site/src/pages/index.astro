@@ -446,9 +446,6 @@ const software = {
   .page i:nth-of-type(4) { width: 54%; }
   .captured { position: absolute; right: 10px; bottom: 9px; padding: 2px 8px; border-radius: 7px; font-size: 11px; font-weight: 800; color: var(--on-accent); background: var(--accent); }
 
-  .crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
-  .crop :global(img) { position: absolute; max-width: none; height: auto; width: calc(var(--iw) / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); }
-
   .markup { display: flex; flex-wrap: wrap; gap: 18px; }
   .editor-card { flex: 1.3 1 520px; min-width: 0; padding: 32px; border-radius: 28px; display: flex; flex-direction: column; gap: 22px; }
   .editor-text { display: flex; flex-direction: column; gap: 8px; max-width: 440px; }

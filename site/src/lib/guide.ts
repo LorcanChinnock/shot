@@ -94,7 +94,9 @@ const isBlank = (node: any) => node.type === 'text' && !node.value.trim();
 function rehypeFigures() {
   return (tree: any) => {
     tree.children = tree.children.map((node: any) =>
-      node.type === 'raw' && /^\s*<img\s[^>]*>\s*$/.test(node.value) ? { ...node, value: `<figure class="shot panel">${node.value.trim()}</figure>` } : node,
+      node.type === 'raw' && /^\s*<img\s[^>]*>\s*$/.test(node.value)
+        ? { type: 'element', tagName: 'figure', properties: { className: ['shot', 'panel'] }, children: [{ ...node, value: node.value.trim() }] }
+        : node,
     );
     visit(tree, 'element', (node: any, index, parent: any) => {
       if (!parent || index === undefined || parent.type !== 'root') return;
@@ -130,8 +132,21 @@ function rehypeCodeCopy() {
     });
 }
 
+const revealTags = new Set(['figure', 'ol']);
+const revealClasses = ['callout', 'table', 'code'];
+
+function rehypeReveal() {
+  return (tree: any) => {
+    for (const node of tree.children) {
+      if (node.type !== 'element') continue;
+      const className: string[] = node.properties.className ?? [];
+      if (revealTags.has(node.tagName) || revealClasses.some((name) => className.includes(name))) node.properties.className = [...className, 'reveal'];
+    }
+  };
+}
+
 const processor = await createMarkdownProcessor({
-  rehypePlugins: [rehypeRepoLinks, rehypeCallouts, rehypeFigures, rehypeTables, rehypeCodeCopy],
+  rehypePlugins: [rehypeRepoLinks, rehypeCallouts, rehypeFigures, rehypeTables, rehypeCodeCopy, rehypeReveal],
   shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
 });
 

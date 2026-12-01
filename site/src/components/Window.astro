@@ -18,5 +18,5 @@ const { tone = 'sand', tilt = '-1deg', class: className } = Astro.props;
   .shot-panel { margin: 0; padding: clamp(16px, 3vw, 34px); display: grid; place-items: center; border-radius: 28px; }
   .shot-anchor { position: relative; width: 100%; }
   .shot-frame { overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px rgb(22 22 26 / 0.06), 0 30px 60px rgb(40 30 60 / 0.22); }
-  .shot-frame :global(img), .shot-frame :global(video) { width: 100%; }
+  .shot-frame > :global(img), .shot-frame > :global(video) { width: 100%; }
 </style>

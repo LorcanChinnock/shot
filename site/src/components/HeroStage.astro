@@ -40,9 +40,6 @@ import quickAccess from '../../../docs/media/quick-access.png';
   }
   .scene { position: relative; width: min(820px, 100%); margin-inline: auto; }
 
-  .crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
-  .crop :global(img) { position: absolute; max-width: none; height: auto; width: calc(var(--iw) / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); }
-
   .editor-crop {
     border-radius: 1.4% 1.4% 0 0 / 1.95% 1.95% 0 0;
     box-shadow: 0 30px 70px rgb(80 50 10 / 0.28);
