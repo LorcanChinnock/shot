@@ -4,7 +4,7 @@ public enum SectionSpeed {
     public static let choices: [Double] = [0.5, 1, 2, 4]
 
     public static func label(_ speed: Double) -> String {
-        (speed.rounded() == speed ? "\(Int(speed))" : "\(speed)") + "×"
+        VideoExportPanel.speedLabel(speed)
     }
 }
 

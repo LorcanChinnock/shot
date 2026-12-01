@@ -49,6 +49,20 @@ extension CompositingMediaTests {
         }
     }
 
+    @Test(arguments: [(0.5, 12.0, 2.5, 3.5), (4.0, 5.0, 2.55, 2.7)])
+    func aSlowerOrMuchFasterSectionHasTheRightLengthAndKeepsItsPitch(speed: Double, length: Double, from: Double, to: Double) async throws {
+        let source = temp("recording.mp4"), output = temp("out.mp4")
+        defer { [source, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await writeTimedRecording(to: source, seconds: 8)
+        let project = Project(source: source, duration: 8, canvasSize: CGSize(width: 320, height: 240), hasAudio: true)
+        let changed = try #require(project.setting(speed: speed, over: 2 ..< 6)).project
+        try await ProjectExporter.export(changed, to: output)
+        let asset = AVURLAsset(url: output)
+        #expect(abs(try await asset.load(.duration).seconds - length) < 0.25)
+        let pitch = try await frequency(of: asset, from: from, to: to)
+        #expect(abs(pitch - 440) < 60, "at \(speed)x the sound is heard at \(pitch) Hz")
+    }
+
     @Test func aSpeededUpSectionExportsWithItsPictureAndSoundInTheRightPlace() async throws {
         let source = temp("recording.mp4"), output = temp("out.mp4")
         defer { [source, output].forEach { try? FileManager.default.removeItem(at: $0) } }

@@ -65,7 +65,7 @@ A black **CUT** badge on the Video lane shows where each cut is and how long it 
 Skip through a slow part, such as a page loading or a long form being filled in, without cutting it out.
 
 1. Hold <kbd>Shift</kbd> and drag along the timeline to select the section.
-2. Next to the zoom controls, **Speed** appears. Click **2×** or **4×** to speed it up, or **0.5×** to slow it down.
+2. **Speed** appears in the controls, to the left of the zoom. Click **2×** or **4×** to speed it up, or **0.5×** to slow it down.
 3. A small badge on the Video lane shows the speed. To put a section back, select it and click **1×**.
 
 - Everything in the section speeds up together: the video, its sound, annotations, added clips and voiceover. Later items move earlier (or later) to stay lined up.
