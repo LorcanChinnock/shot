@@ -209,7 +209,15 @@ private struct SummaryCard: View {
             }
             .buttonStyle(ThemeButtonStyle(model.isCropping ? .secondary : .main))
             .confirmationFeedback(model.confirmations.on(.export))
-            .themeTip(title, detail: detail)
+            .disabled(model.captions.isWorking)
+            .themeTip(title, detail: model.captions.isWorking ? VideoEditorModel.busyReason : detail)
+            if model.captions.isWorking {
+                Text(VideoEditorModel.busyReason)
+                    .font(Theme.caption)
+                    .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if model.lastExport != nil {
                 Button { model.revealLastExport() } label: {
                     Text("Show in Finder")

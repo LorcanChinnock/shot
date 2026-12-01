@@ -244,6 +244,7 @@ private struct VoiceoverButton: View {
 
     private var detail: LocalizedStringResource {
         switch model.voiceover {
+        case .idle where model.captions.isWorking: VideoEditorModel.busyReason
         case .idle: "Records your voice over the video from the playhead. Stop when you like, then record again from anywhere. Each take is a clip on the Voiceover lane, and a new take replaces what it covers."
         case .countingDown: "Stops the voiceover before it starts."
         case .recording: "Ends this take. Move the playhead and press Voiceover again to record more."

@@ -12,6 +12,16 @@ extension VideoEditorModel {
         captions.isWorking || (!isExporting && !isVoiceoverBusy && !project.captionSources.isEmpty)
     }
 
+    static let busyReason: LocalizedStringResource = "Captions are being made. Wait for them to finish, or cancel them, first."
+
+    func holdsExportForCaptions() -> Bool {
+        guard captions.isWorking else {
+            return false
+        }
+        Toast.show(Self.busyReason)
+        return true
+    }
+
     func toggleCaptions() {
         if captions.isWorking {
             cancelCaptions()
@@ -83,6 +93,8 @@ extension VideoEditorModel {
             return
         }
         guard replaceProject(with: captioned) else {
+            log.error("Captions couldn't be added: the editor was busy")
+            Toast.error("Couldn't add the captions because the editor was busy. Try again.")
             return
         }
         selectClip(project.captionClips.first?.id)

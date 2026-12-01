@@ -8294,6 +8294,58 @@
         }
       }
     },
+    "Captions are being made. Wait for them to finish, or cancel them, first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitel werden gerade erstellt. Warte, bis sie fertig sind, oder brich sie vorher ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se están creando los subtítulos. Espera a que terminen, o cancélalos, primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sous-titres sont en cours de création. Attendez qu'ils soient prêts, ou annulez-les, d'abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I sottotitoli sono in preparazione. Aspetta che finiscano, o annullali, prima."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を作成中です。完了するまで待つか、先に中止してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 만드는 중입니다. 끝날 때까지 기다리거나 먼저 취소해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As legendas estão sendo criadas. Espere terminarem, ou cancele-as, primeiro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成字幕。请先等待完成，或先取消。"
+          }
+        }
+      }
+    },
     "Capture" : {
       "localizations" : {
         "de" : {
@@ -12598,6 +12650,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法将音频添加到其文件"
+          }
+        }
+      }
+    },
+    "Couldn't add the captions because the editor was busy. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitel konnten nicht hinzugefügt werden, weil der Editor beschäftigt war. Versuche es noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron añadir los subtítulos porque el editor estaba ocupado. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'ajouter les sous-titres, car l'éditeur était occupé. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aggiungere i sottotitoli perché l'editor era occupato. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エディタが処理中だったため、字幕を追加できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "편집기가 작업 중이라 자막을 추가할 수 없었습니다. 다시 시도해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível adicionar as legendas porque o editor estava ocupado. Tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑器正忙，无法添加字幕。请再试一次。"
           }
         }
       }

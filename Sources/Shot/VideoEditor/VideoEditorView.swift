@@ -208,14 +208,16 @@ private struct VideoEditorTitleBar: View {
             }
             .buttonStyle(ThemeButtonStyle())
             .confirmationFeedback(model.confirmations.on(.save))
-            .themeTip("Save Copy", key: "⌘S", detail: "Writes the edit as a new video next to the recording and copies it.")
+            .disabled(model.captions.isWorking)
+            .themeTip("Save Copy", key: "⌘S", detail: model.captions.isWorking ? VideoEditorModel.busyReason : "Writes the edit as a new video next to the recording and copies it.")
         } else {
             Button { Task { await model.save() } } label: {
                 ConfirmableLabel(confirmation: model.confirmations.on(.save)) { Text("Save") }
             }
             .buttonStyle(ThemeButtonStyle())
             .confirmationFeedback(model.confirmations.on(.save))
-            .themeTip("Save", key: "⌘S", detail: "Saves the trimmed video and copies it. The original goes to the Trash.")
+            .disabled(model.captions.isWorking)
+            .themeTip("Save", key: "⌘S", detail: model.captions.isWorking ? VideoEditorModel.busyReason : "Saves the trimmed video and copies it. The original goes to the Trash.")
         }
     }
 
