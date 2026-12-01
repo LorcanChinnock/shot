@@ -99,13 +99,23 @@ private struct DrawnArrow: View {
                     .phaseAnimator([0.0, 1.0]) { _, phase in
                         ArrowShape(drawn: phase)
                     } animation: { phase in
-                        phase == 1 ? .easeInOut(duration: 0.5).delay(0.45) : .linear(duration: 0.01).delay(2.05)
+                        phase == 1 ? ArrowTiming.drawAfterPause : ArrowTiming.holdThenRestart
                     }
             }
         }
         .frame(width: 60, height: 44)
         .accessibilityHidden(true)
     }
+}
+
+private enum ArrowTiming {
+    private static let pauseBeforeDrawing: TimeInterval = 0.45
+    private static let drawDuration: TimeInterval = 0.5
+    private static let holdDrawnDuration: TimeInterval = 2.05
+    private static let instantReset: TimeInterval = 0.01
+
+    static var drawAfterPause: Animation { .easeInOut(duration: drawDuration).delay(pauseBeforeDrawing) }
+    static var holdThenRestart: Animation { .linear(duration: instantReset).delay(holdDrawnDuration) }
 }
 
 private struct ArrowShape: View {

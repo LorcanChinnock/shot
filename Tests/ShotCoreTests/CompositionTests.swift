@@ -32,6 +32,9 @@ private func temp(_ name: String) -> URL {
     FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-\(name)")
 }
 
+private let landedFrameTimeout: Duration = .seconds(2)
+private let landedFramePollInterval: Duration = .milliseconds(20)
+
 extension CompositingMediaTests {
     @Test func anOverlayDrawsOverTheRecordingOnlyWhileItIsThere() async throws {
         let base = temp("base.mp4"), top = temp("top.mp4"), output = temp("out.mp4")
@@ -448,26 +451,16 @@ extension CompositingMediaTests {
             seen.append(shown.seconds)
             return shown == target
         }
-        var arrived = false
-        for _ in 0..<100 where !arrived {
+        let frameDeadline = ContinuousClock.now + landedFrameTimeout
+        var arrived = landed()
+        while !arrived, ContinuousClock.now < frameDeadline {
+            try await Task.sleep(for: landedFramePollInterval)
             arrived = landed()
-            try await Task.sleep(for: .milliseconds(20))
         }
-        var late: Duration?
-        if !arrived {
-            let start = ContinuousClock.now
-            while late == nil, ContinuousClock.now - start < .seconds(10) {
-                if landed() {
-                    late = ContinuousClock.now - start
-                }
-                try await Task.sleep(for: .milliseconds(20))
-            }
-        }
-        let outcome = late.map { "arrived \($0) after the 2 s wait" } ?? "never arrived in 10 s more"
         let requests = compositor.map { "\($0.requests.events)" } ?? "unknown, since the item had no ProjectCompositor"
         #expect(
             arrived,
-            "The frame for 2 s \(outcome); buffers seen were for \(seen) s; item at \(item.currentTime().seconds) s, status \(item.status.rawValue); new buffer for 2 s: \(output.hasNewPixelBuffer(forItemTime: target)); compositor since the scrub began: \(requests)"
+            "The frame for 2 s never arrived in \(landedFrameTimeout); buffers seen were for \(seen) s; item at \(item.currentTime().seconds) s, status \(item.status.rawValue); new buffer for 2 s: \(output.hasNewPixelBuffer(forItemTime: target)); compositor since the scrub began: \(requests)"
         )
         let events = compositor?.requests.events ?? []
         #expect(endedAfterTheirCancel(events).isEmpty, "Requests ended after the cancel that should have ended them: \(events)")

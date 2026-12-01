@@ -78,8 +78,8 @@ public enum AVVideoReader {
                 return ((try? result.actualTime.seconds) ?? times[index], image)
             }
             if case .failure = decoded, !Task.isCancelled {
-                if let retried = try? await retry(asset, drawnBy: videoComposition, at: requested[index], maxSize: maxSize) {
-                    decoded = .success(retried)
+                if let substitute = try? await nearestDecodableFrame(asset, drawnBy: videoComposition, at: requested[index], maxSize: maxSize) {
+                    decoded = .success(substitute)
                 }
             }
             early[index] = VideoFrame(requestedTime: times[index], decoded: decoded)
@@ -94,16 +94,19 @@ public enum AVVideoReader {
         }
     }
 
-    private static func retry(
+    private static let busyDecoderPause: Duration = .milliseconds(20)
+    private static var anyNearbyFrame: CMTime { .positiveInfinity }
+
+    private static func nearestDecodableFrame(
         _ asset: AVAsset, drawnBy videoComposition: AVVideoComposition?, at time: CMTime, maxSize: CGSize
     ) async throws -> (time: Double, image: CGImage) {
-        try await Task.sleep(for: .milliseconds(20))
+        try await Task.sleep(for: busyDecoderPause)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.videoComposition = videoComposition
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = maxSize
-        generator.requestedTimeToleranceBefore = .positiveInfinity
-        generator.requestedTimeToleranceAfter = .positiveInfinity
+        generator.requestedTimeToleranceBefore = anyNearbyFrame
+        generator.requestedTimeToleranceAfter = anyNearbyFrame
         let (image, actual) = try await generator.image(at: time)
         return (actual.seconds, image)
     }

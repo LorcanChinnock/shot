@@ -578,7 +578,7 @@ final class VideoEditorModel {
         rebuildTask?.cancel()
         let snapshot = shownProject
         rebuildTask = Task {
-            try? await Task.sleep(for: .milliseconds(120))
+            try? await Task.sleep(for: VideoEditorPacing.compositeRebuildSettle)
             guard !Task.isCancelled else {
                 return
             }
@@ -715,7 +715,7 @@ final class VideoEditorModel {
             fetcher.cache.insert(image, at: times[index])
             frames[index] = image
             unwritten = true
-            if ContinuousClock.now - lastWrite > .milliseconds(100) {
+            if ContinuousClock.now - lastWrite > VideoEditorPacing.thumbnailPublishInterval {
                 thumbnailSets[source] = frames
                 lastWrite = .now
                 unwritten = false
@@ -844,7 +844,7 @@ final class VideoEditorModel {
         guard !isExporting else {
             return
         }
-        try? await Task.sleep(for: .milliseconds(250))
+        try? await Task.sleep(for: VideoEditorPacing.sizeEstimateSettle)
         guard !Task.isCancelled else {
             return
         }

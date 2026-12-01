@@ -402,14 +402,22 @@ final class Recorder: NSObject {
         return CGRect(dictionaryRepresentation: bounds)
     }
 
-    private func makeFilter(_ session: Session) async throws -> SCContentFilter {
+    private static let clickRingListingAttempts = 10
+    private static let clickRingListingInterval: Duration = .milliseconds(30)
+
+    private func shareableContentListingClickRings() async throws -> SCShareableContent {
         var content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        var tries = 0
-        while let rings = clickRings, !content.windows.contains(where: { $0.windowID == rings.windowID }), tries < 10 {
-            tries += 1
-            try await Task.sleep(for: .milliseconds(30))
+        var attempts = 0
+        while let rings = clickRings, !content.windows.contains(where: { $0.windowID == rings.windowID }), attempts < Self.clickRingListingAttempts {
+            attempts += 1
+            try await Task.sleep(for: Self.clickRingListingInterval)
             content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         }
+        return content
+    }
+
+    private func makeFilter(_ session: Session) async throws -> SCContentFilter {
+        let content = try await shareableContentListingClickRings()
         if let windowID = session.windowID {
             guard let window = content.windows.first(where: { $0.windowID == windowID }) else {
                 throw CaptureError.windowNotFound

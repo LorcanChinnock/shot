@@ -1054,6 +1054,7 @@ private struct CountdownView: View {
 @MainActor
 @Observable
 final class ScreenshotCountdown {
+    private static let panelLeaveAllowance: Duration = .milliseconds(150)
     private var remaining: Int? {
         didSet { onTick(remaining) }
     }
@@ -1087,7 +1088,7 @@ final class ScreenshotCountdown {
         }
         remaining = nil
         panel.orderOut(nil)
-        try? await Task.sleep(for: .milliseconds(150))
+        try? await Task.sleep(for: Self.panelLeaveAllowance)
         return !cancelled
     }
 }

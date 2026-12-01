@@ -76,7 +76,7 @@ struct TracksView: View {
                     .gesture(drag(timeline, layout: layout, originX: originX))
                     .contextMenu { laneMenu }
                     .task(id: thumbnailRequests(width: width)) {
-                        try? await Task.sleep(for: .milliseconds(150))
+                        try? await Task.sleep(for: VideoEditorPacing.thumbnailRequestsSettle)
                         guard !Task.isCancelled else {
                             return
                         }
