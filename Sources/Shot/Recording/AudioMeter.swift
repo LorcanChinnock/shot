@@ -20,6 +20,33 @@ final class AudioMeter: Sendable {
         state.withLock { $0 = max(level, $0 * 0.9) }
     }
 
+    static func monoSamples(of sampleBuffer: CMSampleBuffer) -> (values: [Float], sampleRate: Double)? {
+        guard let description = sampleBuffer.formatDescription, sampleBuffer.numSamples > 0 else {
+            return nil
+        }
+        let format = AVAudioFormat(cmAudioFormatDescription: description)
+        let frames = AVAudioFrameCount(sampleBuffer.numSamples)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else {
+            return nil
+        }
+        buffer.frameLength = frames
+        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sampleBuffer, at: 0, frameCount: Int32(frames), into: buffer.mutableAudioBufferList) == noErr else {
+            return nil
+        }
+        let count = Int(frames), stride = buffer.stride
+        let values: [Float]
+        if let data = buffer.floatChannelData {
+            values = (0..<count).map { data[0][$0 * stride] }
+        } else if let data = buffer.int16ChannelData {
+            values = (0..<count).map { Float(data[0][$0 * stride]) / Float(Int16.max) }
+        } else if let data = buffer.int32ChannelData {
+            values = (0..<count).map { Float(data[0][$0 * stride]) / Float(Int32.max) }
+        } else {
+            return nil
+        }
+        return (values, format.sampleRate)
+    }
+
     private static func rms(of sampleBuffer: CMSampleBuffer) -> Float? {
         guard let description = sampleBuffer.formatDescription, sampleBuffer.numSamples > 0 else {
             return nil

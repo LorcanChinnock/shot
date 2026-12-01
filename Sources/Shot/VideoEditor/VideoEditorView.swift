@@ -71,6 +71,7 @@ struct VideoEditorRootView: View {
         .overlay(alignment: .leading) { drawTools }
         .overlay(alignment: .top) { VideoStyleBar(model: model) }
         .overlay { CropBarOverlay(model: model) }
+        .overlay { VoiceoverCue(phase: model.voiceover) }
         .clipped()
         .contentShape(Rectangle())
     }
@@ -104,7 +105,7 @@ struct VideoEditorRootView: View {
     }
 
     private var lanesHeight: CGFloat {
-        let layout = TracksView.layout(for: model.project)
+        let layout = TracksView.layout(for: model.timelineProject)
         let everythingElse = Self.chromeHeight + model.tracksExtraHeight - layout.height
         return layout.visibleHeight(available: windowHeight - everythingElse - Self.playerFloor, minimum: TracksView.baseHeight)
     }

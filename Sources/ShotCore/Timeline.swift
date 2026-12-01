@@ -121,6 +121,11 @@ public struct Track: Equatable, Codable, Sendable, Identifiable {
     public var isLocked: Bool
     public var isHidden: Bool
     public var isMuted: Bool
+    public var isVoiceover: Bool {
+        get { voiceover ?? false }
+        set { voiceover = newValue ? true : nil }
+    }
+    private var voiceover: Bool?
 
     public init(id: UUID = UUID(), kind: Kind, clips: [Clip] = [], annotations: [AnnotationClip] = [], isLocked: Bool = false, isHidden: Bool = false, isMuted: Bool = false) {
         self.id = id
