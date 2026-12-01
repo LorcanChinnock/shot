@@ -514,50 +514,64 @@ final class VideoEditorModel {
         return true
     }
 
-    var canTrimIdleTime: Bool { trim != nil && !isExporting && !isFindingIdleTime }
+    var canTrimIdleTime: Bool { !project.main.clips.isEmpty && !isExporting && !isFindingIdleTime }
     private(set) var isFindingIdleTime = false
 
     func trimIdleTime() async {
-        guard let trim, canTrimIdleTime else {
+        guard canTrimIdleTime, let first = project.main.clips.first, let last = project.main.clips.last else {
             return
         }
         isFindingIdleTime = true
         defer { isFindingIdleTime = false }
-        let source = trim.source, duration = duration
-        await loadWaveform(for: source)
-        let peaks = waveforms[source]?.peaks ?? []
-        let found: TrimRange?
-        do {
-            found = try await Task.detached(priority: .userInitiated) {
-                let sampled = try await KeyFrameExtractor.differences(in: source, duration: duration)
-                return IdleTrim.range(differences: sampled.differences, times: sampled.actual, audio: peaks, duration: duration)
-            }.value
-        } catch {
-            log.error("Trim Idle Time failed: \(error.localizedDescription, privacy: .public)")
-            Toast.error("Couldn't read the video")
+        let before = project
+        var sources = [first.source: first.sourceDuration]
+        sources[last.source] = last.sourceDuration
+        var found: [URL: TrimRange] = [:]
+        for (source, length) in sources {
+            await loadWaveform(for: source)
+            let peaks = waveforms[source]?.peaks ?? []
+            do {
+                found[source] = try await Task.detached(priority: .userInitiated) {
+                    let sampled = try await KeyFrameExtractor.differences(in: source, duration: length)
+                    return IdleTrim.range(differences: sampled.differences, times: sampled.actual, audio: peaks, duration: length)
+                }.value
+            } catch {
+                log.error("Trim Idle Time failed: \(error.localizedDescription, privacy: .public)")
+                Toast.error("Couldn't read the video")
+                return
+            }
+        }
+        guard project == before else {
             return
         }
-        guard project.trimEdit?.source == source else {
-            return
-        }
-        guard let found else {
+        guard found[first.source] != nil || found[last.source] != nil else {
             Toast.show("Couldn't find any movement or speech to trim around")
             return
         }
-        guard let tighter = IdleTrim.tightening(range, to: found) else {
-            Toast.show("No idle time to trim")
-            return
+        let trimmed: Project
+        if let trim {
+            guard let range = found[trim.source], let tighter = IdleTrim.tightening(self.range, to: range) else {
+                Toast.show("No idle time to trim")
+                return
+            }
+            guard let tightened = project.trimmingMain(to: tighter) else {
+                Toast.error("Can't trim the video there")
+                return
+            }
+            trimmed = tightened
+        } else {
+            let ends = project.idleEnds(firstClipKeeps: found[first.source], lastClipKeeps: found[last.source])
+            guard let rippled = project.trimmingIdle(ends) else {
+                Toast.show("No idle time to trim")
+                return
+            }
+            trimmed = rippled
         }
-        guard let trimmed = project.trimmingMain(to: tighter) else {
-            Toast.error("Can't trim the video there")
-            return
-        }
-        let before = project.duration
         guard replaceProject(with: trimmed) else {
             return
         }
         seekTimeline(to: 0)
-        Toast.show("Trimmed \(Timecode.string(before - trimmed.duration)) of idle time")
+        Toast.show("Trimmed \(Timecode.string(before.duration - trimmed.duration)) of idle time")
     }
 
     func setOptions(_ new: VideoExportOptions) {
