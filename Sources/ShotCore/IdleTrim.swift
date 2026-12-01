@@ -41,7 +41,7 @@ public enum IdleTrim {
         return first.lowerBound ... last.upperBound
     }
 
-    static func speechRuns(in peaks: some Collection<WaveformPeak>, from offset: Double = 0) -> [ClosedRange<Double>] {
+    static func speechRuns(in peaks: some Collection<WaveformPeak>, from offset: Double = 0, shortest: Double = speechLength) -> [ClosedRange<Double>] {
         let step = 1 / Double(Waveform.peaksPerSecond)
         var runs: [ClosedRange<Double>] = []
         for (index, peak) in peaks.enumerated() where max(-peak.min, peak.max) >= speechLevel {
@@ -52,6 +52,6 @@ public enum IdleTrim {
                 runs.append(time ... time + step)
             }
         }
-        return runs.filter { $0.upperBound - $0.lowerBound >= speechLength }
+        return runs.filter { $0.upperBound - $0.lowerBound >= shortest }
     }
 }

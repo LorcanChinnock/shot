@@ -32,6 +32,16 @@ private func near(_ value: Double, _ expected: Double) -> Bool {
     #expect(near(pause.lowerBound, 3 + SpeechPauses.breath) && near(pause.upperBound, 5 - SpeechPauses.breath))
 }
 
+@Test func aShortWordSplitInTwoIsStillSpeechAndNeverCut() throws {
+    let peaks = [recording: audio(10, loud: [1 ..< 2, 4 ..< 4.4, 7 ..< 8])]
+    let whole = project().speechPauses(peaks: peaks)
+    #expect(whole.count == 2)
+    let split = try #require(project().splitting(at: 4.2))
+    let found = split.speechPauses(peaks: peaks)
+    #expect(found.count == 2)
+    #expect(found.allSatisfy { $0.upperBound <= 4.0 || $0.lowerBound >= 4.4 })
+}
+
 @Test func theStillStartAndEndAreLeftToTrimIdle() {
     #expect(project().speechPauses(peaks: [recording: audio(10, loud: [4 ..< 6])]).isEmpty)
 }

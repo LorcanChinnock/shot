@@ -10,10 +10,10 @@ public enum SpeechPauses {
         }
     }
 
-    static func merged(_ runs: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
+    static func merged(_ runs: [ClosedRange<Double>], joiningWithin gap: Double = 1e-9) -> [ClosedRange<Double>] {
         var result: [ClosedRange<Double>] = []
         for run in runs.sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            if let last = result.last, run.lowerBound <= last.upperBound + 1e-9 {
+            if let last = result.last, run.lowerBound <= last.upperBound + gap {
                 result[result.count - 1] = last.lowerBound ... max(last.upperBound, run.upperBound)
             } else {
                 result.append(run)
@@ -37,7 +37,7 @@ extension Project {
                 guard first < last else {
                     continue
                 }
-                for run in IdleTrim.speechRuns(in: all[first ..< last], from: Double(first) / perSecond) {
+                for run in IdleTrim.speechRuns(in: all[first ..< last], from: Double(first) / perSecond, shortest: 0) {
                     let from = max(run.lowerBound, clip.sourceStart), to = min(run.upperBound, clip.sourceEnd)
                     if to > from {
                         runs.append((clip.start + from - clip.sourceStart) ... (clip.start + to - clip.sourceStart))
@@ -45,7 +45,8 @@ extension Project {
                 }
             }
         }
-        return SpeechPauses.pauses(between: SpeechPauses.merged(runs))
+        let speech = SpeechPauses.merged(runs, joiningWithin: IdleTrim.speechGap).filter { $0.upperBound - $0.lowerBound >= IdleTrim.speechLength }
+        return SpeechPauses.pauses(between: speech)
     }
 }
 
