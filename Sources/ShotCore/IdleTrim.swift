@@ -34,20 +34,24 @@ public enum IdleTrim {
     }
 
     static func speech(in peaks: [WaveformPeak]) -> ClosedRange<Double>? {
+        let runs = speechRuns(in: peaks)
+        guard let first = runs.first, let last = runs.last else {
+            return nil
+        }
+        return first.lowerBound ... last.upperBound
+    }
+
+    static func speechRuns(in peaks: some Collection<WaveformPeak>, from offset: Double = 0) -> [ClosedRange<Double>] {
         let step = 1 / Double(Waveform.peaksPerSecond)
         var runs: [ClosedRange<Double>] = []
         for (index, peak) in peaks.enumerated() where max(-peak.min, peak.max) >= speechLevel {
-            let time = Double(index) * step
+            let time = offset + Double(index) * step
             if let last = runs.last, time - last.upperBound <= speechGap {
                 runs[runs.count - 1] = last.lowerBound ... time + step
             } else {
                 runs.append(time ... time + step)
             }
         }
-        let speech = runs.filter { $0.upperBound - $0.lowerBound >= speechLength }
-        guard let first = speech.first, let last = speech.last else {
-            return nil
-        }
-        return first.lowerBound ... last.upperBound
+        return runs.filter { $0.upperBound - $0.lowerBound >= speechLength }
     }
 }

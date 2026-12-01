@@ -276,7 +276,7 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         case .o:
             model.markRange(start: false)
         case .escape:
-            return model.cancelExport() || model.clearSelection() || model.escapeAnnotating() || model.closeExportPanel()
+            return model.cancelExport() || model.cancelPauses() || model.clearSelection() || model.escapeAnnotating() || model.closeExportPanel()
         default:
             return false
         }

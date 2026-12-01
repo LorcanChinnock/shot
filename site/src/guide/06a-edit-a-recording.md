@@ -14,7 +14,7 @@ group: Edit and share
 
 ## Play and move around
 
-Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle** and **Add media**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
+Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Cut pauses** and **Add media**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
 
 | Press | To |
 |---|---|
@@ -38,6 +38,20 @@ Most recordings start with a few seconds of reaching for the mouse and end with 
 - It compares frames on your Mac. Nothing is uploaded, and a pointer moving over a still screen counts as idle.
 - If nothing on screen changes and nothing is said, Shot says it "Couldn't find any movement or speech to trim around" and leaves the handles where they are.
 - It works while your edit is only trims and cuts of one recording.
+
+## Cut long pauses
+
+Tidy up a recording or voiceover where you stopped to think. Click **Cut pauses** and Shot looks for gaps in speech longer than a second, in the middle of the video. It doesn't touch the start and end, which **Trim idle** handles.
+
+1. Shot shows each pause on the timeline in red, and the controls show how much time cutting saves.
+2. Click a pause to keep it. It turns grey. Click it again to put it back in the cut.
+3. Click **Cut pauses** to cut the rest, or **Cancel** (or press <kbd>Esc</kbd>) to leave the video as it is.
+
+- Each cut leaves a short breath of silence either side, so words never run together.
+- A pause only counts when nothing is said on any lane, so a voiceover over a quiet recording is never cut.
+- Annotations, added clips and voiceover after a cut move earlier with the video, so they stay lined up. Anything that runs across a cut is shortened.
+- It's one step, so <kbd>⌘Z</kbd> brings every pause back.
+- It listens on your Mac. Nothing is uploaded. If the recording has no sound, or no pause is long enough, Shot says so and changes nothing.
 
 ## Cut out a section
 
