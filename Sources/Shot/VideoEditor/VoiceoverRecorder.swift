@@ -22,8 +22,8 @@ final class VoiceoverRecorder {
         }
     }
 
-    static var folder: URL {
-        AppSupport.folder(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev").appendingPathComponent("Voiceovers", isDirectory: true)
+    nonisolated static var folder: URL {
+        VoiceoverTakes.folder(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
     }
 
     private let session = AVCaptureSession()
@@ -79,7 +79,7 @@ final class VoiceoverRecorder {
     }
 
     static func newFile() -> URL {
-        folder.appendingPathComponent("Voiceover \(UUID().uuidString).m4a")
+        VoiceoverTakes.newFile(in: folder)
     }
 
     func start(to url: URL) async throws {

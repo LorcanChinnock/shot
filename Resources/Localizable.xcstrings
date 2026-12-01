@@ -27518,6 +27518,58 @@
         }
       }
     },
+    "Lower other sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderen Ton leiser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar el resto del sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baisser l’autre son"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbassa gli altri suoni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの音を下げる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 소리 낮추기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixar os outros sons"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降低其他声音"
+          }
+        }
+      }
+    },
     "M: magnifier" : {
       "localizations" : {
         "de" : {
@@ -31476,6 +31528,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭时保留原图并另存一份副本。"
+          }
+        }
+      }
+    },
+    "Off while the voiceover is muted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus, solange die Sprachaufnahme stummgeschaltet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado mientras la locución está silenciada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé tant que la voix off est coupée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato finché la voce fuori campo è disattivata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナレーションをミュートしている間はオフです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내레이션이 음소거된 동안에는 꺼집니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativado enquanto a narração estiver sem som."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旁白静音时不起作用。"
           }
         }
       }
@@ -54992,6 +55096,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择时"
+          }
+        }
+      }
+    },
+    "While the voiceover plays, everything else in the video gets this much quieter. 0% leaves it alone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Während die Sprachaufnahme läuft, wird alles andere im Video um diesen Anteil leiser. Bei 0 % bleibt es unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras suena la locución, el resto del vídeo baja tanto como indiques. Con 0 % no cambia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant la voix off, tout le reste de la vidéo baisse d’autant. À 0 %, rien ne change."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentre la voce fuori campo è in riproduzione, tutto il resto del video si abbassa di questa quantità. Con 0% non cambia nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナレーションの再生中、ビデオのほかの音がこの分だけ小さくなります。0%なら変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내레이션이 재생되는 동안 동영상의 다른 모든 소리가 이만큼 작아집니다. 0%이면 그대로 둡니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enquanto a narração toca, todo o resto do vídeo fica mais baixo nessa medida. Com 0%, nada muda."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旁白播放时，视频中的其他声音会降低这么多。设为 0% 则不变。"
           }
         }
       }
