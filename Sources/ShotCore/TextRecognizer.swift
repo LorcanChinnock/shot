@@ -5,13 +5,13 @@ import os
 
 private let log = Logger.shot("text")
 
-private let reads = Turns()
+private let visionBlocksItsThreadSoReadsTakeTurns = OneAtATimeQueue()
 
-private actor Turns {
+private actor OneAtATimeQueue {
     private var busy = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    func oneAtATime<T: Sendable>(_ work: @Sendable () async throws -> T) async rethrows -> T {
+    func run<T: Sendable>(_ work: @Sendable () async throws -> T) async rethrows -> T {
         while busy {
             await withCheckedContinuation { waiting.append($0) }
         }
@@ -43,7 +43,7 @@ public enum TextRecognizer {
     }
 
     static func recognize(_ image: CGImage, level: RecognizeTextRequest.RecognitionLevel) async throws -> CaptureText {
-        let observations = try await reads.oneAtATime {
+        let observations = try await visionBlocksItsThreadSoReadsTakeTurns.run {
             var request = RecognizeTextRequest()
             request.recognitionLevel = level
             return try await request.perform(on: image)

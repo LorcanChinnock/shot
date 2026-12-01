@@ -30,6 +30,16 @@ extension StyleEditing {
     var targetHasWindowShadow: Bool { false }
     var newCaptureStyle: Binding<Bool>? { nil }
     var newCapturesHaveOtherStyle: Bool { false }
+
+    @MainActor func previewStyleOfHoveredTile(_ style: ObjectStyle) {
+        stylePreview = style
+    }
+
+    @MainActor func endPreviewUnlessAnotherTileTookOver(_ style: ObjectStyle) {
+        if stylePreview == style {
+            stylePreview = nil
+        }
+    }
 }
 
 @MainActor

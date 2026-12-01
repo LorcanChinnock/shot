@@ -10,13 +10,17 @@ enum Permissions {
 
     static func requestScreenCapture() {
         requestedScreenCapture = true
+        clearStaleGrantFromADifferentlySignedBuild()
+        CGRequestScreenCaptureAccess()
+    }
+
+    private static func clearStaleGrantFromADifferentlySignedBuild() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
         process.arguments = ["reset", "ScreenCapture", Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot"]
         if (try? process.run()) != nil {
             process.waitUntilExit()
         }
-        CGRequestScreenCaptureAccess()
     }
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }

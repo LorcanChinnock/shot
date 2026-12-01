@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GalleryController.shared.onScreenshot = { [weak self] in
             self?.coordinator.perform(.screenshot)
         }
-        LegacyAgentCleanup.run(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
+        LegacyAgentCleanup.runOnce(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 HotkeyCenter.shared.reloadFromPreferences()
@@ -53,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = Updater.shared
         statusMenu = StatusMenu(state: state, coordinator: coordinator)
         Task.detached(priority: .utility) {
-            ColorSampler.endLoupe()
+            ColorSampler.killUncancellableSystemLoupe()
             await Recorder.recoverLeftoverSegments()
             let swept = TemporaryCaptures.sweep()
             if swept > 0 {
@@ -96,8 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         Toast.commitPending()
         TextIndexer.shared.stop()
-        if ColorSampler.isShowing {
-            ColorSampler.endLoupe()
+        if ColorSampler.isSystemLoupeShowing {
+            ColorSampler.killUncancellableSystemLoupe()
         }
         SystemShortcuts.giveBackKeys()
     }

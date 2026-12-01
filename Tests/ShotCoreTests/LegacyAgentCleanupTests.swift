@@ -35,12 +35,12 @@ import Testing
     defer { try? FileManager.default.removeItem(at: folder) }
     let ours = LegacyAgentCleanup.linkPath(bundleID: "dev.lorcan.Shot", folder: folder.path)
     try FileManager.default.createSymbolicLink(atPath: ours, withDestinationPath: "/Applications/Shot.app/Contents/MacOS/shot-cli")
-    LegacyAgentCleanup.removeLink(at: ours)
+    LegacyAgentCleanup.removeLinkIntoAnAppWhereTheFolderIsWritable(at: ours)
     #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: ours)) == nil)
 
     let theirs = LegacyAgentCleanup.linkPath(bundleID: "dev.lorcan.Shot.dev", folder: folder.path)
     try FileManager.default.createSymbolicLink(atPath: theirs, withDestinationPath: "/usr/local/bin/some-other-tool")
-    LegacyAgentCleanup.removeLink(at: theirs)
+    LegacyAgentCleanup.removeLinkIntoAnAppWhereTheFolderIsWritable(at: theirs)
     #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: theirs)) != nil)
 }
 
@@ -54,6 +54,25 @@ import Testing
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
         try? FileManager.default.removeItem(at: folder)
     }
-    LegacyAgentCleanup.removeLink(at: link)
+    LegacyAgentCleanup.removeLinkIntoAnAppWhereTheFolderIsWritable(at: link)
     #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: link)) != nil)
+}
+
+@Test func agentCleanupRunsOnceAndLeavesLaterPreferencesAlone() throws {
+    let suite = try TestDefaults()
+    let store = suite.store
+    defer { suite.remove() }
+    let support = FileManager.default.temporaryDirectory.appendingPathComponent("agent-once-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: support) }
+    let key = try #require(LegacyAgentCleanup.keys.first)
+    store.set(true, forKey: key)
+
+    LegacyAgentCleanup.runOnce(bundleID: "dev.lorcan.Shot.tests", store: store, support: support, linkFolder: support.path)
+    #expect(store.object(forKey: key) == nil)
+    #expect(store.bool(forKey: LegacyAgentCleanup.doneKey))
+
+    store.set(true, forKey: key)
+    LegacyAgentCleanup.runOnce(bundleID: "dev.lorcan.Shot.tests", store: store, support: support, linkFolder: support.path)
+    #expect(store.bool(forKey: key))
 }
