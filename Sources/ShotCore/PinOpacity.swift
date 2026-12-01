@@ -5,6 +5,8 @@ public enum PinOpacity {
     public static let minimum = 0.2
     public static let step = 0.1
 
+    private static let stepRoundingTolerance = 1e-6
+
     public static var range: ClosedRange<Double> { minimum...full }
 
     public static func clamped(_ value: Double) -> Double {
@@ -20,7 +22,7 @@ public enum PinOpacity {
 
     public static func stepped(_ value: Double, up: Bool) -> Double {
         let steps = clamped(value) / step
-        let next = up ? (steps + 1e-6).rounded(.down) + 1 : (steps - 1e-6).rounded(.up) - 1
+        let next = up ? (steps + stepRoundingTolerance).rounded(.down) + 1 : (steps - stepRoundingTolerance).rounded(.up) - 1
         return clamped((next * step * 100).rounded() / 100)
     }
 }

@@ -5,6 +5,8 @@ import ShotCore
 private let log = Logger.shot("capture")
 
 enum WindowCapturer {
+    private static let roomForShadowPerSide: CGFloat = 150
+
     struct Result: @unchecked Sendable {
         let image: CGImage
         let scale: CGFloat
@@ -22,10 +24,10 @@ enum WindowCapturer {
         }
         let filter = SCContentFilter(desktopIndependentWindow: window)
         let scale = CGFloat(filter.pointPixelScale)
-        let padding: CGFloat = includeShadow ? 150 : 0
+        let roomForShadow: CGFloat = includeShadow ? roomForShadowPerSide : 0
         let config = SCStreamConfiguration()
-        config.width = Int((filter.contentRect.width + padding * 2) * scale)
-        config.height = Int((filter.contentRect.height + padding * 2) * scale)
+        config.width = Int((filter.contentRect.width + roomForShadow * 2) * scale)
+        config.height = Int((filter.contentRect.height + roomForShadow * 2) * scale)
         config.ignoreShadowsSingleWindow = !includeShadow
         config.showsCursor = false
         config.captureResolution = .best

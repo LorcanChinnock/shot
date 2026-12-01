@@ -313,7 +313,7 @@ public enum AnnotationRenderer {
         case let .counter(number, center):
             let radius = annotation.counterRadius
             ctx.fill(CGPath(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2), transform: nil))
-            let layout = TextLayout(string: "\(number)", fontSize: radius * 1.1, color: RGBA(1, 1, 1))
+            let layout = TextLayout(string: "\(number)", fontSize: radius * Annotation.counterNumberSizePerRadius, color: RGBA(1, 1, 1))
             guard let line = layout.lines.first else {
                 return
             }

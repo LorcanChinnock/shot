@@ -178,8 +178,8 @@ struct TracksView: View {
                     .accessibilityHidden(true)
                 ForEach(project.mainCutMarks, id: \.time) { mark in
                     CutBadge(length: mark.length)
-                        .frame(width: 120)
-                        .offset(x: CGFloat(mark.time) * pointsPerSecond - 60, y: main.y + 4)
+                        .frame(width: CutBadge.centringFrameWidth)
+                        .offset(x: CGFloat(mark.time) * pointsPerSecond - CutBadge.centringFrameWidth / 2, y: main.y + 4)
                         .allowsHitTesting(false)
                 }
             }
@@ -613,6 +613,8 @@ struct Playhead: View {
 }
 
 private struct CutBadge: View {
+    static let centringFrameWidth: CGFloat = 120
+
     let length: Double
 
     var body: some View {

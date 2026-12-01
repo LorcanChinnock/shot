@@ -58,6 +58,9 @@ final class ClipEdgeCache: Sendable {
 enum ClipStyler {
     static let scaleSteps: CGFloat = 8
     static let liftSteps: CGFloat = 8
+    static let shadowReachPerBlur: CGFloat = 1.5
+    static let maskPixelsPerBlur: CGFloat = 8
+    static let largestMaskSide: CGFloat = 4096
 
     static func steps(scale: CGFloat, lift: CGFloat) -> (scale: CGFloat, lift: CGFloat) {
         (exp2((log2(scale) * scaleSteps).rounded() / scaleSteps), 1 + ((lift - 1) * liftSteps).rounded() / liftSteps)
@@ -86,9 +89,9 @@ enum ClipStyler {
     }
 
     static func maskArea(_ key: ClipShadowCache.Key) -> (frame: CGRect, unit: CGFloat) {
-        let reach = (key.blur * 1.5).rounded(.up)
+        let reach = (key.blur * shadowReachPerBlur).rounded(.up)
         let frame = key.silhouette.insetBy(dx: -reach, dy: -reach)
-        return (frame, min(1, 8 / max(key.blur, 1), 4096 / max(frame.width, frame.height, 1)))
+        return (frame, min(1, maskPixelsPerBlur / max(key.blur, 1), largestMaskSide / max(frame.width, frame.height, 1)))
     }
 }
 

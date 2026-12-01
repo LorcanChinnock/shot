@@ -301,8 +301,15 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         }
     }
 
-    public var counterRadius: CGFloat { lineWidth * 3 + 10 }
-    public var noteFontSize: CGFloat { lineWidth * 3 + 8 }
+    public static let textSizePerLineWidth: CGFloat = 6
+    public static let noteTextSizePerLineWidth: CGFloat = 3
+    public static let noteTextSizeBase: CGFloat = 8
+    public static let counterRadiusPerLineWidth: CGFloat = 3
+    public static let counterRadiusBase: CGFloat = 10
+    public static let counterNumberSizePerRadius: CGFloat = 1.1
+
+    public var counterRadius: CGFloat { lineWidth * Self.counterRadiusPerLineWidth + Self.counterRadiusBase }
+    public var noteFontSize: CGFloat { lineWidth * Self.noteTextSizePerLineWidth + Self.noteTextSizeBase }
     public var markerWidth: CGFloat { lineWidth * 4.5 }
 
     public var noteLayout: NoteLayout? {
@@ -347,9 +354,9 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         switch kind {
         case let .text(string, origin, fontSize):
             kind = .text(string, origin: origin, fontSize: size)
-            lineWidth = fontSize > 0 && lineWidth > 0 ? lineWidth * size / fontSize : size / 6
+            lineWidth = fontSize > 0 && lineWidth > 0 ? lineWidth * size / fontSize : size / Self.textSizePerLineWidth
         case .note:
-            lineWidth = (size - 8) / 3
+            lineWidth = (size - Self.noteTextSizeBase) / Self.noteTextSizePerLineWidth
         default:
             break
         }

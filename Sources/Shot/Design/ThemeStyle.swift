@@ -189,6 +189,9 @@ extension Color {
 }
 
 private struct InkOnFill: ViewModifier {
+    private static let darkInkAboveLuminance: Float = 0.18
+    private static let leastOpacityThatSetsInk: Float = 0.5
+
     let fill: Color?
     @Environment(\.colorScheme) private var colorScheme
 
@@ -202,7 +205,7 @@ private struct InkOnFill: ViewModifier {
         environment.colorScheme = .dark
         let color = fill.resolve(in: environment)
         let luminance = 0.2126 * color.linearRed + 0.7152 * color.linearGreen + 0.0722 * color.linearBlue
-        return color.opacity >= 0.5 && luminance > 0.18 ? .light : .dark
+        return color.opacity >= Self.leastOpacityThatSetsInk && luminance > Self.darkInkAboveLuminance ? .light : .dark
     }
 }
 

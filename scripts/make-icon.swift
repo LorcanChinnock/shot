@@ -9,13 +9,18 @@ func render(size: Int) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let s = CGFloat(size) / 1024
+    let canvasSide: CGFloat = 1024
+    let iconGridMargin: CGFloat = 100
+    let bodySide = canvasSide - iconGridMargin * 2
+    let bodyCornerRadius: CGFloat = 185
+    let bracketStrokeWidth: CGFloat = 56
+    let dotDiameter: CGFloat = 190
+    let s = CGFloat(size) / canvasSide
     let ctx = NSGraphicsContext.current!.cgContext
     ctx.scaleBy(x: s, y: s)
 
-    let body = CGRect(x: 100, y: 100, width: 824, height: 824)
-    let radius: CGFloat = 185
-    let tile = NSBezierPath(roundedRect: body, xRadius: radius, yRadius: radius)
+    let body = CGRect(x: iconGridMargin, y: iconGridMargin, width: bodySide, height: bodySide)
+    let tile = NSBezierPath(roundedRect: body, xRadius: bodyCornerRadius, yRadius: bodyCornerRadius)
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: NSColor.black.withAlphaComponent(0.3).cgColor)
     yellow.setFill()
@@ -23,21 +28,21 @@ func render(size: Int) -> Data {
     ctx.restoreGState()
     NSGradient(starting: yellowLight, ending: yellow)!.draw(in: tile, angle: -90)
 
-    let inset: CGFloat = 195, arm: CGFloat = 150
-    let frame = body.insetBy(dx: inset, dy: inset)
+    let bracketInset: CGFloat = 195, bracketArm: CGFloat = 150
+    let frame = body.insetBy(dx: bracketInset, dy: bracketInset)
     let brackets = NSBezierPath()
     for (corner, dx, dy) in [(CGPoint(x: frame.minX, y: frame.maxY), 1.0, -1.0), (CGPoint(x: frame.maxX, y: frame.maxY), -1.0, -1.0), (CGPoint(x: frame.minX, y: frame.minY), 1.0, 1.0), (CGPoint(x: frame.maxX, y: frame.minY), -1.0, 1.0)] {
-        brackets.move(to: CGPoint(x: corner.x, y: corner.y + dy * arm))
+        brackets.move(to: CGPoint(x: corner.x, y: corner.y + dy * bracketArm))
         brackets.line(to: corner)
-        brackets.line(to: CGPoint(x: corner.x + dx * arm, y: corner.y))
+        brackets.line(to: CGPoint(x: corner.x + dx * bracketArm, y: corner.y))
     }
     ink.setStroke()
-    brackets.lineWidth = 56
+    brackets.lineWidth = bracketStrokeWidth
     brackets.lineCapStyle = .round
     brackets.lineJoinStyle = .round
     brackets.stroke()
 
-    let circle = NSBezierPath(ovalIn: CGRect(x: body.midX - 95, y: body.midY - 95, width: 190, height: 190))
+    let circle = NSBezierPath(ovalIn: CGRect(x: body.midX - dotDiameter / 2, y: body.midY - dotDiameter / 2, width: dotDiameter, height: dotDiameter))
     pink.setFill()
     circle.fill()
 

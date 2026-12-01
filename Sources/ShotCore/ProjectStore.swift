@@ -208,10 +208,9 @@ public enum ProjectStamp {
         guard let fileSize = try? handle.seekToEnd() else {
             return []
         }
-        let longest: UInt64 = 16 + 256
         return boxes(in: handle, fileSize: fileSize).compactMap { box in
             let length = box.size - box.headerSize
-            guard box.type == "uuid", length <= longest, (try? handle.seek(toOffset: box.offset + box.headerSize)) != nil,
+            guard box.type == "uuid", length <= MovieStampBox.longestOwnUUIDBody, (try? handle.seek(toOffset: box.offset + box.headerSize)) != nil,
                   let body = try? handle.read(upToCount: Int(length)), let id = MovieStampBox.id(inUUIDBody: body)
             else {
                 return nil

@@ -3,6 +3,8 @@ import Foundation
 public enum MovieStampBox {
     public static let userType: [UInt8] = [0xC1, 0x39, 0xE8, 0x73, 0x5D, 0x5B, 0x40, 0x8C, 0x84, 0x68, 0xDB, 0xAD, 0x54, 0x60, 0x85, 0xF6]
     static let headerLength = 8 + 16
+    static let longestOwnID: UInt64 = 256
+    static let longestOwnUUIDBody = UInt64(userType.count) + longestOwnID
 
     public struct Box: Equatable, Sendable {
         public var offset: UInt64

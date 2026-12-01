@@ -37,7 +37,7 @@ public enum AVVideoReader {
     }
 
     private static func syncTime(atOrBefore time: Double, in track: AVAssetTrack) -> Double {
-        guard let cursor = track.makeSampleCursor(presentationTimeStamp: CMTime(seconds: time, preferredTimescale: 600)) else {
+        guard let cursor = track.makeSampleCursor(presentationTimeStamp: CMTime(seconds: time, preferredTimescale: VideoTimescale.standard)) else {
             return time
         }
         while !cursor.currentSampleSyncInfo.sampleIsFullSync.boolValue, cursor.stepInPresentationOrder(byCount: -1) == -1 {}
@@ -57,11 +57,11 @@ public enum AVVideoReader {
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = maxSize
         if let tolerance {
-            let tolerance = CMTime(seconds: tolerance, preferredTimescale: 600)
+            let tolerance = CMTime(seconds: tolerance, preferredTimescale: VideoTimescale.standard)
             generator.requestedTimeToleranceBefore = tolerance
             generator.requestedTimeToleranceAfter = tolerance
         }
-        let requested = times.map { CMTime(seconds: $0, preferredTimescale: 600) }
+        let requested = times.map { CMTime(seconds: $0, preferredTimescale: VideoTimescale.standard) }
         var waiting: [CMTime: [Int]] = [:]
         for (index, time) in requested.enumerated() {
             waiting[time, default: []].append(index)

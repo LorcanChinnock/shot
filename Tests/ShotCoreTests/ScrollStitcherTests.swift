@@ -127,6 +127,25 @@ struct ScrollScene {
         }
     }
 
+    private static let rowTintHueStepDegrees = 37
+    private static let rowTintChroma = 0.12
+    private static let rowTintLightnessFloor = 0.84
+
+    private static func rowTint(row: Int) -> CGColor {
+        let hueSextant = Double((row * rowTintHueStepDegrees) % 360) / 60
+        let chroma = rowTintChroma, base = rowTintLightnessFloor
+        let secondary = chroma * (1 - abs(hueSextant.truncatingRemainder(dividingBy: 2) - 1))
+        let (r, g, b): (Double, Double, Double) = switch Int(hueSextant) {
+        case 0: (chroma, secondary, 0)
+        case 1: (secondary, chroma, 0)
+        case 2: (0, chroma, secondary)
+        case 3: (0, secondary, chroma)
+        case 4: (secondary, 0, chroma)
+        default: (chroma, 0, secondary)
+        }
+        return CGColor(srgbRed: r + base, green: g + base, blue: b + base, alpha: 1)
+    }
+
     private func drawContent(_ ctx: CGContext) {
         guard !blank else {
             return
@@ -135,17 +154,7 @@ struct ScrollScene {
             var n = 0
             var y: CGFloat = 0
             while y < content.height {
-                let h = Double((n * 37) % 360) / 60, c = 0.12, m = 0.84
-                let x = c * (1 - abs(h.truncatingRemainder(dividingBy: 2) - 1))
-                let (r, g, b): (Double, Double, Double) = switch Int(h) {
-                case 0: (c, x, 0)
-                case 1: (x, c, 0)
-                case 2: (0, c, x)
-                case 3: (0, x, c)
-                case 4: (x, 0, c)
-                default: (c, 0, x)
-                }
-                ctx.setFillColor(CGColor(srgbRed: r + m, green: g + m, blue: b + m, alpha: 1))
+                ctx.setFillColor(Self.rowTint(row: n))
                 ctx.fill(CGRect(x: 0, y: y, width: content.width, height: rows))
                 draw(ctx, "Row \(n) — the quick brown fox jumps over the lazy dog, line \(n).", at: CGPoint(x: 24, y: y + rows / 2 + 5), bold: false)
                 y += rows

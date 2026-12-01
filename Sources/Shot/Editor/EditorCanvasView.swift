@@ -1101,7 +1101,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             editingText = existing
         } else {
             let size = model.fontSize
-            var text = Annotation(kind: .text("", origin: point, fontSize: size), color: model.nextColor, lineWidth: size / 6)
+            var text = Annotation(kind: .text("", origin: point, fontSize: size), color: model.nextColor, lineWidth: size / Annotation.textSizePerLineWidth)
             text.alignment = model.alignment
             text.textWidth = box?.width
             text.textBoxHeight = box?.height

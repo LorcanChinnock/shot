@@ -214,6 +214,7 @@ public struct SpotlightStyle: Equatable, Hashable, Codable, Sendable {
     public static let strengths: ClosedRange<Double> = 0.1...0.9
     public static let defaultStrength = 0.5
     public static let defaultSoftEdge = 0.0
+    static let legacyPresetStrengths: [Double: Double] = [0: 0.3, 1: 0.5, 2: 0.7]
 
     public var shape: BoxShape
     public var effect: Effect
@@ -232,7 +233,7 @@ public struct SpotlightStyle: Equatable, Hashable, Codable, Sendable {
         shape = try container.decode(BoxShape.self, forKey: .shape)
         effect = try container.decode(Effect.self, forKey: .effect)
         let stored = try container.decode(Double.self, forKey: .strength)
-        strength = [0: 0.3, 1: 0.5, 2: 0.7][stored] ?? stored
+        strength = Self.legacyPresetStrengths[stored] ?? stored
         softEdge = try container.decodeIfPresent(Double.self, forKey: .softEdge) ?? 0
     }
 

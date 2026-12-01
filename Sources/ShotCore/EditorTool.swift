@@ -145,14 +145,14 @@ public struct EditorStyle: Equatable, Sendable {
     public static func width(forShownSize size: CGFloat, sizing kind: SizeKind) -> CGFloat {
         let lowest = shownSize(width: widths[0], sizing: kind), highest = shownSize(width: widths[widths.count - 1], sizing: kind)
         let rounded = (min(max(size, lowest), highest) * 2).rounded() / 2
-        if let step = widths.first(where: { shownSize(width: $0, sizing: kind) == rounded }) {
-            return step
+        if let stepShownAtRoundedSize = widths.first(where: { shownSize(width: $0, sizing: kind) == rounded }) {
+            return stepShownAtRoundedSize
         }
         let width = switch kind {
         case .line: rounded
-        case .text: rounded / 6
-        case .note: (rounded - 8) / 3
-        case .counter: (rounded / 1.1 - 10) / 3
+        case .text: rounded / Annotation.textSizePerLineWidth
+        case .note: (rounded - Annotation.noteTextSizeBase) / Annotation.noteTextSizePerLineWidth
+        case .counter: (rounded / Annotation.counterNumberSizePerRadius - Annotation.counterRadiusBase) / Annotation.counterRadiusPerLineWidth
         }
         return clampedWidth(width)
     }
@@ -160,9 +160,9 @@ public struct EditorStyle: Equatable, Sendable {
     public static func shownSize(width points: CGFloat, sizing kind: SizeKind) -> CGFloat {
         switch kind {
         case .line: points
-        case .text: points * 6
-        case .note: points * 3 + 8
-        case .counter: ((points * 3 + 10) * 1.1).rounded()
+        case .text: points * Annotation.textSizePerLineWidth
+        case .note: points * Annotation.noteTextSizePerLineWidth + Annotation.noteTextSizeBase
+        case .counter: ((points * Annotation.counterRadiusPerLineWidth + Annotation.counterRadiusBase) * Annotation.counterNumberSizePerRadius).rounded()
         }
     }
 
