@@ -24,6 +24,9 @@ private func keeps(_ start: Double, _ end: Double) -> TrimRange {
     #expect(abs(trimmed.duration - 6) < 1e-9)
     #expect(trimmed.annotationClip(id)?.start == 1)
     #expect(trimmed.main.clips.first?.sourceStart == 2)
+    let sound = try #require(trimmed.tracks.first { $0.kind == .audio }?.clips.first)
+    #expect(sound.start == 0, "the recording's own sound moves back once, with its video")
+    #expect(sound.sourceStart == 2)
 }
 
 @Test func idleTrimStopsShortOfAnythingAddedOnOtherLanes() {

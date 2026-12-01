@@ -32,7 +32,7 @@ extension Project {
         guard !ends.isEmpty, var result = deleting(range: (duration - ends.trail)..<duration)?.deleting(range: 0..<ends.lead) else {
             return nil
         }
-        let followers = Set(main.clips.compactMap(\.linkedID))
+        let followers = Set(result.main.clips.compactMap(\.linkedID))
         for track in result.tracks.indices {
             for index in result.tracks[track].annotations.indices {
                 result.tracks[track].annotations[index].start -= ends.lead
