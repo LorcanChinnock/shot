@@ -7,19 +7,19 @@ import quickAccess from '../../../docs/media/quick-access.png';
 
 <div class="hero-scene panel sand" role="img" aria-label="Shot's editor with a support ticket: the email address is blurred, the discount line is highlighted, and an arrow points at it from a note saying the code is valid but the total is unchanged. The capture bar sits under it, and the Quick Access card floats beside it with Copy and Save As.">
   <div class="scene" aria-hidden="true">
-    <div class="editor-crop">
+    <div class="crop editor-crop" style="--iw: 3200; --x: 440; --y: 78; --w: 2320; --h: 1642">
       <Image src={editor} class="editor" alt="" widths={[1130, 2260]} sizes="(min-width: 900px) 1130px, 140vw" loading="eager" fetchpriority="high" />
     </div>
 
     <div class="bar-anchor">
-      <div class="bar-crop">
+      <div class="crop bar-crop" style="--iw: 1173; --x: 30; --y: 30; --w: 1113; --h: 90">
         <Image src={captureBar} class="bar" alt="" widths={[590, 1173]} sizes="(min-width: 900px) 590px, 74vw" loading="eager" />
       </div>
       <span class="mark-bar pop deco"><span class="counter pulse">1</span></span>
     </div>
 
     <div class="quick-anchor deco">
-      <div class="quick-crop float">
+      <div class="crop quick-crop float" style="--iw: 648; --x: 46; --y: 45; --w: 558; --h: 316">
         <Image src={quickAccess} class="quick" alt="" widths={[324, 648]} sizes="240px" loading="eager" />
       </div>
     </div>
@@ -40,19 +40,16 @@ import quickAccess from '../../../docs/media/quick-access.png';
   }
   .scene { position: relative; width: min(820px, 100%); margin-inline: auto; }
 
-  .editor-crop, .bar-crop, .quick-crop { position: relative; overflow: hidden; }
-  .editor-crop :global(img), .bar-crop :global(img), .quick-crop :global(img) { position: absolute; max-width: none; height: auto; }
+  .crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
+  .crop :global(img) { position: absolute; max-width: none; height: auto; width: calc(var(--iw) / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); }
 
   .editor-crop {
-    aspect-ratio: 2320 / 1642;
     border-radius: 1.4% 1.4% 0 0 / 1.95% 1.95% 0 0;
     box-shadow: 0 30px 70px rgb(80 50 10 / 0.28);
   }
-  .editor-crop :global(img) { width: calc(3200 / 2320 * 100%); left: calc(-440 / 2320 * 100%); top: calc(-78 / 1642 * 100%); }
 
   .bar-anchor { position: absolute; left: 50%; bottom: 0; width: 68%; max-width: 557px; translate: -50% 50%; }
-  .bar-crop { aspect-ratio: 1113 / 90; border-radius: 2.7% / 33%; box-shadow: 0 14px 30px rgb(0 0 0 / 0.3); }
-  .bar-crop :global(img) { width: calc(1173 / 1113 * 100%); left: calc(-30 / 1113 * 100%); top: calc(-30 / 90 * 100%); }
+  .bar-crop { border-radius: 2.7% / 33%; box-shadow: 0 14px 30px rgb(0 0 0 / 0.3); }
   .mark-bar { position: absolute; left: 25.5%; top: 0; display: flex; margin: -16px 0 0 -16px; --delay: 1500ms; }
   .mark-bar .counter { width: 34px; height: 34px; font-size: 17px; }
 
@@ -62,12 +59,10 @@ import quickAccess from '../../../docs/media/quick-access.png';
   }
   .quick-crop {
     --r: -4deg;
-    aspect-ratio: 558 / 316;
     border-radius: 5% / 8.9%;
     box-shadow: 0 24px 50px rgb(0 0 0 / 0.3);
     transform: rotate(var(--r));
   }
-  .quick-crop :global(img) { width: calc(648 / 558 * 100%); left: calc(-46 / 558 * 100%); top: calc(-45 / 316 * 100%); }
 
   .mark { position: absolute; display: flex; align-items: center; gap: 6px; }
   .label { padding: 3px 9px; border-radius: 8px; background: #16161a; color: #fff; font: 700 13px/1.4 var(--font); white-space: nowrap; }

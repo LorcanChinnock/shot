@@ -997,7 +997,7 @@ struct SettingsCard<Content: View>: View {
                         }
                     }
                     .depth(.group, fill: Theme.group, radius: Theme.Radius.group)
-                    if let note, SettingsSearch.terms(query).isEmpty {
+                    if let note, !SettingsSearch.isSearching(query) {
                         Text(note)
                             .font(Theme.caption)
                             .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
@@ -1158,7 +1158,7 @@ private struct HiddenWhileSearching: ViewModifier {
     @Environment(\.settingsQuery) private var query
 
     func body(content: Content) -> some View {
-        if SettingsSearch.terms(query).isEmpty {
+        if !SettingsSearch.isSearching(query) {
             content
         }
     }

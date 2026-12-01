@@ -656,64 +656,39 @@ final class SelectionOverlayView: NSView {
         let imageSize = CGSize(width: image.width, height: image.height)
         let pixel = Loupe.pixel(at: point, viewHeight: bounds.height, scale: display.scale, imageSize: imageSize)
 
-        ctx.saveGState()
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.4)
-        shadow.shadowOffset = NSSize(width: 0, height: -12)
-        shadow.shadowBlurRadius = 14
-        shadow.set()
-        ctx.setFillColor(Self.ink.cgColor)
-        ctx.fillEllipse(in: loupe.insetBy(dx: -outset, dy: -outset))
-        ctx.restoreGState()
-        ctx.setFillColor(NSColor.white.cgColor)
-        ctx.fillEllipse(in: loupe.insetBy(dx: -3, dy: -3))
-
-        ctx.saveGState()
-        ctx.addEllipse(in: loupe)
-        ctx.clip()
-        ctx.setFillColor(NSColor.black.cgColor)
-        ctx.fill(loupe)
-        if let placed = Loupe.destination(of: Loupe.source(around: pixel), imageSize: imageSize, in: loupe),
-           let crop = image.cropping(to: placed.crop) {
-            ctx.interpolationQuality = .none
-            ctx.draw(crop, in: placed.rect)
-        }
         let cell = side / CGFloat(Loupe.cells)
-        let middle = CGFloat(Loupe.cells / 2)
-        let centre = CGRect(x: loupe.minX + middle * cell, y: loupe.minY + middle * cell, width: cell, height: cell)
-        ctx.setFillColor(NSColor(white: 0.5, alpha: 0.3).cgColor)
         let hairline = 1 / scale
-        for step in 1..<Loupe.cells {
-            let offset = CGFloat(step) * cell
-            ctx.fill(CGRect(x: loupe.minX + offset - hairline / 2, y: loupe.minY, width: hairline, height: side))
-            ctx.fill(CGRect(x: loupe.minX, y: loupe.minY + offset - hairline / 2, width: side, height: hairline))
-        }
-        ctx.setFillColor(Theme.yellowNS.withAlphaComponent(0.35).cgColor)
-        ctx.fill([
-            CGRect(x: centre.minX, y: loupe.minY, width: cell, height: centre.minY - loupe.minY),
-            CGRect(x: centre.minX, y: centre.maxY, width: cell, height: loupe.maxY - centre.maxY),
-            CGRect(x: loupe.minX, y: centre.minY, width: centre.minX - loupe.minX, height: cell),
-            CGRect(x: centre.maxX, y: centre.minY, width: loupe.maxX - centre.maxX, height: cell),
-        ])
-        ctx.setStrokeColor(NSColor.white.cgColor)
-        ctx.setLineWidth(hairline)
-        ctx.stroke(centre.insetBy(dx: -hairline / 2, dy: -hairline / 2))
-        ctx.setStrokeColor(Self.ink.cgColor)
-        ctx.setLineWidth(inkRing)
-        ctx.stroke(centre.insetBy(dx: inkRing / 2, dy: inkRing / 2))
+        LoupeDrawing.draw(
+            image, around: pixel, in: loupe, cell: cell, outset: outset, shadowOpacity: 0.4, hairline: hairline, context: ctx
+        ) {
+            let middle = CGFloat(Loupe.cells / 2)
+            let centre = CGRect(x: loupe.minX + middle * cell, y: loupe.minY + middle * cell, width: cell, height: cell)
+            ctx.setFillColor(Theme.yellowNS.withAlphaComponent(0.35).cgColor)
+            ctx.fill([
+                CGRect(x: centre.minX, y: loupe.minY, width: cell, height: centre.minY - loupe.minY),
+                CGRect(x: centre.minX, y: centre.maxY, width: cell, height: loupe.maxY - centre.maxY),
+                CGRect(x: loupe.minX, y: centre.minY, width: centre.minX - loupe.minX, height: cell),
+                CGRect(x: centre.maxX, y: centre.minY, width: loupe.maxX - centre.maxX, height: cell),
+            ])
+            ctx.setStrokeColor(NSColor.white.cgColor)
+            ctx.setLineWidth(hairline)
+            ctx.stroke(centre.insetBy(dx: -hairline / 2, dy: -hairline / 2))
+            ctx.setStrokeColor(Self.ink.cgColor)
+            ctx.setLineWidth(inkRing)
+            ctx.stroke(centre.insetBy(dx: inkRing / 2, dy: inkRing / 2))
 
-        let position = NSAttributedString(string: "\(pixel.x), \(pixel.y)", attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10), weight: .medium), .foregroundColor: NSColor.white,
-        ])
-        let size = position.size()
-        let chip = CGRect(
-            x: (loupe.midX - size.width / 2 - 6).rounded(), y: loupe.minY + 10,
-            width: size.width.rounded(.up) + 12, height: size.height.rounded(.up) + 2
-        )
-        FloatingPanel.fillNS(Self.chipOpacity, solid: FloatingPanel.solidNS).setFill()
-        NSBezierPath(roundedRect: chip, xRadius: 5, yRadius: 5).fill()
-        position.draw(at: CGPoint(x: chip.minX + 6, y: chip.minY + 1))
-        ctx.restoreGState()
+            let position = NSAttributedString(string: "\(pixel.x), \(pixel.y)", attributes: [
+                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10), weight: .medium), .foregroundColor: NSColor.white,
+            ])
+            let size = position.size()
+            let chip = CGRect(
+                x: (loupe.midX - size.width / 2 - 6).rounded(), y: loupe.minY + 10,
+                width: size.width.rounded(.up) + 12, height: size.height.rounded(.up) + 2
+            )
+            FloatingPanel.fillNS(Self.chipOpacity, solid: FloatingPanel.solidNS).setFill()
+            NSBezierPath(roundedRect: chip, xRadius: 5, yRadius: 5).fill()
+            position.draw(at: CGPoint(x: chip.minX + 6, y: chip.minY + 1))
+        }
     }
 
     private static let ink = Theme.inkNS

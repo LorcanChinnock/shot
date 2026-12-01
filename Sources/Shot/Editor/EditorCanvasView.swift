@@ -1171,7 +1171,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         restyleField(field, as: text, color: text.color)
         let layout = TextLayout(string: field.text, fontSize: fontSize, color: text.color, width: text.textWidth, runs: field.sizes)
         let size = TextLayout.boxSize(text: layout.size, minHeight: text.textBoxHeight)
-        let box = viewRect(CGRect(origin: textOrigin, size: size)).insetBy(dx: -2, dy: 0)
+        let box = TextLayout.borderlessFieldFrame(around: viewRect(CGRect(origin: textOrigin, size: size)))
         guard text.textWidth == nil else {
             field.frame = box
             needsDisplay = true
@@ -1249,7 +1249,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         guard let layout = editedText?.noteLayout else {
             return
         }
-        field.frame = viewRect(layout.alignedTextRect).insetBy(dx: -2, dy: 0)
+        field.frame = TextLayout.borderlessFieldFrame(around: viewRect(layout.alignedTextRect))
         needsDisplay = true
     }
 

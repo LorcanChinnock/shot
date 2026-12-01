@@ -221,6 +221,12 @@ public struct NoteLayout {
 }
 
 extension TextLayout {
+    public static let borderlessFieldInset: CGFloat = 2
+
+    public static func borderlessFieldFrame(around textRect: CGRect) -> CGRect {
+        textRect.insetBy(dx: -borderlessFieldInset, dy: 0)
+    }
+
     public static func fieldFrame(unwrapping box: CGRect, isEmpty: Bool, alignment: TextAlign, minWidth: CGFloat) -> CGRect {
         let fitted = isEmpty ? 0 : box.width
         let width = max(minWidth, fitted + 20)

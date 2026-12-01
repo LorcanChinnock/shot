@@ -99,6 +99,6 @@ import Testing
 @Test func theWholeStackFinishesMovingBeforeThePanelShrinks() {
     let lastFold = QuickAccessLayout.moveDelay(forCardAt: 3, of: 5, fanningOut: false) + Moment.stackFold.duration
     let lastFan = QuickAccessLayout.moveDelay(forCardAt: 0, of: 5, fanningOut: true) + Moment.stackFan.duration
-    #expect(lastFold < 0.4)
-    #expect(lastFan < 0.4)
+    #expect(lastFold < QuickAccessLayout.exitDuration)
+    #expect(lastFan < QuickAccessLayout.exitDuration)
 }
