@@ -6,16 +6,16 @@ private let log = Logger.shot("color-sampler")
 
 @MainActor
 enum ColorSampler {
-    private static var showing: NSColorSampler?
-    private static var picking = false
+    private static var systemLoupe: NSColorSampler?
+    private static var shotLoupeShowing = false
 
     static func sample(for purpose: ColorPickerOverlay.Purpose) async -> RGBA? {
-        guard showing == nil, !picking else {
+        guard systemLoupe == nil, !shotLoupeShowing else {
             return nil
         }
         if Permissions.hasScreenCapture {
-            picking = true
-            defer { picking = false }
+            shotLoupeShowing = true
+            defer { shotLoupeShowing = false }
             do {
                 let frozen = try await DisplayCapturer.captureForColorPicking()
                 let displays = frozen.map { OverlayDisplay(frame: $0.frame, scale: $0.scale, image: $0.image) }
@@ -29,8 +29,8 @@ enum ColorSampler {
 
     private static func systemSample() async -> RGBA? {
         let sampler = NSColorSampler()
-        showing = sampler
-        defer { showing = nil }
+        systemLoupe = sampler
+        defer { systemLoupe = nil }
         return await withCheckedContinuation { continuation in
             sampler.show { color in
                 continuation.resume(returning: color.map { RGBA($0) })
@@ -38,9 +38,9 @@ enum ColorSampler {
         }
     }
 
-    static var isShowing: Bool { showing != nil }
+    static var isSystemLoupeShowing: Bool { systemLoupe != nil }
 
-    nonisolated static func endLoupe() {
+    nonisolated static func killUncancellableSystemLoupe() {
         let pkill = Process()
         pkill.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
         pkill.arguments = ["-9", "-x", "ColorSampler"]

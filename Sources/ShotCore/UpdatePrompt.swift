@@ -146,15 +146,31 @@ public enum ReleaseHighlights {
 
     private static func clean(_ item: String) -> String {
         var text = item
-        text = replacing(#"\[([^\]]*)\]\([^)]*\)"#, in: text, with: "$1")
-        text = replacing(#"(\s*\((#\d+|[0-9a-f]{7,40})(,\s*(#\d+|[0-9a-f]{7,40}))*\))+\s*$"#, in: text, with: "")
-        text = replacing(#"^\*\*[^*]+:\*\*\s*"#, in: text, with: "")
+        text = keepingOnlyLinkText(text)
+        text = removingTrailingIssueAndCommitReferences(text)
+        text = removingLeadingBoldScope(text)
         text = text.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
         text = replacing(#"\s+"#, in: text, with: " ").trimmingCharacters(in: .whitespaces)
         guard let first = text.first else {
             return text
         }
         return first.uppercased() + text.dropFirst()
+    }
+
+    private static let markdownLinkCapturingItsText = #"\[([^\]]*)\]\([^)]*\)"#
+    private static let releasePleaseIssueAndCommitSuffix = #"(\s*\((#\d+|[0-9a-f]{7,40})(,\s*(#\d+|[0-9a-f]{7,40}))*\))+\s*$"#
+    private static let leadingBoldScope = #"^\*\*[^*]+:\*\*\s*"#
+
+    private static func keepingOnlyLinkText(_ text: String) -> String {
+        replacing(markdownLinkCapturingItsText, in: text, with: "$1")
+    }
+
+    private static func removingTrailingIssueAndCommitReferences(_ text: String) -> String {
+        replacing(releasePleaseIssueAndCommitSuffix, in: text, with: "")
+    }
+
+    private static func removingLeadingBoldScope(_ text: String) -> String {
+        replacing(leadingBoldScope, in: text, with: "")
     }
 
     private static func stripTags(_ html: String) -> String {

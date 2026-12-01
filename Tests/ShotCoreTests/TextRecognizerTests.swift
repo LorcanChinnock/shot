@@ -35,12 +35,24 @@ func textImage(width: Int, height: Int, _ lines: [(text: String, x: CGFloat, top
     let first = try #require(text.lines.first)
     #expect(first.box.minY >= 20 && first.box.maxY <= 75)
     #expect(first.box.minX >= 30 && first.box.minX <= 50)
-    #expect(first.confidence >= 0.5)
+    #expect(first.confidence >= fastModelsFixedConfidence)
     #expect(first.words.map(\.text) == ["Invoice", "settings"])
     let invoice = try #require(first.words.first?.box), settings = try #require(first.words.last?.box)
     #expect(invoice.maxX <= settings.minX + 2)
     #expect(first.box.contains(invoice) && first.box.contains(settings))
     #expect(invoice == invoice.integral)
+}
+
+private let fastModelsFixedConfidence = 0.5
+
+@Test func theAccurateModelIsSureOfCleanTextWhereTheMacCanRunIt() async throws {
+    let picture = try textImage(width: 800, height: 200, [("Invoice settings", 40, 60)])
+    guard let text = try? await TextRecognizer.recognize(picture, level: .accurate) else {
+        return
+    }
+    let line = try #require(text.lines.first)
+    #expect(line.text == "Invoice settings")
+    #expect(line.confidence == 1)
 }
 
 @Test func theFastModelThatAccurateFallsBackToReadsTheTextAndItsBoxes() async throws {

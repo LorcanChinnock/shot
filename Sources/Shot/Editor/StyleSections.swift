@@ -175,9 +175,9 @@ private struct StylePresetTile<Model: StyleEditing>: View {
         .onHover { inside in
             hovering = inside
             if inside {
-                model.stylePreview = preset.style
-            } else if model.stylePreview == preset.style {
-                model.stylePreview = nil
+                model.previewStyleOfHoveredTile(preset.style)
+            } else {
+                model.endPreviewUnlessAnotherTileTookOver(preset.style)
             }
         }
     }
