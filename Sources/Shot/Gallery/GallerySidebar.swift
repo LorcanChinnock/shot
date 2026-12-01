@@ -460,7 +460,7 @@ private struct FolderNameField: View {
         .padding(.trailing, 2)
         .padding(.vertical, 2)
         .task {
-            await Task.yield()
+            await afterTheClickThatOpenedTheField()
             focused = true
         }
         .onChange(of: focused) {
@@ -468,6 +468,10 @@ private struct FolderNameField: View {
                 commit()
             }
         }
+    }
+
+    private func afterTheClickThatOpenedTheField() async {
+        await Task.yield()
     }
 
     private func commit() {
