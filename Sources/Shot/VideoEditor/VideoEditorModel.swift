@@ -388,6 +388,15 @@ final class VideoEditorModel {
         replaceProject(with: changed)
     }
 
+    func setVoiceoverDrop(_ drop: Double) {
+        guard !isExporting else {
+            return
+        }
+        var changed = dragOrigin ?? project
+        changed.voiceoverDrop = drop
+        replaceProject(with: changed, coalescing: "voiceoverDrop")
+    }
+
     func moveSelectedClip(_ move: LayerMove) -> Bool {
         guard let id = selectedClipID, let track = project.tracks.firstIndex(where: { $0.id == project.trackID(of: id) }), project.stackedTrackIndices.contains(track) else {
             return false
