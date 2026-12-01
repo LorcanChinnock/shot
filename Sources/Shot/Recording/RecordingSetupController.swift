@@ -14,6 +14,13 @@ final class RecordingSetupModel {
     var pixelSize: CGSize = .zero
     var cameraOn: Bool
     var microphoneOn: Bool
+    var devices: RecordingDevices {
+        get { RecordingDevices(microphone: microphoneOn, camera: cameraOn) }
+        set {
+            microphoneOn = newValue.microphone
+            cameraOn = newValue.camera
+        }
+    }
     var cursorOn: Bool
     var systemAudioOn: Bool
     var fps: Int
@@ -33,12 +40,12 @@ final class RecordingSetupModel {
     var countdownSeconds: Int
     @ObservationIgnored private let onCountdown: (Int?) -> Void
 
-    init(mode: CaptureTarget, prefs: Preferences, countdownSeconds: Int, onCountdown: @escaping (Int?) -> Void) {
+    init(mode: CaptureTarget, prefs: Preferences, devices: RecordingDevices, countdownSeconds: Int, onCountdown: @escaping (Int?) -> Void) {
         self.mode = mode
         self.countdownSeconds = countdownSeconds
         self.onCountdown = onCountdown
-        cameraOn = prefs.recordCamera
-        microphoneOn = prefs.recordMicrophone
+        cameraOn = devices.camera
+        microphoneOn = devices.microphone
         cursorOn = prefs.recordShowsCursor
         systemAudioOn = prefs.recordSystemAudio
         fps = prefs.recordingFPS
@@ -75,8 +82,8 @@ final class RecordingSetupController {
     private let showsSetup: Bool
     private var preparing = false
 
-    init(mode: CaptureTarget, screen: NSScreen, region: CGRect, windowID: CGWindowID?, pageInsets: PageInsets?, ratio: CGFloat?, start: RecordingStart, onCountdown: @escaping (Int?) -> Void) {
-        model = RecordingSetupModel(mode: mode, prefs: Preferences(), countdownSeconds: start.countdown, onCountdown: onCountdown)
+    init(mode: CaptureTarget, screen: NSScreen, region: CGRect, windowID: CGWindowID?, pageInsets: PageInsets?, ratio: CGFloat?, devices: RecordingDevices?, start: RecordingStart, onCountdown: @escaping (Int?) -> Void) {
+        model = RecordingSetupModel(mode: mode, prefs: Preferences(), devices: devices ?? RecordingDevices(prefs: Preferences()), countdownSeconds: start.countdown, onCountdown: onCountdown)
         showsSetup = start.showsSetup
         self.screen = screen
         self.region = region
@@ -95,6 +102,7 @@ final class RecordingSetupController {
         var optionHeld = false
         var delay = 0
         var target = CaptureTarget.area
+        var devices: RecordingDevices?
     }
 
     enum PickOutcome {
@@ -104,7 +112,8 @@ final class RecordingSetupController {
     }
 
     static func pickRegion(
-        mode: CaptureTarget, offersDelay: Bool = true, remembering: Bool = false, opensOverlayOnScreen: Bool = false, offersKindSwitch: Bool = false
+        mode: CaptureTarget, offersDelay: Bool = true, remembering: Bool = false, opensOverlayOnScreen: Bool = false, offersKindSwitch: Bool = false,
+        devices: RecordingDevices? = nil
     ) async -> PickOutcome {
         let screens = NSScreen.screens
         if mode == .screen, !opensOverlayOnScreen {
@@ -114,7 +123,7 @@ final class RecordingSetupController {
         let displays = screens.map { OverlayDisplay(frame: $0.frame, scale: $0.backingScaleFactor, image: nil) }
         let windows = WindowCapturer.onScreenWindows()
         let result = await SelectionOverlayController.select(
-            displays: displays, target: mode, offersDelay: offersDelay, recording: true, offersKindSwitch: offersKindSwitch, windows: windows, isLive: true
+            displays: displays, target: mode, offersDelay: offersDelay, recording: true, offersKindSwitch: offersKindSwitch, devices: devices, windows: windows, isLive: true
         )
         if remembering {
             Preferences().recordTarget = result.target
@@ -129,15 +138,15 @@ final class RecordingSetupController {
         switch selection {
         case let .area(index, rect, ratio):
             let screen = screens[index]
-            return .picked(Pick(screen: screen, region: rect.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY), windowID: nil, ratio: ratio, optionHeld: optionHeld, delay: result.delay, target: .area))
+            return .picked(Pick(screen: screen, region: rect.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY), windowID: nil, ratio: ratio, optionHeld: optionHeld, delay: result.delay, target: .area, devices: result.devices))
         case let .window(info):
             let (screen, region) = region(of: info)
-            return .picked(Pick(screen: screen, region: region, windowID: info.windowID, ratio: nil, optionHeld: optionHeld, delay: result.delay, target: .window))
+            return .picked(Pick(screen: screen, region: region, windowID: info.windowID, ratio: nil, optionHeld: optionHeld, delay: result.delay, target: .window, devices: result.devices))
         case let .page(info, insets):
             let (screen, region) = region(of: info, insets: insets)
-            return .picked(Pick(screen: screen, region: region, windowID: info.windowID, pageInsets: insets, ratio: nil, optionHeld: optionHeld, delay: result.delay, target: .window))
+            return .picked(Pick(screen: screen, region: region, windowID: info.windowID, pageInsets: insets, ratio: nil, optionHeld: optionHeld, delay: result.delay, target: .window, devices: result.devices))
         case let .fullDisplay(index):
-            return .picked(Pick(screen: screens[index], region: screens[index].fullCaptureFrame, windowID: nil, ratio: nil, optionHeld: optionHeld, delay: result.delay, target: .screen))
+            return .picked(Pick(screen: screens[index], region: screens[index].fullCaptureFrame, windowID: nil, ratio: nil, optionHeld: optionHeld, delay: result.delay, target: .screen, devices: result.devices))
         }
     }
 
@@ -227,7 +236,7 @@ final class RecordingSetupController {
             return
         }
         setSetupVisible(false)
-        if case let .picked(picked) = await Self.pickRegion(mode: mode, remembering: true) {
+        if case let .picked(picked) = await Self.pickRegion(mode: mode, remembering: true, devices: model.devices) {
             model.mode = picked.target
             model.countdownSeconds = RecordingStart.after(adjustBeforeRecording: false, countdown: picked.delay, optionHeld: false).countdown
             screen = picked.screen
@@ -235,6 +244,12 @@ final class RecordingSetupController {
             region = picked.region
             model.windowID = picked.windowID
             model.pageInsets = picked.pageInsets
+            if let devices = picked.devices {
+                model.devices = devices
+            }
+            if !model.cameraOn {
+                CameraBubble.shared.hide()
+            }
             ratio = picked.ratio
             tearDownSetup()
             await showSetup(placeCamera: true)

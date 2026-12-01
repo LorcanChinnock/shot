@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import os
 import ShotCore
 
@@ -24,6 +25,7 @@ struct OverlayResult {
     let scrolling: Bool
     let target: CaptureTarget
     let windowShadow: Bool
+    let devices: RecordingDevices
     var switchesKind = false
 }
 
@@ -71,11 +73,15 @@ final class SelectionOverlayController {
     private(set) var showCrosshair = Preferences().showCrosshair
     private(set) var showSizeLabel = Preferences().showSizeLabel
     private(set) var barOpacity: CGFloat = 1
+    private(set) var devices: RecordingDevices
+    private(set) var blockedDevice: RecordingDevice?
+    private var askingForAccess = false
     private var barTimer: Task<Void, Never>?
     private static let barLinger: Duration = .seconds(4)
     private var endModifiers: NSEvent.ModifierFlags = []
 
-    private init(target: CaptureTarget, offersDelay: Bool, offersScrolling: Bool, recording: Bool, offersKindSwitch: Bool, windows: [WindowInfo], isLive: Bool) {
+    private init(target: CaptureTarget, offersDelay: Bool, offersScrolling: Bool, recording: Bool, offersKindSwitch: Bool, windows: [WindowInfo], isLive: Bool, devices: RecordingDevices) {
+        self.devices = devices
         self.target = target
         self.recording = recording
         self.offersKindSwitch = offersKindSwitch
@@ -91,11 +97,11 @@ final class SelectionOverlayController {
 
     static func select(
         displays: [OverlayDisplay], target: CaptureTarget, offersDelay: Bool, offersScrolling: Bool = false, recording: Bool = false,
-        offersKindSwitch: Bool = false, windows: [WindowInfo], isLive: Bool = false
+        offersKindSwitch: Bool = false, devices: RecordingDevices? = nil, windows: [WindowInfo], isLive: Bool = false
     ) async -> OverlayResult {
         let controller = SelectionOverlayController(
             target: target, offersDelay: offersDelay, offersScrolling: offersScrolling, recording: recording, offersKindSwitch: offersKindSwitch,
-            windows: windows, isLive: isLive
+            windows: windows, isLive: isLive, devices: devices ?? RecordingDevices(prefs: Preferences())
         )
         current = controller
         defer {
@@ -115,7 +121,7 @@ final class SelectionOverlayController {
         withExtendedLifetime(controller) {}
         return OverlayResult(
             selection: selection, modifiers: controller.endModifiers, delay: controller.delay, scrolling: controller.scrolling, target: controller.target,
-            windowShadow: controller.windowShadow, switchesKind: controller.switchesKind
+            windowShadow: controller.windowShadow, devices: controller.devices, switchesKind: controller.switchesKind
         )
     }
 
@@ -360,6 +366,65 @@ final class SelectionOverlayController {
         scrolling.toggle()
         for view in views {
             view.needsDisplay = true
+        }
+    }
+
+    func flip(_ device: RecordingDevice) {
+        guard recording, RecordingDevices.offers(device, for: target), !askingForAccess else {
+            return
+        }
+        blockedDevice = nil
+        switch devices.flip(device, for: target, access: Self.access(to: device)) {
+        case .turnOff:
+            devices[device] = false
+        case .turnOn:
+            devices[device] = true
+        case .ask:
+            Task { await askForAccess(to: device) }
+        case .blocked:
+            blockedDevice = device
+        }
+        redrawAll()
+    }
+
+    private func askForAccess(to device: RecordingDevice) async {
+        askingForAccess = true
+        let levels = panels.map(\.level)
+        for panel in panels {
+            panel.level = .normal
+        }
+        let granted = await AVCaptureDevice.requestAccess(for: Self.mediaType(of: device))
+        askingForAccess = false
+        guard continuation != nil else {
+            return
+        }
+        for (panel, level) in zip(panels, levels) {
+            panel.level = level
+            panel.orderFrontRegardless()
+        }
+        let pointer = NSEvent.mouseLocation
+        if let panel = panels.first(where: { NSMouseInRect(pointer, $0.frame, false) }) ?? panels.first {
+            panel.makeKey()
+            panel.makeFirstResponder(views.first { $0.window === panel })
+        }
+        SelectionOverlayView.cursor.set()
+        if granted {
+            devices[device] = true
+        } else {
+            blockedDevice = device
+        }
+        revealBar()
+    }
+
+    private static func mediaType(of device: RecordingDevice) -> AVMediaType {
+        device == .microphone ? .audio : .video
+    }
+
+    private static func access(to device: RecordingDevice) -> MediaAccess {
+        switch AVCaptureDevice.authorizationStatus(for: mediaType(of: device)) {
+        case .authorized: .granted
+        case .notDetermined: .undetermined
+        default: .blocked
         }
     }
 

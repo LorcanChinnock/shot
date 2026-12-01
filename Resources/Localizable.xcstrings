@@ -7503,6 +7503,9 @@
         }
       }
     },
+    "Camera: hold ⌥ as you pick to place it" : {
+
+    },
     "Can't add %@ there" : {
       "localizations" : {
         "de" : {
