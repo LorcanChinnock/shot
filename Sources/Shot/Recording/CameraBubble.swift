@@ -22,6 +22,8 @@ enum CameraError: LocalizedError {
 @MainActor
 final class CameraBubble {
     static let shared = CameraBubble()
+    private static let warmUpTimeout: Duration = .milliseconds(1500)
+    private static let previewFirstFrameAllowance: Duration = .milliseconds(100)
 
     private var panel: CameraBubblePanel?
     private var session: AVCaptureSession?
@@ -100,14 +102,14 @@ final class CameraBubble {
         panel.showsHandle = showsHandle
         let box = SessionBox(session: session)
         await Task.detached { box.session.startRunning() }.value
-        await warmUp.wait(upTo: .milliseconds(1500))
+        await warmUp.wait(upTo: Self.warmUpTimeout)
         output.setSampleBufferDelegate(nil, queue: nil)
         guard current == generation else {
             Task.detached { box.session.stopRunning() }
             return
         }
         panel.orderFrontRegardless()
-        try? await Task.sleep(for: .milliseconds(100))
+        try? await Task.sleep(for: Self.previewFirstFrameAllowance)
         guard current == generation else {
             panel.orderOut(nil)
             Task.detached { box.session.stopRunning() }

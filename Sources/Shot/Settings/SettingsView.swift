@@ -1563,6 +1563,7 @@ private struct PermissionsCard: View {
     @State private var accessibilityGranted = Permissions.hasAccessibility
     @State private var microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    private static let systemSettingsPollInterval: Duration = .seconds(2)
 
     private func refresh() {
         screenGranted = Permissions.hasScreenCapture
@@ -1616,7 +1617,7 @@ private struct PermissionsCard: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
         .task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
+                try? await Task.sleep(for: Self.systemSettingsPollInterval)
                 refresh()
             }
         }
