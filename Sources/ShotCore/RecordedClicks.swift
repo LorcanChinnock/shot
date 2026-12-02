@@ -78,7 +78,7 @@ extension Project {
         main.clips.filter { $0.source == source }.flatMap { clip in
             clicks.compactMap { click in
                 click.time >= clip.sourceStart && click.time < clip.sourceEnd
-                    ? ClickPlacement(clipID: clip.id, click: RecordedClick(time: click.time - clip.sourceStart, x: click.x, y: click.y))
+                    ? ClickPlacement(clipID: clip.id, click: RecordedClick(time: clip.timeline(ofSource: click.time) - clip.start, x: click.x, y: click.y))
                     : nil
             }
         }

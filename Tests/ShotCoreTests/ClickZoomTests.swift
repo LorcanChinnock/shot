@@ -230,6 +230,16 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     #expect(RecordedClicks.read(for: old) == nil)
 }
 
+@Test func clicksFollowTheSpeedOfTheirSection() throws {
+    let doubled = try #require(project(duration: 20).setting(speed: 2, over: 0 ..< 20)).project
+    let clip = try #require(doubled.main.clips.first)
+    #expect(doubled.clickPlacements(of: [click(4), click(12)], source: recording).map(\.click.time) == [2, 6])
+    #expect(doubled.clicksKept([click(4), click(12)], source: recording).map(\.time) == [clip.start + 2, clip.start + 6])
+    let zoomed = try #require(doubled.zoomingOnClicks([click(12)], source: recording))
+    let times = try #require(zoomed.main.clips.first?.animation.scale.map(\.time))
+    #expect(times.contains { abs($0 - 6) < 0.01 })
+}
+
 @Test func clicksTrimmedAwayCountAsNoClicks() throws {
     let trimmed = try #require(project().deleting(range: 0..<30))
     #expect(trimmed.clickZoomState(clicks: RecordedClicks(clicks: [click(10)]), source: recording) == .noClicks)
