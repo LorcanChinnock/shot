@@ -50,7 +50,8 @@ The recording is selected afterwards, so you can click a keyframe to change its 
 - It's off until you ask for it, and the recording is untouched until you click.
 - Shot saves where and when you click while it records, whether or not **Show clicks** is on. Only recordings made with this version or later have them, so for an older recording the button is greyed out and says why.
 - It also stays greyed out when the recording already has **Position** or **Scale** keyframes, so it never overwrites yours. Choose **Clear Keyframes** in the Inspector to add the zoom again.
-- Like any keyframes, they switch the editor to **Save Copy**, and **Trim idle** stops working. Trim first, then add the zoom.
+- It also stays greyed out on a recording you've turned, and says so. Set **Turn** back to 0° in the Inspector to use it.
+- Like any keyframes, they switch the editor to **Save Copy**.
 
 ## Arrange lanes
 
