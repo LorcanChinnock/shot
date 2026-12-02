@@ -25,7 +25,7 @@ extension Project {
         let clip = AnnotationClip(annotation: annotation, start: start, duration: length)
         var result = self
         let lane = result.tracks.indices.first { index in
-            result.tracks[index].kind == .overlay && !result.tracks[index].isLocked
+            result.tracks[index].kind == .overlay && !result.tracks[index].isLocked && !result.tracks[index].isCaptions
                 && result.tracks[index].annotations.allSatisfy { $0.end <= clip.start + 1e-9 || $0.start >= clip.end - 1e-9 }
         }
         if let lane {
@@ -41,7 +41,11 @@ extension Project {
         guard annotationClip(id) != nil else {
             return nil
         }
-        return changingAnnotations([id]) { $0.annotation = annotation }
+        return changingAnnotations([id]) { $0.annotation = trackIsCaptions(holding: id) ? Captions.keepingPlace(annotation, from: $0.annotation, in: outputRect) : annotation }
+    }
+
+    private func trackIsCaptions(holding id: UUID) -> Bool {
+        tracks.contains { $0.isCaptions && $0.annotations.contains { $0.id == id } }
     }
 
     public func settingSpotlights(effect: SpotlightStyle.Effect, strength: Double) -> Project {

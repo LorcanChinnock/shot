@@ -37,6 +37,7 @@ struct PlaybackControls: View {
             actions(named: named)
                 .disabled(model.voiceover.isActive)
             VoiceoverButton(model: model, named: named)
+            CaptionsButton(model: model, named: named)
             if showsReason, let reason = zoomReason {
                 Text(reason)
                     .font(.scaled(12))
@@ -143,7 +144,7 @@ struct PlaybackControls: View {
         .disabled(!model.canZoomOnClicks)
         .themeTip("Zoom on clicks", detail: zoomDetail)
         .accessibilityLabel(Text("Zoom on clicks"))
-        .accessibilityHint(Text(zoomReason ?? zoomDetail))
+        .accessibilityHint(Text(zoomReason ?? String(localized: zoomDetail)))
     }
 
     private var snap: some View {
@@ -300,9 +301,52 @@ private struct VoiceoverButton: View {
 
     private var detail: LocalizedStringResource {
         switch model.voiceover {
+        case .idle where model.captions.isWorking: VideoEditorModel.busyReason
         case .idle: "Records your voice over the video from the playhead. Stop when you like, then record again from anywhere. Each take is a clip on the Voiceover lane, and a new take replaces what it covers."
         case .countingDown: "Stops the voiceover before it starts."
         case .recording: "Ends this take. Move the playhead and press Voiceover again to record more."
         }
+    }
+}
+
+private struct CaptionsButton: View {
+    let model: VideoEditorModel
+    let named: Bool
+
+    var body: some View {
+        Button {
+            model.toggleCaptions()
+        } label: {
+            HStack(spacing: 5) {
+                if let fraction = model.captions.fraction {
+                    ProgressView(value: fraction)
+                        .progressViewStyle(.circular)
+                        .controlSize(.mini)
+                } else {
+                    Image(systemName: "captions.bubble").font(Theme.toolIcon)
+                }
+                if named {
+                    Text(title)
+                }
+            }
+        }
+        .buttonStyle(ThemeButtonStyle(.toolbar, isOn: model.captions.isWorking))
+        .disabled(!model.canMakeCaptions)
+        .themeTip(title, detail: detail)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: model.captions.fraction.map { "\(Int($0 * 100))%" } ?? ""))
+    }
+
+    private var title: LocalizedStringResource {
+        if let fraction = model.captions.fraction {
+            return "Making captions \(Int(fraction * 100))%"
+        }
+        return LocalizedStringResource("Captions", comment: "Video editor: captions, the words spoken in the video shown as text. Names both its timeline lane and the button that makes them.")
+    }
+
+    private var detail: LocalizedStringResource {
+        model.captions.isWorking
+            ? "Stops making captions."
+            : "Turns the speech in the video and any voiceover into captions on their own lane, using your Mac's speech recognition. Nothing leaves your Mac. Double-click a caption to fix a word, or drag its edges to retime it. Pressing it again replaces the captions."
     }
 }

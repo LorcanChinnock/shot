@@ -14,7 +14,7 @@ group: Edit and share
 
 ## Play and move around
 
-Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Zoom on clicks**, **Add media** and **Voiceover**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
+Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Zoom on clicks**, **Add media**, **Voiceover** and **Captions**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, captions add a **Captions** lane, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
 
 | Press | To |
 |---|---|
@@ -79,6 +79,20 @@ Voiceover clips work like other sound: drag them to move them, drag their edges 
 While a voiceover plays, Shot turns the video's own sound down so your voice is easy to hear, then brings it back up a moment after you stop speaking. It starts a moment before each voiceover and fades smoothly. To change how far it drops, click a voiceover clip and open the Inspector (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd>): **Lower other sound** is 70% to begin with, and 0% leaves the sound alone. It applies to the video's sound and to any music or sound you added, in the preview and in an exported MP4. Muting the **Voiceover** lane switches it off.
 
 Shot uses the microphone chosen in **Settings › Recording**. The first time, macOS asks whether Shot can use it. When you stop recording, Shot cleans up the voice with macOS's voice isolation, which cuts fans, typing and room echo. It takes a moment, and your recording stays on your Mac. To keep a voiceover exactly as the microphone heard it, turn off **Reduce noise in voiceovers** in **Settings › Recording**. An MP4 export includes the voiceover mixed with the video's sound. A GIF has no sound, so it leaves the voiceover out.
+
+## Add captions
+
+Turn what's said in the video, and in any voiceover, into captions people can read with the sound off.
+
+1. Finish your cuts and any voiceover first. Captions are timed to the video as it is now, and a later cut won't move them.
+2. Click **Captions**. The first time, macOS asks whether Shot can use speech recognition. A circle shows how far along it is, and clicking **Captions** again cancels.
+3. A **Captions** lane appears, with one clip for each line, in white on a dark box at the bottom of the video. Shot splits lines at pauses and keeps them short enough to read.
+
+Speech recognition happens on your Mac, so the sound never leaves it. Shot uses your Mac's language. If your Mac doesn't have its speech files yet, Shot says so and asks you to turn on Dictation in System Settings.
+
+Fix a word by double-clicking its clip on the lane, typing, and pressing <kbd>Return</kbd>. Drag a caption to move it or its edges to retime it. Captions are text clips, so the Inspector can change their size and colour. Click **Captions** again to make them again, which replaces the lane, fixes and all. **Undo** brings the old ones back. If the video has no speech, Shot says it couldn't hear any.
+
+An MP4 or GIF export burns the captions into the picture, as it does any text. To leave them out, hover over the lane's name and hide it. For a video site that takes its own captions, open **Export** and click **Save caption file…** to save an `.srt` file next to the video. It lists each caption with its time, including your fixes, and it matches an MP4 export.
 
 ## Move, scale and rotate a clip
 

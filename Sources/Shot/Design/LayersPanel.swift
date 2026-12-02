@@ -658,6 +658,7 @@ private struct CropBadge: View {
 struct LayerNameField: View {
     let name: String
     let fontSize: CGFloat
+    let placeholder: LocalizedStringKey
     let onCommit: (String) -> Void
     let onCancel: () -> Void
     @State private var text: String
@@ -666,16 +667,17 @@ struct LayerNameField: View {
     @State private var showsHalo = false
     @State private var buttonFocused = false
 
-    init(name: String, fontSize: CGFloat, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+    init(name: String, fontSize: CGFloat, placeholder: LocalizedStringKey = "Name", onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
         self.name = name
         self.fontSize = fontSize
+        self.placeholder = placeholder
         self.onCommit = onCommit
         self.onCancel = onCancel
         _text = State(initialValue: name)
     }
 
     var body: some View {
-        TextField("Name", text: $text)
+        TextField(placeholder, text: $text)
             .textFieldStyle(.plain)
             .font(.scaled(fontSize, weight: .semibold))
             .lineLimit(1)

@@ -44,6 +44,8 @@ final class VideoEditorModel {
     }
 
     var isVoiceoverBusy: Bool { voiceover.isActive || liveTake != nil }
+    var captions: CaptionPhase = .idle
+    @ObservationIgnored var captionTask: Task<Void, Never>?
     @ObservationIgnored private var finishedWaveform: Waveform?
 
     struct LiveTake: Equatable {
@@ -221,6 +223,7 @@ final class VideoEditorModel {
 
     func teardown() {
         cancelVoiceover()
+        cancelCaptions()
         rebuildTask?.cancel()
         importTask?.cancel()
         player.pause()
@@ -735,7 +738,7 @@ final class VideoEditorModel {
     }
 
     var canRecordVoiceover: Bool {
-        !isExporting && voiceoverTask == nil && project.duration - playhead >= VoiceoverPhase.shortestTake
+        !isExporting && !captions.isWorking && voiceoverTask == nil && project.duration - playhead >= VoiceoverPhase.shortestTake
     }
 
     func toggleVoiceover() {
@@ -747,7 +750,7 @@ final class VideoEditorModel {
     }
 
     private func startVoiceover() {
-        guard !isExporting, voiceoverTask == nil else {
+        guard !isExporting, !captions.isWorking, voiceoverTask == nil else {
             return
         }
         guard project.duration - playhead >= VoiceoverPhase.shortestTake else {
@@ -1052,7 +1055,7 @@ final class VideoEditorModel {
     }
 
     func export() async {
-        guard !isExporting else {
+        guard !isExporting, !holdsExportForCaptions() else {
             return
         }
         let options = options, project = project, plan = VideoExportPlan(project: project, options: options), fileURL = fileURL
@@ -1134,7 +1137,7 @@ final class VideoEditorModel {
     }
 
     private func exporting(_ work: @escaping (_ progress: @escaping @Sendable (Double) -> Void) async throws -> Void) async -> Bool {
-        guard exportTask == nil, !voiceover.isActive else {
+        guard exportTask == nil, !voiceover.isActive, !holdsExportForCaptions() else {
             return false
         }
         player.pause()
@@ -2004,7 +2007,7 @@ extension VideoEditorModel: StyleEditing {
     }
 
     @discardableResult
-    private func replaceProject(with changed: Project, recording: Bool = true, coalescing key: String? = nil) -> Bool {
+    func replaceProject(with changed: Project, recording: Bool = true, coalescing key: String? = nil) -> Bool {
         guard !isExporting, !voiceover.isActive, changed != project else {
             return false
         }

@@ -123,20 +123,20 @@ extension Project {
             guard tracks.indices.contains(index), index != 0, tracks[index].kind != .audio else {
                 return nil
             }
-            if index == source {
+            if index == source || tracks[source].isCaptions {
                 return stayPut()
             }
             let track = tracks[index]
             let free = track.clips.allSatisfy { $0.end <= placed.lowerBound + 1e-9 || $0.start >= placed.upperBound - 1e-9 }
                 && track.annotations.allSatisfy { $0.end <= placed.lowerBound + 1e-9 || $0.start >= placed.upperBound - 1e-9 }
-            if track.kind == kind, !track.isLocked, free {
+            if track.kind == kind, !track.isLocked, !track.isCaptions, free {
                 target = index
             } else {
                 target = index + 1
                 result.tracks.insert(Track(kind: kind), at: target)
             }
         case let .insert(index):
-            if alone, index == source || index == source + 1 {
+            if tracks[source].isCaptions || (alone && (index == source || index == source + 1)) {
                 return stayPut()
             }
             target = min(max(index, 1), tracks.count)
