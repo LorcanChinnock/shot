@@ -52072,6 +52072,58 @@
         }
       }
     },
+    "The video is turned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video ist gedreht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El vídeo está girado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vidéo est pivotée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il video è ruotato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオが回転しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오가 회전되어 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O vídeo está girado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频已旋转"
+          }
+        }
+      }
+    },
     "The video shows the captions already. This is a separate file for video sites that take their own, such as YouTube." : {
       "localizations" : {
         "de" : {
@@ -56970,6 +57022,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "放大点击处"
+          }
+        }
+      }
+    },
+    "Zoom on clicks works only on video that isn't turned. Set Turn back to 0° in the Inspector to use it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Klicks zoomen funktioniert nur bei Video, das nicht gedreht ist. Setze Drehung im Inspektor auf 0° zurück, um es zu nutzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom en los clics solo funciona con vídeo que no está girado. Vuelve a poner Giro a 0° en el Inspector para usarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoomer sur les clics ne fonctionne qu'avec une vidéo non pivotée. Remettez Rotation à 0° dans l'Inspecteur pour l'utiliser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom sui clic funziona solo con video non ruotato. Riporta Rotazione a 0° nell'Inspector per usarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックにズームは回転していないビデオでのみ使えます。使うにはインスペクタで回転を0°に戻してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭에 확대는 회전하지 않은 비디오에서만 작동합니다. 사용하려면 속성에서 회전을 0°로 되돌리세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom nos cliques só funciona em vídeo que não está girado. Volte Rotação para 0° no Inspetor para usá-lo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大点击处仅适用于未旋转的视频。要使用它，请在检查器中将旋转设回 0°。"
           }
         }
       }

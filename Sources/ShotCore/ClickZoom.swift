@@ -23,8 +23,12 @@ public enum ClickZoom {
         var focus: CGPoint
     }
 
+    public static func canZoom(_ clip: Clip, canvas: CGSize) -> Bool {
+        clip.size.width > 0 && clip.size.height > 0 && canvas.width > 0 && canvas.height > 0 && clip.transform.rotation == 0
+    }
+
     public static func keys(for clicks: [RecordedClick], in clip: Clip, canvas: CGSize, visible: CGRect) -> Keys {
-        guard clip.size.width > 0, clip.size.height > 0, canvas.width > 0, canvas.height > 0, clip.transform.rotation == 0 else {
+        guard canZoom(clip, canvas: canvas) else {
             return Keys()
         }
         let length = clip.length
@@ -90,6 +94,7 @@ extension Project {
         case noData
         case noClicks
         case alreadyZoomed
+        case turned
     }
 
     private func clipsToZoom(clicks: [RecordedClick], source: URL) -> [UUID: [RecordedClick]] {
@@ -104,7 +109,11 @@ extension Project {
         guard !targets.isEmpty else {
             return .noClicks
         }
-        return targets.contains { $0.animation.hasKeyframes(.position) || $0.animation.hasKeyframes(.scale) } ? .alreadyZoomed : .ready
+        let zoomable = targets.filter { ClickZoom.canZoom($0, canvas: canvasSize) }
+        guard !zoomable.isEmpty else {
+            return .turned
+        }
+        return zoomable.contains { $0.animation.hasKeyframes(.position) || $0.animation.hasKeyframes(.scale) } ? .alreadyZoomed : .ready
     }
 
     public func zoomingOnClicks(_ clicks: [RecordedClick], source: URL) -> Project? {

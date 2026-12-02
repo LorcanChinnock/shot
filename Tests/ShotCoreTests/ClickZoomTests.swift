@@ -206,6 +206,30 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     #expect(changed.zoomingOnClicks([], source: recording) == nil)
 }
 
+@Test func aTurnedVideoSaysSoRatherThanOfferingAZoomThatDoesNothing() throws {
+    var turned = project()
+    turned.tracks[0].clips[0].transform.rotation = 0.3
+    let clicks = RecordedClicks(clicks: [click(10)])
+    #expect(turned.clickZoomState(clicks: clicks, source: recording) == .turned)
+    #expect(turned.zoomingOnClicks(clicks.clicks, source: recording) == nil)
+}
+
+@Test func renamingClearsALeftoverClicksFileAtTheNewName() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let old = folder.appendingPathComponent("A.mp4")
+    let renamed = folder.appendingPathComponent("B.mp4")
+    try RecordedClicks(clicks: [click(1)]).write(for: renamed)
+    RecordedClicks.move(from: old, to: renamed)
+    #expect(RecordedClicks.read(for: renamed) == nil)
+    try RecordedClicks(clicks: [click(2)]).write(for: renamed)
+    try RecordedClicks(clicks: [click(3)]).write(for: old)
+    RecordedClicks.move(from: old, to: renamed)
+    #expect(RecordedClicks.read(for: renamed)?.clicks.map(\.time) == [3])
+    #expect(RecordedClicks.read(for: old) == nil)
+}
+
 @Test func clicksTrimmedAwayCountAsNoClicks() throws {
     let trimmed = try #require(project().deleting(range: 0..<30))
     #expect(trimmed.clickZoomState(clicks: RecordedClicks(clicks: [click(10)]), source: recording) == .noClicks)

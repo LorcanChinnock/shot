@@ -122,6 +122,7 @@ struct PlaybackControls: View {
         case .noData: String(localized: "No clicks saved with this recording")
         case .noClicks: String(localized: "No clicks in this recording")
         case .alreadyZoomed: String(localized: "Zoom keyframes are already there")
+        case .turned: String(localized: "The video is turned")
         }
     }
 
@@ -131,6 +132,7 @@ struct PlaybackControls: View {
         case .noData: LocalizedStringResource("Only recordings made with this version of Shot or later save their clicks.")
         case .noClicks: LocalizedStringResource("Shot saw no clicks in the part of the recording you kept.")
         case .alreadyZoomed: LocalizedStringResource("The recording already has Position or Scale keyframes. Delete them to add the zoom again.")
+        case .turned: LocalizedStringResource("Zoom on clicks works only on video that isn't turned. Set Turn back to 0° in the Inspector to use it.")
         }
     }
 

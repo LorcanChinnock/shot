@@ -45,10 +45,12 @@ public struct RecordedClicks: Codable, Equatable, Sendable {
 
     public static func move(from movie: URL, to renamed: URL) {
         let from = sidecarURL(for: movie)
+        let to = sidecarURL(for: renamed)
+        try? FileManager.default.removeItem(at: to)
         guard FileManager.default.fileExists(atPath: from.path) else {
             return
         }
-        try? FileManager.default.moveItem(at: from, to: sidecarURL(for: renamed))
+        try? FileManager.default.moveItem(at: from, to: to)
     }
 
     public static func position(of point: CGPoint, inPage page: CGRect, outputSize: CGSize? = nil) -> (x: Double, y: Double)? {
