@@ -42,6 +42,7 @@ import Testing
         #expect(!prefs.showSizeLabel)
         #expect(prefs.quickAccessPosition == .left)
         #expect(!prefs.recordSystemAudio)
+        #expect(prefs.isolateVoiceover)
         #expect(prefs.showRecordingBorder)
         #expect(prefs.copyAfterRecording)
         #expect(!prefs.recordCamera)

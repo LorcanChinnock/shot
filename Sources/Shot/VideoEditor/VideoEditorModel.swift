@@ -844,6 +844,8 @@ final class VideoEditorModel {
         finishVoiceover(because: reason)
     }
 
+    private(set) var isCleaningVoiceover = false
+
     private func finishVoiceover(because reason: String) {
         guard case .recording(let start) = voiceover, let recorder = voiceoverRecorder, let take = liveTake else {
             return
@@ -868,6 +870,9 @@ final class VideoEditorModel {
                 if let error = finished.error {
                     throw error
                 }
+                if Preferences().isolateVoiceover {
+                    await isolateVoice(in: finished.url)
+                }
                 let media = try await MediaProbe.probe(finished.url)
                 guard let added = project.addingVoiceover(source: finished.url, duration: media.duration, at: start, id: take.id) else {
                     try? FileManager.default.removeItem(at: finished.url)
@@ -888,6 +893,18 @@ final class VideoEditorModel {
                 log.error("Voiceover take failed: \(error.localizedDescription, privacy: .public)")
                 Toast.error(String(localized: "Couldn't keep the voiceover: \(error.localizedDescription)"))
             }
+        }
+    }
+
+    private func isolateVoice(in url: URL) async {
+        isCleaningVoiceover = true
+        defer { isCleaningVoiceover = false }
+        do {
+            try await VoiceIsolation.clean(url)
+            log.notice("Voiceover cleaned up with voice isolation")
+        } catch {
+            log.error("Voice isolation failed: \(error.localizedDescription, privacy: .public)")
+            Toast.error("Kept your voiceover as recorded, since its noise couldn’t be cleaned up")
         }
     }
 
