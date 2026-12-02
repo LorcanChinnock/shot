@@ -118,18 +118,18 @@ struct PlaybackControls: View {
     private var zoomReason: LocalizedStringResource? {
         switch model.clickZoomState {
         case .ready: nil
-        case .noData: "No clicks saved with this recording"
-        case .noClicks: "No clicks in this recording"
-        case .alreadyZoomed: "Zoom keyframes are already there"
+        case .noData: LocalizedStringResource("No clicks saved with this recording")
+        case .noClicks: LocalizedStringResource("No clicks in this recording")
+        case .alreadyZoomed: LocalizedStringResource("Zoom keyframes are already there")
         }
     }
 
     private var zoomDetail: LocalizedStringResource {
         switch model.clickZoomState {
-        case .ready: "Zooms in towards each click and back out afterwards, as keyframes you can adjust or delete."
-        case .noData: "Only recordings made with this version of Shot or later save their clicks."
-        case .noClicks: "Shot saw no clicks in the part of the recording you kept."
-        case .alreadyZoomed: "The recording already has Position or Scale keyframes. Delete them to add the zoom again."
+        case .ready: LocalizedStringResource("Zooms in towards each click and back out afterwards, as keyframes you can adjust or delete.")
+        case .noData: LocalizedStringResource("Only recordings made with this version of Shot or later save their clicks.")
+        case .noClicks: LocalizedStringResource("Shot saw no clicks in the part of the recording you kept.")
+        case .alreadyZoomed: LocalizedStringResource("The recording already has Position or Scale keyframes. Delete them to add the zoom again.")
         }
     }
 
