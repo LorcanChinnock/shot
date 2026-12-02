@@ -165,6 +165,11 @@ struct TracksView: View {
                     .accessibilityLabel(Text("Selected section"))
                     .accessibilityValue(Text("\(Timecode.string(selection.lowerBound)) to \(Timecode.string(selection.upperBound))"))
             }
+            if let preview = model.pausePreview {
+                ForEach(Array(preview.pauses.enumerated()), id: \.offset) { index, pause in
+                    pauseMarker(index, pause, preview: preview, timeline: timeline, layout: layout)
+                }
+            }
             if let id = model.selectedClipID, let animation = model.selectedAnimation, let start = project.clipStart(id), let lane = layout.lane(ofTrack: trackIndex(of: id)) {
                 ForEach(animation.times, id: \.self) { time in
                     let selected = model.selectedKeyframe.map { abs($0 - time) <= Keyframes.tolerance } ?? false
@@ -194,6 +199,23 @@ struct TracksView: View {
                 .modifier(TimelineAccessibility(model: model, label: Text("Playhead")))
                 .accessibilitySortPriority(1)
         }
+    }
+
+    private func pauseMarker(_ index: Int, _ pause: Range<Double>, preview: PausePreview, timeline: TrimTimeline, layout: LaneLayout) -> some View {
+        let from = timeline.x(for: pause.lowerBound), to = timeline.x(for: pause.upperBound)
+        let top = layout.lanes.first?.y ?? 0
+        let kept = preview.isKept(index)
+        let color = kept ? Theme.tertiaryText : Theme.red
+        return Rectangle().fill(kept ? Color.clear : Theme.red.opacity(0.28))
+            .inkBorder(Rectangle(), width: 1.5, color: color)
+            .frame(width: max(2, to - from), height: layout.height - top)
+            .offset(x: from, y: top)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(kept ? Text("Pause to keep") : Text("Pause to cut"))
+            .accessibilityValue(Text("\(Timecode.string(pause.lowerBound)) to \(Timecode.string(pause.upperBound))"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.togglePause(index) }
     }
 
     @ViewBuilder
@@ -554,6 +576,10 @@ struct TracksView: View {
         let time = Double(point.x / pointsPerSecond)
         let project = model.timelineProject
         let lane = layout.lane(at: point.y)
+        if lane != nil, let preview = model.pausePreview, let index = preview.index(at: time, tolerance: Double(4 / pointsPerSecond)) {
+            model.togglePause(index)
+            return .ignored
+        }
         if NSEvent.modifierFlags.contains(.shift), lane != nil {
             model.selectClip(nil as UUID?)
             return .select(anchor: min(time, project.duration))

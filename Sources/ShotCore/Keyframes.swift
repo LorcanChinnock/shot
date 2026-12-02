@@ -105,6 +105,15 @@ public enum Keyframes {
         return (before, after)
     }
 
+    public static func cuttingOut<V>(_ keyframes: [Keyframe<V>], _ range: Range<Double>) -> [Keyframe<V>] {
+        guard !keyframes.isEmpty else {
+            return []
+        }
+        let before = splitting(keyframes, at: range.lowerBound).before.dropLast()
+        let after = splitting(keyframes, at: range.upperBound).after
+        return before + shifted(after, by: range.lowerBound)
+    }
+
     public static func settingEasing<V>(_ keyframes: [Keyframe<V>], _ easing: Easing, at time: Double) -> [Keyframe<V>] {
         var result = keyframes
         if let index = index(of: result, at: time) {
@@ -260,6 +269,13 @@ public enum PropertyKeyframes: Equatable, Sendable {
         }
     }
 
+    public func cuttingOut(_ range: Range<Double>) -> PropertyKeyframes {
+        switch self {
+        case let .size(keyframes): .size(Keyframes.cuttingOut(keyframes, range))
+        case let .number(keyframes): .number(Keyframes.cuttingOut(keyframes, range))
+        }
+    }
+
     public func splitting(at time: Double) -> (before: PropertyKeyframes, after: PropertyKeyframes) {
         switch self {
         case let .size(keyframes):
@@ -394,6 +410,10 @@ public struct ClipAnimation: Codable, Equatable, Sendable {
 
     public func shifted(by delta: Double) -> ClipAnimation {
         mapped { $0.shifted(by: delta) }
+    }
+
+    public func cuttingOut(_ range: Range<Double>) -> ClipAnimation {
+        mapped { $0.cuttingOut(range) }
     }
 
     public func splitting(at time: Double) -> (before: ClipAnimation, after: ClipAnimation) {

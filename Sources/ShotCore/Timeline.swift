@@ -339,7 +339,7 @@ public struct Project: Equatable, Codable, Sendable {
     }
 
     @discardableResult
-    private mutating func split(at time: Double, tracks indices: [Int]) -> Bool {
+    mutating func split(at time: Double, tracks indices: [Int]) -> Bool {
         var rightHalves: [UUID: UUID] = [:]
         for track in indices {
             var annotations: [AnnotationClip] = []

@@ -33,10 +33,14 @@ struct PlaybackControls: View {
             PlaybackTime(model: model)
                 .padding(.horizontal, 6)
             divider
-            actions(named: named)
-                .disabled(model.voiceover.isActive)
-            VoiceoverButton(model: model, named: named)
-            CaptionsButton(model: model, named: named)
+            if let preview = model.pausePreview {
+                pauseReview(preview, named: named)
+            } else {
+                actions(named: named)
+                    .disabled(model.voiceover.isActive)
+                VoiceoverButton(model: model, named: named)
+                CaptionsButton(model: model, named: named)
+            }
             Spacer(minLength: 8)
             snap
             divider
@@ -74,6 +78,7 @@ struct PlaybackControls: View {
             .disabled(model.selection == nil && model.selectedClipID == nil)
             .themeTip("Cut", key: "⌫", detail: "Cuts out the selected section or clip and closes the gap. Shift-drag along the lanes to select a section.")
             trimIdleButton(named: named)
+            cutPausesButton(named: named)
             AddMediaMenu(model: model, named: named)
         }
     }
@@ -84,6 +89,49 @@ struct PlaybackControls: View {
         }
         .buttonStyle(ThemeButtonStyle(.toolbar))
         .accessibilityLabel(Text(title))
+    }
+
+    private func cutPausesButton(named: Bool) -> some View {
+        Button {
+            Task { await model.findPauses() }
+        } label: {
+            if model.isFindingPauses {
+                HStack(spacing: 5) {
+                    ProgressView().controlSize(.mini)
+                    if named {
+                        Text("Cut pauses")
+                    }
+                }
+            } else {
+                label("Cut pauses", symbol: "waveform.badge.minus", named: named)
+            }
+        }
+        .buttonStyle(ThemeButtonStyle(.toolbar))
+        .disabled(!model.canCutPauses)
+        .themeTip("Cut pauses", detail: "Finds pauses in speech longer than a second and shows them on the timeline first, so you can keep any you want before they are cut.")
+        .accessibilityLabel(Text("Cut pauses"))
+    }
+
+    private func pauseReview(_ preview: PausePreview, named: Bool) -> some View {
+        HStack(spacing: 8) {
+            if named {
+                Text("Click a pause to keep it")
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            Text("Saves \(Timecode.string(preview.savedLength))")
+                .fontWeight(.semibold)
+                .foregroundStyle(Theme.ink)
+                .monospacedDigit()
+            Button("Cancel") { model.cancelPauses() }
+                .buttonStyle(ThemeButtonStyle(.secondary))
+                .themeTip("Cancel", key: "Esc", detail: "Leaves the video as it is.")
+            Button("Cut pauses") { model.cutPauses() }
+                .buttonStyle(ThemeButtonStyle(.main))
+                .disabled(!preview.hasCuts)
+        }
+        .font(.scaled(12))
+        .lineLimit(1)
+        .fixedSize()
     }
 
     private func trimIdleButton(named: Bool) -> some View {

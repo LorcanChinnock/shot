@@ -29,6 +29,8 @@ final class VideoEditorModel {
     }
     private(set) var fitDuration: Double = 0
     private(set) var selection: Range<Double>?
+    private(set) var pausePreview: PausePreview?
+    private(set) var isFindingPauses = false
     private(set) var currentTime: Double = 0
     private(set) var itemIsComposite = false
     private(set) var isPlaying = false
@@ -504,6 +506,62 @@ final class VideoEditorModel {
         return selection != nil
     }
 
+    var canCutPauses: Bool { !project.main.clips.isEmpty && !isExporting && !isFindingPauses }
+
+    func findPauses() async {
+        guard canCutPauses else {
+            return
+        }
+        isFindingPauses = true
+        defer { isFindingPauses = false }
+        let before = project
+        let sources = Set(before.tracks.filter { $0.kind == .audio && !$0.isMuted }.flatMap(\.clips).map(\.source))
+        for source in sources {
+            await loadWaveform(for: source)
+        }
+        guard project == before else {
+            return
+        }
+        let peaks = waveforms.filter { sources.contains($0.key) }.mapValues(\.peaks)
+        guard !peaks.isEmpty else {
+            Toast.show("There's no sound to find pauses in")
+            return
+        }
+        let pauses = before.speechPauses(peaks: peaks)
+        guard !pauses.isEmpty else {
+            Toast.show("No pauses longer than a second")
+            return
+        }
+        player.pause()
+        selection = nil
+        pausePreview = PausePreview(pauses: pauses)
+    }
+
+    func togglePause(_ index: Int) {
+        pausePreview = pausePreview?.toggling(index)
+    }
+
+    @discardableResult
+    func cancelPauses() -> Bool {
+        defer { pausePreview = nil }
+        return pausePreview != nil
+    }
+
+    func cutPauses() {
+        guard let preview = pausePreview, !preview.cuts.isEmpty, !isExporting else {
+            return
+        }
+        guard let cut = project.removing(gaps: preview.cuts) else {
+            pausePreview = nil
+            Toast.error("Can't cut all of the video")
+            return
+        }
+        let saved = preview.savedLength
+        if replaceProject(with: cut) {
+            Toast.show("Cut \(Timecode.string(saved)) of pauses")
+        }
+    }
+
     func cutSelection() -> Bool {
         guard let selection, !isExporting else {
             return false
@@ -619,6 +677,7 @@ final class VideoEditorModel {
     }
 
     private func projectDidChange() {
+        pausePreview = nil
         guard dragOrigin == nil else {
             return
         }
