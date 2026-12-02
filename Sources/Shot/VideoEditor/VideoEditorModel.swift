@@ -537,6 +537,21 @@ final class VideoEditorModel {
         pausePreview = PausePreview(pauses: pauses)
     }
 
+    var selectionSpeed: Double? { selection.flatMap { project.speed(over: $0) } }
+
+    func setSelectionSpeed(_ speed: Double) {
+        guard let selection, !isExporting else {
+            return
+        }
+        guard let changed = project.setting(speed: speed, over: selection) else {
+            Toast.error("Can't change the speed there")
+            return
+        }
+        if replaceProject(with: changed.project) {
+            self.selection = changed.range
+        }
+    }
+
     func togglePause(_ index: Int) {
         pausePreview = pausePreview?.toggling(index)
     }
@@ -713,6 +728,7 @@ final class VideoEditorModel {
                 }
                 let resume = playhead
                 let item = AVPlayerItem(asset: built.asset)
+                item.audioTimePitchAlgorithm = .spectral
                 item.videoComposition = built.videoComposition
                 item.audioMix = built.audioMix
                 player.pause()

@@ -86,19 +86,19 @@ extension Project {
             let free = freeRange(around: member)
             switch edge {
             case .start:
-                delta = min(max(delta, max(-member.sourceStart, free.lowerBound - member.start)), member.length - TrimRange.minimumLength)
+                delta = min(max(delta, max(-member.sourceStart / member.speed, free.lowerBound - member.start)), member.length - TrimRange.minimumLength)
             case .end:
-                delta = min(max(delta, TrimRange.minimumLength - member.length), min(member.sourceDuration - member.sourceEnd, free.upperBound - member.end))
+                delta = min(max(delta, TrimRange.minimumLength - member.length), min((member.sourceDuration - member.sourceEnd) / member.speed, free.upperBound - member.end))
             }
         }
         return changing(group(of: clip).map(\.id)) {
             switch edge {
             case .start:
                 $0.start += delta
-                $0.sourceStart += delta
+                $0.sourceStart += delta * $0.speed
                 $0.animation = $0.animation.shifted(by: -delta)
             case .end:
-                $0.sourceEnd += delta
+                $0.sourceEnd += delta * $0.speed
             }
         }
     }

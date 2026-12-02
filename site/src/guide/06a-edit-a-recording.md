@@ -60,6 +60,20 @@ Tidy up a recording or voiceover where you stopped to think. Click **Cut pauses*
 
 A black **CUT** badge on the Video lane shows where each cut is and how long it was, such as "CUT 1.2s".
 
+## Change the speed of a section
+
+Skip through a slow part, such as a page loading or a long form being filled in, without cutting it out.
+
+1. Hold <kbd>Shift</kbd> and drag along the timeline to select the section.
+2. **Speed** appears in the controls, to the left of the zoom. Click **2×** or **4×** to speed it up, or **0.5×** to slow it down.
+3. A small badge on the Video lane shows the speed. To put a section back, select it and click **1×**.
+
+- Everything in the section speeds up together: the video, its sound, annotations, added clips and voiceover. Later items move earlier (or later) to stay lined up.
+- Sound keeps its pitch, so a sped-up voice gets quicker but not squeaky.
+- You can change a section's speed again. Selecting a section that spans two speeds shows no speed as picked, and a click sets it to the one you choose.
+- It's one step, so <kbd>⌘Z</kbd> undoes it.
+- A sped-up section makes the edit more than trims and cuts, so an MP4's overall **Speed** in the Export panel is switched off. A GIF still has it, on top of the section speeds.
+
 ## Split and rearrange
 
 - **Split** (<kbd>S</kbd>) splits the clips under the playhead.

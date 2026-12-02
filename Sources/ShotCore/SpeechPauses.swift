@@ -40,7 +40,7 @@ extension Project {
                 for run in IdleTrim.speechRuns(in: all[first ..< last], from: Double(first) / perSecond, shortest: 0) {
                     let from = max(run.lowerBound, clip.sourceStart), to = min(run.upperBound, clip.sourceEnd)
                     if to > from {
-                        runs.append((clip.start + from - clip.sourceStart) ... (clip.start + to - clip.sourceStart))
+                        runs.append(clip.timeline(ofSource: from) ... clip.timeline(ofSource: to))
                     }
                 }
             }
