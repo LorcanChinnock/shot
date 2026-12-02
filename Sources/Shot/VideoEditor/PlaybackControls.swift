@@ -103,7 +103,7 @@ struct PlaybackControls: View {
         }
         .buttonStyle(ThemeButtonStyle(.toolbar))
         .disabled(!model.canTrimIdleTime)
-        .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. It works while the edit is only trims and cuts.")
+        .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. Anything you added moves with the video, and the trim stops before it.")
         .accessibilityLabel(Text("Trim idle"))
     }
 

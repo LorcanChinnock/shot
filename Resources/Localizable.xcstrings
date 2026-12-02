@@ -52642,54 +52642,54 @@
         }
       }
     },
-    "Trims the still start and end of the recording, keeping any speech. It works while the edit is only trims and cuts." : {
+    "Trims the still start and end of the recording, keeping any speech. Anything you added moves with the video, and the trim stops before it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kürzt den unbewegten Anfang und das unbewegte Ende der Aufnahme und behält gesprochene Stellen. Das geht, solange die Bearbeitung nur aus Kürzungen und Schnitten besteht."
+            "value" : "Kürzt den unbewegten Anfang und das unbewegte Ende der Aufnahme und behält gesprochene Stellen. Alles, was du hinzugefügt hast, wandert mit dem Video, und die Kürzung hört davor auf."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recorta el inicio y el final sin movimiento de la grabación, conservando lo que se habla. Funciona mientras la edición solo tenga recortes y cortes."
+            "value" : "Recorta el inicio y el final sin movimiento de la grabación, conservando lo que se habla. Lo que hayas añadido se mueve con el vídeo, y el recorte se detiene antes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rogne le début et la fin immobiles de l’enregistrement, en gardant la parole. Fonctionne tant que la modification ne comporte que des rognages et des coupes."
+            "value" : "Coupe le début et la fin immobiles de l'enregistrement, en gardant la parole. Ce que vous avez ajouté se déplace avec la vidéo, et la coupe s'arrête avant."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rifila l’inizio e la fine immobili della registrazione, mantenendo il parlato. Funziona finché la modifica contiene solo rifilature e tagli."
+            "value" : "Taglia l'inizio e la fine fermi della registrazione, mantenendo il parlato. Ciò che hai aggiunto si sposta con il video e il taglio si ferma prima."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "収録の動きのない最初と最後をトリムし、話している部分は残します。編集がトリムとカットだけのときに使えます。"
+            "value" : "録画の動きのない最初と最後を切り取り、話し声は残します。追加したものは動画と一緒に移動し、その手前で切り取りを止めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "녹화에서 움직임이 없는 시작과 끝을 다듬고 말소리는 남깁니다. 편집이 다듬기와 자르기뿐일 때 사용할 수 있습니다."
+            "value" : "녹화의 움직임 없는 시작과 끝을 잘라내고 말소리는 남깁니다. 추가한 항목은 동영상과 함께 이동하고, 그 앞에서 자르기를 멈춥니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apara o início e o fim parados da gravação, mantendo a fala. Funciona enquanto a edição tiver só aparas e cortes."
+            "value" : "Corta o início e o fim parados da gravação, mantendo a fala. O que você adicionou se move com o vídeo, e o corte para antes."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修剪录制内容开头和结尾的静止部分，保留讲话内容。仅在编辑只有修剪和剪切时可用。"
+            "value" : "裁剪录制开头和结尾的静止部分，保留说话内容。你添加的内容会随视频移动，裁剪会在其之前停止。"
           }
         }
       }
