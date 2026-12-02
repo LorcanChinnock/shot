@@ -43,6 +43,21 @@ extension Project {
         return result.droppingLanesEmptied(from: self)
     }
 
+    mutating func shiftLanesAfterMain(by delta: Double) {
+        let followers = Set(main.clips.compactMap(\.linkedID))
+        for track in rippledTracks {
+            for index in tracks[track].annotations.indices {
+                tracks[track].annotations[index].start += delta
+            }
+            guard track > 0 else {
+                continue
+            }
+            for index in tracks[track].clips.indices where !followers.contains(tracks[track].clips[index].id) {
+                tracks[track].clips[index].start += delta
+            }
+        }
+    }
+
     var rippledTracks: [Int] {
         tracks.indices.filter { $0 == 0 || !tracks[$0].isLocked }
     }

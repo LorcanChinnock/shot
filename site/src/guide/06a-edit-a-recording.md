@@ -27,7 +27,7 @@ Click the ruler to move the playhead. Drag the zoom slider, click **−** and **
 
 ## Trim the ends
 
-Drag the yellow handles at either end of the Video lane. What you trim off stays greyed out, so you can drag it back. The playhead follows the handle and stays on the new start or end when you let go, so the video shows the exact frame the trim lands on.
+Drag the yellow handles at either end of the Video lane. What you trim off stays greyed out, so you can drag it back. Annotations, added clips and voiceover move with the start of the video, so they stay lined up. The playhead follows the handle and stays on the new start or end when you let go, so the video shows the exact frame the trim lands on.
 
 ### Trim idle time
 

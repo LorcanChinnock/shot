@@ -94,3 +94,12 @@ private func locking(_ id: UUID, in project: Project) throws -> Project {
     #expect(near(old.last?.sourceStart, 3))
     #expect(near(old.last?.start, 1.5))
 }
+
+@Test func draggingTheStartHandleMovesWhatYouAddedWithTheVideo() throws {
+    let (annotated, note) = project().adding(annotation: rect(), at: 6, duration: 2)
+    let trimmed = try #require(annotated.trimmingMain(.start, toSource: 2))
+    #expect(near(trimmed.annotationClip(note)?.start, 4))
+    let grown = try #require(trimmed.trimmingMain(.start, toSource: 1))
+    #expect(near(grown.annotationClip(note)?.start, 5))
+    #expect(near(grown.main.clips.first?.sourceStart, 1))
+}
