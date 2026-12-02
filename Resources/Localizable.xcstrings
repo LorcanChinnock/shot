@@ -8189,6 +8189,163 @@
         }
       }
     },
+    "Caption" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtítulo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-titre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sottotitolo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legenda"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
+          }
+        }
+      }
+    },
+    "Captions" : {
+      "comment" : "Video editor: captions, the words spoken in the video shown as text. Names both its timeline lane and the button that makes them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtítulos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sottotitoli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legendas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
+          }
+        }
+      }
+    },
+    "Captions are being made. Wait for them to finish, or cancel them, first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitel werden gerade erstellt. Warte, bis sie fertig sind, oder brich sie vorher ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se están creando los subtítulos. Espera a que terminen, o cancélalos, primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sous-titres sont en cours de création. Attendez qu'ils soient prêts, ou annulez-les, d'abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I sottotitoli sono in preparazione. Aspetta che finiscano, o annullali, prima."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を作成中です。完了するまで待つか、先に中止してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 만드는 중입니다. 끝날 때까지 기다리거나 먼저 취소해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As legendas estão sendo criadas. Espere terminarem, ou cancele-as, primeiro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成字幕。请先等待完成，或先取消。"
+          }
+        }
+      }
+    },
     "Capture" : {
       "localizations" : {
         "de" : {
@@ -12550,6 +12707,58 @@
         }
       }
     },
+    "Couldn't add the captions because the editor was busy. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertitel konnten nicht hinzugefügt werden, weil der Editor beschäftigt war. Versuche es noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron añadir los subtítulos porque el editor estaba ocupado. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'ajouter les sous-titres, car l'éditeur était occupé. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aggiungere i sottotitoli perché l'editor era occupato. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エディタが処理中だったため、字幕を追加できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "편집기가 작업 중이라 자막을 추가할 수 없었습니다. 다시 시도해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível adicionar as legendas porque o editor estava ocupado. Tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑器正忙，无法添加字幕。请再试一次。"
+          }
+        }
+      }
+    },
     "Couldn't change the folder. Check that you can write to %@." : {
       "localizations" : {
         "de" : {
@@ -13174,6 +13383,58 @@
         }
       }
     },
+    "Couldn't hear any speech to make captions from" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es war keine Sprache zu hören, aus der sich Untertitel erstellen lassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se oyó voz con la que crear subtítulos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune parole n'a été détectée pour créer des sous-titres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato rilevato alcun parlato da cui creare i sottotitoli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕にできる音声が聞き取れませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 만들 음성을 찾지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ouvir fala para criar legendas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有听到可生成字幕的语音。"
+          }
+        }
+      }
+    },
     "Couldn't hide the camera bubble in the recording" : {
       "localizations" : {
         "de" : {
@@ -13378,6 +13639,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保留旁白：%@"
+          }
+        }
+      }
+    },
+    "Couldn't make captions: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel konnten nicht erstellt werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron crear los subtítulos: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer les sous-titres : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile creare i sottotitoli: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を作成できませんでした: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 만들 수 없습니다: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar as legendas: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法生成字幕：%@"
           }
         }
       }
@@ -14208,6 +14521,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法复原：%@"
+          }
+        }
+      }
+    },
+    "Couldn't save the caption file: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Untertiteldatei konnte nicht gesichert werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el archivo de subtítulos: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'enregistrer le fichier de sous-titres : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare il file dei sottotitoli: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕ファイルを保存できませんでした: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 파일을 저장할 수 없습니다: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar o arquivo de legendas: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法存储字幕文件：%@"
           }
         }
       }
@@ -19272,6 +19637,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑"
+          }
+        }
+      }
+    },
+    "Edit Caption" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel bearbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar subtítulo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le sous-titre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica sottotitolo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 편집"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar legenda"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑字幕"
           }
         }
       }
@@ -27902,6 +28319,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缩小"
+          }
+        }
+      }
+    },
+    "Making captions %lld%%" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel werden erstellt: %lld %%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creando subtítulos: %lld %%"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Création des sous-titres : %lld %%"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creazione sottotitoli: %lld%%"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を作成中: %lld%%"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 만드는 중: %lld%%"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criando legendas: %lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成字幕：%lld%%"
           }
         }
       }
@@ -39843,6 +40312,58 @@
         }
       }
     },
+    "Save Caption File…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertiteldatei sichern …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar archivo de subtítulos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le fichier de sous-titres…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva file dei sottotitoli…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕ファイルを保存…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 파일 저장…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar arquivo de legendas…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储字幕文件…"
+          }
+        }
+      }
+    },
     "Save Copy" : {
       "localizations" : {
         "de" : {
@@ -39995,6 +40516,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储并拷贝"
+          }
+        }
+      }
+    },
+    "Save caption file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertiteldatei sichern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar archivo de subtítulos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le fichier de sous-titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva file dei sottotitoli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕ファイルを保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 파일 저장"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar arquivo de legendas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储字幕文件"
+          }
+        }
+      }
+    },
+    "Save caption file…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertiteldatei sichern …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar archivo de subtítulos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le fichier de sous-titres…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva file dei sottotitoli…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕ファイルを保存…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 파일 저장…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar arquivo de legendas…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储字幕文件…"
           }
         }
       }
@@ -40687,6 +41312,58 @@
         }
       }
     },
+    "Saved the caption file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertiteldatei gesichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo de subtítulos guardado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier de sous-titres enregistré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File dei sottotitoli salvato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕ファイルを保存しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 파일을 저장했습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivo de legendas salvo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存储字幕文件"
+          }
+        }
+      }
+    },
     "Saved the parts of an interrupted recording" : {
       "localizations" : {
         "de" : {
@@ -40787,6 +41464,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已存储，但无法重新载入：%@"
+          }
+        }
+      }
+    },
+    "Saves the captions and their times as a separate .srt file, for video sites that take their own captions. The MP4 already shows them. Hide the Captions lane to leave them out of the video." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichert die Untertitel samt Zeiten als eigene .srt-Datei, für Videoseiten, die eigene Untertitel annehmen. Das MP4 zeigt sie bereits. Blende die Untertitelspur aus, damit sie nicht im Video erscheinen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda los subtítulos y sus tiempos en un archivo .srt aparte, para sitios de vídeo que aceptan sus propios subtítulos. El MP4 ya los muestra. Oculta la pista de subtítulos para dejarlos fuera del vídeo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistre les sous-titres et leurs horaires dans un fichier .srt à part, pour les sites vidéo qui acceptent leurs propres sous-titres. Le MP4 les affiche déjà. Masquez la piste des sous-titres pour les retirer de la vidéo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva i sottotitoli e i loro tempi in un file .srt separato, per i siti video che accettano sottotitoli propri. L'MP4 li mostra già. Nascondi la traccia dei sottotitoli per escluderli dal video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕とそのタイミングを別の .srt ファイルとして保存します。独自の字幕を受け付ける動画サイト向けです。MP4 にはすでに字幕が入っています。動画に入れたくない場合は、字幕のレーンを非表示にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막과 시간을 별도의 .srt 파일로 저장합니다. 자체 자막을 받는 동영상 사이트용입니다. MP4에는 이미 자막이 들어 있습니다. 영상에 넣고 싶지 않다면 자막 레인을 숨기세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva as legendas e os tempos em um arquivo .srt separado, para sites de vídeo que aceitam legendas próprias. O MP4 já as mostra. Oculte a faixa de legendas para deixá-las fora do vídeo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将字幕及其时间存为单独的 .srt 文件，供支持自带字幕的视频网站使用。MP4 已包含字幕。隐藏字幕轨道即可让视频不显示字幕。"
           }
         }
       }
@@ -43809,6 +44538,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shot 现在可以找到浏览器窗口中的页面。在设置中打开“在浏览器窗口中仅捕捉页面”即可使用。"
+          }
+        }
+      }
+    },
+    "Shot can't use speech recognition. Turn it on in System Settings › Privacy & Security › Speech Recognition." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot kann die Spracherkennung nicht verwenden. Aktiviere sie in Systemeinstellungen › Datenschutz & Sicherheit › Spracherkennung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot no puede usar el reconocimiento de voz. Actívalo en Ajustes del Sistema › Privacidad y seguridad › Reconocimiento de voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot ne peut pas utiliser la reconnaissance vocale. Activez-la dans Réglages Système › Confidentialité et sécurité › Reconnaissance vocale."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot non può usare il riconoscimento vocale. Attivalo in Impostazioni di Sistema › Privacy e sicurezza › Riconoscimento vocale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot は音声認識を使えません。システム設定 › プライバシーとセキュリティ › 音声認識 でオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot에서 음성 인식을 사용할 수 없습니다. 시스템 설정 › 개인정보 보호 및 보안 › 음성 인식에서 켜 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Shot não pode usar o reconhecimento de fala. Ative-o em Ajustes do Sistema › Privacidade e Segurança › Reconhecimento de Fala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot 无法使用语音识别。请在“系统设置 › 隐私与安全性 › 语音识别”中打开。"
           }
         }
       }
@@ -47374,6 +48155,110 @@
         }
       }
     },
+    "Speech recognition is turned off on this Mac, so Shot can't make captions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Spracherkennung ist auf diesem Mac ausgeschaltet, deshalb kann Shot keine Untertitel erstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reconocimiento de voz está desactivado en este Mac, así que Shot no puede crear subtítulos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance vocale est désactivée sur ce Mac, Shot ne peut donc pas créer de sous-titres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il riconoscimento vocale è disattivato su questo Mac, quindi Shot non può creare i sottotitoli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では音声認識がオフになっているため、Shot は字幕を作成できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에서 음성 인식이 꺼져 있어 Shot이 자막을 만들 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O reconhecimento de fala está desativado neste Mac, então o Shot não pode criar legendas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac 已关闭语音识别，因此 Shot 无法生成字幕。"
+          }
+        }
+      }
+    },
+    "Speech recognition isn't available right now. Try again in a moment." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Spracherkennung ist gerade nicht verfügbar. Versuche es gleich noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reconocimiento de voz no está disponible ahora. Inténtalo de nuevo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance vocale n'est pas disponible pour le moment. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il riconoscimento vocale non è disponibile al momento. Riprova tra poco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識は現在使えません。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 음성 인식을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O reconhecimento de fala não está disponível agora. Tente novamente em instantes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音识别暂时不可用。请稍后再试。"
+          }
+        }
+      }
+    },
     "Speed" : {
       "localizations" : {
         "de" : {
@@ -48625,6 +49510,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止导出。"
+          }
+        }
+      }
+    },
+    "Stops making captions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet das Erstellen der Untertitel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detiene la creación de subtítulos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrête la création des sous-titres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompe la creazione dei sottotitoli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕の作成を中止します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막 만들기를 중단합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompe a criação das legendas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止生成字幕。"
           }
         }
       }
@@ -50667,6 +51604,58 @@
         }
       }
     },
+    "The sound couldn't be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ton konnte nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le son n'a pas pu être lu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere l'audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声を読み込めませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리를 읽을 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler o som"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取声音"
+          }
+        }
+      }
+    },
     "The timer waits while the pointer is on the card, and starts again when it leaves." : {
       "localizations" : {
         "de" : {
@@ -50771,6 +51760,58 @@
         }
       }
     },
+    "The video shows the captions already. This is a separate file for video sites that take their own, such as YouTube." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video zeigt die Untertitel bereits. Dies ist eine eigene Datei für Videoseiten, die eigene Untertitel annehmen, zum Beispiel YouTube."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El vídeo ya muestra los subtítulos. Este es un archivo aparte para sitios de vídeo que aceptan los suyos, como YouTube."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vidéo affiche déjà les sous-titres. C'est un fichier à part pour les sites vidéo qui acceptent les leurs, comme YouTube."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il video mostra già i sottotitoli. Questo è un file separato per i siti video che accettano i propri, come YouTube."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動画にはすでに字幕が入っています。これは、YouTube など独自の字幕を受け付ける動画サイト向けの別ファイルです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영상에는 이미 자막이 들어 있습니다. 이 파일은 YouTube처럼 자체 자막을 받는 동영상 사이트용 별도 파일입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O vídeo já mostra as legendas. Este é um arquivo separado para sites de vídeo que aceitam as suas próprias, como o YouTube."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频已包含字幕。这是供 YouTube 等支持自带字幕的视频网站使用的单独文件。"
+          }
+        }
+      }
+    },
     "There's already a folder or file called “%@” there." : {
       "localizations" : {
         "de" : {
@@ -50819,6 +51860,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "那里已有名为“%@”的文件夹或文件。"
+          }
+        }
+      }
+    },
+    "There's no sound to make captions from" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keinen Ton, aus dem sich Untertitel erstellen lassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay sonido con el que crear subtítulos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a pas de son pour créer des sous-titres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c'è audio da cui creare i sottotitoli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を作成できる音声がありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 만들 소리가 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há som para criar legendas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用来生成字幕的声音。"
           }
         }
       }
@@ -52431,6 +53524,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "旋转为纵向"
+          }
+        }
+      }
+    },
+    "Turns the speech in the video and any voiceover into captions on their own lane, using your Mac's speech recognition. Nothing leaves your Mac. Double-click a caption to fix a word, or drag its edges to retime it. Pressing it again replaces the captions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht aus der Sprache im Video und jedem Voiceover Untertitel auf einer eigenen Spur, mit der Spracherkennung deines Macs. Nichts verlässt deinen Mac. Doppelklicke auf einen Untertitel, um ein Wort zu korrigieren, oder ziehe an seinen Rändern, um ihn zeitlich zu verschieben. Erneutes Drücken ersetzt die Untertitel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convierte el habla del vídeo y cualquier locución en subtítulos en su propia pista, con el reconocimiento de voz de tu Mac. Nada sale de tu Mac. Haz doble clic en un subtítulo para corregir una palabra, o arrastra sus bordes para cambiar su tiempo. Si lo pulsas de nuevo, sustituye los subtítulos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transforme la parole de la vidéo et tout commentaire audio en sous-titres sur leur propre piste, avec la reconnaissance vocale de votre Mac. Rien ne quitte votre Mac. Double-cliquez sur un sous-titre pour corriger un mot, ou faites glisser ses bords pour le recaler. Appuyer de nouveau remplace les sous-titres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasforma il parlato del video e qualsiasi voce fuori campo in sottotitoli su una traccia dedicata, con il riconoscimento vocale del Mac. Nulla esce dal tuo Mac. Fai doppio clic su un sottotitolo per correggere una parola, o trascina i suoi bordi per cambiarne i tempi. Premendo di nuovo, i sottotitoli vengono sostituiti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動画内の音声とボイスオーバーを、Mac の音声認識で専用レーンの字幕にします。データが Mac の外に出ることはありません。字幕をダブルクリックすると言葉を直せ、端をドラッグするとタイミングを調整できます。もう一度押すと字幕が置き換わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 음성 인식을 사용해 영상 속 음성과 보이스오버를 전용 레인의 자막으로 만듭니다. 어떤 것도 Mac 밖으로 나가지 않습니다. 자막을 더블 클릭해 단어를 고치거나 가장자리를 드래그해 타이밍을 조정하세요. 다시 누르면 자막이 교체됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transforma a fala do vídeo e qualquer narração em legendas em uma faixa própria, usando o reconhecimento de fala do seu Mac. Nada sai do seu Mac. Clique duas vezes em uma legenda para corrigir uma palavra ou arraste as bordas para ajustar o tempo. Pressionar de novo substitui as legendas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Mac 的语音识别，将视频中的语音和配音转成专属轨道上的字幕。任何内容都不会离开你的 Mac。双击字幕可修改文字，拖动边缘可调整时间。再按一次会替换字幕。"
           }
         }
       }
@@ -54993,6 +56138,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前版本：%@"
+          }
+        }
+      }
+    },
+    "Your Mac needs its speech files for captions. Turn on Dictation in System Settings › Keyboard, then try again. Shot keeps your audio on this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Mac braucht für Untertitel seine Sprachdateien. Aktiviere das Diktieren in Systemeinstellungen › Tastatur und versuche es dann erneut. Shot behält deinen Ton auf diesem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu Mac necesita sus archivos de voz para los subtítulos. Activa el dictado en Ajustes del Sistema › Teclado y vuelve a intentarlo. Shot mantiene tu audio en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre Mac a besoin de ses fichiers vocaux pour les sous-titres. Activez la dictée dans Réglages Système › Clavier, puis réessayez. Shot garde votre audio sur ce Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Mac ha bisogno dei suoi file vocali per i sottotitoli. Attiva la dettatura in Impostazioni di Sistema › Tastiera, poi riprova. Shot tiene l'audio su questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕を作るには、Mac の音声ファイルが必要です。システム設定 › キーボード で音声入力をオンにしてから、もう一度お試しください。音声は Mac の中だけで処理されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 만들려면 Mac의 음성 파일이 필요합니다. 시스템 설정 › 키보드에서 받아쓰기를 켠 다음 다시 시도해 주세요. Shot은 오디오를 이 Mac에만 보관합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu Mac precisa dos arquivos de fala para criar legendas. Ative o Ditado em Ajustes do Sistema › Teclado e tente novamente. O Shot mantém o seu áudio neste Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成字幕需要 Mac 的语音文件。请在“系统设置 › 键盘”中打开听写，然后再试一次。Shot 只在这台 Mac 上处理你的音频。"
+          }
+        }
+      }
+    },
+    "Your Mac's language can't be turned into captions yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprache deines Macs lässt sich noch nicht in Untertitel umwandeln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El idioma de tu Mac todavía no se puede convertir en subtítulos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La langue de votre Mac ne peut pas encore être transformée en sous-titres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lingua del tuo Mac non può ancora essere trasformata in sottotitoli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いの Mac の言語は、まだ字幕にできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 Mac의 언어는 아직 자막으로 만들 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O idioma do seu Mac ainda não pode ser transformado em legendas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Mac 所用语言暂时还不能生成字幕。"
           }
         }
       }

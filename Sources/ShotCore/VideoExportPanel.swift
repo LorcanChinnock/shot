@@ -2,13 +2,13 @@ import Foundation
 
 public enum VideoExportPanel {
     public enum Group: Equatable, Sendable {
-        case format, frameRate, width, mute, speed
+        case format, frameRate, width, mute, speed, captionFile
     }
 
-    public static func groups(for format: VideoExportFormat) -> [Group] {
+    public static func groups(for format: VideoExportFormat, hasCaptions: Bool = false) -> [Group] {
         switch format {
         case .gif: [.format, .frameRate, .width, .speed]
-        case .mp4: [.format, .mute, .speed]
+        case .mp4: [.format, .mute, .speed] + (hasCaptions ? [.captionFile] : [])
         }
     }
 

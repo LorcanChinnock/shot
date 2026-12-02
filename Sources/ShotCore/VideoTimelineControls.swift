@@ -28,6 +28,7 @@ extension LaneLayout {
         case video
         case sound
         case voiceover
+        case captions
     }
 
     public static let labelWidth: CGFloat = 70
@@ -40,6 +41,7 @@ extension Project {
         case .video: return .video
         case .audio: return track.isVoiceover ? .voiceover : .sound
         case .overlay:
+            if track.isCaptions { return .captions }
             let allText = !track.annotations.isEmpty && track.annotations.allSatisfy {
                 if case .text = $0.annotation.kind { true } else { false }
             }
