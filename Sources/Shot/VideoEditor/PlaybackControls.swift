@@ -115,12 +115,12 @@ struct PlaybackControls: View {
         .accessibilityLabel(Text("Trim idle"))
     }
 
-    private var zoomReason: LocalizedStringResource? {
+    private var zoomReason: String? {
         switch model.clickZoomState {
         case .ready: nil
-        case .noData: LocalizedStringResource("No clicks saved with this recording")
-        case .noClicks: LocalizedStringResource("No clicks in this recording")
-        case .alreadyZoomed: LocalizedStringResource("Zoom keyframes are already there")
+        case .noData: String(localized: "No clicks saved with this recording")
+        case .noClicks: String(localized: "No clicks in this recording")
+        case .alreadyZoomed: String(localized: "Zoom keyframes are already there")
         }
     }
 

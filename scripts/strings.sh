@@ -37,7 +37,6 @@ if ! cmp -s "$catalog" "$work/Localizable.xcstrings"; then
     xcrun xcstringstool print "$catalog" | sort > "$work/before"
     xcrun xcstringstool print "$work/Localizable.xcstrings" | sort > "$work/after"
     diff "$work/before" "$work/after" || true
-    diff "$catalog" "$work/Localizable.xcstrings" | head -60 || true
     exit 1
 fi
 
