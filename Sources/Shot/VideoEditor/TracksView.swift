@@ -132,7 +132,7 @@ struct TracksView: View {
                 .accessibilityHidden(true)
             ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
                 ForEach(project.tracks[lane.track].annotations) { clip in
-                    annotationClip(clip, height: lane.height, pointsPerSecond: pointsPerSecond)
+                    annotationClip(clip, isCaption: project.tracks[lane.track].isCaptions, height: lane.height, pointsPerSecond: pointsPerSecond)
                         .opacity(model.laneDrop?.clip == clip.id ? 0.4 : 1)
                         .offset(x: CGFloat(clip.start) * pointsPerSecond, y: lane.y)
                 }
@@ -248,15 +248,27 @@ struct TracksView: View {
 
     @ViewBuilder
     private var laneMenu: some View {
+        let hovered = hoveredTrack.flatMap { model.timelineProject.tracks.indices.contains($0) ? model.timelineProject.tracks[$0] : nil }
         if let id = hoveredAnnotation, model.timelineProject.annotationClip(id) != nil {
-            Button("Rename") {
-                model.selectClip(id)
-                renaming = id
+            if hovered?.isCaptions == true {
+                Button("Edit Caption") {
+                    model.selectClip(id)
+                    renaming = id
+                }
+            } else {
+                Button("Rename") {
+                    model.selectClip(id)
+                    renaming = id
+                }
             }
             Divider()
         }
         if let index = hoveredTrack, model.timelineProject.tracks.indices.contains(index) {
             let track = model.timelineProject.tracks[index]
+            if track.isCaptions {
+                Button("Save Caption File…") { model.saveCaptionFile() }
+                Divider()
+            }
             ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
                 Button(control.menuTitle(isOn: track[keyPath: control.flag])) { model.toggle(control.flag, ofTrack: index) }
             }
@@ -311,6 +323,7 @@ struct TracksView: View {
         case .video: LocalizedStringResource("Video", comment: "Video editor timeline: the name of the recording's lane, or of an added video's.")
         case .sound: LocalizedStringResource("Sound", comment: "Video editor timeline: the name of the recording's sound lane, or of an added sound's.")
         case .voiceover: LocalizedStringResource("Voiceover", comment: "Video editor: voiceover, the voice the person records over the video from the playhead. Names both its timeline lane and the button that records it.")
+        case .captions: LocalizedStringResource("Captions", comment: "Video editor: captions, the words spoken in the video shown as text. Names both its timeline lane and the button that makes them.")
         }
     }
 
@@ -451,13 +464,13 @@ struct TracksView: View {
         .task(id: clip.source) { await model.loadWaveform(for: clip.source) }
     }
 
-    private func annotationClip(_ clip: AnnotationClip, height: CGFloat, pointsPerSecond: CGFloat) -> some View {
+    private func annotationClip(_ clip: AnnotationClip, isCaption: Bool, height: CGFloat, pointsPerSecond: CGFloat) -> some View {
         let width = max(1, CGFloat(clip.duration) * pointsPerSecond - Self.clipGap * 2)
         let selected = model.selectedClipID == clip.id
         let isRenaming = renaming == clip.id
         return HStack(spacing: 5) {
             Image(systemName: clip.annotation.layerSymbol).font(.scaled(10, weight: .semibold))
-            Text(clip.annotation.layerName).font(.scaled(11, weight: selected ? .semibold : .regular)).lineLimit(1)
+            Text(verbatim: isCaption ? clip.annotation.text ?? "" : clip.annotation.layerName).font(.scaled(11, weight: selected ? .semibold : .regular)).lineLimit(1)
                 .opacity(isRenaming ? 0 : 1)
         }
         .foregroundStyle(selected ? Color.white : annotationText)
@@ -468,16 +481,20 @@ struct TracksView: View {
         .inkBorder(clipShape(), width: selected ? 1.5 : 1, color: selected ? .white : Color(light: Theme.line.opacity(0.1), dark: .white.opacity(0.14)))
         .allowsHitTesting(false)
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: clip.annotation.layerName))
+        .accessibilityLabel(Text(verbatim: isCaption ? clip.annotation.text ?? "" : clip.annotation.layerName))
         .accessibilityValue(Text("\(Timecode.string(clip.start)) to \(Timecode.string(clip.end))"))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.selectClip(clip.id) }
         .offset(x: Self.clipGap)
         .overlay(alignment: .leading) {
             if isRenaming {
-                LayerNameField(name: clip.annotation.layerName, fontSize: 11, onCommit: { name in
+                LayerNameField(name: isCaption ? clip.annotation.text ?? "" : clip.annotation.layerName, fontSize: 11, placeholder: isCaption ? "Caption" : "Name", onCommit: { name in
                     renaming = nil
-                    model.renameAnnotation(clip.id, to: name)
+                    if isCaption {
+                        model.setCaptionText(clip.id, to: name)
+                    } else {
+                        model.renameAnnotation(clip.id, to: name)
+                    }
                 }, onCancel: { renaming = nil })
                 .frame(width: max(width - 24, 140))
                 .padding(.leading, 22)
