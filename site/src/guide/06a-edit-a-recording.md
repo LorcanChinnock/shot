@@ -78,7 +78,7 @@ Voiceover clips work like other sound: drag them to move them, drag their edges 
 
 While a voiceover plays, Shot turns the video's own sound down so your voice is easy to hear, then brings it back up a moment after you stop speaking. It starts a moment before each voiceover and fades smoothly. To change how far it drops, click a voiceover clip and open the Inspector (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd>): **Lower other sound** is 70% to begin with, and 0% leaves the sound alone. It applies to the video's sound and to any music or sound you added, in the preview and in an exported MP4. Muting the **Voiceover** lane switches it off.
 
-Shot uses the microphone chosen in **Settings › Recording**. The first time, macOS asks whether Shot can use it. An MP4 export includes the voiceover mixed with the video's sound. A GIF has no sound, so it leaves the voiceover out.
+Shot uses the microphone chosen in **Settings › Recording**. The first time, macOS asks whether Shot can use it. When you stop recording, Shot cleans up the voice with macOS's voice isolation, which cuts fans, typing and room echo. It takes a moment, and your recording stays on your Mac. To keep a voiceover exactly as the microphone heard it, turn off **Reduce noise in voiceovers** in **Settings › Recording**. An MP4 export includes the voiceover mixed with the video's sound. A GIF has no sound, so it leaves the voiceover out.
 
 ## Add captions
 
