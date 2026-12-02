@@ -9645,6 +9645,59 @@
         }
       }
     },
+    "Cleaning up…" : {
+      "comment" : "Video editor: the voiceover button while Shot reduces background noise in the take just recorded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird bereinigt …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpiando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoyage…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulizia in corso…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリーンアップ中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정리하는 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpando…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在清理…"
+          }
+        }
+      }
+    },
     "Clear Keyframes" : {
       "localizations" : {
         "de" : {
@@ -15560,6 +15613,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剪切"
+          }
+        }
+      }
+    },
+    "Cuts fans, typing and room echo from a voiceover when you stop recording it. Turn it off if you use a good microphone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt Lüftergeräusche, Tippen und Raumhall aus einer Sprachaufnahme, sobald du sie beendest. Schalte es aus, wenn du ein gutes Mikrofon benutzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita ventiladores, teclado y eco de la sala de una locución cuando dejas de grabarla. Desactívalo si usas un buen micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime les ventilateurs, la frappe au clavier et l’écho de la pièce d’une voix off quand tu arrêtes de l’enregistrer. Désactive-le si tu utilises un bon micro."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toglie ventole, digitazione ed eco della stanza da una voce fuori campo quando smetti di registrarla. Disattivalo se usi un buon microfono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナレーションの録音を止めたときに、ファンの音、タイピング音、部屋の反響を取り除きます。性能のよいマイクを使う場合はオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내레이션 녹음을 멈추면 팬 소리, 타자 소리, 방의 울림을 줄여 줍니다. 좋은 마이크를 사용한다면 끄세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove ventiladores, digitação e eco do ambiente de uma narração quando você para de gravá-la. Desative se você usa um bom microfone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止录制旁白时，会去除风扇声、打字声和房间回声。如果你使用的是高质量麦克风，可以将其关闭。"
           }
         }
       }
@@ -25534,6 +25639,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留的原图"
+          }
+        }
+      }
+    },
+    "Kept your voiceover as recorded, since its noise couldn’t be cleaned up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sprachaufnahme wurde unverändert behalten, da sich das Rauschen nicht entfernen ließ."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se conservó tu locución tal como se grabó, porque no se pudo limpiar su ruido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta voix off a été gardée telle quelle, car son bruit n’a pas pu être réduit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbiamo tenuto la tua voce fuori campo così com’è, perché non è stato possibile ridurne il rumore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノイズを取り除けなかったため、ナレーションは録音したままにしました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소음을 줄이지 못해 내레이션을 녹음된 그대로 두었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua narração foi mantida como gravada, porque não foi possível reduzir o ruído."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法去除噪音，因此旁白保持录制时的原样。"
           }
         }
       }
@@ -37609,6 +37766,111 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按 ⇧⌘Z 重做。"
+          }
+        }
+      }
+    },
+    "Reduce noise in voiceovers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rauschen in Sprachaufnahmen verringern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reducir el ruido en las locuciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduire le bruit dans les voix off"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riduci il rumore nelle voci fuori campo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナレーションのノイズを減らす"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내레이션 소음 줄이기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduzir o ruído nas narrações"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降低旁白中的噪音"
+          }
+        }
+      }
+    },
+    "Reducing background noise in your take. A long take can take a few seconds." : {
+      "comment" : "Video editor: tooltip on the voiceover button while Shot reduces background noise in the take just recorded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrundgeräusche in deiner Aufnahme werden reduziert. Bei einer langen Aufnahme kann das ein paar Sekunden dauern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduciendo el ruido de fondo de tu toma. Una toma larga puede tardar unos segundos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduction du bruit de fond de votre prise. Une longue prise peut prendre quelques secondes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riduzione del rumore di fondo nella tua ripresa. Una ripresa lunga può richiedere qualche secondo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テイクの背景ノイズを減らしています。長いテイクでは数秒かかることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테이크의 배경 소음을 줄이는 중입니다. 긴 테이크는 몇 초 걸릴 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduzindo o ruído de fundo da sua tomada. Uma tomada longa pode levar alguns segundos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在降低这段录音的背景噪音。较长的录音可能需要几秒钟。"
           }
         }
       }
