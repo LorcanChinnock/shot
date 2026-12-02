@@ -59,7 +59,15 @@ extension Project {
     }
 
     var rippledTracks: [Int] {
-        tracks.indices.filter { $0 == 0 || !tracks[$0].isLocked }
+        var free = Set(tracks.indices.filter { $0 == 0 || !tracks[$0].isLocked })
+        while true {
+            let partners = Set(free.flatMap { tracks[$0].clips.flatMap { [$0.id] + [$0.linkedID].compactMap(\.self) } })
+            let joining = tracks.indices.filter { !free.contains($0) && tracks[$0].clips.contains { partners.contains($0.id) || $0.linkedID.map(partners.contains) == true } }
+            guard !joining.isEmpty else {
+                return free.sorted()
+            }
+            free.formUnion(joining)
+        }
     }
 
     func droppingLanesEmptied(from before: Project) -> Project {

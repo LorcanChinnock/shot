@@ -60,7 +60,7 @@ The annotation and picture lanes above the main track are the layers, topmost fi
 - **Move to another lane:** drag an annotation or an imported clip up or down. Drop it between lanes, or on a lane that's locked, taken at that time or holds the other kind, and it gets a new lane of its own.
 - **Move up or down:** <kbd>⌘]</kbd> and <kbd>⌘[</kbd> move the selection a lane up or down, and <kbd>⌥⌘]</kbd> and <kbd>⌥⌘[</kbd> to the top or bottom.
 - **Rename:** double-click an annotation's label, or right-click it and choose **Rename**, as in the annotation editor's [Layers](#layers). The name is kept with the project and never drawn in the video.
-- **Lock, hide, mute or delete:** right-click a lane, or point at its left edge for the same buttons. A locked lane is left alone by **Split**, **Cut**, **Trim idle**, **Cut pauses**, a speed change and new annotations, so use it for anything that should stay put, such as music under the whole video. The video and its own sound are always cut.
+- **Lock, hide, mute or delete:** right-click a lane, or point at its left edge for the same buttons. A locked lane is left alone by **Split**, **Cut**, **Trim idle**, **Cut pauses**, a speed change and new annotations, so use it for anything that should stay put, such as music under the whole video. The video and its own sound are always cut, and so is an added video whose picture or sound is on a lane that isn't locked, so the two never drift apart.
 
 ## Style clips and annotations
 

@@ -103,3 +103,18 @@ private func locking(_ id: UUID, in project: Project) throws -> Project {
     #expect(near(grown.annotationClip(note)?.start, 5))
     #expect(near(grown.main.clips.first?.sourceStart, 1))
 }
+
+@Test func anImportedClipsPictureAndSoundStayTogetherWhenOnlyOneLaneIsLocked() throws {
+    let media = ImportedMedia(source: URL(fileURLWithPath: "/tmp/added.mov"), duration: 5, size: CGSize(width: 320, height: 180), hasAudio: true)
+    var (imported, picture) = try #require(project().importing(media, at: 5))
+    let pictureLane = try #require(imported.tracks.firstIndex { $0.clips.contains { $0.id == picture } })
+    imported.tracks[pictureLane].isLocked = true
+    let cut = try #require(imported.removing(gaps: [6 ..< 7]))
+    let lanes = cut.tracks.dropFirst(2).filter { $0.clips.contains { $0.source == media.source } }
+    let added = lanes.flatMap(\.clips)
+    let pictures = lanes.filter { $0.kind == .video }.flatMap(\.clips).map(\.start).sorted()
+    let sounds = lanes.filter { $0.kind == .audio }.flatMap(\.clips).map(\.start).sorted()
+    #expect(pictures.count == 2)
+    #expect(pictures == sounds)
+    #expect(near(added.map(\.end).max(), 9))
+}
