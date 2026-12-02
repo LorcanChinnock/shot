@@ -53,8 +53,11 @@ extension AnnotationClip {
         if result.duration < duration, result.duration < Project.shortestClip {
             return nil
         }
+        for gap in gaps.reversed() where start < gap.lowerBound && gap.lowerBound < end {
+            result.animation = result.animation.cuttingOut((gap.lowerBound - start) ..< (min(gap.upperBound, end) - start))
+        }
         if let gap = gaps.first(where: { $0.lowerBound <= start && start < $0.upperBound }) {
-            result.animation = animation.splitting(at: gap.upperBound - start).after
+            result.animation = result.animation.splitting(at: gap.upperBound - start).after
         }
         return result
     }

@@ -96,6 +96,18 @@ private func near(_ value: Double, _ expected: Double) -> Bool {
     #expect(cut.annotationClip(inside) == nil)
 }
 
+@Test func aGapInsideAnAnnotationIsCutOutOfItsKeyframesToo() throws {
+    let (base, note) = project().adding(annotation: rect(), at: 1, duration: 8)
+    let keyed = try #require(base.togglingKeyframe(.opacity, ofClip: note, at: 6)?.togglingKeyframe(.opacity, ofClip: note, at: 8))
+    let faded = try #require(keyed.setting(values: PropertyValues(opacity: 0.8), ofClip: note, at: 6)?.setting(values: PropertyValues(opacity: 0.2), ofClip: note, at: 8))
+    #expect(near(faded.values(ofClip: note, at: 7)?.opacity ?? -1, 0.5))
+    let cut = try #require(faded.removing(gaps: [3 ..< 5]))
+    #expect(near(cut.annotationClip(note)?.duration ?? 0, 6))
+    #expect(near(cut.values(ofClip: note, at: 4)?.opacity ?? -1, 0.8))
+    #expect(near(cut.values(ofClip: note, at: 5)?.opacity ?? -1, 0.5))
+    #expect(near(cut.values(ofClip: note, at: 6)?.opacity ?? -1, 0.2))
+}
+
 @Test func anAddedClipAcrossTheGapIsSplitAndOneAfterItMovesBack() throws {
     var combined = project()
     let across = Clip(source: voice, sourceDuration: 10, start: 1)
