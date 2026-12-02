@@ -214,7 +214,7 @@ public struct Project: Equatable, Codable, Sendable {
             return deletingAnnotation(id)
         }
         if let clip = main.clips.first(where: { $0.id == id }) {
-            return deleting(range: clip.start..<clip.end)
+            return removing(gaps: [clip.start..<clip.end])
         }
         let followers = Set(main.clips.compactMap(\.linkedID))
         guard let clip = tracks.lazy.flatMap(\.clips).first(where: { $0.id == id }), !followers.contains(id) else {

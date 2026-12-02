@@ -67,14 +67,14 @@ extension Project {
             var kept: [Clip] = []
             if range.lowerBound - clip.start >= shortestClip {
                 var left = clip
-                left.sourceEnd = clip.sourceStart + (range.lowerBound - clip.start)
+                left.sourceEnd = clip.sourceTime(atTimeline: range.lowerBound)
                 left.animation = clip.animation.splitting(at: range.lowerBound - clip.start).before
                 kept.append(left)
             }
             if clip.end - range.upperBound >= shortestClip {
                 var right = clip
                 right.id = kept.isEmpty ? clip.id : UUID()
-                right.sourceStart = clip.sourceStart + (range.upperBound - clip.start)
+                right.sourceStart = clip.sourceTime(atTimeline: range.upperBound)
                 right.start = range.upperBound
                 right.animation = clip.animation.splitting(at: range.upperBound - clip.start).after
                 kept.append(right)

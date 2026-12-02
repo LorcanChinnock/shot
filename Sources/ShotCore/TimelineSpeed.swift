@@ -39,20 +39,22 @@ extension Project {
         if speed == self.speed(over: from ..< to) {
             return (self, from ..< to)
         }
+        let free = rippledTracks
         var result = self
-        for track in result.tracks.indices {
+        for track in free {
             result.tracks[track].annotations = []
         }
-        let everything = Array(result.tracks.indices)
-        result.split(at: from, tracks: everything)
-        result.split(at: to, tracks: everything)
+        let linked = Set(main.clips.compactMap(\.linkedID))
+        let splitting = tracks.indices.filter { free.contains($0) || tracks[$0].clips.contains { linked.contains($0.id) } }
+        result.split(at: from, tracks: splitting)
+        result.split(at: to, tracks: splitting)
         let tolerance = Self.shortestClip
         let followers = Set(result.main.clips.compactMap(\.linkedID))
         let old = result.main.clips.map { (id: $0.id, start: $0.start, end: $0.end) }
-        for track in result.tracks.indices {
+        for track in splitting {
             for index in result.tracks[track].clips.indices {
                 var clip = result.tracks[track].clips[index]
-                guard clip.start >= from - tolerance, clip.end <= to + tolerance, clip.speed != speed else {
+                guard free.contains(track) || followers.contains(clip.id), clip.start >= from - tolerance, clip.end <= to + tolerance, clip.speed != speed else {
                     continue
                 }
                 clip.animation = clip.animation.scaled(by: clip.speed / speed)
@@ -69,12 +71,12 @@ extension Project {
             }
             return (spans.last?.new.upperBound ?? 0) + time - (spans.last?.old.upperBound ?? 0)
         }
-        for track in 1 ..< max(1, result.tracks.count) {
+        for track in free where track > 0 {
             for index in result.tracks[track].clips.indices where !followers.contains(result.tracks[track].clips[index].id) {
                 result.tracks[track].clips[index].start = moved(result.tracks[track].clips[index].start)
             }
         }
-        for track in result.tracks.indices {
+        for track in free {
             result.tracks[track].annotations = tracks[track].annotations.map { note in
                 var changed = note
                 changed.start = moved(note.start)

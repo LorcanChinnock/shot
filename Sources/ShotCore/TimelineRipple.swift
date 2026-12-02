@@ -6,26 +6,28 @@ extension Project {
         guard !gaps.isEmpty else {
             return self
         }
+        let free = rippledTracks
         var result = self
-        for track in result.tracks.indices {
+        for track in free {
             result.tracks[track].annotations = []
         }
-        let everything = Array(result.tracks.indices)
+        let linked = Set(main.clips.compactMap(\.linkedID))
+        let splitting = tracks.indices.filter { free.contains($0) || tracks[$0].clips.contains { linked.contains($0.id) } }
         for gap in gaps {
-            result.split(at: gap.lowerBound, tracks: everything)
-            result.split(at: gap.upperBound, tracks: everything)
+            result.split(at: gap.lowerBound, tracks: splitting)
+            result.split(at: gap.upperBound, tracks: splitting)
         }
         let tolerance = Self.shortestClip
         for gap in gaps.reversed() {
             let length = gap.upperBound - gap.lowerBound
             let followers = Set(result.main.clips.compactMap(\.linkedID))
-            for track in 1 ..< max(1, result.tracks.count) {
+            for track in free where track > 0 {
                 result.tracks[track].clips.removeAll { !followers.contains($0.id) && $0.start >= gap.lowerBound - tolerance && $0.end <= gap.upperBound + tolerance }
             }
             guard var next = result.deleting(range: gap) else {
                 return nil
             }
-            for track in 1 ..< max(1, next.tracks.count) {
+            for track in free where track > 0 {
                 for index in next.tracks[track].clips.indices {
                     let clip = next.tracks[track].clips[index]
                     if !followers.contains(clip.id), clip.start >= gap.upperBound - tolerance {
@@ -35,9 +37,20 @@ extension Project {
             }
             result = next
         }
-        for track in result.tracks.indices {
+        for track in free {
             result.tracks[track].annotations = tracks[track].annotations.compactMap { $0.closing(gaps: gaps) }
         }
+        return result.droppingLanesEmptied(from: self)
+    }
+
+    var rippledTracks: [Int] {
+        tracks.indices.filter { $0 == 0 || !tracks[$0].isLocked }
+    }
+
+    func droppingLanesEmptied(from before: Project) -> Project {
+        let wasEmpty = Set(before.tracks.filter(\.isEmpty).map(\.id))
+        var result = self
+        result.tracks = tracks.enumerated().filter { $0.offset == 0 || !$0.element.isEmpty || wasEmpty.contains($0.element.id) }.map(\.element)
         return result
     }
 }
