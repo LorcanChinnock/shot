@@ -16,6 +16,6 @@ Text search, editor layers, video projects and the originals of screenshots you 
 
 ## Permissions
 
-Shot needs **Screen & System Audio Recording** access for every capture. **Accessibility** is only for capturing just the page of a browser window, to find the web page inside it. macOS asks for **Microphone** and **Camera** access only when Shot first uses them: when you record with them, or try them with **Test** or **Preview** in **Settings › Recording**.
+Shot needs **Screen & System Audio Recording** access for every capture. **Accessibility** is only for capturing just the page of a browser window, to find the web page inside it. macOS asks for **Microphone** and **Camera** access only when Shot first uses them: when you record with them, record a voiceover in the video editor, or try them with **Test** or **Preview** in **Settings › Recording**. Voiceovers are kept on your Mac, in Shot's folder in Application Support, and the noise clean-up that runs on them is done on your Mac too. When you open Shot, it deletes takes that are more than a day old and that no saved edit uses.
 
 To give Shot a permission before it needs it, click **Allow…** beside it in **Settings › About**. A permission you've allowed shows **Allowed**. Once macOS has asked and won't ask again, **Allow…** opens that list in System Settings.

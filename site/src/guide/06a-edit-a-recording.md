@@ -14,7 +14,7 @@ group: Edit and share
 
 ## Play and move around
 
-Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Cut pauses** and **Add media**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
+Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Cut pauses**, **Add media** and **Voiceover**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
 
 | Press | To |
 |---|---|
@@ -35,9 +35,9 @@ Most recordings start with a few seconds of reaching for the mouse and end with 
 
 - It's one step, so <kbd>⌘Z</kbd> puts the handles back.
 - It only moves the handles in, so anything you've already trimmed off stays off.
+- It works after you've drawn on the video, added files or recorded a voiceover too. Everything you added moves with the video, and the trim stops before it rather than cutting into it.
 - It compares frames on your Mac. Nothing is uploaded, and a pointer moving over a still screen counts as idle.
 - If nothing on screen changes and nothing is said, Shot says it "Couldn't find any movement or speech to trim around" and leaves the handles where they are.
-- It works while your edit is only trims and cuts of one recording.
 
 ## Cut long pauses
 
@@ -76,6 +76,23 @@ To select clips from the keyboard, press <kbd>⌥←</kbd> or <kbd>⌥→</kbd> 
 - **Add media › Add Video to End…** adds a video to the end of the Video lane.
 
 Drag a clip on another lane to move it in time, or drag its edges to trim it. Sound lanes show a waveform, which grows and shrinks with the clip's volume.
+
+## Record a voiceover
+
+Talk over the video after you've recorded it, as many times as you need.
+
+1. Move the playhead to where you want to start talking.
+2. Click **Voiceover**. A **Voiceover** lane appears with an empty band from the playhead to the end, and a 3-second countdown shows over the video. Click **Cancel** or press <kbd>Esc</kbd> to stop it starting.
+3. Talk while the video plays. The video's own sound is muted, so it doesn't get into your microphone, and the waveform fills in as you speak, so you can see Shot is hearing you.
+4. Click **Stop**, or press <kbd>Space</kbd>, when you want a break. The band shrinks to what you recorded, and that take becomes a clip on the **Voiceover** lane.
+
+Move the playhead and click **Voiceover** again to record the next part. Every take goes on the same lane. Recording over part of an earlier take replaces just that part, so to redo a sentence, put the playhead before it and say it again. **Undo** brings the old take back.
+
+Voiceover clips work like other sound: drag them to move them, drag their edges to trim them, split them, change their volume in the Inspector, or hover over the lane's name to mute it. While a take records, the rest of the editor waits until you stop.
+
+While a voiceover plays, Shot turns the video's own sound down so your voice is easy to hear, then brings it back up a moment after you stop speaking. It starts a moment before each voiceover and fades smoothly. To change how far it drops, click a voiceover clip and open the Inspector (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd>): **Lower other sound** is 70% to begin with, and 0% leaves the sound alone. It applies to the video's sound and to any music or sound you added, in the preview and in an exported MP4. Muting the **Voiceover** lane switches it off.
+
+Shot uses the microphone chosen in **Settings › Recording**. The first time, macOS asks whether Shot can use it. When you stop recording, Shot cleans up the voice with macOS's voice isolation, which cuts fans, typing and room echo. It takes a moment, and your recording stays on your Mac. To keep a voiceover exactly as the microphone heard it, turn off **Reduce noise in voiceovers** in **Settings › Recording**. An MP4 export includes the voiceover mixed with the video's sound. A GIF has no sound, so it leaves the voiceover out.
 
 ## Move, scale and rotate a clip
 

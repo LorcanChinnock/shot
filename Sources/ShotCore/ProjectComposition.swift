@@ -53,6 +53,7 @@ extension CompositionBuilder {
         }
 
         var parameters: [AVMutableAudioMixInputParameters] = []
+        let duck = project.voiceoverDuck
         for track in project.tracks where track.kind == .audio && !track.isMuted {
             guard let target = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
                 throw BuildError.cannotInsert(String(localized: "the sound"))
@@ -63,7 +64,7 @@ extension CompositionBuilder {
                     continue
                 }
                 try target.insertTimeRange(timeRange(clip.sourceStart, clip.length), of: source, at: time(clip.start))
-                setVolume(of: clip, in: mix)
+                setVolume(of: clip, in: mix, ducking: track.isVoiceover ? nil : duck)
             }
             parameters.append(mix)
         }
@@ -100,23 +101,15 @@ extension CompositionBuilder {
         return ProjectComposition(asset: composition, videoComposition: video, audioMix: audioMix, duration: duration.seconds, live: live)
     }
 
-    private static func setVolume(of clip: Clip, in mix: AVMutableAudioMixInputParameters) {
-        let keyframes = clip.animation.volume
-        guard let first = keyframes.first, let last = keyframes.last else {
-            mix.setVolume(Float(clip.volume), at: time(clip.start))
-            return
+    private static func setVolume(of clip: Clip, in mix: AVMutableAudioMixInputParameters, ducking: VoiceoverDucking.Envelope?) {
+        let schedule = clip.volumeSchedule(ducking: ducking)
+        mix.setVolume(Float(schedule.initial), at: time(clip.start))
+        for ramp in schedule.ramps {
+            mix.setVolumeRamp(fromStartVolume: Float(ramp.from), toEndVolume: Float(ramp.to), timeRange: CMTimeRange(start: time(ramp.start), end: time(ramp.end)))
         }
-        mix.setVolume(Float(first.value), at: time(clip.start))
-        for (from, to) in zip(keyframes, keyframes.dropFirst()) {
-            let steps = max(1, Int(((to.time - from.time) / 0.1).rounded(.up)))
-            for step in 0..<steps {
-                let a = from.time + (to.time - from.time) * Double(step) / Double(steps)
-                let b = from.time + (to.time - from.time) * Double(step + 1) / Double(steps)
-                let volumeA = Keyframes.value(keyframes, at: a, base: clip.volume), volumeB = Keyframes.value(keyframes, at: b, base: clip.volume)
-                mix.setVolumeRamp(fromStartVolume: Float(volumeA), toEndVolume: Float(volumeB), timeRange: CMTimeRange(start: time(clip.start + a), end: time(clip.start + b)))
-            }
+        if let last = schedule.ramps.last, last.end < clip.end - 1e-3 {
+            mix.setVolume(Float(last.to), at: time(last.end))
         }
-        mix.setVolume(Float(last.value), at: time(clip.start + last.time))
     }
 
     static func evenSize(_ size: CGSize) -> CGSize {

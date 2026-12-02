@@ -216,6 +216,12 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
     }
 
     private func handleKey(_ event: NSEvent) -> Bool {
+        if model.voiceover.isActive {
+            if event.key == .space || event.key == .escape {
+                model.toggleVoiceover()
+            }
+            return true
+        }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         if model.isCropping, let arrow = event.key?.arrow(step: modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step),
            modifiers.subtracting([.option, .shift]).isEmpty {

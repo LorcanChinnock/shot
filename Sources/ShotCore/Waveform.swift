@@ -58,7 +58,7 @@ public struct Waveform: Equatable, Sendable {
     }
 }
 
-private struct PeakReducer {
+struct PeakReducer: Sendable {
     private let perPeak: Int
     private var peaks: [WaveformPeak] = []
     private var current = WaveformPeak(min: 0, max: 0)
@@ -79,10 +79,41 @@ private struct PeakReducer {
         }
     }
 
+    var completed: [WaveformPeak] { peaks }
+
     mutating func finish() -> [WaveformPeak] {
         if seen > 0 {
             peaks.append(current)
         }
         return peaks
+    }
+}
+
+public struct LiveWaveform: Sendable {
+    private var reducer: PeakReducer?
+    private var sampleRate = 0.0
+    private var peaks: [WaveformPeak] = []
+
+    public init() {}
+
+    public mutating func add(_ samples: some Sequence<Float>, sampleRate: Double) {
+        guard sampleRate > 0 else {
+            return
+        }
+        if reducer == nil || sampleRate != self.sampleRate {
+            if let finished = reducer?.finish() {
+                peaks += finished
+            }
+            reducer = PeakReducer(sampleRate: sampleRate)
+            self.sampleRate = sampleRate
+        }
+        for sample in samples {
+            reducer?.add(sample)
+        }
+    }
+
+    public var waveform: Waveform {
+        let all = peaks + (reducer?.completed ?? [])
+        return Waveform(peaks: all, duration: Double(all.count) / Double(Waveform.peaksPerSecond))
     }
 }

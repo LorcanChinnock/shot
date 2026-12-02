@@ -37,6 +37,8 @@ struct PlaybackControls: View {
                 pauseReview(preview, named: named)
             } else {
                 actions(named: named)
+                    .disabled(model.voiceover.isActive)
+                VoiceoverButton(model: model, named: named)
             }
             Spacer(minLength: 8)
             snap
@@ -148,7 +150,7 @@ struct PlaybackControls: View {
         }
         .buttonStyle(ThemeButtonStyle(.toolbar))
         .disabled(!model.canTrimIdleTime)
-        .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. It works while the edit is only trims and cuts.")
+        .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. Anything you added moves with the video, and the trim stops before it.")
         .accessibilityLabel(Text("Trim idle"))
     }
 
@@ -245,5 +247,70 @@ private struct AddMediaMenu: View {
             return
         }
         model.importMedia(panel.urls, appendToMain: appendToMain)
+    }
+}
+
+private struct VoiceoverButton: View {
+    let model: VideoEditorModel
+    let named: Bool
+
+    var body: some View {
+        Button {
+            model.toggleVoiceover()
+        } label: {
+            if model.isCleaningVoiceover {
+                HStack(spacing: 5) {
+                    ProgressView().controlSize(.mini)
+                    if named {
+                        Text(cleaningTitle)
+                    }
+                }
+            } else {
+                HStack(spacing: 5) {
+                    Image(systemName: symbol)
+                        .font(Theme.toolIcon)
+                        .foregroundStyle(model.voiceover.isRecording ? Theme.record : Theme.ink)
+                    if named {
+                        Text(title)
+                    }
+                }
+            }
+        }
+        .buttonStyle(ThemeButtonStyle(.toolbar, isOn: model.voiceover.isActive))
+        .disabled(model.isCleaningVoiceover || (!model.voiceover.isActive && !model.canRecordVoiceover))
+        .themeTip(model.isCleaningVoiceover ? cleaningTitle : title, key: model.voiceover.isActive ? "Space" : nil, detail: model.isCleaningVoiceover ? cleaningDetail : detail)
+        .accessibilityLabel(Text(model.isCleaningVoiceover ? cleaningTitle : title))
+    }
+
+    private var cleaningTitle: LocalizedStringResource {
+        LocalizedStringResource("Cleaning up…", comment: "Video editor: the voiceover button while Shot reduces background noise in the take just recorded.")
+    }
+
+    private var cleaningDetail: LocalizedStringResource {
+        LocalizedStringResource("Reducing background noise in your take. A long take can take a few seconds.", comment: "Video editor: tooltip on the voiceover button while Shot reduces background noise in the take just recorded.")
+    }
+
+    private var symbol: String {
+        switch model.voiceover {
+        case .idle: "mic"
+        case .countingDown: "xmark"
+        case .recording: "stop.fill"
+        }
+    }
+
+    private var title: LocalizedStringResource {
+        switch model.voiceover {
+        case .idle: LocalizedStringResource("Voiceover", comment: "Video editor: voiceover, the voice the person records over the video from the playhead. Names both its timeline lane and the button that records it.")
+        case .countingDown: LocalizedStringResource("Cancel", comment: "Video editor: the voiceover button during the countdown before recording, which stops it starting.")
+        case .recording: LocalizedStringResource("Stop", comment: "Video editor: the voiceover button while recording, which ends this take.")
+        }
+    }
+
+    private var detail: LocalizedStringResource {
+        switch model.voiceover {
+        case .idle: "Records your voice over the video from the playhead. Stop when you like, then record again from anywhere. Each take is a clip on the Voiceover lane, and a new take replaces what it covers."
+        case .countingDown: "Stops the voiceover before it starts."
+        case .recording: "Ends this take. Move the playhead and press Voiceover again to record more."
+        }
     }
 }

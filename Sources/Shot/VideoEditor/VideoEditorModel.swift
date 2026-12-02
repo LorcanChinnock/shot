@@ -34,6 +34,40 @@ final class VideoEditorModel {
     private(set) var currentTime: Double = 0
     private(set) var itemIsComposite = false
     private(set) var isPlaying = false
+    private(set) var voiceover: VoiceoverPhase = .idle
+    @ObservationIgnored private var voiceoverRecorder: VoiceoverRecorder?
+    private var voiceoverTask: Task<Void, Never>?
+    private(set) var liveTake: LiveTake? {
+        didSet {
+            if (oldValue == nil) != (liveTake == nil) {
+                Task { @MainActor [weak self] in self?.onLayoutChanged?() }
+            }
+        }
+    }
+
+    var isVoiceoverBusy: Bool { voiceover.isActive || liveTake != nil }
+    @ObservationIgnored private var finishedWaveform: Waveform?
+
+    struct LiveTake: Equatable {
+        let url: URL
+        let id: UUID
+        var start: Double
+        var stoppedAt: Double?
+
+        func recordedEnd(playhead: Double) -> Double { max(start, stoppedAt ?? playhead) }
+    }
+
+    var timelineProject: Project {
+        guard let liveTake else {
+            return project
+        }
+        let start = voiceover == .idle || voiceover.isRecording ? liveTake.start : playhead
+        return project.showingLiveTake(from: start, to: liveTake.recordedEnd(playhead: playhead))
+    }
+
+    var liveWaveform: Waveform {
+        voiceoverRecorder?.liveWaveform ?? finishedWaveform ?? Waveform(peaks: [], duration: 0)
+    }
     var isExporting: Bool { exportTask != nil }
     private var exportTask: Task<Bool, Never>?
     private(set) var thumbnailSets: [URL: [CGImage?]] = [:]
@@ -108,8 +142,12 @@ final class VideoEditorModel {
         }
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
             let playing = player.timeControlStatus != .paused
+            let reason = "playback stopped at item status \(player.currentItem?.status.rawValue ?? -1), \(player.currentItem?.error?.localizedDescription ?? "no error")"
             Task { @MainActor in
                 self?.isPlaying = playing
+                if !playing {
+                    self?.voiceoverPlaybackPaused(because: reason)
+                }
             }
         }
     }
@@ -131,7 +169,7 @@ final class VideoEditorModel {
     var hasUnsavedChanges: Bool { isDirty && project != savedProject }
 
     var tracksExtraHeight: CGFloat {
-        TracksView.extraHeight(for: project)
+        TracksView.extraHeight(for: timelineProject)
     }
 
     var edit: VideoEdit { VideoEdit(project: project, options: options) }
@@ -182,6 +220,7 @@ final class VideoEditorModel {
     }
 
     func teardown() {
+        cancelVoiceover()
         rebuildTask?.cancel()
         importTask?.cancel()
         player.pause()
@@ -349,6 +388,15 @@ final class VideoEditorModel {
         var changed = project
         changed.tracks[index][keyPath: flag].toggle()
         replaceProject(with: changed)
+    }
+
+    func setVoiceoverDrop(_ drop: Double) {
+        guard !isExporting else {
+            return
+        }
+        var changed = dragOrigin ?? project
+        changed.voiceoverDrop = drop
+        replaceProject(with: changed, coalescing: "voiceoverDrop")
     }
 
     func moveSelectedClip(_ move: LayerMove) -> Bool {
@@ -524,50 +572,64 @@ final class VideoEditorModel {
         return true
     }
 
-    var canTrimIdleTime: Bool { trim != nil && !isExporting && !isFindingIdleTime }
+    var canTrimIdleTime: Bool { !project.main.clips.isEmpty && !isExporting && !isFindingIdleTime }
     private(set) var isFindingIdleTime = false
 
     func trimIdleTime() async {
-        guard let trim, canTrimIdleTime else {
+        guard canTrimIdleTime, let first = project.main.clips.first, let last = project.main.clips.last else {
             return
         }
         isFindingIdleTime = true
         defer { isFindingIdleTime = false }
-        let source = trim.source, duration = duration
-        await loadWaveform(for: source)
-        let peaks = waveforms[source]?.peaks ?? []
-        let found: TrimRange?
-        do {
-            found = try await Task.detached(priority: .userInitiated) {
-                let sampled = try await KeyFrameExtractor.differences(in: source, duration: duration)
-                return IdleTrim.range(differences: sampled.differences, times: sampled.actual, audio: peaks, duration: duration)
-            }.value
-        } catch {
-            log.error("Trim Idle Time failed: \(error.localizedDescription, privacy: .public)")
-            Toast.error("Couldn't read the video")
+        let before = project
+        var sources = [first.source: first.sourceDuration]
+        sources[last.source] = last.sourceDuration
+        var found: [URL: TrimRange] = [:]
+        for (source, length) in sources {
+            await loadWaveform(for: source)
+            let peaks = waveforms[source]?.peaks ?? []
+            do {
+                found[source] = try await Task.detached(priority: .userInitiated) {
+                    let sampled = try await KeyFrameExtractor.differences(in: source, duration: length)
+                    return IdleTrim.range(differences: sampled.differences, times: sampled.actual, audio: peaks, duration: length)
+                }.value
+            } catch {
+                log.error("Trim Idle Time failed: \(error.localizedDescription, privacy: .public)")
+                Toast.error("Couldn't read the video")
+                return
+            }
+        }
+        guard project == before else {
             return
         }
-        guard project.trimEdit?.source == source else {
-            return
-        }
-        guard let found else {
+        guard found[first.source] != nil || found[last.source] != nil else {
             Toast.show("Couldn't find any movement or speech to trim around")
             return
         }
-        guard let tighter = IdleTrim.tightening(range, to: found) else {
-            Toast.show("No idle time to trim")
-            return
+        let trimmed: Project
+        if let trim {
+            guard let range = found[trim.source], let tighter = IdleTrim.tightening(self.range, to: range) else {
+                Toast.show("No idle time to trim")
+                return
+            }
+            guard let tightened = project.trimmingMain(to: tighter) else {
+                Toast.error("Can't trim the video there")
+                return
+            }
+            trimmed = tightened
+        } else {
+            let ends = project.idleEnds(firstClipKeeps: found[first.source], lastClipKeeps: found[last.source])
+            guard let rippled = project.trimmingIdle(ends) else {
+                Toast.show("No idle time to trim")
+                return
+            }
+            trimmed = rippled
         }
-        guard let trimmed = project.trimmingMain(to: tighter) else {
-            Toast.error("Can't trim the video there")
-            return
-        }
-        let before = project.duration
         guard replaceProject(with: trimmed) else {
             return
         }
         seekTimeline(to: 0)
-        Toast.show("Trimmed \(Timecode.string(before - trimmed.duration)) of idle time")
+        Toast.show("Trimmed \(Timecode.string(before.duration - trimmed.duration)) of idle time")
     }
 
     func setOptions(_ new: VideoExportOptions) {
@@ -582,7 +644,7 @@ final class VideoEditorModel {
     func undo() {
         history.stopCoalescing()
         endCropForUndo()
-        if !isExporting, let previous = history.undo(from: edit) {
+        if !isExporting, !voiceover.isActive, let previous = history.undo(from: edit) {
             restore(previous)
         }
     }
@@ -590,7 +652,7 @@ final class VideoEditorModel {
     func redo() {
         history.stopCoalescing()
         endCropForUndo()
-        if !isExporting, let next = history.redo(from: edit) {
+        if !isExporting, !voiceover.isActive, let next = history.redo(from: edit) {
             restore(next)
         }
     }
@@ -708,6 +770,10 @@ final class VideoEditorModel {
     }
 
     func togglePlay() {
+        if voiceover.isActive {
+            toggleVoiceover()
+            return
+        }
         if isPlaying {
             player.pause()
             return
@@ -723,6 +789,182 @@ final class VideoEditorModel {
             }
         }
         player.play()
+    }
+
+    var canRecordVoiceover: Bool {
+        !isExporting && voiceoverTask == nil && project.duration - playhead >= VoiceoverPhase.shortestTake
+    }
+
+    func toggleVoiceover() {
+        switch voiceover {
+        case .idle: startVoiceover()
+        case .countingDown: cancelVoiceover()
+        case .recording: finishVoiceover(because: "stop pressed")
+        }
+    }
+
+    private func startVoiceover() {
+        guard !isExporting, voiceoverTask == nil else {
+            return
+        }
+        guard project.duration - playhead >= VoiceoverPhase.shortestTake else {
+            Toast.error(String(localized: "Move the playhead back to record a voiceover"))
+            return
+        }
+        player.pause()
+        endCropForUndo()
+        selection = nil
+        let recorder = VoiceoverRecorder()
+        voiceoverRecorder = recorder
+        let take = LiveTake(url: VoiceoverRecorder.newFile(), id: UUID(), start: playhead)
+        finishedWaveform = nil
+        liveTake = take
+        voiceover = .countingDown(VoiceoverPhase.countdownSeconds)
+        voiceoverTask = Task {
+            defer { voiceoverTask = nil }
+            let deviceID = Preferences().microphoneDeviceID
+            async let prepared: Error? = {
+                do {
+                    try await recorder.prepare(deviceID: deviceID)
+                    return nil
+                } catch {
+                    return error
+                }
+            }()
+            for remaining in stride(from: VoiceoverPhase.countdownSeconds, to: 0, by: -1) {
+                voiceover = .countingDown(remaining)
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled {
+                    break
+                }
+            }
+            let failure = await prepared
+            await rebuildTask?.value
+            guard !Task.isCancelled, voiceoverRecorder === recorder else {
+                recorder.cancel()
+                return
+            }
+            if let failure {
+                abandonVoiceover(recorder, failure)
+                return
+            }
+            do {
+                try await recorder.start(to: take.url)
+            } catch {
+                abandonVoiceover(recorder, error)
+                return
+            }
+            guard voiceoverRecorder === recorder else {
+                recorder.cancel()
+                return
+            }
+            player.isMuted = true
+            liveTake?.start = playhead
+            voiceover = .recording(from: playhead)
+            player.play()
+            log.notice("Voiceover started at \(self.playhead, privacy: .public)")
+        }
+    }
+
+    private func abandonVoiceover(_ recorder: VoiceoverRecorder, _ error: Error) {
+        recorder.cancel()
+        clearLiveTake()
+        voiceoverRecorder = nil
+        voiceover = .idle
+        player.isMuted = false
+        log.error("Voiceover couldn't start: \(error.localizedDescription, privacy: .public)")
+        Toast.error(error.localizedDescription)
+    }
+
+    private func clearLiveTake() {
+        liveTake = nil
+        finishedWaveform = nil
+    }
+
+    func cancelVoiceover() {
+        clearLiveTake()
+        voiceoverTask?.cancel()
+        voiceoverRecorder?.cancel()
+        voiceoverRecorder = nil
+        voiceover = .idle
+        player.isMuted = false
+    }
+
+    private func voiceoverPlaybackPaused(because reason: String) {
+        guard voiceover.isRecording else {
+            return
+        }
+        let canPlay = player.currentItem?.status == .readyToPlay
+        guard VoiceoverPhase.pauseEndsTake(playhead: playhead, duration: project.duration, canPlay: canPlay) else {
+            log.notice("Voiceover playback paused without a stop, resuming: \(reason, privacy: .public)")
+            player.play()
+            return
+        }
+        finishVoiceover(because: reason)
+    }
+
+    private(set) var isCleaningVoiceover = false
+
+    private func finishVoiceover(because reason: String) {
+        guard case .recording(let start) = voiceover, let recorder = voiceoverRecorder, let take = liveTake else {
+            return
+        }
+        log.notice("Voiceover stopping at \(self.playhead, privacy: .public): \(reason, privacy: .public)")
+        finishedWaveform = recorder.liveWaveform
+        liveTake?.stoppedAt = playhead
+        let trimmed = ContinuousClock.now + .milliseconds(320)
+        voiceoverRecorder = nil
+        voiceover = .idle
+        player.pause()
+        player.isMuted = false
+        voiceoverTask = Task {
+            defer {
+                voiceoverTask = nil
+                clearLiveTake()
+            }
+            guard let finished = await recorder.finish() else {
+                return
+            }
+            do {
+                if let error = finished.error {
+                    throw error
+                }
+                if Preferences().isolateVoiceover {
+                    await isolateVoice(in: finished.url)
+                }
+                let media = try await MediaProbe.probe(finished.url)
+                guard let added = project.addingVoiceover(source: finished.url, duration: media.duration, at: start, id: take.id) else {
+                    try? FileManager.default.removeItem(at: finished.url)
+                    log.notice("Voiceover take too short to keep")
+                    return
+                }
+                try? await Task.sleep(until: trimmed)
+                waveforms[take.url] = finishedWaveform
+                replaceProject(with: added.project)
+                selectedClipID = added.clip
+                clearLiveTake()
+                if let loaded = try? await Waveform.load(take.url) {
+                    waveforms[take.url] = loaded
+                }
+                log.notice("Voiceover take of \(media.duration, privacy: .public)s added at \(start, privacy: .public)")
+            } catch {
+                try? FileManager.default.removeItem(at: finished.url)
+                log.error("Voiceover take failed: \(error.localizedDescription, privacy: .public)")
+                Toast.error(String(localized: "Couldn't keep the voiceover: \(error.localizedDescription)"))
+            }
+        }
+    }
+
+    private func isolateVoice(in url: URL) async {
+        isCleaningVoiceover = true
+        defer { isCleaningVoiceover = false }
+        do {
+            try await VoiceIsolation.clean(url)
+            log.notice("Voiceover cleaned up with voice isolation")
+        } catch {
+            log.error("Voice isolation failed: \(error.localizedDescription, privacy: .public)")
+            Toast.error("Kept your voiceover as recorded, since its noise couldn’t be cleaned up")
+        }
     }
 
     func step(_ frames: Int) {
@@ -947,7 +1189,7 @@ final class VideoEditorModel {
     }
 
     private func exporting(_ work: @escaping (_ progress: @escaping @Sendable (Double) -> Void) async throws -> Void) async -> Bool {
-        guard exportTask == nil else {
+        guard exportTask == nil, !voiceover.isActive else {
             return false
         }
         player.pause()
@@ -1791,7 +2033,7 @@ extension VideoEditorModel: StyleEditing {
 
     @discardableResult
     private func replaceProject(with changed: Project, recording: Bool = true, coalescing key: String? = nil) -> Bool {
-        guard !isExporting, changed != project else {
+        guard !isExporting, !voiceover.isActive, changed != project else {
             return false
         }
         history.recordChange(from: edit, recording: recording && dragOrigin == nil, coalescing: key)

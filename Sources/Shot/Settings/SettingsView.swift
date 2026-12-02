@@ -111,7 +111,7 @@ struct SettingsView: View {
             blurSearch()
         }
         .onAppear {
-            DispatchQueue.main.async(execute: blurSearch)
+            afterAppKitChoosesTheFirstResponder(blurSearch)
         }
         .background {
             Button("Search") { navigation.searchFocusRequest += 1 }
@@ -162,6 +162,10 @@ struct SettingsView: View {
             return "Hide sidebar"
         }
         return "Show sidebar"
+    }
+
+    private func afterAppKitChoosesTheFirstResponder(_ work: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: work)
     }
 
     private func blurSearch() {
@@ -1057,6 +1061,7 @@ private struct SoundSettings: View {
     @Setting(PreferenceKey.microphoneDeviceID) private var deviceID: String
     @Setting(PreferenceKey.microphoneDeviceName) private var deviceName: String
     @Setting(PreferenceKey.recordSystemAudio) private var systemAudio: Bool
+    @Setting(PreferenceKey.isolateVoiceover) private var isolateVoiceover: Bool
     @State private var devices: [AVCaptureDevice] = []
     private let preview = DevicePreview.microphone
 
@@ -1082,6 +1087,7 @@ private struct SoundSettings: View {
                 }
             }
             ToggleRow(title: "Mac sound", subtitle: "Sound from other apps. Shot’s own sounds are left out.", isOn: $systemAudio)
+            ToggleRow(title: "Reduce noise in voiceovers", subtitle: "Cuts fans, typing and room echo from a voiceover when you stop recording it. Turn it off if you use a good microphone.", isOn: $isolateVoiceover)
         }
         .onAppear {
             devices = CaptureDevices.microphones()

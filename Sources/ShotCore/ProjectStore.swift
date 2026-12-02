@@ -97,6 +97,17 @@ public struct ProjectStore: Sendable {
         return pruned
     }
 
+    public func storedTexts() -> [String]? {
+        var texts: [String] = []
+        for id in ids() {
+            guard let data = read(id), let text = String(data: data, encoding: .utf8) else {
+                return nil
+            }
+            texts.append(text)
+        }
+        return texts
+    }
+
     private func id(of file: URL) -> String? {
         if ProjectKey.stamps(pathExtension: file.pathExtension) {
             return ProjectStamp.id(ofFileAt: file)

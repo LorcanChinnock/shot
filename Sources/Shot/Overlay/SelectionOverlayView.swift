@@ -33,6 +33,8 @@ final class SelectionOverlayView: NSView {
         case resolution
         case ratio
         case switchKind
+        case microphone
+        case camera
     }
     private var barHits: [(rect: CGRect, action: BarAction)] = []
     private var pressedChip: (action: BarAction?, point: CGPoint)?
@@ -207,6 +209,8 @@ final class SelectionOverlayView: NSView {
         case .resolution: controller.toggleSizeLabel()
         case .ratio: showRatioMenu()
         case .switchKind: controller.switchKind()
+        case .microphone: controller.flip(.microphone)
+        case .camera: controller.flip(.camera)
         }
     }
 
@@ -802,8 +806,9 @@ final class SelectionOverlayView: NSView {
         let on: Bool
         let look: Look
         let name: String
-        let key: String
+        let key: String?
         let action: BarAction
+        var tip: String?
     }
 
     private var barGroups: [[BarButton]] {
@@ -844,12 +849,36 @@ final class SelectionOverlayView: NSView {
         func toggle(_ symbol: String, _ name: String, _ key: String, on: Bool, _ action: BarAction) -> BarButton {
             BarButton(symbol: symbol, label: nil, on: on, look: .toggle, name: name, key: key, action: action)
         }
+        var devices: [BarButton] = []
+        if controller.recording {
+            let shown = controller.devices
+            for device in [RecordingDevice.microphone, .camera] where RecordingDevices.offers(device, for: controller.target) {
+                devices.append(deviceButton(device, on: shown.isOn(device, for: controller.target)))
+            }
+        }
         let aids = [
             toggle("plus.magnifyingglass", String(localized: "Magnifier"), "M", on: controller.showMagnifier, .magnifier),
             toggle("plus", String(localized: "Crosshair"), "C", on: controller.showCrosshair, .crosshair),
             toggle("ruler", String(localized: "Size"), "I", on: controller.showSizeLabel, .resolution),
         ]
-        return [modes, options, aids]
+        return [modes, options, devices, aids]
+    }
+
+    private func deviceButton(_ device: RecordingDevice, on: Bool) -> BarButton {
+        let isMicrophone = device == .microphone
+        var tip: String?
+        if controller.blockedDevice == device {
+            tip = isMicrophone
+                ? String(localized: "Shot can't use the microphone. Turn it on in System Settings › Privacy & Security › Microphone.")
+                : String(localized: "Shot can't use the camera. Turn it on in System Settings › Privacy & Security › Camera.")
+        } else if !isMicrophone, controller.devices.hintsCameraPlacement(for: controller.target), !Preferences().adjustBeforeRecording {
+            tip = String(localized: "Camera: hold ⌥ as you pick to place it")
+        }
+        return BarButton(
+            symbol: isMicrophone ? (on ? "mic" : "mic.slash") : (on ? "video" : "video.slash"), label: nil, on: on, look: .toggle,
+            name: isMicrophone ? String(localized: "Microphone") : String(localized: "Camera"), key: nil,
+            action: isMicrophone ? .microphone : .camera, tip: tip
+        )
     }
 
     private var kindSwitch: BarButton? {
@@ -1195,16 +1224,18 @@ final class SelectionOverlayView: NSView {
         guard let ctx = NSGraphicsContext.current?.cgContext else {
             return
         }
-        let name = NSAttributedString(string: button.name, attributes: [
+        let name = NSAttributedString(string: button.tip ?? button.name, attributes: [
             .font: NSFont.systemFont(ofSize: textSize.points(12)), .foregroundColor: NSColor.white,
         ])
-        let key = NSAttributedString(string: button.key, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10.5), weight: .bold), .foregroundColor: NSColor.white,
-        ])
+        let key = button.key.map {
+            NSAttributedString(string: $0, attributes: [
+                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10.5), weight: .bold), .foregroundColor: NSColor.white,
+            ])
+        }
         let nameSize = name.size()
-        let keySize = key.size()
-        let capWidth = keySize.width.rounded(.up) + 10
-        let width = 9 + nameSize.width.rounded(.up) + 8 + capWidth + 9
+        let keySize = key?.size() ?? .zero
+        let capWidth = key == nil ? 0 : keySize.width.rounded(.up) + 10
+        let width = key == nil ? 9 + nameSize.width.rounded(.up) + 9 : 9 + nameSize.width.rounded(.up) + 8 + capWidth + 9
         let height = max(nameSize.height, keySize.height).rounded(.up) + 8
         let x = min(max(box.midX - width / 2, 8), bounds.width - width - 8).rounded()
         let y = barPlacement == .top ? bar.minY - 8 - height : bar.maxY + 8
@@ -1212,6 +1243,9 @@ final class SelectionOverlayView: NSView {
         tipFrame = tip
         drawPanel(tip, radius: 8, opacity: Self.tipOpacity, shadow: false, increased: increased, in: ctx)
         name.draw(at: CGPoint(x: tip.minX + 9, y: (tip.midY - nameSize.height / 2).rounded()))
+        guard let key else {
+            return
+        }
         let capY = (tip.midY - keySize.height / 2).rounded()
         let cap = CGRect(x: tip.minX + 9 + nameSize.width.rounded(.up) + 8, y: capY, width: capWidth, height: keySize.height.rounded(.up))
         NSColor.white.withAlphaComponent(0.16).setFill()
@@ -1225,7 +1259,7 @@ final class SelectionOverlayView: NSView {
     private var barElementState: [String] = []
 
     private func updateBarElements(_ buttons: [BarButton], frames: [CGRect]) {
-        let state = zip(buttons, frames).map { "\($0.name)|\($0.on)|\($1)" }
+        let state = zip(buttons, frames).map { "\($0.name)|\($0.on)|\($0.tip ?? "")|\($1)" }
         guard state != barElementState else {
             return
         }
@@ -1249,7 +1283,11 @@ final class SelectionOverlayView: NSView {
                 element.setAccessibilityRole(.button)
             }
             element.setAccessibilityLabel(button.name)
-            element.setAccessibilityHelp(String(localized: "Key: \(button.key)"))
+            if let tip = button.tip {
+                element.setAccessibilityHelp(tip)
+            } else if let key = button.key {
+                element.setAccessibilityHelp(String(localized: "Key: \(key)"))
+            }
             element.setAccessibilityFrameInParentSpace(frame)
             element.setAccessibilityParent(self)
             return element

@@ -117,8 +117,8 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .prose .guide-body h2 + *, .prose .guide-body h3 + * { margin-top: -8px; }
 
   .prose .guide-body figure.shot { display: grid; place-items: center; margin: 8px 0; padding: clamp(14px, 3.5vw, 28px); }
-  .prose .guide-body figure.shot :is(img, video) { border-radius: 14px; box-shadow: 0 24px 50px rgb(40 30 90 / 0.22); transform: rotate(-0.8deg); transition: transform var(--hover-ease); }
-  .prose .guide-body figure.shot :is(img, video):hover { transform: rotate(0deg) translateY(-3px); }
+  .prose .guide-body figure.shot :is(img, video) { border-radius: 14px; box-shadow: 0 24px 50px rgb(40 30 90 / 0.22); transform: rotate(-0.8deg); transition: transform var(--hover-ease), box-shadow var(--hover-ease); }
+  .prose .guide-body figure.shot :is(img, video):hover { transform: rotate(-0.8deg) translateY(-3px); box-shadow: 0 30px 60px rgb(40 30 90 / 0.28); }
 
   .prose .guide-body > ol { display: grid; gap: 12px; }
   .prose .guide-body > ol > li { padding: 14px 16px 14px 60px; min-height: 58px; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--hairline); }

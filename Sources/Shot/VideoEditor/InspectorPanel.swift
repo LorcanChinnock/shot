@@ -19,7 +19,7 @@ struct InspectorPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.automatic)
-            .disabled(model.isExporting)
+            .disabled(model.isExporting || model.isVoiceoverBusy)
         }
         .sidePanel(width: Self.width)
         .accessibilityElement(children: .contain)
@@ -100,8 +100,31 @@ struct InspectorPanel: View {
                 case .frame: EmptyView()
                 }
             }
+            if selection == .sound, model.project.isVoiceoverClip(id) {
+                duck
+            }
         } else {
             frame
+        }
+    }
+
+    private var duck: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            PanelSliderRow(
+                name: "Lower other sound", value: model.project.voiceoverDrop, range: VoiceoverDucking.dropRange,
+                defaultValue: VoiceoverDucking.defaultDrop, shown: VideoInspectorPanel.dropLabel(model.project.voiceoverDrop), width: Self.inner,
+                set: { model.setVoiceoverDrop($0) },
+                editing: model.setDraggingStyle
+            )
+            note(duckNote)
+        }
+    }
+
+    private var duckNote: LocalizedStringResource {
+        if model.project.voiceoverTrackIndex.map({ model.project.tracks[$0].isMuted }) == true {
+            "Off while the voiceover is muted."
+        } else {
+            "While the voiceover plays, everything else in the video gets this much quieter. 0% leaves it alone."
         }
     }
 

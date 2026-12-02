@@ -44,16 +44,16 @@ struct TracksView: View {
     @Environment(\.textSize) private var textSize
 
     var body: some View {
-        let layout = Self.layout(for: model.project)
+        let layout = Self.layout(for: model.timelineProject)
         GeometryReader { geometry in
             let viewWidth = max(1, geometry.size.width - LaneLayout.labelWidth)
             let width = viewWidth * model.zoom
             let timeline = TrimTimeline(duration: model.fitDuration, minX: 0, width: width)
             let pointsPerSecond = width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
-            let lead = model.project.trimmedLead
+            let lead = model.timelineProject.trimmedLead
             let leadX = CGFloat(lead) * pointsPerSecond
             let originX = LaneLayout.labelWidth + leadX
-            let reach = model.project.tracks.indices.flatMap(model.project.trimmedEnds).map(\.end).max() ?? 0
+            let reach = model.timelineProject.tracks.indices.flatMap(model.timelineProject.trimmedEnds).map(\.end).max() ?? 0
             ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 lanes(timeline, layout: layout, leadX: leadX)
                     .accessibilityElement(children: .contain)
@@ -67,7 +67,8 @@ struct TracksView: View {
                             let track = layout.lane(at: point.y)?.track
                             hoveredTrack = track
                             let time = Double((point.x - originX) / pointsPerSecond)
-                            hoveredAnnotation = track.flatMap { model.project.tracks[$0].annotations.first { time >= $0.start && time <= $0.end }?.id }
+                            let tracks = model.timelineProject.tracks
+                            hoveredAnnotation = track.flatMap { tracks.indices.contains($0) ? tracks[$0].annotations.first { time >= $0.start && time <= $0.end }?.id : nil }
                         } else {
                             hoveredTrack = nil
                             hoveredAnnotation = nil
@@ -107,12 +108,12 @@ struct TracksView: View {
         .frame(height: height)
         .accessibilityElement(children: .contain)
         .help("Drag to scrub. Drag the yellow handles to trim, a clip to move it and its edges to trim it, and an annotation or picture up or down to restack it. Shift-drag to select a section, then press Delete to cut it. Right-click a lane for its options.")
-        .allowsHitTesting(!model.isExporting)
+        .allowsHitTesting(!model.isExporting && !model.isVoiceoverBusy)
     }
 
     private func thumbnailRequests(width: CGFloat) -> [ThumbnailRequest] {
         var requests: [ThumbnailRequest] = []
-        for (index, track) in model.project.tracks.enumerated() where track.kind == .video {
+        for (index, track) in model.timelineProject.tracks.enumerated() where track.kind == .video {
             for clip in track.clips where clip.size.height > 0 && !requests.contains(where: { $0.source == clip.source }) {
                 let height = index == 0 ? LaneLayout.mainHeight : LaneLayout.pictureHeight
                 let wholeWidth = width * clip.sourceDuration / max(model.fitDuration, .leastNonzeroMagnitude)
@@ -125,24 +126,29 @@ struct TracksView: View {
 
     private func lanes(_ timeline: TrimTimeline, layout: LaneLayout, leadX: CGFloat) -> some View {
         let pointsPerSecond = timeline.width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
-        let project = model.project
+        let project = model.timelineProject
         return ZStack(alignment: .topLeading) {
             ruler(timeline, pointsPerSecond: pointsPerSecond)
                 .accessibilityHidden(true)
-            ForEach(layout.lanes, id: \.track) { lane in
+            ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
                 ForEach(project.tracks[lane.track].annotations) { clip in
                     annotationClip(clip, height: lane.height, pointsPerSecond: pointsPerSecond)
                         .opacity(model.laneDrop?.clip == clip.id ? 0.4 : 1)
                         .offset(x: CGFloat(clip.start) * pointsPerSecond, y: lane.y)
                 }
                 ForEach(Array(project.trimmedEnds(ofTrack: lane.track).enumerated()), id: \.offset) { _, end in
-                    clip(end, in: lane, pointsPerSecond: pointsPerSecond, trimmed: true)
+                    clip(end, in: lane, of: project.tracks[lane.track], named: project.laneName(ofTrack: lane.track), pointsPerSecond: pointsPerSecond, trimmed: true)
                         .accessibilityHidden(true)
                 }
                 ForEach(project.tracks[lane.track].clips) { clip in
-                    self.clip(clip, in: lane, pointsPerSecond: pointsPerSecond)
+                    self.clip(clip, in: lane, of: project.tracks[lane.track], named: project.laneName(ofTrack: lane.track), pointsPerSecond: pointsPerSecond)
                         .opacity(model.laneDrop?.clip == clip.id ? 0.4 : 1)
                 }
+            }
+            if let take = model.liveTake, let index = project.voiceoverTrackIndex, let lane = layout.lane(ofTrack: index) {
+                LiveTakeBand(model: model, take: take, height: lane.height, pointsPerSecond: pointsPerSecond)
+                    .offset(x: CGFloat(take.start) * pointsPerSecond + Self.clipGap, y: lane.y)
+                    .accessibilityHidden(true)
             }
             if let preview = model.laneDrop {
                 laneDropMarker(preview, layout: layout, pointsPerSecond: pointsPerSecond)
@@ -214,7 +220,7 @@ struct TracksView: View {
 
     @ViewBuilder
     private func laneDropMarker(_ preview: LaneDropPreview, layout: LaneLayout, pointsPerSecond: CGFloat) -> some View {
-        let project = model.project
+        let project = model.timelineProject
         let x = CGFloat(preview.range.lowerBound) * pointsPerSecond
         let width = max(CGFloat(preview.range.upperBound - preview.range.lowerBound) * pointsPerSecond, 8)
         let onto: Int? = if case let .onto(track) = preview.drop, preview.result.trackID(of: preview.clip) == project.tracks[track].id { track } else { nil }
@@ -242,15 +248,15 @@ struct TracksView: View {
 
     @ViewBuilder
     private var laneMenu: some View {
-        if let id = hoveredAnnotation, model.project.annotationClip(id) != nil {
+        if let id = hoveredAnnotation, model.timelineProject.annotationClip(id) != nil {
             Button("Rename") {
                 model.selectClip(id)
                 renaming = id
             }
             Divider()
         }
-        if let index = hoveredTrack, model.project.tracks.indices.contains(index) {
-            let track = model.project.tracks[index]
+        if let index = hoveredTrack, model.timelineProject.tracks.indices.contains(index) {
+            let track = model.timelineProject.tracks[index]
             ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
                 Button(control.menuTitle(isOn: track[keyPath: control.flag])) { model.toggle(control.flag, ofTrack: index) }
             }
@@ -262,13 +268,15 @@ struct TracksView: View {
     }
 
     private func laneNames(_ layout: LaneLayout) -> some View {
-        ZStack(alignment: .topLeading) {
+        let project = model.timelineProject
+        return ZStack(alignment: .topLeading) {
             VideoEditorSurface.controls
                 .frame(width: LaneLayout.labelWidth - 6, height: layout.height)
-            ForEach(layout.lanes, id: \.track) { lane in
-                let track = model.project.tracks[lane.track]
+            ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
+                let track = project.tracks[lane.track]
+                let name = Self.title(project.laneName(ofTrack: lane.track))
                 HStack(spacing: 0) {
-                    Text(Self.title(model.project.laneName(ofTrack: lane.track)))
+                    Text(name)
                         .font(.scaled(10.5))
                         .foregroundStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink))
                         .lineLimit(1)
@@ -278,7 +286,7 @@ struct TracksView: View {
                         HStack(spacing: 0) {
                             ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
                                 laneButton(control, track: lane.track, isOn: track[keyPath: control.flag])
-                                    .opacity(showsControl(control, onTrack: lane.track) ? 1 : 0)
+                                    .opacity(showsControl(control, onTrack: lane.track, isOn: track[keyPath: control.flag]) ? 1 : 0)
                             }
                         }
                         Color.clear.frame(width: 0)
@@ -288,7 +296,7 @@ struct TracksView: View {
                 .padding(.trailing, 2)
                 .frame(width: LaneLayout.labelWidth, height: lane.height)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text(Self.title(model.project.laneName(ofTrack: lane.track))))
+                .accessibilityLabel(Text(name))
                 .accessibilityActions { laneActions(onTrack: lane.track) }
                 .offset(y: lane.y)
             }
@@ -302,17 +310,18 @@ struct TracksView: View {
         case .text: LocalizedStringResource("Text", comment: "Video editor timeline: the name of a lane of text annotations.")
         case .video: LocalizedStringResource("Video", comment: "Video editor timeline: the name of the recording's lane, or of an added video's.")
         case .sound: LocalizedStringResource("Sound", comment: "Video editor timeline: the name of the recording's sound lane, or of an added sound's.")
+        case .voiceover: LocalizedStringResource("Voiceover", comment: "Video editor: voiceover, the voice the person records over the video from the playhead. Names both its timeline lane and the button that records it.")
         }
     }
 
-    private func showsControl(_ control: LaneControl, onTrack index: Int) -> Bool {
-        hoveredTrack == index || focusedSwitch?.track == index || model.project.tracks[index][keyPath: control.flag]
+    private func showsControl(_ control: LaneControl, onTrack index: Int, isOn: Bool) -> Bool {
+        hoveredTrack == index || focusedSwitch?.track == index || isOn
     }
 
     @ViewBuilder
     private func laneActions(onTrack index: Int) -> some View {
-        if model.project.tracks.indices.contains(index) {
-            let track = model.project.tracks[index]
+        if model.timelineProject.tracks.indices.contains(index) {
+            let track = model.timelineProject.tracks[index]
             ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
                 Button(control.menuTitle(isOn: track[keyPath: control.flag])) { model.toggle(control.flag, ofTrack: index) }
             }
@@ -358,10 +367,10 @@ struct TracksView: View {
         return clip.id == selected || clip.linkedID == selected
     }
 
-    private func clip(_ clip: Clip, in lane: LaneLayout.Lane, pointsPerSecond: CGFloat, trimmed: Bool = false) -> some View {
+    private func clip(_ clip: Clip, in lane: LaneLayout.Lane, of track: Track, named name: LaneLayout.Name, pointsPerSecond: CGFloat, trimmed: Bool = false) -> some View {
         Group {
-            if model.project.tracks[lane.track].kind == .audio {
-                soundClip(clip, height: lane.height, pointsPerSecond: pointsPerSecond, trimmed: trimmed)
+            if track.kind == .audio {
+                soundClip(clip, height: lane.height, pointsPerSecond: pointsPerSecond, trimmed: trimmed, voice: track.isVoiceover)
             } else {
                 pictureClip(clip, height: lane.height, pointsPerSecond: pointsPerSecond, trimmed: trimmed)
             }
@@ -370,7 +379,7 @@ struct TracksView: View {
         .opacity(trimmed ? 0.35 : 1)
         .offset(x: CGFloat(clip.start) * pointsPerSecond + Self.clipGap, y: lane.y)
         .accessibilityElement()
-        .accessibilityLabel(Text(Self.title(model.project.laneName(ofTrack: lane.track))))
+        .accessibilityLabel(Text(Self.title(name)))
         .accessibilityValue(Text("\(Timecode.string(clip.start)) to \(Timecode.string(clip.end))"))
         .accessibilityAddTraits(isSelected(clip) ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.selectClip(clip.id) }
@@ -410,7 +419,7 @@ struct TracksView: View {
         .allowsHitTesting(false)
     }
 
-    private func soundClip(_ clip: Clip, height: CGFloat, pointsPerSecond: CGFloat, trimmed: Bool) -> some View {
+    private func soundClip(_ clip: Clip, height: CGFloat, pointsPerSecond: CGFloat, trimmed: Bool, voice: Bool) -> some View {
         let width = max(1, CGFloat(clip.length) * pointsPerSecond - Self.clipGap * 2)
         let selected = !trimmed && isSelected(clip)
         let waveform = model.waveforms[clip.source]
@@ -426,8 +435,10 @@ struct TracksView: View {
             for (index, peak) in peaks.enumerated() {
                 let x = CGFloat(index) * barWidth
                 let high = min(peak.max * volume, 1), low = max(peak.min * volume, -1)
-                let top = mid - CGFloat(high) * (mid - 3)
-                let bottom = mid - CGFloat(low) * (mid - 3)
+                let level = CGFloat(VoiceWaveform.level(of: WaveformPeak(min: low, max: high)))
+                let (up, down) = voice ? (level, level) : (CGFloat(high), CGFloat(-low))
+                let top = mid - up * (mid - 3)
+                let bottom = mid + down * (mid - 3)
                 path.addRect(CGRect(x: x, y: top, width: max(1, barWidth - 0.5), height: max(1, bottom - top)))
             }
             context.fill(path, with: .color(soundGreen))
@@ -475,7 +486,7 @@ struct TracksView: View {
     }
 
     private func trackIndex(of id: UUID) -> Int {
-        model.project.tracks.firstIndex { $0.clips.contains { $0.id == id } || $0.annotations.contains { $0.id == id } } ?? 0
+        model.timelineProject.tracks.firstIndex { $0.clips.contains { $0.id == id } || $0.annotations.contains { $0.id == id } } ?? 0
     }
 
     private func diamond(selected: Bool) -> some View {
@@ -520,7 +531,7 @@ struct TracksView: View {
                 case .trimMain(let handle, let edge):
                     model.drag(handle, to: edge + Double((value.location.x - gesture.startX) / gesture.pointsPerSecond))
                 case .move(let id, let grab):
-                    let drop = model.project.stackedTrackIndices.contains(trackIndex(of: id)) ? layout.laneDrop(at: value.location.y, in: model.project) : nil
+                    let drop = model.timelineProject.stackedTrackIndices.contains(trackIndex(of: id)) ? layout.laneDrop(at: value.location.y, in: model.timelineProject) : nil
                     model.moveClip(id, toStart: time - grab, snapThreshold: reach, drop: drop)
                 case .trim(let id, let handle):
                     model.trimClip(id, handle, toTimeline: time, snapThreshold: reach)
@@ -546,7 +557,7 @@ struct TracksView: View {
     private func start(_ point: CGPoint, timeline: TrimTimeline, layout: LaneLayout) -> Gesture {
         let pointsPerSecond = timeline.width / CGFloat(max(model.fitDuration, .leastNonzeroMagnitude))
         let time = Double(point.x / pointsPerSecond)
-        let project = model.project
+        let project = model.timelineProject
         let lane = layout.lane(at: point.y)
         if lane != nil, let preview = model.pausePreview, let index = preview.index(at: time, tolerance: Double(4 / pointsPerSecond)) {
             model.togglePause(index)
@@ -659,7 +670,7 @@ private struct CutBadge: View {
     }
 }
 
-private let soundGreen = Color(light: Color(hex: 0x248A3D), dark: Color(hex: 0x34C759))
+let soundGreen = Color(light: Color(hex: 0x248A3D), dark: Color(hex: 0x34C759))
 private let annotationFill = Color(light: Color(hex: 0xDCD6F2), dark: Color(hex: 0x4A3D7A))
 private let annotationText = Color(light: Color(hex: 0x2E2660), dark: Color(hex: 0xEDEBE6))
 
@@ -740,5 +751,44 @@ private enum LaneControl: CaseIterable {
         case .hide: isOn ? "Show the track" : "Hide the track"
         case .mute: isOn ? "Unmute the track" : "Mute the track"
         }
+    }
+}
+
+private struct LiveTakeBand: View {
+    let model: VideoEditorModel
+    let take: VideoEditorModel.LiveTake
+    let height: CGFloat
+    let pointsPerSecond: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let reach = take.stoppedAt ?? model.timelineProject.duration
+        let width = max(1, CGFloat(reach - take.start) * pointsPerSecond - 2)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .circular)
+        TimelineView(.animation(paused: take.stoppedAt != nil)) { _ in
+            Canvas { context, size in
+                let recorded = take.recordedEnd(playhead: model.playhead) - take.start
+                let filled = min(size.width, CGFloat(recorded) * pointsPerSecond)
+                context.fill(Path(CGRect(x: 0, y: 0, width: filled, height: size.height)), with: .color(soundGreen.opacity(0.12)))
+                let slot = 2 / Double(max(pointsPerSecond, .leastNonzeroMagnitude))
+                let waveform = model.liveWaveform
+                let bars = VoiceWaveform.bars(of: waveform, every: slot, through: recorded)
+                let mid = size.height / 2
+                var path = Path()
+                for (index, peak) in bars.enumerated() {
+                    let age = min(recorded, waveform.duration) - Double(index + 1) * slot
+                    let grown = take.stoppedAt != nil || reduceMotion ? 1 : CGFloat(VoiceWaveform.grown(age: age))
+                    let reach = CGFloat(VoiceWaveform.level(of: peak)) * grown * (mid - 3)
+                    path.addRect(CGRect(x: CGFloat(index) * 2, y: mid - reach, width: 1.5, height: max(1, reach * 2)))
+                }
+                context.fill(path, with: .color(soundGreen))
+            }
+        }
+        .frame(width: width, height: height)
+        .background(soundGreen.opacity(0.04))
+        .clipShape(shape)
+        .inkBorder(shape, width: 1, color: soundGreen.opacity(0.5), dash: take.stoppedAt == nil ? [4, 3] : [])
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: take.stoppedAt)
+        .allowsHitTesting(false)
     }
 }

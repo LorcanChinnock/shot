@@ -361,7 +361,7 @@ final class CaptureCoordinator {
         }
         let prefs = Preferences()
         let start = RecordingStart.after(adjustBeforeRecording: prefs.adjustBeforeRecording, countdown: pick.delay, optionHeld: pick.optionHeld)
-        let controller = RecordingSetupController(mode: pick.target, screen: pick.screen, region: pick.region, windowID: pick.windowID, pageInsets: pick.pageInsets, ratio: pick.ratio, start: start) { [state] in
+        let controller = RecordingSetupController(mode: pick.target, screen: pick.screen, region: pick.region, windowID: pick.windowID, pageInsets: pick.pageInsets, ratio: pick.ratio, devices: pick.devices, start: start) { [state] in
             state.countdown = $0
         }
         setup = controller
