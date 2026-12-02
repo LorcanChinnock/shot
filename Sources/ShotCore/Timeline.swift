@@ -29,6 +29,11 @@ public struct Clip: Equatable, Codable, Sendable, Identifiable {
     public var transform: ClipTransform
     public var volume: Double
     public var animation: ClipAnimation
+    public var speed: Double {
+        get { rate ?? 1 }
+        set { rate = newValue == 1 ? nil : newValue }
+    }
+    private var rate: Double?
     public var style: ObjectStyle {
         get { objectStyle ?? ObjectStyle() }
         set { objectStyle = newValue.isEmpty ? nil : newValue }
@@ -73,8 +78,17 @@ public struct Clip: Equatable, Codable, Sendable, Identifiable {
         return ClipTransform(offset: values.position, scale: values.scale, rotation: values.rotation, opacity: values.opacity)
     }
 
-    public var length: Double { sourceEnd - sourceStart }
+    public var sourceLength: Double { sourceEnd - sourceStart }
+    public var length: Double { sourceLength / speed }
     public var end: Double { start + length }
+
+    public func sourceTime(atTimeline time: Double) -> Double {
+        sourceStart + (time - start) * speed
+    }
+
+    public func timeline(ofSource time: Double) -> Double {
+        start + (time - sourceStart) / speed
+    }
 }
 
 public struct AnnotationClip: Equatable, Codable, Sendable, Identifiable {
@@ -238,7 +252,7 @@ public struct Project: Equatable, Codable, Sendable {
 
     public var trimEdit: TrimEdit? {
         guard frameCrop == nil, let first = main.clips.first,
-              main.clips.allSatisfy({ $0.source == first.source && $0.transform == .identity && $0.animation.isEmpty && !$0.isStyled && $0.crop == nil }),
+              main.clips.allSatisfy({ $0.source == first.source && $0.speed == 1 && $0.transform == .identity && $0.animation.isEmpty && !$0.isStyled && $0.crop == nil }),
               tracks.allSatisfy({ !$0.isHidden && !$0.isMuted && $0.annotations.isEmpty }) else {
             return nil
         }
@@ -255,7 +269,7 @@ public struct Project: Equatable, Codable, Sendable {
             return nil
         }
         for (clip, follower) in zip(main.clips, followers) {
-            guard follower.volume == 1, follower.animation.isEmpty, follower.source == clip.source, [follower.sourceStart - clip.sourceStart, follower.sourceEnd - clip.sourceEnd, follower.start - clip.start].allSatisfy({ abs($0) < Self.shortestClip }) else {
+            guard follower.volume == 1, follower.speed == 1, follower.animation.isEmpty, follower.source == clip.source, [follower.sourceStart - clip.sourceStart, follower.sourceEnd - clip.sourceEnd, follower.start - clip.start].allSatisfy({ abs($0) < Self.shortestClip }) else {
                 return nil
             }
         }
@@ -295,19 +309,19 @@ public struct Project: Equatable, Codable, Sendable {
         case .start:
             let target = min(max(time, 0), isOneRecording ? last.sourceEnd - TrimRange.minimumLength : first.sourceEnd)
             if target >= first.sourceStart {
-                return deleting(range: 0..<(isOneRecording ? timelinePosition(ofSource: target) : first.start + target - first.sourceStart))
+                return deleting(range: 0..<(isOneRecording ? timelinePosition(ofSource: target) : first.timeline(ofSource: target)))
             }
             let grown = first.sourceStart - target
             result.tracks[0].clips[0].sourceStart = target
-            result.tracks[0].clips[0].animation = first.animation.shifted(by: grown)
+            result.tracks[0].clips[0].animation = first.animation.shifted(by: grown / first.speed)
             result.followingMain {
                 $0.sourceStart = target
-                $0.animation = $0.animation.shifted(by: grown)
+                $0.animation = $0.animation.shifted(by: grown / $0.speed)
             }
         case .end:
             let target = max(min(time, last.sourceDuration), isOneRecording ? first.sourceStart + TrimRange.minimumLength : last.sourceStart)
             if target <= last.sourceEnd {
-                return deleting(range: (isOneRecording ? timelinePosition(ofSource: target) : last.start + target - last.sourceStart)..<duration)
+                return deleting(range: (isOneRecording ? timelinePosition(ofSource: target) : last.timeline(ofSource: target))..<duration)
             }
             result.tracks[0].clips[main.clips.count - 1].sourceEnd = target
             result.followingMain(of: last.id) { $0.sourceEnd = target }
@@ -326,7 +340,7 @@ public struct Project: Equatable, Codable, Sendable {
 
     public func timelinePosition(ofSource time: Double) -> Double {
         for clip in main.clips where clip.sourceEnd > time {
-            return clip.start + max(0, time - clip.sourceStart)
+            return clip.timeline(ofSource: max(time, clip.sourceStart))
         }
         return main.clips.last?.end ?? 0
     }
@@ -335,7 +349,7 @@ public struct Project: Equatable, Codable, Sendable {
         guard let clip = mainClip(at: time) else {
             return time > 0 ? main.clips.last?.sourceEnd ?? 0 : main.clips.first?.sourceStart ?? 0
         }
-        return min(clip.sourceEnd, clip.sourceStart + max(0, time - clip.start))
+        return min(clip.sourceEnd, clip.sourceTime(atTimeline: max(time, clip.start)))
     }
 
     @discardableResult
@@ -367,7 +381,7 @@ public struct Project: Equatable, Codable, Sendable {
                 var left = clip, right = clip
                 right.id = UUID()
                 rightHalves[clip.id] = right.id
-                left.sourceEnd = clip.sourceStart + (time - clip.start)
+                left.sourceEnd = clip.sourceTime(atTimeline: time)
                 right.sourceStart = left.sourceEnd
                 right.start = time
                 (left.animation, right.animation) = clip.animation.splitting(at: time - clip.start)
@@ -384,7 +398,7 @@ public struct Project: Equatable, Codable, Sendable {
         return !rightHalves.isEmpty
     }
 
-    private mutating func reflowMain() {
+    mutating func reflowMain() {
         var cursor = 0.0
         var shifts: [UUID: Double] = [:]
         for index in tracks[0].clips.indices {

@@ -67,7 +67,7 @@ public struct LaneLayout: Equatable, Sendable {
 }
 
 extension Project {
-    public var trimmedLead: Double { main.clips.first?.sourceStart ?? 0 }
+    public var trimmedLead: Double { main.clips.first.map { $0.sourceStart / $0.speed } ?? 0 }
 
     public func trimmedEnds(ofTrack index: Int) -> [Clip] {
         let clips = tracks[index].clips.sorted { $0.start < $1.start }
@@ -75,19 +75,19 @@ extension Project {
         for (position, clip) in clips.enumerated() {
             let before = position > 0 ? clips[position - 1].end : -trimmedLead
             let after = position + 1 < clips.count ? clips[position + 1].start : .infinity
-            let head = min(clip.sourceStart, clip.start - before)
+            let head = min(clip.sourceStart / clip.speed, clip.start - before)
             if head > Self.shortestClip {
                 var end = clip
-                end.sourceStart -= head
+                end.sourceStart -= head * clip.speed
                 end.sourceEnd = clip.sourceStart
                 end.start -= head
                 ends.append(end)
             }
-            let tail = min(clip.sourceDuration - clip.sourceEnd, after - clip.end)
+            let tail = min((clip.sourceDuration - clip.sourceEnd) / clip.speed, after - clip.end)
             if tail > Self.shortestClip {
                 var end = clip
                 end.sourceStart = clip.sourceEnd
-                end.sourceEnd += tail
+                end.sourceEnd += tail * clip.speed
                 end.start = clip.end
                 ends.append(end)
             }

@@ -17,6 +17,7 @@ public enum AVVideoWriter {
         }
         export.videoComposition = built.videoComposition
         export.audioMix = built.audioMix
+        export.audioTimePitchAlgorithm = .spectral
         if FileManager.default.fileExists(atPath: output.path) {
             try FileManager.default.removeItem(at: output)
         }
