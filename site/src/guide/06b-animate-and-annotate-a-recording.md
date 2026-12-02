@@ -41,6 +41,18 @@ Keyframes show as diamonds on the lane:
 > [!TIP]
 > For the common animations, use the ready-made ones under **Animations** in the Inspector: **Fade In**, **Fade Out**, **Pop**, **Slide In** and **Draw On** add their keyframes at the start or end, and **Clear Keyframes** removes them all.
 
+## Zoom in on your clicks
+
+To make a recording of a big screen readable on a small one, click **Zoom on clicks** in the controls area. Shot adds keyframes that zoom in gently towards each click, hold for a moment and zoom back out. Clicks that come within a few seconds of each other make one zoom that glides from click to click, and the picture never shows anything outside the video.
+
+The recording is selected afterwards, so you can click a keyframe to change its easing, drag it to move it, or press <kbd>Delete</kbd> to take it away. Adding the zoom is one undo step.
+
+- It's off until you ask for it, and the recording is untouched until you click.
+- Shot saves where and when you click while it records, whether or not **Show clicks** is on. Only recordings made with this version or later have them, so for an older recording the button is greyed out and says why.
+- It also stays greyed out when the recording already has **Position** or **Scale** keyframes, so it never overwrites yours. Choose **Clear Keyframes** in the Inspector to add the zoom again.
+- It also stays greyed out on a recording you've turned, and says so. Set **Turn** back to 0° in the Inspector to use it.
+- Like any keyframes, they switch the editor to **Save Copy**.
+
 ## Arrange lanes
 
 The annotation and picture lanes above the main track are the layers, topmost first. A blur, pixelate or spotlight affects the lanes under it, video included, not those over it.

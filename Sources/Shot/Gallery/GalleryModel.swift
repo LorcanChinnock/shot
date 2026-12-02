@@ -496,6 +496,7 @@ final class GalleryModel {
         }
         do {
             try FileManager.default.moveItem(at: item.url, to: destination)
+            RecordedClicks.move(from: item.url, to: destination)
             selection = [destination]
             lead = destination
             anchor = destination
@@ -845,6 +846,11 @@ final class GalleryModel {
                 if let result {
                     moves.append((trashed: result as URL, original: item.url))
                 }
+                let clicks = RecordedClicks.sidecarURL(for: item.url)
+                var trashedClicks: NSURL?
+                if FileManager.default.fileExists(atPath: clicks.path), (try? FileManager.default.trashItem(at: clicks, resultingItemURL: &trashedClicks)) != nil, let trashedClicks {
+                    moves.append((trashed: trashedClicks as URL, original: clicks))
+                }
             } catch {
                 log.error("Could not trash \(item.url.path): \(error.localizedDescription)")
             }
@@ -881,7 +887,7 @@ final class GalleryModel {
         guard let moves = trashHistory.popLast() else {
             return
         }
-        let restored = Gallery.restore(moves)
+        let restored = Gallery.restore(moves).filter { !$0.lastPathComponent.hasPrefix(".") }
         guard !restored.isEmpty else {
             Toast.error("Couldn't restore the files from the Trash")
             return

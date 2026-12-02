@@ -20,14 +20,15 @@ struct PlaybackControls: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row(named: true)
-            row(named: false)
+            row(named: true, showsReason: true)
+            row(named: true, showsReason: false)
+            row(named: false, showsReason: false)
         }
         .frame(height: Self.height)
         .disabled(model.isExporting)
     }
 
-    private func row(named: Bool) -> some View {
+    private func row(named: Bool, showsReason: Bool) -> some View {
         HStack(spacing: 8) {
             playButton
             PlaybackTime(model: model)
@@ -44,6 +45,13 @@ struct PlaybackControls: View {
             if model.selection != nil, model.pausePreview == nil {
                 divider
                 sectionSpeed(named: named)
+            }
+            if showsReason, model.pausePreview == nil, let reason = zoomReason {
+                Text(reason)
+                    .font(.scaled(12))
+                    .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
+                    .lineLimit(1)
+                    .fixedSize()
             }
             Spacer(minLength: 8)
             snap
@@ -83,6 +91,7 @@ struct PlaybackControls: View {
             .themeTip("Cut", key: "⌫", detail: "Cuts out the selected section or clip and closes the gap. Shift-drag along the lanes to select a section.")
             trimIdleButton(named: named)
             cutPausesButton(named: named)
+            zoomOnClicksButton(named: named)
             AddMediaMenu(model: model, named: named)
         }
     }
@@ -181,6 +190,39 @@ struct PlaybackControls: View {
         .disabled(!model.canTrimIdleTime)
         .themeTip("Trim idle", detail: "Trims the still start and end of the recording, keeping any speech. Anything you added moves with the video, and the trim stops before it.")
         .accessibilityLabel(Text("Trim idle"))
+    }
+
+    private var zoomReason: String? {
+        switch model.clickZoomState {
+        case .ready: nil
+        case .noData: String(localized: "No clicks saved with this recording")
+        case .noClicks: String(localized: "No clicks in this recording")
+        case .alreadyZoomed: String(localized: "Zoom keyframes are already there")
+        case .turned: String(localized: "The video is turned")
+        }
+    }
+
+    private var zoomDetail: LocalizedStringResource {
+        switch model.clickZoomState {
+        case .ready: LocalizedStringResource("Zooms in towards each click and back out afterwards, as keyframes you can adjust or delete.")
+        case .noData: LocalizedStringResource("Only recordings made with this version of Shot or later save their clicks.")
+        case .noClicks: LocalizedStringResource("Shot saw no clicks in the part of the recording you kept.")
+        case .alreadyZoomed: LocalizedStringResource("The recording already has Position or Scale keyframes. Delete them to add the zoom again.")
+        case .turned: LocalizedStringResource("Zoom on clicks works only on video that isn't turned. Set Turn back to 0° in the Inspector to use it.")
+        }
+    }
+
+    private func zoomOnClicksButton(named: Bool) -> some View {
+        Button {
+            model.zoomOnClicks()
+        } label: {
+            label("Zoom on clicks", symbol: "plus.magnifyingglass", named: named)
+        }
+        .buttonStyle(ThemeButtonStyle(.toolbar))
+        .disabled(!model.canZoomOnClicks)
+        .themeTip("Zoom on clicks", detail: zoomDetail)
+        .accessibilityLabel(Text("Zoom on clicks"))
+        .accessibilityHint(Text(zoomReason ?? String(localized: zoomDetail)))
     }
 
     private var snap: some View {
