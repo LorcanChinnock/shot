@@ -162,6 +162,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), v
 }
 .tilt { transform: rotate(var(--tilt, -1.2deg)); transition: transform var(--hover-ease), box-shadow var(--hover-ease); }
 .tilt:hover, .tilt:focus-within { transform: rotate(0deg) translateY(-4px); }
+.tilt.steady:hover, .tilt.steady:focus-within { transform: rotate(var(--tilt, -1.2deg)) translateY(-3px); }
 
 .panel { border-radius: var(--radius-panel); background: var(--panel, var(--sand)); color: var(--ink); }
 .panel.sand { --panel: var(--sand); }
@@ -514,7 +515,7 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, box-shadow !important; transition-duration: 120ms !important; }
-  .tilt:hover, .tilt:focus-within { transform: rotate(var(--tilt, -1.2deg)); }
+  .tilt:hover, .tilt:focus-within, .tilt.steady:hover, .tilt.steady:focus-within { transform: rotate(var(--tilt, -1.2deg)); }
   a.card:hover, kbd.key:hover, .prose kbd:hover, kbd.key.down, .prose kbd.down, .go:hover::after, .brand:hover img { transform: none; }
   .button:active { transform: none; box-shadow: var(--ink-drop); filter: brightness(0.92); }
   .button.small:active { transform: none; box-shadow: 0 2px 0 var(--line); }
