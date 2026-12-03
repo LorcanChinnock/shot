@@ -214,7 +214,7 @@ public struct Project: Equatable, Codable, Sendable {
             return deletingAnnotation(id)
         }
         if let clip = main.clips.first(where: { $0.id == id }) {
-            return deleting(range: clip.start..<clip.end)
+            return removing(gaps: [clip.start..<clip.end])
         }
         let followers = Set(main.clips.compactMap(\.linkedID))
         guard let clip = tracks.lazy.flatMap(\.clips).first(where: { $0.id == id }), !followers.contains(id) else {
@@ -309,7 +309,7 @@ public struct Project: Equatable, Codable, Sendable {
         case .start:
             let target = min(max(time, 0), isOneRecording ? last.sourceEnd - TrimRange.minimumLength : first.sourceEnd)
             if target >= first.sourceStart {
-                return deleting(range: 0..<(isOneRecording ? timelinePosition(ofSource: target) : first.timeline(ofSource: target)))
+                return removing(gaps: [0..<(isOneRecording ? timelinePosition(ofSource: target) : first.timeline(ofSource: target))])
             }
             let grown = first.sourceStart - target
             result.tracks[0].clips[0].sourceStart = target
@@ -318,10 +318,11 @@ public struct Project: Equatable, Codable, Sendable {
                 $0.sourceStart = target
                 $0.animation = $0.animation.shifted(by: grown / $0.speed)
             }
+            result.shiftLanesAfterMain(by: grown / first.speed)
         case .end:
             let target = max(min(time, last.sourceDuration), isOneRecording ? first.sourceStart + TrimRange.minimumLength : last.sourceStart)
             if target <= last.sourceEnd {
-                return deleting(range: (isOneRecording ? timelinePosition(ofSource: target) : last.timeline(ofSource: target))..<duration)
+                return removing(gaps: [(isOneRecording ? timelinePosition(ofSource: target) : last.timeline(ofSource: target))..<last.end])
             }
             result.tracks[0].clips[main.clips.count - 1].sourceEnd = target
             result.followingMain(of: last.id) { $0.sourceEnd = target }

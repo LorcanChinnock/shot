@@ -203,8 +203,8 @@ extension Project {
         for (clip, isVoiceover) in sounds {
             for word in recognised[clip.source] ?? [] where clip.sourceStart <= word.midpoint && word.midpoint < clip.sourceEnd {
                 var placed = word
-                placed.start = max(clip.start, clip.start + word.start - clip.sourceStart)
-                placed.end = min(clip.end, clip.start + word.end - clip.sourceStart)
+                placed.start = max(clip.start, clip.timeline(ofSource: word.start))
+                placed.end = min(clip.end, clip.timeline(ofSource: word.end))
                 if !isVoiceover, voiced.contains(where: { $0.contains(placed.start + (placed.end - placed.start) / 2) }) {
                     continue
                 }
