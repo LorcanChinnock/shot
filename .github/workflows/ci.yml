@@ -50,12 +50,12 @@ jobs:
       - name: Lint
         run: scripts/lint.sh
 
-  test:
+  checks:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
-    # macOS: builds the app and runs ShotCore's tests, which need Core Graphics, Core Image, AVFoundation and Vision.
+    # macOS: builds the app, runs ShotCore's tests, which need Core Graphics, Core Image, AVFoundation and Vision, and launches the app, which needs AppKit and a login session.
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Resolve packages
@@ -72,6 +72,9 @@ jobs:
       - name: Test the installer and uninstaller
         timeout-minutes: 2
         run: make test-install test-uninstall
+      - name: Launch smoke test
+        timeout-minutes: 10
+        run: make bundle && scripts/smoke.sh
       - name: Keep the crash reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -89,34 +92,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  smoke:
-    needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
-    # macOS: builds and launches the app, which needs AppKit and a login session.
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Resolve packages
-        run: scripts/xcodebuild.sh -scheme Shot -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile
-      - name: Launch smoke test
-        timeout-minutes: 10
-        run: make bundle && scripts/smoke.sh
-
   macos:
-    needs: [test, smoke]
+    needs: checks
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check the macOS jobs
+      - name: Check the macOS job
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULT: ${{ needs.checks.result }}
         run: |
-          echo "test and smoke: $RESULTS"
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "::error::test or smoke ended as $result, not success. Re-run it if it was abandoned or cancelled while queued."; exit 1 ;;
-            esac
-          done
+          echo "checks: $RESULT"
+          case "$RESULT" in
+            success|skipped) ;;
+            *) echo "::error::checks ended as $RESULT, not success. Re-run it if it was abandoned or cancelled while queued."; exit 1 ;;
+          esac
