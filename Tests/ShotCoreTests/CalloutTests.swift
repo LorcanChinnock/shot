@@ -172,8 +172,9 @@ private func frame(_ annotation: Annotation) throws -> CGRect {
 }
 
 private func black(_ side: Int) throws -> CGImage {
+    let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB))
     let ctx = try #require(CGContext(
-        data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: try #require(CGColorSpace(name: CGColorSpace.sRGB)),
+        data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: sRGB,
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
     ))
     ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
