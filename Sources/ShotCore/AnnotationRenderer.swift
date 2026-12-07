@@ -332,9 +332,20 @@ public enum AnnotationRenderer {
             }
             ctx.saveGState()
             ctx.setShadow(offset: CGSize(width: 0, height: layout.shadowOffset), blur: layout.shadowBlur, color: RGBA(0, 0, 0, 0.3))
+            let outline = annotation.calloutOutline(layout)
             ctx.setFillColor(layout.fill.cgColor)
-            ctx.fill(CGPath(roundedRect: layout.frame, cornerWidth: layout.cornerRadius, cornerHeight: layout.cornerRadius, transform: nil))
+            ctx.addPath(outline)
+            ctx.fillPath()
             ctx.restoreGState()
+            if let width = annotation.calloutOutlineWidth(layout) {
+                ctx.saveGState()
+                ctx.setStrokeColor(layout.ink.cgColor)
+                ctx.setLineWidth(width)
+                ctx.setLineJoin(.round)
+                ctx.addPath(outline)
+                ctx.strokePath()
+                ctx.restoreGState()
+            }
             let text = layout.alignedTextRect
             for (line, baseline) in zip(layout.lines, layout.baselines) {
                 let x = text.minX + annotation.alignment.offset(of: line, in: text.width)
