@@ -64,6 +64,7 @@ extension Annotation {
         case .spotlight: "flashlight.on.fill"
         case .text: "textformat"
         case .counter: "1.circle"
+        case .note where isCallout: "bubble.left"
         case .note: "note.text"
         case .freehand: "scribble"
         case .image: "photo"

@@ -1,0 +1,194 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import ShotCore
+
+private let yellow = RGBA.presets[2]
+private let bubble = CGRect(x: 100, y: 100, width: 200, height: 100)
+
+private func callout(_ string: String = "Wrong balance", id: UUID = UUID(), rect: CGRect = bubble, tip: CGPoint?, color: RGBA = yellow) -> Annotation {
+    var note = Annotation(id: id, kind: .note(string, rect: rect), color: color, lineWidth: 4)
+    note.pointerTip = tip
+    return note
+}
+
+private func close(_ a: CGRect, _ b: CGRect, within slack: CGFloat = 0.01) -> Bool {
+    abs(a.minX - b.minX) <= slack && abs(a.minY - b.minY) <= slack && abs(a.maxX - b.maxX) <= slack && abs(a.maxY - b.maxY) <= slack
+}
+
+private func frame(_ annotation: Annotation) throws -> CGRect {
+    try #require(annotation.noteLayout).frame
+}
+
+@Test func thePointerLeavesFromTheSideClosestToTheTip() {
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 40, y: 150)) == .left)
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 380, y: 160)) == .right)
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 180, y: 20)) == .top)
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 220, y: 290)) == .bottom)
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 20, y: 120)) == .left)
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 290, y: 0)) == .top)
+}
+
+@Test func aTipInsideTheBubbleHasNoPointer() {
+    #expect(CalloutPointer.side(of: bubble, closestTo: CGPoint(x: 200, y: 150)) == nil)
+    #expect(CalloutPointer.wedge(bubble: bubble, cornerRadius: 10, tip: CGPoint(x: 150, y: 120), preferredHalfWidth: 14) == nil)
+    let inside = CalloutPointer.outline(bubble: bubble, cornerRadius: 10, tip: CGPoint(x: 150, y: 120), preferredHalfWidth: 14)
+    let plain = CalloutPointer.outline(bubble: bubble, cornerRadius: 10, tip: nil, preferredHalfWidth: 14)
+    #expect(close(inside.boundingBoxOfPath, plain.boundingBoxOfPath))
+    #expect(close(plain.boundingBoxOfPath, bubble))
+}
+
+@Test func theWedgeStartsInsideTheBubbleAndEndsAtTheTip() throws {
+    let tip = CGPoint(x: 200, y: 320)
+    let wedge = try #require(CalloutPointer.wedge(bubble: bubble, cornerRadius: 10, tip: tip, preferredHalfWidth: 14))
+    #expect(wedge.side == .bottom)
+    #expect(wedge.tip == tip)
+    #expect(bubble.contains(wedge.baseStart) && bubble.contains(wedge.baseEnd))
+    #expect(abs(wedge.baseWidth - 28) < 0.001)
+    #expect(abs((wedge.baseStart.x + wedge.baseEnd.x) / 2 - tip.x) < 0.001)
+}
+
+@Test func theWedgeNarrowsNearACornerAndStaysOnTheStraightEdge() throws {
+    let middle = try #require(CalloutPointer.wedge(bubble: bubble, cornerRadius: 10, tip: CGPoint(x: 200, y: 320), preferredHalfWidth: 14))
+    let corner = try #require(CalloutPointer.wedge(bubble: bubble, cornerRadius: 10, tip: CGPoint(x: 112, y: 320), preferredHalfWidth: 14))
+    #expect(corner.baseWidth < middle.baseWidth)
+    #expect(corner.baseWidth > 0)
+    let beyond = try #require(CalloutPointer.wedge(bubble: bubble, cornerRadius: 10, tip: CGPoint(x: 0, y: 320), preferredHalfWidth: 14))
+    let centre = (beyond.baseStart.x + beyond.baseEnd.x) / 2
+    #expect(centre >= bubble.minX + 10)
+}
+
+@Test func theOutlineIsOneShapeThatReachesTheTip() {
+    let tip = CGPoint(x: 200, y: 320)
+    let outline = CalloutPointer.outline(bubble: bubble, cornerRadius: 10, tip: tip, preferredHalfWidth: 14)
+    #expect(outline.boundingBoxOfPath.maxY >= 319.9)
+    #expect(abs(outline.boundingBoxOfPath.minY - bubble.minY) < 0.01)
+    #expect(outline.contains(CGPoint(x: 200, y: 250)))
+    #expect(outline.contains(CGPoint(x: 200, y: 150)))
+    #expect(!outline.contains(CGPoint(x: 260, y: 250)))
+}
+
+@Test func onlyNotesKeepAPointerTip() {
+    var arrow = Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 10, y: 10)), color: yellow, lineWidth: 4)
+    arrow.pointerTip = CGPoint(x: 5, y: 5)
+    #expect(arrow.pointerTip == nil)
+    #expect(!arrow.isCallout)
+    #expect(callout(tip: CGPoint(x: 0, y: 0)).isCallout)
+    #expect(!callout(tip: nil).isCallout)
+}
+
+@Test func clickingThePointerSelectsTheCallout() {
+    let tip = CGPoint(x: 200, y: 320)
+    let pointing = callout(tip: tip)
+    let plain = callout(tip: nil)
+    let onPointer = CGPoint(x: 200, y: 280)
+    #expect(pointing.hitTest(onPointer, tolerance: 0))
+    #expect(!plain.hitTest(onPointer, tolerance: 0))
+    #expect(pointing.hitTest(CGPoint(x: 200, y: 323), tolerance: 4))
+    #expect(!pointing.hitTest(CGPoint(x: 280, y: 290), tolerance: 4))
+}
+
+@Test func thePointerCountsTowardsThePaintedSize() throws {
+    let tip = CGPoint(x: 40, y: 400)
+    let pointing = callout(tip: tip)
+    let plain = callout(tip: nil)
+    #expect(pointing.bounds == plain.bounds)
+    #expect(pointing.paintedBounds.insetBy(dx: -0.01, dy: -0.01).contains(plain.paintedBounds))
+    #expect(pointing.paintedBounds.minX <= tip.x + 0.01)
+    #expect(pointing.paintedBounds.maxY >= tip.y - 0.01)
+    #expect(pointing.drawnArea().contains(tip))
+}
+
+@Test func movingTheMarkMovesTheTipButMovingTheBubbleLeavesIt() throws {
+    let tip = CGPoint(x: 200, y: 320)
+    var moved = callout(tip: tip)
+    moved.offset(by: CGVector(dx: 30, dy: -10))
+    #expect(moved.pointerTip == CGPoint(x: 230, y: 310))
+    #expect(try frame(moved).origin == CGPoint(x: 130, y: 90))
+
+    var bubbleOnly = callout(tip: tip)
+    bubbleOnly.moveBubble(by: CGVector(dx: 30, dy: -10))
+    #expect(bubbleOnly.pointerTip == tip)
+    #expect(try frame(bubbleOnly).origin == CGPoint(x: 130, y: 90))
+}
+
+@Test func scalingTheMarkScalesTheTipAboutItsCentre() throws {
+    let original = callout(tip: CGPoint(x: 200, y: 300))
+    let centre = CGPoint(x: original.bounds.midX, y: original.bounds.midY)
+    let scaled = original.scaled(by: 2)
+    let tip = try #require(scaled.pointerTip)
+    #expect(abs(tip.x - (centre.x + (200 - centre.x) * 2)) < 0.001)
+    #expect(abs(tip.y - (centre.y + (300 - centre.y) * 2)) < 0.001)
+}
+
+@Test func aCalloutSavesItsTipAndOpensAgain() throws {
+    let saved = callout(tip: CGPoint(x: 40, y: 400))
+    let data = try JSONEncoder().encode(saved)
+    #expect(try JSONDecoder().decode(Annotation.self, from: data) == saved)
+    let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(object["pointerTip"] != nil)
+}
+
+@Test func aNoteWithoutATipSavesNoPointerKey() throws {
+    let data = try JSONEncoder().encode(callout(tip: nil))
+    let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(object["pointerTip"] == nil)
+}
+
+@Test func aCalloutReadWithoutItsTipIsAPlainNote() throws {
+    let saved = callout(tip: CGPoint(x: 40, y: 400))
+    var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+    object.removeValue(forKey: "pointerTip")
+    let opened = try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(opened == callout(id: saved.id, tip: nil))
+}
+
+@Test func aBrokenTipOpensAsAPlainNote() throws {
+    let saved = callout(tip: CGPoint(x: 40, y: 400))
+    var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+    object["pointerTip"] = "not a point"
+    let opened = try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(opened.pointerTip == nil)
+    #expect(opened.text == "Wrong balance")
+}
+
+@Test func aCalloutIsNamedCalloutAndItsText() {
+    #expect(callout(tip: CGPoint(x: 0, y: 0)).layerName == "Callout Wrong balance")
+    #expect(callout("", tip: CGPoint(x: 0, y: 0)).layerName == "Callout")
+    #expect(callout(tip: CGPoint(x: 0, y: 0)).kindTitle == "Callout")
+    #expect(callout(tip: nil).layerName == "Wrong balance")
+    #expect(callout(tip: nil).kindTitle == "Note")
+    #expect(callout(tip: CGPoint(x: 0, y: 0)).layerSymbol != callout(tip: nil).layerSymbol)
+}
+
+@Test func transparentPaperOutlinesTheCalloutInTheTextColour() throws {
+    let clear = callout(tip: CGPoint(x: 200, y: 320), color: RGBA(1, 1, 1, 0))
+    let layout = try #require(clear.noteLayout)
+    #expect(clear.calloutOutlineWidth(layout) != nil)
+    let paper = callout(tip: CGPoint(x: 200, y: 320))
+    #expect(paper.calloutOutlineWidth(try #require(paper.noteLayout)) == nil)
+    let plainClear = callout(tip: nil, color: RGBA(1, 1, 1, 0))
+    #expect(plainClear.calloutOutlineWidth(try #require(plainClear.noteLayout)) == nil)
+}
+
+private func black(_ side: Int) throws -> CGImage {
+    let ctx = try #require(CGContext(
+        data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: try #require(CGColorSpace(name: CGColorSpace.sRGB)),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
+    ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+    return try #require(ctx.makeImage())
+}
+
+@Test func aCalloutRendersItsPointerInThePaperColour() throws {
+    let plain = Annotation(kind: .note("Hi", rect: CGRect(x: 20, y: 20, width: 120, height: 60)), color: yellow, lineWidth: 2)
+    var pointing = plain
+    pointing.pointerTip = CGPoint(x: 80, y: 190)
+    let base = try black(200)
+    let withPointer = try #require(AnnotationRenderer.flatten(EditorDocument(base: base, annotations: [pointing])))
+    let without = try #require(AnnotationRenderer.flatten(EditorDocument(base: base, annotations: [plain])))
+    #expect(try pixel(withPointer, 80, 120)[0] > 0.8)
+    #expect(try pixel(without, 80, 120)[0] < 0.2)
+    #expect(try pixel(withPointer, 140, 120)[0] < 0.2)
+}

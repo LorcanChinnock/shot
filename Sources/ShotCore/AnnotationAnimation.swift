@@ -53,6 +53,7 @@ extension Annotation {
             copy.textBoxHeight = textBoxHeight.map { $0 * s }
             _ = origin
         }
+        copy.pointerTip = pointerTip.map(point)
         return copy
     }
 

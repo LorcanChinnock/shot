@@ -65,6 +65,12 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         set { noteInk = kind.isNote ? newValue : nil }
     }
     private var noteInk: RGBA?
+    public var pointerTip: CGPoint? {
+        get { calloutTip }
+        set { calloutTip = kind.isNote ? newValue : nil }
+    }
+    private var calloutTip: CGPoint?
+    public var isCallout: Bool { calloutTip != nil }
     private var sizeRuns: [ScaledRun]?
 
     private struct ScaledRun: Equatable, Sendable, Codable {
@@ -80,6 +86,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     private enum CodingKeys: String, CodingKey {
         case id, kind, color, fill, lineWidth, bend, textAlign, textVerticalAlign, hidden, locked, objectStyle, boxRadius, crop, wrapWidth, boxHeight, sizeRuns, dash
         case noteInk = "noteTextColor"
+        case calloutTip = "pointerTip"
         case imageRadius = "cornerRadius"
         case customName = "name"
     }
@@ -104,6 +111,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         wrapWidth = kind.isText ? try container.decodeIfPresent(CGFloat.self, forKey: .wrapWidth) : nil
         boxHeight = kind.isText ? try container.decodeIfPresent(CGFloat.self, forKey: .boxHeight) : nil
         noteInk = kind.isNote ? try container.decodeIfPresent(RGBA.self, forKey: .noteInk) : nil
+        calloutTip = kind.isNote ? (try? container.decodeIfPresent(CGPoint.self, forKey: .calloutTip)) ?? nil : nil
         sizeRuns = try container.decodeIfPresent([ScaledRun].self, forKey: .sizeRuns)
         if let runs = sizeRuns, runs.count < 2 || runs.contains(where: { $0.length <= 0 || !($0.scale > 0) })
             || runs.reduce(0, { $0 + $1.length }) != text?.utf16.count {
@@ -438,8 +446,9 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             guard let layout = noteLayout else {
                 return bounds
             }
-            let shadow = layout.frame.offsetBy(dx: 0, dy: layout.shadowOffset).insetBy(dx: -layout.shadowBlur, dy: -layout.shadowBlur)
-            return layout.frame.union(shadow)
+            let shape = isCallout ? calloutOutline(layout).boundingBoxOfPath.union(layout.frame) : layout.frame
+            let shadow = shape.offsetBy(dx: 0, dy: layout.shadowOffset).insetBy(dx: -layout.shadowBlur, dy: -layout.shadowBlur)
+            return shape.union(shadow)
         case let .freehand(points):
             return bounds.union(Freehand.path(through: points).boundingBoxOfPath).insetBy(dx: -lineWidth / 2, dy: -lineWidth / 2)
         case let .marker(points):
@@ -461,7 +470,9 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             return outline.contains(point) || (fill != nil && path.contains(point))
         case .text:
             return (textBox ?? bounds).insetBy(dx: -tolerance, dy: -tolerance).contains(point)
-        case .highlight, .pixelate, .blur, .spotlight, .note, .image:
+        case .note:
+            return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point) || hitsPointer(point, tolerance: tolerance)
+        case .highlight, .pixelate, .blur, .spotlight, .image:
             return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point)
         case let .counter(_, center):
             return hypot(point.x - center.x, point.y - center.y) <= counterRadius + tolerance
@@ -493,6 +504,13 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case let .marker(points): kind = .marker(points.map(move))
         case let .image(image, rect): kind = .image(image, rect: moved(rect))
         }
+        calloutTip = calloutTip.map(move)
+    }
+
+    public mutating func moveBubble(by delta: CGVector) {
+        let tip = calloutTip
+        offset(by: delta)
+        calloutTip = tip
     }
 
     public mutating func setSpotlightLook(effect: SpotlightStyle.Effect, strength: Double) {
@@ -875,6 +893,7 @@ extension Annotation {
     private var automaticName: String {
         switch kind {
         case let .text(string, _, _): Self.firstWords(of: string) ?? kindTitle
+        case let .note(string, _) where isCallout: Self.firstWords(of: string).map { String(localized: "Callout \($0)") } ?? kindTitle
         case let .note(string, _): Self.firstWords(of: string) ?? kindTitle
         case let .counter(number, _): String(localized: "Step \(number)")
         case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .freehand, .marker, .image: kindTitle
@@ -891,6 +910,7 @@ extension Annotation {
         case .blur: String(localized: "Blur")
         case .spotlight: String(localized: "Spotlight")
         case .text: String(localized: "Text")
+        case .note where isCallout: String(localized: "Callout")
         case .note: String(localized: "Note")
         case .counter: String(localized: "Step")
         case .freehand: String(localized: "Pen")
