@@ -584,7 +584,7 @@ final class VideoEditorModel {
             return false
         }
         self.selection = nil
-        guard let cut = project.deleting(range: selection) else {
+        guard let cut = project.removing(gaps: [selection]) else {
             Toast.error("Can't cut all of the video")
             return true
         }
