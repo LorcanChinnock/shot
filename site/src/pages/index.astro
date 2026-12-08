@@ -18,6 +18,9 @@ import gallery from '../../../docs/media/gallery.png';
 
 const release = await latestRelease();
 const install = 'curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash';
+const [major, minor] = release.version.split('.');
+const shortVersion = `${major}.${minor}${release.version.includes('beta') ? ' beta' : ''}`;
+const updated = release.date ? new Date(release.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : undefined;
 
 const icon = {
   area: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5',
@@ -75,7 +78,7 @@ const tools = [
 
 const promises: [string, string][] = [
   ['Nothing leaves your Mac', 'Captures are files in a folder you choose. Shot never uploads them or makes share links.'],
-  ['Shared images stay clean', 'A saved copy never carries hidden layers or the full-size images you placed in it.'],
+  ['Shared images stay clean', 'A saved copy never carries the parts you hid while editing, or the full-size images you placed in it.'],
   ['Updates only when you agree', 'The one time Shot goes online is to check for a new version, and it asks you first.'],
 ];
 
@@ -106,14 +109,16 @@ const software = {
       <h1>A <span class="hl">better</span><br />
         <span class="hero-keys anchor"><kbd class="key big accent press">⇧</kbd><kbd class="key big press">⌘</kbd><kbd class="key big press">4</kbd></span>
       </h1>
-      <p class="lede pop">Shot is a menu bar screenshot app that works with the shortcut you already use, and every capture is ready to paste.</p>
+      <p class="lede pop">Shot is a menu bar app for screenshots and recordings. It works with the shortcut you already use, and every capture is ready to paste.</p>
       <div class="hero-install pop">
         <p>To install Shot, paste this into Terminal:</p>
         <Copy command={install} />
+        <p class="terminal-help">To open Terminal, press <kbd class="key">⌘</kbd><kbd class="key">Space</kbd> and type Terminal.</p>
+        <p class="other-ways"><a href="/docs/troubleshooting/">Didn’t work?</a></p>
         <p class="pill"><span class="badge dark">Free</span>Open source · No account · macOS 15 or later · Apple Silicon and Intel</p>
       </div>
       <ForMacs />
-      <p class="meta">Version {release.version}</p>
+      <p class="meta" title={`Version ${release.version}`}>Version {shortVersion}{updated && `, updated ${updated}`}</p>
     </div>
     <div class="wrap scene-wrap">
       <HeroStage />
@@ -326,7 +331,7 @@ const software = {
       </details>
       <details class="faq">
         <summary>Why does macOS warn me when I open it?</summary>
-        <p>Apple hasn’t notarized Shot. The install command avoids the warning, but a zip downloaded in a browser shows it the first time, and <a href="/docs/get-started/">Get started</a> walks you through it.</p>
+        <p>Apple hasn’t reviewed Shot yet, so macOS warns you about a copy downloaded in a browser. The install command skips that warning. If you see it anyway, <a href="/docs/troubleshooting/">Troubleshooting</a> shows what to click.</p>
       </details>
       <details class="faq">
         <summary>How do I remove it?</summary>
@@ -339,10 +344,15 @@ const software = {
     <div class="wrap">
       <div class="install">
         <h2>Press <span class="cta-keys anchor"><kbd class="key big press">⇧</kbd><kbd class="key big press">⌘</kbd><kbd class="key big press">4</kbd></span>.</h2>
-        <p>Paste this into Terminal. It downloads the latest release, checks it against the release’s checksum and copies Shot into Applications.</p>
+        <p>Paste this into Terminal. It downloads the latest Shot, checks nobody has changed it on the way and copies it into Applications.</p>
         <Copy command={install} />
         <ForMacs />
-        <p class="small">Then click Grant in Shot’s welcome window and turn Shot on under Screen &amp; System Audio Recording. <a href="/docs/get-started/">Get started</a> covers the rest, and you can also <a href="https://github.com/LorcanChinnock/shot/releases/latest">download the zip from GitHub</a>.</p>
+        <ol class="first-steps">
+          <li><span class="counter">1</span><span>Paste the line above into Terminal.</span></li>
+          <li><span class="counter">2</span><span>Click Grant in Shot’s welcome window.</span></li>
+          <li><span class="counter">3</span><span>Turn Shot on under Screen &amp; System Audio Recording.</span></li>
+        </ol>
+        <p class="small"><a href="/docs/get-started/">Get started</a> covers the rest. Stuck? Try <a href="/docs/troubleshooting/">Troubleshooting</a>.</p>
       </div>
     </div>
   </section>
@@ -372,6 +382,11 @@ const software = {
   .hero-install { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 640px); --delay: 450ms; }
   .hero-install > p:first-child { margin: 0; font-size: 15px; color: var(--muted); }
   .hero-install :global(.copy) { width: 100%; text-align: left; }
+  .terminal-help { margin: 0; font-size: 14px; color: var(--muted); }
+  .terminal-help kbd { margin-inline: 0.15em; }
+  .other-ways { margin: 0; font-size: 14px; }
+  .other-ways a { color: var(--muted); text-underline-offset: 3px; }
+  .other-ways a:hover { color: var(--ink); }
   .meta { margin: 0; font-size: 13px; color: var(--tertiary); }
   .scene-wrap { margin-top: 52px; }
   @media (prefers-reduced-motion: no-preference) {
@@ -570,7 +585,10 @@ const software = {
   .cta-keys kbd:nth-of-type(3) { --delay: 240ms; }
   .install > p { margin: 0; max-width: 560px; font-size: 19px; line-height: 1.5; }
   .install :global(.copy) { width: 100%; max-width: 640px; text-align: left; }
-  .install .small { font-size: 14px; max-width: 600px; }
+  .install .small { margin: 0; font-size: 15px; max-width: 600px; }
+  .first-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600; text-align: left; }
+  .first-steps li { display: flex; align-items: center; gap: 10px; max-width: 260px; }
+  .first-steps .counter { flex: none; box-shadow: 0 0 0 2.5px #16161a; }
   .install a { color: inherit; font-weight: 700; }
   .install :global(.for-macs) { justify-content: center; }
 </style>
