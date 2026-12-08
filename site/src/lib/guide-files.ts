@@ -5,9 +5,11 @@ import { parseFrontmatter } from '@astrojs/markdown-remark';
 export const groups = [
   { name: 'Get started', color: 'accent', tone: 'sand' },
   { name: 'Capture', color: 'tag-capture', tone: 'blush' },
-  { name: 'Edit and share', color: 'tag-editor', tone: 'sky' },
+  { name: 'Edit a screenshot', color: 'tag-editor', tone: 'sky' },
+  { name: 'Edit a recording', color: 'tag-editor', tone: 'sky' },
+  { name: 'Organise and share', color: 'tag-gallery', tone: 'sage' },
   { name: 'Reference', color: 'tag-release', tone: 'lilac' },
-  { name: 'Help', color: 'tag-gallery', tone: 'sage' },
+  { name: 'Help', color: 'tertiary', tone: 'sand' },
 ] as const;
 
 export interface GuideFile {

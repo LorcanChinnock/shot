@@ -1,7 +1,7 @@
 ---
 title: Combine images
 summary: "Place more screenshots or images beside yours, crop them, and arrange them on one canvas."
-group: Edit and share
+group: Edit a screenshot
 ---
 
 ![A support ticket with a revenue report placed beside it on one canvas, the report selected with handles at its corners](../../../docs/media/editor-combine.png)

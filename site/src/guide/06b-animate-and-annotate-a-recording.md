@@ -1,12 +1,12 @@
 ---
 title: Animate and annotate a recording
 summary: "Draw arrows, text and blur over a video, animate them with keyframes, and style your clips."
-group: Edit and share
+group: Edit a recording
 ---
 
 ## Draw over the video
 
-1. In the video editor, click **Draw** in the title bar. The drawing tools appear in a column on the left of the video, and a small bar at the top of the video holds the tool's options, as in the [annotation editor](#choose-colours-and-options): rows of colours on the left, and the width or text size, solid, dashed or dotted for a line or arrow, **Smooth** or **As drawn** for the pen, a shape's outlines and a text's alignment on the right, or a blur's amount or a spotlight's strength. **Edit › Reset Style** puts the tool's options back. Clicking **Draw** again hides them.
+1. In the video editor, click **Draw** in the title bar. The drawing tools appear in a column on the left of the video, and a small bar at the top holds the tool's colours and options, as in the [annotation editor](#choose-colours-and-options). Clicking **Draw** again hides them.
 2. Pick a tool and draw, as in the [annotation editor](#annotate-a-screenshot): arrows, shapes, text, blur and more. Text and notes can [mix sizes](#choose-colours-and-options) there too. The hand tool isn't here, and the tools have no letter keys, since the video editor uses those for splitting and playback.
 3. To add a picture, click the image button near the bottom of the column. To crop, click **Crop video** at the bottom, or press <kbd>C</kbd>; when you apply or cancel the crop, you're back on the tool you were using. See [Crop the video](#crop-the-video).
 
@@ -60,7 +60,7 @@ The annotation and picture lanes above the main track are the layers, topmost fi
 - **Move to another lane:** drag an annotation or an imported clip up or down. Drop it between lanes, or on a lane that's locked, taken at that time or holds the other kind, and it gets a new lane of its own.
 - **Move up or down:** <kbd>⌘]</kbd> and <kbd>⌘[</kbd> move the selection a lane up or down, and <kbd>⌥⌘]</kbd> and <kbd>⌥⌘[</kbd> to the top or bottom.
 - **Rename:** double-click an annotation's label, or right-click it and choose **Rename**, as in the annotation editor's [Layers](#layers). The name is kept with the project and never drawn in the video.
-- **Lock, hide, mute or delete:** right-click a lane, or point at its left edge for the same buttons. A locked lane is left alone by **Split**, **Cut**, **Trim idle**, **Cut pauses**, a speed change and new annotations, so use it for anything that should stay put, such as music under the whole video. The video and its own sound are always cut, and so is an added video whose picture or sound is on a lane that isn't locked, so the two never drift apart.
+- **Lock, hide, mute or delete:** right-click a lane, or point at its left edge for the same buttons. Cuts, trims and speed changes leave a locked lane alone, so lock anything that should stay put, such as music under the whole video. The video and its own sound are always cut together, so they never drift apart, and so is an added video unless both its picture and sound lanes are locked.
 
 ## Style clips and annotations
 

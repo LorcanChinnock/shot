@@ -1,7 +1,7 @@
 ---
 title: Export a video or GIF
 summary: "Export an MP4 or a GIF at the size, frame rate and speed you want, and reopen the edit later."
-group: Edit and share
+group: Edit a recording
 ---
 
 ![The video editor with the Export panel open on the right: the drawing tools beside the video, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button](../../../docs/media/video-editor.png)

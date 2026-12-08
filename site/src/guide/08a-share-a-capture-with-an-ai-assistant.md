@@ -1,7 +1,7 @@
 ---
 title: Share a capture with an AI assistant
 summary: "Paste a marked-up screenshot into Claude or ChatGPT, or copy its path for an assistant that can open files."
-group: Edit and share
+group: Organise and share
 ---
 
 AI assistants like Claude and ChatGPT take a pasted screenshot, and your arrows and boxes show them where to look.

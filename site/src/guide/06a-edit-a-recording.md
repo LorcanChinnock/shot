@@ -1,10 +1,16 @@
 ---
 title: Edit a recording
 summary: "Trim, cut, split, crop and add clips to a recording, then save it."
-group: Edit and share
+group: Edit a recording
 ---
 
 ![The video editor timeline with a Best day label and an arrow on their own lanes above the clip, and the mark where a 4-second cut was made](../../../docs/media/video-timeline.png)
+
+## The short version
+
+1. Hover the recording's [Quick Access](#quick-access) card and click the scissors, **Edit Video**.
+2. Drag the yellow handles at either end of the timeline to trim it, or click **Trim idle** to cut the waiting at the start and end.
+3. Click **Export** at the top right to save it as an MP4 or a GIF. See [Export a video or GIF](#export-a-video-or-gif).
 
 ## Open the video editor
 
@@ -14,7 +20,11 @@ group: Edit and share
 
 ## Play and move around
 
-Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Cut pauses**, **Zoom on clicks**, **Add media**, **Voiceover** and **Captions**, and zoom at the right. Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations add **Draw** or **Text** lanes above the video, captions add a **Captions** lane, and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it. With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches, and with VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track. VoiceOver also reads each clip, annotation, keyframe and cut on the timeline with its times, and selects a clip or keyframe when you press it.
+Under the video, the controls area shows **Play**, the playhead's time and the edit's length ("0:02.40 / 0:10.50"), then **Split**, **Cut**, **Trim idle**, **Cut pauses**, **Zoom on clicks**, **Add media**, **Voiceover** and **Captions**, and zoom at the right.
+
+Under that is the timeline: a ruler, then each lane with its name on the left. A plain recording has a **Video** lane and, if it has sound, a **Sound** lane. Annotations, captions and added files add lanes of their own. Hover over a lane's name to lock it, hide it or mute it.
+
+With keyboard navigation on, <kbd>Tab</kbd> reaches the same switches. With VoiceOver they're in the actions for the lane's name, along with **Delete Track** for an added track, and VoiceOver reads each clip, annotation, keyframe and cut with its times.
 
 | Press | To |
 |---|---|
@@ -141,7 +151,8 @@ Each drag is one undo step.
 
 Cropping looks and works as it does when you [crop a screenshot](#crop). What's cropped off fades into the background, and the crop has a thirds grid and dark handles on its corners and sides (light ones in Dark Mode). Drag a handle to resize the crop or drag inside it to move it, and hold <kbd>Shift</kbd> to keep its shape. From the keyboard, the arrow keys move the crop and <kbd>⌥</kbd> with the arrow keys resizes it, with <kbd>Shift</kbd> for a point at a time, and VoiceOver reads the size it keeps and has the same moves as actions. A crop of a turned clip turns with it. The bar under the video holds **Aspect** (Free, 1:1, 4:3 or 16:9), the size the crop keeps in pixels, **Reset**, **Cancel** and **Crop**. **Reset** or <kbd>Delete</kbd> shows everything again. <kbd>Return</kbd> or **Crop** applies the crop as one undo step, and <kbd>Esc</kbd> or **Cancel** leaves it as it was.
 
-- **Cropping the video changes its size.** Cropping off the menu bar of a 1920 × 1080 recording gives a smaller video, not a scaled-up one, and MP4 and GIF exports come out at the cropped size. Sizes round down to even numbers. With nothing selected, the Inspector shows the size under **Frame**, and **Reset** at the top of the panel takes the crop off.
+- **Cropping the video changes its size.** Cropping off the menu bar of a 1920 × 1080 recording gives a smaller video, not a scaled-up one, and exports come out at the cropped size.
+- With nothing selected, the Inspector shows the size under **Frame**, and **Reset** at the top of the panel takes the crop off.
 - **A cropped clip** still moves, scales and turns as a whole, about the middle of its whole picture, and its corners, shadow and border follow the cropped edge. **Reset Crop** in the Inspector shows all of it again.
 
 > [!TIP]
