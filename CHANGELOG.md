@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.7.0-beta.104](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.103...v0.7.0-beta.104) (2026-12-08)
+
+
+### Features
+
+* **capture:** show microphone and camera switches on the capture bar ([#1544](https://github.com/LorcanChinnock/shot/issues/1544)) ([cb4a228](https://github.com/LorcanChinnock/shot/commit/cb4a228bc6e84239a1db14ff15bcb2067539a4ab))
+* **editor:** store a callout's pointer tip and draw it in ShotCore ([#1565](https://github.com/LorcanChinnock/shot/issues/1565)) ([c13affb](https://github.com/LorcanChinnock/shot/commit/c13affb7ddb28afaf91dc1beeca4901f75783386))
+* **video-editor:** change the speed of part of a recording ([#1552](https://github.com/LorcanChinnock/shot/issues/1552)) ([751dc16](https://github.com/LorcanChinnock/shot/commit/751dc167df164c4dd0d4f4cde34da11acb3b78d1))
+* **video-editor:** clean up background noise in voiceovers ([#1551](https://github.com/LorcanChinnock/shot/issues/1551)) ([2695958](https://github.com/LorcanChinnock/shot/commit/26959582d4f8c7a87d768759d3f1b013789cf215))
+* **video-editor:** clear out voiceover takes nothing uses any more ([#1545](https://github.com/LorcanChinnock/shot/issues/1545)) ([9c4d6ea](https://github.com/LorcanChinnock/shot/commit/9c4d6ead8c5c60e6fa45a28211ae2b5c3d0c8a8c))
+* **video-editor:** cut long pauses out of speech ([#1549](https://github.com/LorcanChinnock/shot/issues/1549)) ([52ec1ec](https://github.com/LorcanChinnock/shot/commit/52ec1ec2902d7e4b4655019c0ee26ad6396a3d72))
+* **video-editor:** let Trim idle work after any edit ([#1546](https://github.com/LorcanChinnock/shot/issues/1546)) ([1f954ef](https://github.com/LorcanChinnock/shot/commit/1f954ef5bdf33a8c65e334ef5f898e07b455c6bb))
+* **video-editor:** lower the video's sound while a voiceover plays ([#1547](https://github.com/LorcanChinnock/shot/issues/1547)) ([7175df3](https://github.com/LorcanChinnock/shot/commit/7175df3854f696555ea7defb1f58e16cf0d9d5bf))
+* **video-editor:** make captions from speech, on your Mac ([#1550](https://github.com/LorcanChinnock/shot/issues/1550)) ([0958915](https://github.com/LorcanChinnock/shot/commit/0958915d6555240209f83a0fc489208b1ecfee35))
+* **video-editor:** record a voiceover while editing a recording ([#1542](https://github.com/LorcanChinnock/shot/issues/1542)) ([7b63fc7](https://github.com/LorcanChinnock/shot/commit/7b63fc71a24387630c0558dec78f490ad2100815))
+* **video-editor:** zoom in on clicks ([#1548](https://github.com/LorcanChinnock/shot/issues/1548)) ([a7ded8a](https://github.com/LorcanChinnock/shot/commit/a7ded8adafb54654a3bd709ecb1c3a2cba702161))
+
+
+### Bug Fixes
+
+* **text:** read text and reset Screen Recording off the main actor and the Swift pool ([#1528](https://github.com/LorcanChinnock/shot/issues/1528)) ([9377ef5](https://github.com/LorcanChinnock/shot/commit/9377ef5bf497a80f8a5dc8ca1ba6d2d031b3c672))
+* **video-editor:** make cuts, Trim idle, pauses and speed treat every lane the same way ([#1560](https://github.com/LorcanChinnock/shot/issues/1560)) ([13d15a6](https://github.com/LorcanChinnock/shot/commit/13d15a64eb263af5d093626fd74218917776c610))
+* wait on real signals instead of guessed delays ([#1529](https://github.com/LorcanChinnock/shot/issues/1529)) ([ddd135c](https://github.com/LorcanChinnock/shot/commit/ddd135c3560db46a7b5d5ceba07a55b33f40b56c))
+
 ## [0.7.0-beta.103](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.102...v0.7.0-beta.103) (2026-11-29)
 
 
