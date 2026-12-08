@@ -104,13 +104,14 @@ const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
   .guide-article { display: grid; gap: 22px; }
   .prose .guide-body { display: grid; gap: 22px; min-width: 0; color: var(--ink); --reveal-end: cover 20%; }
   .prose .guide-body > * { margin: 0; min-width: 0; }
+  .prose .guide-body > :is(p, ul), .prose .guide-body .callout > p { max-width: var(--measure); }
 
   .prose .guide-body .page-head { display: grid; gap: 12px; }
   .prose .guide-body .page-head > * { margin: 0; }
   .prose .guide-body .meta { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--tertiary); }
   .prose .guide-body .meta .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px rgb(22 22 26 / 0.2); }
   .prose .guide-body .meta .time { font-weight: 500; }
-  .prose .guide-body .lede { margin: 0; max-width: 40em; }
+  .prose .guide-body .lede { margin: 0; max-width: var(--measure); }
 
   .prose .guide-body h2 { margin: 18px 0 0; padding: 0; border: 0; line-height: 1.15; scroll-margin-top: 24px; }
   .prose .guide-body h3 { margin: 8px 0 0; font-size: 21px; }

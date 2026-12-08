@@ -55,6 +55,7 @@
   --radius-card: 18px;
   --radius-ink: 20px;
   --radius-panel: 26px;
+  --measure: 34em;
   --shadow: 4px;
   --ink-ring: 0 0 0 2px var(--line);
   --ink-drop: 0 4px 0 var(--line);
@@ -133,7 +134,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; line-height: 1.05; m
 h1 { font-size: clamp(36px, 4.6vw, 56px); letter-spacing: -0.04em; line-height: 1.02; }
 h2 { font-size: 30px; letter-spacing: -0.03em; }
 h3 { letter-spacing: -0.015em; }
-p { text-wrap: pretty; }
+p, li { text-wrap: pretty; }
 code, kbd { font-family: var(--mono); }
 .lede { font-size: 20px; line-height: 1.5; color: var(--muted); }
 
@@ -336,6 +337,39 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
 .marquee > ul { flex: none; display: flex; width: max-content; margin: 0; padding: 0; list-style: none; }
 .marquee li { padding-right: 36px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 
+.motion-toggle {
+  display: inline-grid; place-items: center;
+  width: 34px; height: 34px; padding: 0;
+  color: var(--band-text); background: var(--band);
+  border: 0; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(237 235 230 / 0.35), -22px 0 10px var(--band), 22px 0 0 var(--band);
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.motion-toggle[hidden] { display: none; }
+.motion-toggle:hover { background: color-mix(in srgb, var(--band), var(--band-text) 14%); }
+.motion-toggle svg { fill: currentColor; }
+.motion-toggle .when-still, .motion-toggle[aria-pressed="true"] .when-moving { display: none; }
+.motion-toggle[aria-pressed="true"] .when-still { display: block; }
+
+.loop-host { position: relative; }
+.loop-toggle {
+  position: absolute; right: 12px; bottom: 12px; z-index: 1;
+  display: grid; place-items: center;
+  width: 36px; height: 36px; padding: 0;
+  color: #fff; background: rgb(22 22 26 / 0.72);
+  border: 0; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.5), 0 4px 12px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.loop-toggle:hover { background: rgb(22 22 26 / 0.9); }
+.loop-toggle:focus-visible { outline: 2.5px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4.5px #16161a; }
+.loop-toggle svg { fill: currentColor; }
+
+.still *, .still *::before, .still *::after { animation-iteration-count: 1 !important; }
+.still .marquee > ul { animation-play-state: paused !important; }
+
 .wrap { width: min(1240px, 100% - 32px); margin-inline: auto; }
 .narrow { width: min(760px, 100% - 32px); margin-inline: auto; }
 .wide .wrap { width: min(1360px, 100% - 32px); }
@@ -433,7 +467,10 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .prose .code .copy-code { position: absolute; top: 8px; right: 8px; min-height: 30px; padding: 3px 10px; font-size: 13px; border-radius: 8px; opacity: 0; }
 .prose .code .copy-code[hidden] { display: none; }
 .prose .code:hover .copy-code, .prose .code .copy-code:focus-visible, .prose .code .copy-code.done { opacity: 1; }
-@media (hover: none) { .prose .code .copy-code { opacity: 1; } }
+@media (hover: none) {
+  .prose .code { display: grid; gap: 8px; }
+  .prose .code .copy-code { position: static; justify-self: end; min-height: 36px; opacity: 1; }
+}
 .prose .code .copy-code.done { color: #16161a; background: var(--copied); }
 
 .prose kbd { min-width: 1.7em; padding: 0 0.4em; font-size: 0.86em; line-height: 1.5; border-radius: 6px; }
@@ -455,6 +492,10 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 .prose .callout-tip .callout-label { color: var(--note-heading); }
 .prose .callout-note { background: #dcebf7; color: #173e73; box-shadow: inset 0 0 0 1px rgb(29 95 184 / 0.18); }
 .prose .callout-note .callout-label { color: #1d5fb8; }
+@media (prefers-color-scheme: dark) {
+  .prose .callout-note { background: color-mix(in srgb, #4a8fe0 16%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1px rgb(120 170 240 / 0.3); }
+  .prose .callout-note .callout-label { color: #8db9f2; }
+}
 .prose .callout-warning { background: color-mix(in srgb, var(--record) 12%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--record) 35%, transparent); }
 .prose .callout-warning .callout-label { color: var(--red-text); }
 .prose .callout a, .prose .callout code { color: inherit; }
@@ -478,7 +519,7 @@ section { padding-block: clamp(48px, 8vw, 96px); }
   kbd.key.press { animation: key-press 4s var(--delay, 0ms) infinite; }
   kbd.key.press.down { animation: none; }
   .marquee > ul { animation: marquee var(--marquee, 32s) linear infinite; }
-  .marquee:hover > ul { animation-play-state: paused; }
+  .marquee:hover > ul, .marquee:focus-within > ul { animation-play-state: paused; }
 
   .prose ol > li::before { animation: pop var(--pop) 150ms both; }
 
@@ -514,6 +555,7 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 @keyframes rise { from { opacity: 0; transform: translateY(36px); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .motion-toggle { display: none; }
   *, *::before, *::after { transition-property: opacity, color, background-color, box-shadow !important; transition-duration: 120ms !important; }
   .tilt:hover, .tilt:focus-within, .tilt.steady:hover, .tilt.steady:focus-within { transform: rotate(var(--tilt, -1.2deg)); }
   a.card:hover, kbd.key:hover, .prose kbd:hover, kbd.key.down, .prose kbd.down, .go:hover::after, .brand:hover img { transform: none; }

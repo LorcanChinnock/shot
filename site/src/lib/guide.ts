@@ -45,7 +45,7 @@ function mediaLoop(file: string, rest: string): string | undefined {
   const size = webpSize(poster);
   const label = /\salt="([^"]*)"/.exec(rest)?.[1] ?? '';
   const dims = size ? ` width="${Math.round(size[0] / 2)}" height="${Math.round(size[1] / 2)}"` : '';
-  return `<video class="loop" autoplay muted loop playsinline disablepictureinpicture preload="none" poster="/media/${name}.webp"${dims} aria-label="${label}"><source src="/media/${name}.webm" type="video/webm"><source src="/media/${name}.mp4" type="video/mp4"></video>`;
+  return `<video class="loop" muted loop playsinline disablepictureinpicture preload="none" poster="/media/${name}.webp"${dims} aria-label="${label}"><source src="/media/${name}.webm" type="video/webm"><source src="/media/${name}.mp4" type="video/mp4"></video>`;
 }
 
 function mediaImage(match: string, file: string, rest: string, first: boolean) {
