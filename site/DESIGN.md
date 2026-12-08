@@ -13,7 +13,7 @@ The website is Shot's, so it uses Shot's design system. The values come from the
 - Dark: the app's dark neutrals (page `#1C1C1F`, cards `#2C2C30`, raised fills `#3A3A3F`), off-white text and the dark accent `#F2CC4A`. Ink outlines and drops go near-black (`#050507`). The Website boards are drawn in light only, so this follows the app until a dark board exists.
 - Yellow is the only accent. Text on it is near-black in both themes (`--on-accent`).
 - Five pastel panels (sand, lilac, sky, blush, sage) sit behind product shots, never behind text alone. In dark they're mixed into the card colour so they don't glare.
-- Sticky notes, the guide's callouts and the changelog's scope tags keep their light colours in dark, like paper.
+- Sticky notes, the guide's callouts (except the Note, which gets a dark blue tint) and the changelog's scope tags keep their light colours in dark, like paper.
 - One dark band (`#16161A`) holds the install command, the scrolling strip and dark cards.
 - There is no backdrop: the coloured blobs and dot grid are gone.
 
