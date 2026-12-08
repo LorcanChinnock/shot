@@ -129,6 +129,10 @@ const software = {
           ))}
         </ul>
       ))}
+      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false" aria-label="Pause animations" hidden>
+        <svg class="when-moving" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+        <svg class="when-still" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+      </button>
     </div>
   </div>
 
@@ -378,9 +382,10 @@ const software = {
     position: relative; overflow-x: clip; overflow-y: visible;
     margin-block: calc(-1 * min(16px, 1.4vw)) calc(1.4vw + 8px);
   }
-  .band { margin-inline: -40px; padding: 18px 0; border-radius: 0; rotate: -1.6deg; transform: none; box-shadow: 0 10px 30px rgb(22 22 26 / 0.2); }
+  .band { position: relative; margin-inline: -40px; padding: 18px 0; border-radius: 0; rotate: -1.6deg; transform: none; box-shadow: 0 10px 30px rgb(22 22 26 / 0.2); }
   .band li { display: flex; align-items: center; gap: 10px; padding-right: 44px; font-size: 17px; font-weight: 700; }
-  .band svg { fill: none; stroke: var(--icon); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .band .motion-toggle { position: absolute; right: 54px; top: 50%; translate: 0 -50%; }
+  .band li svg { fill: none; stroke: var(--icon); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
   section:not(.hero) { padding-block: clamp(56px, 8vw, 120px) clamp(24px, 3vw, 40px); }
 

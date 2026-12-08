@@ -20,7 +20,7 @@ const toc = headings.filter((h) => h.depth === 2);
   {guide ? (
     <div id="top" class="wrap guide-layout">
       <nav class="guide-pages" aria-label="Guide pages">
-        <details open>
+        <details>
           <summary>Guide pages</summary>
           {pageGroups.map(({ group, color, links }) => (
             <div class="group" style={color ? `--dot: var(--${color})` : undefined}>
@@ -37,7 +37,7 @@ const toc = headings.filter((h) => h.depth === 2);
         <div class="guide-rail">
           {toc.length > 0 && (
             <nav class="on-page" aria-label="On this page">
-              <details open>
+              <details>
                 <summary>On this page</summary>
                 <ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
               </details>
@@ -86,6 +86,7 @@ const toc = headings.filter((h) => h.depth === 2);
     summary { list-style: none; pointer-events: none; }
     summary::-webkit-details-marker { display: none; }
     .guide-pages summary { display: none; }
+    .guide-layout details::details-content { content-visibility: visible; block-size: auto; }
     .on-page summary { min-height: 0; padding: 0 12px; margin-bottom: 8px; font-size: 12.5px; }
   }
 
@@ -97,6 +98,8 @@ const toc = headings.filter((h) => h.depth === 2);
   .guide-pages a:hover { background: var(--hover); }
   .guide-pages a[aria-current] { font-weight: 700; color: var(--on-accent); background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--line), 0 2px 0 var(--line); }
   @media (max-width: 999px) {
+    .guide-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .guide-article, .guide-layout:not(:has(.guide-rail)) .guide-pages, .guide-layout > :has(details[open]) { grid-column: 1 / -1; }
     .guide-pages ul { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     .group + .group { margin-top: 14px; }
   }
@@ -113,10 +116,11 @@ const toc = headings.filter((h) => h.depth === 2);
 <style is:global>
   .prose.longform-article { display: grid; gap: 22px; padding: 0; font-size: 16.5px; line-height: 1.65; }
   .prose.longform-article > * { margin: 0; min-width: 0; }
+  .prose.longform-article > :is(p, ul) { max-width: var(--measure); }
   .prose.longform-article .longform-head { display: grid; gap: 12px; }
   .prose.longform-article .longform-head > * { margin: 0; }
   .prose.longform-article .longform-meta { font-size: 13px; font-weight: 700; color: var(--tertiary); }
-  .prose.longform-article .longform-head .lede { max-width: 40em; }
+  .prose.longform-article .longform-head .lede { max-width: var(--measure); }
   .prose.longform-article h2 { margin: 18px 0 0; padding: 0; border: 0; line-height: 1.15; scroll-margin-top: 24px; }
   .prose.longform-article h2 + * { margin-top: -8px; }
   .prose.longform-article ul { display: grid; gap: 10px; margin: 0; }

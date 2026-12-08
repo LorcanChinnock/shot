@@ -13,13 +13,13 @@ The website is Shot's, so it uses Shot's design system. The values come from the
 - Dark: the app's dark neutrals (page `#1C1C1F`, cards `#2C2C30`, raised fills `#3A3A3F`), off-white text and the dark accent `#F2CC4A`. Ink outlines and drops go near-black (`#050507`). The Website boards are drawn in light only, so this follows the app until a dark board exists.
 - Yellow is the only accent. Text on it is near-black in both themes (`--on-accent`).
 - Five pastel panels (sand, lilac, sky, blush, sage) sit behind product shots, never behind text alone. In dark they're mixed into the card colour so they don't glare.
-- Sticky notes, the guide's callouts and the changelog's scope tags keep their light colours in dark, like paper.
+- Sticky notes, the guide's callouts (except the Note, which gets a dark blue tint) and the changelog's scope tags keep their light colours in dark, like paper.
 - One dark band (`#16161A`) holds the install command, the scrolling strip and dark cards.
 - There is no backdrop: the coloured blobs and dot grid are gone.
 
 ## Type
 
-System fonts: SF Pro on a Mac, which is what Shot itself uses. Headings are black weight (900) with tight tracking: H1 `clamp(36px, 4.6vw, 56px)`, H2 30px. The landing page's hero alone is bigger, `clamp(52px, 8.5vw, 112px)`, as the board draws it. Body text is 16.5px at 1.65 and the lede 20px. Code and commands are SF Mono. The one web font is Caveat, self-hosted in `public/fonts/` under the SIL Open Font License, and it's used for sticky notes only, never for text you need to read.
+System fonts: SF Pro on a Mac, which is what Shot itself uses. Headings are black weight (900) with tight tracking: H1 `clamp(36px, 4.6vw, 56px)`, H2 30px. The landing page's hero alone is bigger, `clamp(52px, 8.5vw, 112px)`, as the board draws it. Body text is 16.5px at 1.65 and the lede 20px. Paragraphs and lists in the guide and long-form pages stop at `--measure` (34em), so a line stays under about 75 characters; screenshots, tables and step cards keep the full column. Code and commands are SF Mono. The one web font is Caveat, self-hosted in `public/fonts/` under the SIL Open Font License, and it's used for sticky notes only, never for text you need to read.
 
 ## Shape
 
@@ -43,10 +43,10 @@ All of them are classes in `src/styles/global.css`, so each page uses them witho
 - **Footer**: the product with a line about it, then Product, Help and Project columns, stacking to one on a phone. It ends with the "LC_" mark and "Made by Lorcan Chinnock", linked to lorcanchinnock.com, in Shot's ink with the underscore in yellow, and "Not affiliated with Apple."
 - **Guide** (`layouts/Prose.astro` and `pages/docs/[page].astro`, from the board **Site · guide page**): three columns in the 1360px container.
   - Left: the pages under their groups, each group with a colour marker (Get started the accent, Capture `--tag-capture`, Edit and share `--tag-editor`, Reference `--tag-release`, Help `--tag-gallery`). The current page is a yellow ink chip.
-  - Middle: the group and reading time, the title with the highlighter under its last word, and the lede. Screenshots sit on the group's pastel panel (sand, blush, sky, lilac, sage, as on the social cards). Steps are white cards on red counter badges. The Tip is a tilted sticky note, the Note a blue callout and Watch out a red one. Tables are quiet cards, with an ink outline when the first column holds key caps. The first column doesn't wrap, except under 560px, where a long key description would push the Action column out of sight. The page ends with a GitHub link for reporting a gap, an edit link, and the previous and next pages, where Next is the yellow ink card.
+  - Middle: the group and reading time, the title with the highlighter under its last word, and the lede. Screenshots sit on the group's pastel panel (sand, blush, sky, lilac, sage, as on the social cards). Steps are white cards on red counter badges. The Tip is a tilted sticky note, the Note a blue callout (a dark blue tint in dark mode) and Watch out a red one. Tables are quiet cards, with an ink outline when the first column holds key caps. The first column doesn't wrap, except under 560px, where a long key description would push the Action column out of sight. The page ends with a GitHub link for reporting a gap, an edit link, and the previous and next pages, where Next is the yellow ink card.
   - Right: "On this page", with the section you're reading marked in red, and a dark "Try it now" card with ⇧⌘4 or ⇧⌘5 on pages about screenshots or recordings.
-  - The search is in the header, opens its results under the field, and takes `/` to focus. Code blocks have a Copy button that says Copied ✓ in green, or "Press ⌘C" with the code selected.
-  - Between 1000 and 1280px "On this page" moves under the page list. Under 1000px both lists become cards that open, above the article, and the "Try it now" card is hidden.
+  - The search is in the header, opens its results under the field, and takes `/` to focus. Code blocks have a Copy button that says Copied ✓ in green, or "Press ⌘C" with the code selected. It shows on hover in the code's corner, and on touch screens it sits under the code so it never covers the command.
+  - Between 1000 and 1280px "On this page" moves under the page list. Under 1000px both lists become cards that open, side by side above the article; an open one takes the full width. The "Try it now" card is hidden.
 
 - **Changelog** (`pages/changelog/index.astro` and `components/ChangelogRelease.astro`, from the board **Site · changelog**): "What's new" with the highlighter under "new", an RSS feed link, and Everything, New and Fixes filters. The filters are radio labels styled as one segmented control, and `:has()` hides the other entries, so they need no script.
   - Each release is a row on a timeline: the version in SF Mono with its date on the left, beside a dot on a grey line, and its changes in a card on the right. The latest has the ink outline, a pulsing red dot and the Latest badge. The rest are quiet cards. Under 760px the version and date sit in a row above the card.
@@ -66,7 +66,7 @@ Every token is in `global.css` and listed in the spec:
 - **Sweep**, 700ms: the highlighter draws under its word.
 - **Draw**, 500ms ease-out: an arrow draws towards what it points at, then its head appears.
 - **Rise** (`.reveal`): sections fade up 36px as they enter, on a CSS scroll timeline, finishing at `cover 28%` unless `--reveal-end` says otherwise. The guide adds `.reveal` to its screenshots, steps, callouts, tables and code (`rehypeReveal` in `src/lib/guide.ts`) and ends them at `cover 20%`.
-- **Ambient** loops: key caps press in turn (`kbd.key.press`), and any key cap presses down while the reader holds that key (`.down`, set by a script in `Base.astro`), the counter pulses (`.counter.pulse`), notes wobble (`.note.wobble`), things float (`.float`), and the band scrolls (`.marquee`, 32s, paused on hover).
+- **Ambient** loops: key caps press in turn (`kbd.key.press`), and any key cap presses down while the reader holds that key (`.down`, set by a script in `Base.astro`), the counter pulses (`.counter.pulse`), notes wobble (`.note.wobble`), things float (`.float`), and the band scrolls (`.marquee`, 32s, paused on hover or keyboard focus). Loops that last longer than 5 seconds can be stopped: the band has a round pause button at its right end (`.motion-toggle`, `scripts/motion.ts`) that ends every ambient loop on its rest frame and pauses the videos, and the choice is remembered on every page. Each video has its own pause button in its corner (`.loop-toggle`, added by `scripts/loops.ts`). Videos load only when they come near the screen. The changelog's red dot pulses twice and stops.
 - **Hover**, 350ms: tilted cards straighten and lift 4px. Screenshots keep their angle and lift 3px with a deeper shadow.
 - **Page transitions** are the browser's own cross-document view transitions: the header stays put and the page fades through.
 
@@ -82,7 +82,7 @@ The page needs no animation script, and a browser without scroll timelines or vi
 - No cards with one thick coloured edge (a coloured stripe along the top or side). It's a stock look that reads as generated. Colour a card with a fill, a badge or a button instead. `scripts/lint.sh` rejects `border-top-color` and its kin, and an accent or other colour on a one-edge border.
 - No gradient washes or coloured backdrops behind the page.
 - Handwriting appears in sticky notes only.
-- No script where CSS will do. The only scripts are the copy buttons, search, the loops' play/pause, the guide's "On this page" marker and closing the phone menu with Escape.
+- No script where CSS will do. The only scripts are the copy buttons, search, the loops' play/pause and the pause-motion button, the guide's "On this page" marker and closing the phone menu with Escape.
 - No analytics or third-party requests, so the Content-Security-Policy in `public/_headers` stays at `'self'`. Fonts are self-hosted.
 - Phone width works: 16px side gutters and no sideways scrolling.
 - Copy speaks to the quick sharer first. Technical words (JSON, URL scheme) stay in the reference pages.

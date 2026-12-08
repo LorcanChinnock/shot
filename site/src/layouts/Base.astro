@@ -163,6 +163,10 @@ const footer: { title: string; links: [string, string][] }[] = [
     </footer>
 
     <script>
+      import '../scripts/motion.ts';
+    </script>
+
+    <script>
       const menu = document.querySelector<HTMLDetailsElement>('.site-header .menu');
       if (menu) {
         menu.addEventListener('keydown', (event) => {
