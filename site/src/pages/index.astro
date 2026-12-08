@@ -114,12 +114,7 @@ const software = {
         <p>To install Shot, paste this into Terminal:</p>
         <Copy command={install} />
         <p class="terminal-help">To open Terminal, press <kbd class="key">⌘</kbd><kbd class="key">Space</kbd> and type Terminal.</p>
-        <div class="other-ways">
-          <a class="button small secondary" href={release.zip}>Download for Mac</a>
-          <a href="/docs/get-started/#download-the-app">macOS asks you to confirm it once</a>
-          <span aria-hidden="true">·</span>
-          <a href="/docs/troubleshooting/">Didn’t work?</a>
-        </div>
+        <p class="other-ways"><a href="/docs/troubleshooting/">Didn’t work?</a></p>
         <p class="pill"><span class="badge dark">Free</span>Open source · No account · macOS 15 or later · Apple Silicon and Intel</p>
       </div>
       <ForMacs />
@@ -336,7 +331,7 @@ const software = {
       </details>
       <details class="faq">
         <summary>Why does macOS warn me when I open it?</summary>
-        <p>Apple hasn’t reviewed Shot yet, so macOS asks you to confirm the app the first time you open a copy downloaded in a browser. <a href="/docs/get-started/#download-the-app">Get started</a> shows you where. Installing with the Terminal command skips the warning.</p>
+        <p>Apple hasn’t reviewed Shot yet, so macOS warns you about a copy downloaded in a browser. The install command skips that warning. If you see it anyway, <a href="/docs/troubleshooting/">Troubleshooting</a> shows what to click.</p>
       </details>
       <details class="faq">
         <summary>How do I remove it?</summary>
@@ -353,7 +348,7 @@ const software = {
         <Copy command={install} />
         <ForMacs />
         <ol class="first-steps">
-          <li><span class="counter">1</span><span>Paste the line above, or <a href={release.zip}>download Shot</a>.</span></li>
+          <li><span class="counter">1</span><span>Paste the line above into Terminal.</span></li>
           <li><span class="counter">2</span><span>Click Grant in Shot’s welcome window.</span></li>
           <li><span class="counter">3</span><span>Turn Shot on under Screen &amp; System Audio Recording.</span></li>
         </ol>
@@ -389,9 +384,9 @@ const software = {
   .hero-install :global(.copy) { width: 100%; text-align: left; }
   .terminal-help { margin: 0; font-size: 14px; color: var(--muted); }
   .terminal-help kbd { margin-inline: 0.15em; }
-  .other-ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; margin-top: 4px; font-size: 14px; color: var(--muted); }
-  .other-ways a:not(.button) { color: var(--muted); text-underline-offset: 3px; }
-  .other-ways a:not(.button):hover { color: var(--ink); }
+  .other-ways { margin: 0; font-size: 14px; }
+  .other-ways a { color: var(--muted); text-underline-offset: 3px; }
+  .other-ways a:hover { color: var(--ink); }
   .meta { margin: 0; font-size: 13px; color: var(--tertiary); }
   .scene-wrap { margin-top: 52px; }
   @media (prefers-reduced-motion: no-preference) {

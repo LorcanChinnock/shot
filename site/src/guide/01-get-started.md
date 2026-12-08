@@ -6,11 +6,7 @@ group: Get started
 
 ## Install Shot
 
-Shot needs macOS 15 or later. There are two ways to install it. Pasting one line into Terminal is quickest, and macOS doesn't ask you to confirm the app. Downloading works like any other app, with one extra step the first time.
-
-### Paste one line in Terminal
-
-Terminal is the Mac's app for typing commands. To open it, press <kbd>⌘Space</kbd>, type Terminal and press Return.
+Shot needs macOS 15 or later, and you install it with one line in Terminal, the Mac's app for typing commands. To open Terminal, press <kbd>⌘Space</kbd>, type Terminal and press Return.
 
 Paste this line into Terminal and press Return. It downloads the latest Shot, checks nobody has changed it on the way, copies it into Applications and opens it:
 
@@ -18,9 +14,9 @@ Paste this line into Terminal and press Return. It downloads the latest Shot, ch
 curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash
 ```
 
-### Download the app
+## If you downloaded the zip instead
 
-Download the zip from the [latest release](https://github.com/LorcanChinnock/shot/releases/latest), open it, and move **Shot.app** to Applications. Apple hasn't reviewed Shot yet, so macOS asks you to confirm it the first time you open it:
+If you downloaded the zip from the [latest release](https://github.com/LorcanChinnock/shot/releases/latest), unzip it and move **Shot.app** to Applications. Apple hasn't reviewed Shot yet, so macOS checks a browser download and asks you to confirm it once:
 
 1. Open Shot from Applications. macOS says it can't verify Shot. Click **Done**.
 2. Open **System Settings › Privacy & Security**, scroll down to the message about Shot, and click **Open Anyway**.
