@@ -1,7 +1,7 @@
 ---
 title: Organise your captures
 summary: "Group captures into folders that nest inside each other, tag them in the gallery, then filter by folder or tag."
-group: Edit and share
+group: Organise and share
 ---
 
 The [gallery](#open-the-gallery) can keep captures in folders and tag them, for example by client, bug or project. Nothing changes until you make a folder or add a tag. Taking a screenshot never asks you where it goes.

@@ -1,7 +1,7 @@
 ---
 title: Crop and arrange
 summary: "Crop a screenshot, reorder and hide your marks in Layers, and grow or trim the canvas."
-group: Edit and share
+group: Edit a screenshot
 ---
 
 ![The annotation editor in crop mode: the area outside the crop faded into the canvas, handles on the crop's corners and edges, and a bar at the bottom of the canvas with Aspect set to Free, the size, Reset, Cancel and Crop](../../../docs/media/editor-crop.png)

@@ -1,7 +1,7 @@
 ---
 title: Find your captures
 summary: "Browse, search, filter and reopen everything in your save folder in the gallery."
-group: Edit and share
+group: Organise and share
 ---
 
 ![The gallery searching for SPRING20, which finds the two ticket screenshots by the text in them, with the Bugs and Reports folders in the sidebar](../../../docs/media/gallery.png)
@@ -17,7 +17,8 @@ It shows every image, movie and GIF in your save folder and the folders inside i
 ## Search, filter and sort
 
 - **Filter** by picking **All Captures**, **Screenshots**, **Recordings** or **GIFs** under Library in the sidebar. Each shows how many captures it holds.
-- **Search** (<kbd>⌘F</kbd>) by file name, and for a screenshot, by the text in it too. Case and accents don't matter. While you search, the heading above the grid says how many captures match, such as "2 of 11". The same field finds settings: when a setting matches too, Shot shows the matching settings, with their controls, above the first few matching captures. **Show all in library** goes back to the grid of every match, and <kbd>Esc</kbd> ends the search.
+- **Search** (<kbd>⌘F</kbd>) by file name, and for a screenshot, by the text in it too. Case and accents don't matter, and the heading above the grid says how many captures match, such as "2 of 11". <kbd>Esc</kbd> ends the search.
+- The same field finds settings. When a setting matches, Shot shows it, with its control, above the first few matching captures. **Show all in library** goes back to the grid of every match.
 - **Sort** by **Newest first**, **Oldest first**, **Name** or **Largest first**. Sorted by date, captures are grouped into Today, Yesterday, This Week, This Month and then each older month.
 - **Resize thumbnails** with the slider, <kbd>⌘+</kbd> and <kbd>⌘−</kbd>, a pinch on the trackpad, or <kbd>⌘</kbd> and the scroll wheel.
 

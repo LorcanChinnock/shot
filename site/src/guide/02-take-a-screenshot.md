@@ -8,26 +8,35 @@ group: Capture
 
 Every screenshot is saved, copied to the clipboard as a PNG, and shown in a [Quick Access](#quick-access) card, so you can paste it straight away.
 
-## Take a screenshot
+## Pick an area, window or screen
 
 1. Press <kbd>⇧⌘4</kbd>, or choose **Screenshot** in the menu bar menu. The screen freezes.
-2. Drag across what you want. For exact edges, turn on the magnifier, the crosshair and a label with the size in pixels in **Settings › Capture**.
-3. Let go.
+2. Drag across what you want. To capture a window or the whole screen instead, press <kbd>Tab</kbd> and click it.
+3. Let go. The screenshot is saved and copied, ready to paste.
 
-A small dark bar at the bottom of the screen starts with **Screenshot** or **Record**, then shows what you are about to capture. The one picked is yellow and shows its name: **Area**, **Window** or **Full Screen**. Press <kbd>Tab</kbd> to move between Area, Window and Full Screen (<kbd>⇧Tab</kbd> goes back), or click an icon. Point at an icon to see its name and key. Shot remembers the one you used last, for screenshots and recordings separately, and opens on it next time.
-
-Pressed the wrong shortcut? Press the other one, or <kbd>V</kbd>, or click **Screenshot** or **Record** at the left of the bar, and Shot switches to the other kind on the same Area, Window or Full Screen choice.
-
-The bar never appears in your screenshot, and it stays out of the way: it fades away about 4 seconds after it shows (it stays while the pointer is on it), so you can pick the area under it, and any of its keys brings it back. It also hides while you drag out an area, and moves to the top of the screen when the window you point at is under it. To start an area right under the bar, just drag from it: a click picks an icon, a drag starts the area.
-
-The last three icons switch the magnifier (<kbd>M</kbd>), the crosshair (<kbd>C</kbd>) and the size label (<kbd>I</kbd>) for this capture, whatever **Settings › Capture** says. One that's on has a light fill and a white icon. They only change what you see when you pick an area. The size label sits above the area's top-left corner and gives its size in pixels, next to its ratio (**Free ratio** until you pick one). The magnifier is a round loupe beside the pointer that shows each pixel around it, with the pointer's position in pixels at the bottom, and it stays while you drag. The crosshair draws guide lines across the screen through the pointer. When you pick a ratio, it shows above the area even with the size label off.
-
-To get an area of an exact shape, click the ratio icon on the bar, next to the scroll icon, before you drag. It shows when you pick an area. Choose **Free**, **1:1**, **4:3**, **3:2** or **16:9**, or **Turn to Portrait** for a tall area such as 9:16. The icon then takes the ratio's shape and shows its name, and the area you drag keeps that shape whichever way you drag.
+That's all most screenshots need. The rest of this page covers the extras.
 
 - **Area:** drag across it.
-- **Window:** click a window. The window under the pointer is tinted yellow with a yellow and black edge, and its name and size in pixels show in the middle, over a hint to click or press <kbd>Return</kbd>. Shot captures it as it is right now, even if something covers it, cropped to the window's edges. To keep the soft macOS shadow around it, click **Window shadow** on the bar or press <kbd>W</kbd>; the name panel then says "with shadow". That's for one capture. To keep the shadow every time, turn on **Window shadow** in **Settings › Capture**. The button only shows while Window is picked, and not while **Leave out browser toolbars** is on, since a page has no shadow.
-  To capture just the web page of a browser window, without the tabs and address bar, turn on **Capture only the page in browser windows** in **Settings › Capture**. Shot then captures the page when you click Safari, Chrome or Edge, and the whole window for any other app. It needs Accessibility access to find where the page is, which Shot asks for when you turn the setting on. To switch it for one capture, pick **Window** and click **Leave out browser toolbars** (the globe) on the bar, or press <kbd>B</kbd>. The globe only shows while Window is picked, and <kbd>B</kbd> from Area or Full Screen switches to Window with it on. If you turn it on before allowing Accessibility, a card titled **Browser needs Accessibility** says why Shot needs it: click **Grant Access** to see the macOS prompt, or **Use Window** to capture the whole window this time. <kbd>Esc</kbd> closes the card and leaves the page off. It works for recordings too. A recording of a window or page follows it when you move or resize it, and keeps the video at the size it started at, with empty bars if the shape changes.
-- **Full Screen:** click the screen you want, or press <kbd>Return</kbd>. With more than one display, the one under the pointer is tinted yellow, with its name and size in the middle.
+- **Window:** click a window. The window under the pointer is tinted yellow, with its name and size in the middle. Shot captures it as it is right now, even if something covers it.
+- **Full Screen:** click the screen you want, or press <kbd>Return</kbd>. With more than one display, the one under the pointer is tinted yellow.
+
+### The capture bar
+
+A small dark bar at the bottom of the screen starts with **Screenshot** or **Record**, then shows what you are about to capture. The one picked is yellow and shows its name: **Area**, **Window** or **Full Screen**. Press <kbd>Tab</kbd> to move between them (<kbd>⇧Tab</kbd> goes back), or click an icon. Point at an icon to see its name and key. Shot remembers the one you used last, for screenshots and recordings separately.
+
+Pressed the wrong shortcut? Press the other one, or <kbd>V</kbd>, or click **Screenshot** or **Record** at the left of the bar, and Shot switches to the other kind.
+
+The bar never appears in your screenshot. It fades away about 4 seconds after it shows, so you can pick the area under it, and any of its keys brings it back. It also hides while you drag, and moves to the top of the screen when the window you point at is under it. To start an area right under the bar, just drag from it: a click picks an icon, a drag starts the area.
+
+### Exact edges and sizes
+
+The last three icons on the bar switch the magnifier (<kbd>M</kbd>), the crosshair (<kbd>C</kbd>) and the size label (<kbd>I</kbd>) for this capture. To have them on every time, turn them on in **Settings › Capture**. One that's on has a light fill and a white icon.
+
+- **Size label:** sits above the area's top-left corner, with its size in pixels and its ratio.
+- **Magnifier:** a round loupe beside the pointer that shows each pixel around it, with the pointer's position at the bottom.
+- **Crosshair:** guide lines across the screen through the pointer.
+
+To get an area of an exact shape, click the ratio icon on the bar, next to the scroll icon, before you drag. Choose **Free**, **1:1**, **4:3**, **3:2** or **16:9**, or **Turn to Portrait** for a tall area such as 9:16. The area you drag then keeps that shape whichever way you drag.
 
 While you drag an area:
 
@@ -37,6 +46,20 @@ While you drag an area:
 | <kbd>X</kbd> | Turn the ratio between landscape and portrait. It works before you drag too. |
 | <kbd>Space</kbd> | Hold it to move the whole area. |
 | <kbd>Esc</kbd> | Cancel. |
+
+### Keep the window shadow
+
+A window capture is cropped to the window's edges. To keep the soft macOS shadow around it, click **Window shadow** on the bar or press <kbd>W</kbd>, and the name panel says "with shadow". That's for one capture. To keep it every time, turn on **Window shadow** in **Settings › Capture**. The button only shows while Window is picked.
+
+### Just the page of a browser window
+
+To capture a web page without the tabs and address bar, turn on **Capture only the page in browser windows** in **Settings › Capture**. Clicking Safari, Chrome or Edge then captures just the page, and any other app still gives the whole window. It works for recordings too.
+
+Shot needs Accessibility access to find where the page is, and asks for it when you turn the setting on. If you haven't allowed it yet, a card titled **Browser needs Accessibility** explains why: click **Grant Access** to see the macOS prompt, or **Use Window** to capture the whole window this time.
+
+To switch it for one capture, pick **Window** and click **Leave out browser toolbars** (the globe), or press <kbd>B</kbd>. The window shadow button hides while this is on, since a page has no shadow.
+
+A recording of a window or page follows it when you move or resize it, and keeps the video at the size it started at, with empty bars if the shape changes.
 
 ## Wait before the screenshot
 
@@ -50,10 +73,10 @@ Scroll takes one screenshot of something taller or wider than the screen: a long
 
 1. Press the screenshot shortcut, then click the scroll icon (an up and down arrow beside lines of text) on the bar, or press <kbd>S</kbd>. It starts off each time.
 2. Pick what scrolls: drag across it, or choose Window and click it. A panel appears beside it.
-3. Scroll the content with the trackpad, the mouse wheel, <kbd>Page Down</kbd> or <kbd>Space</kbd>. Any direction works, and so does scrolling back. The panel's preview shows the picture so far, with a yellow line on the side where it's growing and hatched room marked **Not yet** past it. Beside the preview are the picture's **Size**, the **Frames kept** to build it, and **Sticky header**, which says **Kept once** when Shot found one. If Shot can't line up what you scrolled, a pale yellow card under them says what to do.
+3. Scroll the content with the trackpad, the mouse wheel, <kbd>Page Down</kbd> or <kbd>Space</kbd>. Any direction works, and so does scrolling back. The panel's preview shows the picture so far, with a yellow line on the side where it's growing.
 4. Press <kbd>Return</kbd> or click **Done**. The screenshot is copied and saved like any other. <kbd>Esc</kbd> or **Cancel** discards it and keeps nothing.
 
-Sticky headers, footers, pinned columns and floating buttons appear once, where they belong. When you press Return, Shot builds the saved picture again from every frame it kept, so the saved image can be sharper and cleaner than the live preview. The picture can be up to 30,000 pixels on a side.
+Beside the preview are the picture's **Size**, the **Frames kept** to build it, and **Sticky header**, which says **Kept once** when Shot found one. Sticky headers, footers, pinned columns and floating buttons appear once, where they belong. When you press Return, Shot builds the saved picture again from every frame it kept, so the saved image can be sharper and cleaner than the live preview. The picture can be up to 30,000 pixels on a side.
 
 Some ways to use it:
 

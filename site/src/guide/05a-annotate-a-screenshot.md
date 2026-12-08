@@ -1,10 +1,16 @@
 ---
 title: Annotate a screenshot
 summary: "Add arrows, text, highlights and blur to a screenshot, then copy or save it."
-group: Edit and share
+group: Edit a screenshot
 ---
 
 ![The editor's title bar with the arrow tool picked and Copy at the right, and the style bar floating below it with seven colours, a colour picker, the line width and three line styles](../../../docs/media/editor-toolbar.png)
+
+## The short version
+
+1. Hover the [Quick Access](#quick-access) card after a screenshot and click **Annotate**.
+2. Press <kbd>A</kbd> for an arrow, <kbd>T</kbd> for text or <kbd>B</kbd> to blur, then drag on the screenshot.
+3. Click **Copy** at the top right, and paste it wherever you need it.
 
 ## Open the editor
 
@@ -31,7 +37,7 @@ Press a tool's key, or click it in the group of tools in the middle of the title
 | <kbd>S</kbd> | **Sticky note** |
 | <kbd>M</kbd> | **Highlight:** a freehand marker. |
 | <kbd>F</kbd> | **Spotlight:** dims or blurs everything outside an area. |
-| <kbd>B</kbd> | **Redact:** blurs or pixelates an area. |
+| <kbd>B</kbd> | **Redact:** blurs or pixelates an area, to [hide private details](#hide-private-details-blur). |
 | <kbd>N</kbd> | **Counter:** numbered circles, for steps. |
 | <kbd>C</kbd> | **Crop:** see [Crop and arrange](#crop-and-arrange). |
 
@@ -49,9 +55,23 @@ Drag on the screenshot to draw with the tool you picked. While you drag:
 
 Your marks can reach past the edges of the screenshot. The canvas grows to fit them.
 
-With the text tool, click and start typing for a label as wide as its words, in the text size the style bar shows. To fit text into a column, drag out a box instead, as you would in a slide app. The box keeps the width and height you drag, and its text uses the same size from the style bar. The text wraps to the box's width and starts at the top, and the box grows taller only when the text no longer fits. An outline shows round the box while you type and while it's selected. <kbd>Return</kbd> starts a new line. A label grows a line at a time, each as wide as its words. To finish, press <kbd>Esc</kbd> or <kbd>⌘Return</kbd>, click the canvas or pick another tool.
+With the text tool:
+
+- **Click and type** for a label as wide as its words, in the text size the style bar shows.
+- **Drag out a box** to fit text into a column, as you would in a slide app. The text wraps to the box's width, and the box grows taller only when the text no longer fits.
+- <kbd>Return</kbd> starts a new line. To finish, press <kbd>Esc</kbd> or <kbd>⌘Return</kbd>, click the canvas or pick another tool.
 
 The hint at the bottom right of the canvas tells you what the tool does, or what you've selected, with the keys that change it. With an arrow selected it reads "Arrow selected · ⌫ delete · ⇧ snap 45°". It shows for a few seconds each time you pick a tool or select something, then fades so it doesn't cover the screenshot. It and the zoom control also fade while you drag. With VoiceOver on, the hint stays and is read out when it changes.
+
+## Hide private details (blur)
+
+To hide an email address, a name, a card number or anything else you don't want to share:
+
+1. Press <kbd>B</kbd> for **Redact**, or click it in the title bar.
+2. Drag over what you want to hide.
+3. In the style bar, choose blur or pixelate, and how strong it is.
+
+Drag a redaction from anywhere inside it to move it over the right spot, and pull its handles to resize it. To do the opposite, and dim or blur everything except one area, use **Spotlight** (<kbd>F</kbd>). Other apps call these censoring or masking.
 
 ## Choose colours and options
 
@@ -59,12 +79,12 @@ A small style bar floats over the screenshot with the options for the tool you p
 
 The colours are on the left, a row for each, named on its left. Every row has seven colours, white included, and a rainbow swatch that picks any colour. A shape's rows and a note's Background row end with a grey and white check for transparent, which draws nothing there. Other rows leave it out, since a transparent arrow, line or text would vanish. The rainbow swatch's eyedropper takes a colour from anywhere on screen, such as a brand colour in the screenshot itself. The colour picker closes once you let go of the colour square or pick with the eyedropper, so set the hue and opacity sliders first. Under it, **Recent colours** shows the last seven custom colours you picked, in any row or in the background, so a brand colour is one click away next time.
 
-- **Arrows and lines:** a **Line** row, the width, whether the line is solid, dashed or dotted, and **Glow**, the button with a halo round a line. The dashes and dots grow with the width, and an arrow's head stays solid. Glow adds a soft halo in the line's own colour, which helps it stand out on a busy screenshot. While it's on, the button's halo takes that colour too.
+- **Arrows and lines:** a **Line** row, the width, whether the line is solid, dashed or dotted, and **Glow**, the button with a halo round a line. Glow adds a soft halo in the line's own colour, which helps it stand out on a busy screenshot.
 - **Pen:** a **Line** row, the width, and **Smooth** or **As drawn**. Smooth evens out the wobble in a line when you let go, and As drawn keeps it exactly as you drew it. Smooth is on at first, and the choice applies to the lines you draw next. The **Glow** button sits beside them too.
 - **Highlight:** a **Line** row, and the width.
-- **Shape:** **Line** for the outline, and **Fill** under it for the inside. Transparent leaves a shape unfilled. On the right are the width, the **Glow** button, which adds a soft halo in the outline's colour, and the five outlines: a rectangle, ellipse, triangle, diamond or star. Picking one with a shape selected changes that shape, and <kbd>⌘Z</kbd> changes it back.
+- **Shape:** **Line** for the outline, and **Fill** under it for the inside, where transparent leaves it unfilled. On the right are the width, **Glow**, and the five outlines: a rectangle, ellipse, triangle, diamond or star. Picking one with a shape selected changes that shape.
 - **Text:** a **Text** row, the text size, and left, centre or right alignment.
-- **Sticky note:** **Text**, and **Background** under it for the paper. Until you pick a text colour, the text is black or white, whichever reads better on the paper, and no swatch shows as chosen. Click the chosen colour again to go back to that. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom, which shows when you drag the note taller than its text. New notes centre their text both ways.
+- **Sticky note:** **Text**, and **Background** under it for the paper. Until you pick a text colour, the text is black or white, whichever reads better on the paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
 - **Counter:** a **Fill** row for the circle behind the number, its size, and the **Glow** button.
 - **Redact:** blur or pixelate, and how strong it is.
 - **Spotlight:** a rectangle or an ellipse, whether to darken or blur outside it, how strongly, and how soft its edge is. Every spotlight in the screenshot shares one dim, so the effect and strength apply to all of them.
@@ -108,7 +128,8 @@ Pinch, press <kbd>⌘+</kbd> and <kbd>⌘−</kbd>, or click **−** and **+** i
 ## Copy or save
 
 - **Copy**, the yellow button at the right end of the title bar, after **Share** and **Save**, copies the annotated image. With nothing or several things selected, <kbd>⌘C</kbd> does the same.
-- **Save** (<kbd>⌘S</kbd>) replaces the screenshot with your edited one and copies it. Shot keeps the original, so you can reopen the screenshot and undo your edits, or choose **Edit › Revert to Original**. This applies to screenshots Shot took. A picture from anywhere else saves as a new copy beside it, `name (2).png` (or `.jpg`), then `name (3).png` and so on, and the original never changes. To always save a new copy, turn off **Settings › General › Save edits over the original**.
+- **Save** (<kbd>⌘S</kbd>) replaces the screenshot with your edited one and copies it. Shot keeps the original, so you can reopen the screenshot and undo your edits, or choose **Edit › Revert to Original**.
+- A picture Shot didn't take saves as a new copy beside it, such as `name (2).png`, and the original never changes. To always save a new copy, turn off **Settings › General › Save edits over the original**.
 
 The button you clicked confirms it: it bounces and shows a tick, with **Copied** or **Saved** just under it, for a moment. **Copy Image** and **Copy Path** in the Share menu do the same on **Share**.
 
@@ -132,7 +153,8 @@ Copy Path and Show in Finder save your changes first, so the file they point at 
 
 Open a version you saved, from the gallery, Quick Access or a `shot://annotate` link, and every mark is still live, so you can move, change or delete it. **Save** then replaces it again, or writes the next copy if you turned off saving over the original.
 
-- The original Shot kept is stored on this Mac only, in Shot's own folder, so it never travels with a file you share. A screenshot you saved over and then copy to another Mac, or edit in another app, opens as a plain image there, and its edits can't be undone. **Settings › About › Kept originals** shows how much space they take and lets you delete them.
+- The original Shot kept is stored on this Mac only, so it never travels with a file you share. On another Mac, or in another app, the screenshot opens as a plain image, and its edits can't be undone.
+- **Settings › About › Kept originals** shows how much space the originals take and lets you delete them.
 - This keeps working when you move or rename the original. If the original is gone, or another image has replaced it, the version opens flattened.
 - To edit a version as a plain image instead, choose **Edit › Flatten**, or open the original.
-- Shot keeps the layers in its own Application Support folder, not in the image, so a version you share never carries hidden layers or the full-size images you placed.
+- Shot keeps the layers in its own Application Support folder, not in the image, so a version you share never carries the parts you hid while editing, or the full-size images you placed.

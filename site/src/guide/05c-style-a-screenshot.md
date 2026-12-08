@@ -1,7 +1,7 @@
 ---
 title: Style a screenshot
 summary: "Put the screenshot on a background with padding, round its corners, add a shadow or border, then reuse the style or apply it to every new capture."
-group: Edit and share
+group: Edit a screenshot
 ---
 
 ![The Style panel beside a screenshot of a window on a pastel gradient background, with background swatches, a Padding slider at 43 pt, the Size choices and Use for new captures turned off](../../../docs/media/editor-style.png)
