@@ -80,7 +80,7 @@ struct StyleBar<Model: StyleBarEditing>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .circular)
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: isOneRow ? .center : .top, spacing: 8) {
             switch content {
             case .colorAndWidth: colorAndWidth
             case .redaction: redaction
@@ -102,6 +102,10 @@ struct StyleBar<Model: StyleBarEditing>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Style"))
+    }
+
+    private var isOneRow: Bool {
+        content != .colorAndWidth || max(model.paletteColorRows.count, model.paletteControlRows.count) <= 1
     }
 
     private var solid: Bool { contrast == .increased || reduceTransparency }
