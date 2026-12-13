@@ -23,7 +23,7 @@ run() { SHOT_INSTALL_BASE="file://$release" SHOT_INSTALL_DEST="$dest" "$script" 
 
 run > /dev/null
 [ "$(cat "$dest/Shot.app/Contents/MacOS/Shot")" = "new" ] || { echo "FAIL: Shot.app wasn't installed"; exit 1; }
-if xattr -lr "$dest/Shot.app" | grep -q com.apple.quarantine; then echo "FAIL: the installed app is quarantined"; exit 1; fi
+if grep -q com.apple.quarantine <<< "$(xattr -lr "$dest/Shot.app")"; then echo "FAIL: the installed app is quarantined"; exit 1; fi
 
 echo "stale" > "$dest/Shot.app/Contents/stale.txt"
 run > /dev/null
