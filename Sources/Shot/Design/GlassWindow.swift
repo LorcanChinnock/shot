@@ -39,6 +39,9 @@ enum GlassWindow {
     }
 
     static func present(_ window: NSWindow) {
+        if window.toolbar == nil, !window.styleMask.contains(.fullScreen) {
+            window.toolbar = makeToolbar()
+        }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
