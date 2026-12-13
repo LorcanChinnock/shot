@@ -1676,6 +1676,7 @@ private struct AllowButton: View {
 }
 
 private struct DataCard: View {
+    @Setting(PreferenceKey.saveFolder) private var saveFolder: String
     @State private var keptBytes = ProjectStore.app.keptOriginalsSize()
 
     private var keptSize: String {
@@ -1690,7 +1691,7 @@ private struct DataCard: View {
 
     var body: some View {
         SettingsCard(title: "Data") {
-            SettingRow(title: String(localized: "Save folder"), subtitle: (Preferences().saveFolder.path as NSString).abbreviatingWithTildeInPath) {
+            SettingRow(title: String(localized: "Save folder"), subtitle: (saveFolder as NSString).abbreviatingWithTildeInPath) {
                 Button("Show in Finder") {
                     let folder = Preferences().saveFolder
                     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
