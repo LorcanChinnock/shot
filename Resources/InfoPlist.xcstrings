@@ -153,19 +153,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot solo usa el reconocimiento de voz que funciona en tu Mac, así que tu audio no se envía a Apple. Convierte el habla de un vídeo en subtítulos."
+            "value" : "Shot solo usa el reconocimiento de voz que se ejecuta en tu propio Mac, así que tu audio no se envía a Apple. Convierte el habla de un vídeo en subtítulos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot utilise uniquement la reconnaissance vocale qui fonctionne sur votre Mac : votre audio n’est donc pas envoyé à Apple. Elle transforme la parole d’une vidéo en sous-titres."
+            "value" : "Shot utilise uniquement la reconnaissance vocale exécutée directement sur votre Mac : votre audio n’est donc pas envoyé à Apple. Elle transforme la parole d’une vidéo en sous-titres."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot usa solo il riconoscimento vocale che funziona sul tuo Mac, quindi l’audio non viene inviato ad Apple. Trasforma il parlato di un video in sottotitoli."
+            "value" : "Shot usa solo il riconoscimento vocale eseguito direttamente sul tuo Mac, quindi l’audio non viene inviato ad Apple. Trasforma il parlato di un video in sottotitoli."
           }
         },
         "ja" : {
@@ -183,7 +183,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Shot usa apenas o reconhecimento de fala que funciona no seu Mac, então seu áudio não é enviado à Apple. Ele transforma a fala de um vídeo em legendas."
+            "value" : "O Shot usa apenas o reconhecimento de fala executado no próprio Mac, então seu áudio não é enviado à Apple. Ele transforma a fala de um vídeo em legendas."
           }
         },
         "zh-Hans" : {
