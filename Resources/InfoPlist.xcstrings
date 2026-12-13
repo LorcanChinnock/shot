@@ -141,55 +141,55 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot macht auf deinem Mac aus der Sprache in einem Video Untertitel. Dein Ton verlässt den Mac dabei nie."
+            "value" : "Shot nutzt nur die Spracherkennung, die auf deinem Mac läuft. Dein Ton wird also nicht an Apple gesendet. Aus der Sprache in einem Video werden so Untertitel."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot turns the speech in a video into captions on your Mac. Your audio never leaves it."
+            "value" : "Shot only uses the speech recognition that runs on your Mac, so your audio isn’t sent to Apple. It turns the speech in a video into captions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot convierte el habla de un vídeo en subtítulos en tu Mac. Tu audio nunca sale de él."
+            "value" : "Shot solo usa el reconocimiento de voz que funciona en tu Mac, así que tu audio no se envía a Apple. Convierte el habla de un vídeo en subtítulos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot transforme la parole d'une vidéo en sous-titres sur votre Mac. Votre audio ne le quitte jamais."
+            "value" : "Shot utilise uniquement la reconnaissance vocale qui fonctionne sur votre Mac : votre audio n’est donc pas envoyé à Apple. Elle transforme la parole d’une vidéo en sous-titres."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot trasforma il parlato di un video in sottotitoli sul tuo Mac. L'audio non lo lascia mai."
+            "value" : "Shot usa solo il riconoscimento vocale che funziona sul tuo Mac, quindi l’audio non viene inviato ad Apple. Trasforma il parlato di un video in sottotitoli."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot は、動画内の音声を Mac の上で字幕にします。音声が Mac の外に出ることはありません。"
+            "value" : "Shot は Mac 上で動作する音声認識だけを使うため、音声が Apple に送信されることはありません。動画内の音声を字幕にします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot은 영상 속 음성을 Mac에서 자막으로 만듭니다. 오디오는 Mac 밖으로 나가지 않습니다."
+            "value" : "Shot은 Mac에서 실행되는 음성 인식만 사용하므로 오디오가 Apple로 전송되지 않습니다. 영상 속 음성을 자막으로 만듭니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Shot transforma a fala de um vídeo em legendas no seu Mac. Seu áudio nunca sai dele."
+            "value" : "O Shot usa apenas o reconhecimento de fala que funciona no seu Mac, então seu áudio não é enviado à Apple. Ele transforma a fala de um vídeo em legendas."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot 在你的 Mac 上将视频中的语音转成字幕。你的音频不会离开 Mac。"
+            "value" : "Shot 只使用在你的 Mac 上运行的语音识别，因此你的音频不会发送给 Apple。它会将视频中的语音转成字幕。"
           }
         }
       }
