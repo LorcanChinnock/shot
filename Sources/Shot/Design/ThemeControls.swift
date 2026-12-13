@@ -87,7 +87,7 @@ struct CustomColorButton: View {
         }
         .background {
             if focused {
-                Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(isSelected ? -7.5 : -4)
+                FocusRing(shape: Circle()).padding(isSelected ? -7.5 : -4)
             }
         }
         .contentShape(Circle())
@@ -105,7 +105,7 @@ struct CustomColorButton: View {
         .frame(width: isSelected ? 22 : 18, height: isSelected ? 22 : 18)
         .background {
             if focused {
-                Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(-4)
+                FocusRing(shape: Circle()).padding(-4)
             }
         }
         .frame(width: 26, height: 30)
@@ -346,7 +346,7 @@ struct ThemeSlider: View {
                 .frame(width: knob, height: knob)
                 .background {
                     if isFocused, isEnabled {
-                        Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(-4)
+                        FocusRing(shape: Circle()).padding(-4)
                     }
                 }
                 .offset(x: fraction * (width - knob))

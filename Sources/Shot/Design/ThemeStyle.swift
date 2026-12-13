@@ -32,7 +32,8 @@ enum Theme {
 
     static let secondaryFill = Color(light: .white, dark: Color(hex: 0x3A3A3F))
     static let destructiveText = Color(light: Color(hex: 0xC4271E), dark: Color(hex: 0xFF7B72))
-    static let focusRing = Color(hex: 0xFFD43B).opacity(0.6)
+    static let focusRing = Color(light: Color(hex: 0xFFD43B), dark: Color(hex: 0xFFD43B).opacity(0.6))
+    static let focusRingIncreased = Color(hex: 0xFFD43B)
 
     static let paper = Color(light: .white, dark: Color(hex: 0x3A3A3F))
     static let glass = group
@@ -418,12 +419,28 @@ private struct HaloButtonFocus: View {
     }
 }
 
+struct FocusRing<S: InsettableShape>: View {
+    let shape: S
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var increased: Bool { contrast == .increased }
+
+    var body: some View {
+        let ring = Color.clear.inkBorder(shape, width: 4, color: increased ? Theme.focusRingIncreased : Theme.focusRing)
+        if colorScheme == .light {
+            ring.inkBorder(shape, width: increased ? 2.5 : 1.5, color: Theme.ink)
+        } else {
+            ring
+        }
+    }
+}
+
 extension View {
     func focusHalo(_ shown: Bool, radius: CGFloat = Theme.Radius.control) -> some View {
         background {
             if shown {
-                Color.clear
-                    .inkBorder(RoundedRectangle(cornerRadius: radius + 4, style: .circular), width: 4, color: Theme.focusRing)
+                FocusRing(shape: RoundedRectangle(cornerRadius: radius + 4, style: .circular))
                     .padding(-4)
             }
         }
@@ -501,8 +518,7 @@ private struct ThemeButtonBody: View {
             .offset(y: sinks ? drop : 0)
             .background {
                 if isEnabled, isFocused || (bordered && style.isOn) {
-                    Color.clear
-                        .inkBorder(RoundedRectangle(cornerRadius: radius + 4, style: .circular), width: 4, color: Theme.focusRing)
+                    FocusRing(shape: RoundedRectangle(cornerRadius: radius + 4, style: .circular))
                         .padding(-4)
                 }
             }
@@ -648,7 +664,7 @@ private struct ThemeSwitch: View {
             SwitchPicture(isOn: configuration.isOn)
                 .background {
                     if focused, isEnabled {
-                        Color.clear.inkBorder(Capsule(), width: 4, color: Theme.focusRing).padding(-4)
+                        FocusRing(shape: Capsule()).padding(-4)
                     }
                 }
                 .opacity(isEnabled ? 1 : 0.45)
@@ -739,7 +755,7 @@ struct CheckboxMark: View {
             .frame(width: size, height: size)
             .background {
                 if focused, isEnabled {
-                    Color.clear.inkBorder(RoundedRectangle(cornerRadius: size / 4 + 4, style: .circular), width: 4, color: Theme.focusRing).padding(-4)
+                    FocusRing(shape: RoundedRectangle(cornerRadius: size / 4 + 4, style: .circular)).padding(-4)
                 }
             }
             .opacity(isEnabled ? 1 : 0.45)
@@ -803,7 +819,7 @@ struct ThemeSegmented<Value: Hashable>: View {
         .fixedSize(horizontal: !fills, vertical: true)
         .background {
             if focused, isEnabled {
-                Color.clear.inkBorder(RoundedRectangle(cornerRadius: Self.trackRadius + 4, style: .circular), width: 4, color: Theme.focusRing).padding(-4)
+                FocusRing(shape: RoundedRectangle(cornerRadius: Self.trackRadius + 4, style: .circular)).padding(-4)
             }
         }
         .focusable(interactions: .activate)
@@ -932,7 +948,7 @@ private struct GlyphToggle<Glyph: View>: View {
                 .modifier(ButtonEdge(shape: track, width: contrast == .increased ? 1 : 0, color: Theme.ink.opacity(0.6)))
                 .background {
                     if focused, isEnabled {
-                        Color.clear.inkBorder(RoundedRectangle(cornerRadius: 12, style: .circular), width: 4, color: Theme.focusRing).padding(-4)
+                        FocusRing(shape: RoundedRectangle(cornerRadius: 12, style: .circular)).padding(-4)
                     }
                 }
                 .opacity(isEnabled ? 1 : 0.5)
