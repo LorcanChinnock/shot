@@ -265,7 +265,7 @@ private struct SaturationBrightnessField: View {
                     .inkBorder(Circle(), width: 1)
                     .background {
                         if isFocused {
-                            FocusRing(shape: Circle()).padding(-4)
+                            FocusRing(shape: Circle()).padding(-4).environment(\.colorScheme, .light)
                         }
                     }
                     .position(x: saturation * size.width, y: (1 - brightness) * size.height)
