@@ -107,6 +107,25 @@
       return li;
     };
 
+    const popular = [
+      ['Take a screenshot', '/docs/take-a-screenshot/'],
+      ['Hide private details (blur)', '/docs/annotate-a-screenshot/#hide-private-details-blur'],
+      ['Record your screen', '/docs/record-your-screen/'],
+      ['Keyboard shortcuts', '/docs/keyboard-shortcuts/'],
+    ];
+    const suggestions = () =>
+      popular.map(([title, url]) => {
+        const a = document.createElement('a');
+        a.href = url;
+        const span = document.createElement('span');
+        span.className = 'title';
+        span.textContent = title;
+        a.append(span);
+        const li = document.createElement('li');
+        li.append(a);
+        return li;
+      });
+
     const search = async () => {
       const query = input.value.trim();
       if (!query) {
@@ -120,7 +139,8 @@
       try {
         found = await (await load()).debouncedSearch(query);
       } catch {
-        status.textContent = 'Search works on the built site only.';
+        status.textContent = 'Search isn’t available right now. Try one of these, or browse the guide’s pages.';
+        list.replaceChildren(...suggestions());
         panel.hidden = false;
         return;
       }
@@ -133,8 +153,8 @@
           .slice(0, 2)
           .map((sub) => item(page.meta.title, sub)),
       );
-      list.replaceChildren(...items);
-      status.textContent = items.length ? '' : `Nothing in the guide matches “${query}”.`;
+      list.replaceChildren(...(items.length ? items : suggestions()));
+      status.textContent = items.length ? '' : `Nothing in the guide matches “${query}”. Try other words, such as blur or record, or one of these pages.`;
     };
 
     input.addEventListener('focus', load, { once: true });
