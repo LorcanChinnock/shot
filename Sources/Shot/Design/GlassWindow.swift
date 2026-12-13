@@ -9,6 +9,7 @@ enum GlassWindow {
 
     private static let windows = NSHashTable<NSWindow>.weakObjects()
     private static var closeObserver: NSObjectProtocol?
+    private static var fullScreenObservers: [NSObjectProtocol] = []
 
     @discardableResult
     static func make<Content: View>(_ window: NSWindow? = nil, size: NSSize, title: String, resizable: Bool = false, @ViewBuilder content: () -> Content) -> NSWindow {
@@ -24,7 +25,7 @@ enum GlassWindow {
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(Theme.window)
         window.isReleasedWhenClosed = false
-        window.toolbar = NSToolbar(identifier: "glass")
+        window.toolbar = makeToolbar()
         window.toolbarStyle = .unified
         window.titlebarSeparatorStyle = .none
         setContent(of: window, content: content)
@@ -38,6 +39,9 @@ enum GlassWindow {
     }
 
     static func present(_ window: NSWindow) {
+        if window.toolbar == nil, !window.styleMask.contains(.fullScreen) {
+            window.toolbar = makeToolbar()
+        }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
@@ -64,11 +68,27 @@ enum GlassWindow {
         return true
     }
 
+    private static func makeToolbar() -> NSToolbar {
+        NSToolbar(identifier: "glass")
+    }
+
+    private static func removeToolbarsInFullScreen() {
+        fullScreenObservers = [(NSWindow.willEnterFullScreenNotification, false), (NSWindow.didExitFullScreenNotification, true)].map { name, hasToolbar in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { notification in
+                let id = (notification.object as? NSWindow).map(ObjectIdentifier.init)
+                MainActor.assumeIsolated {
+                    windows.allObjects.first { ObjectIdentifier($0) == id }?.toolbar = hasToolbar ? makeToolbar() : nil
+                }
+            }
+        }
+    }
+
     private static func track(_ window: NSWindow) {
         windows.add(window)
         guard closeObserver == nil else {
             return
         }
+        removeToolbarsInFullScreen()
         closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { notification in
             let id = (notification.object as? NSWindow).map(ObjectIdentifier.init)
             MainActor.assumeIsolated {
