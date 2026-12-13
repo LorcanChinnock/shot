@@ -22,6 +22,11 @@ const parts = command.split(/(?<=\/)|(?=\.)/);
   }
   code { flex: 1; min-width: 0; font: 600 13.5px/1.45 var(--mono); overflow-wrap: anywhere; }
   code::before { content: '$ '; color: var(--accent); font-weight: 700; }
+  @media (max-width: 520px) {
+    code { overflow-x: auto; white-space: nowrap; overflow-wrap: normal; scrollbar-width: none; padding-block: 6px; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+    code::-webkit-scrollbar { display: none; }
+    code :global(wbr) { display: none; }
+  }
   button {
     flex: none; min-width: 84px; min-height: 36px; padding: 7px 13px;
     font: 800 13px/1.2 var(--font); color: #16161a;
