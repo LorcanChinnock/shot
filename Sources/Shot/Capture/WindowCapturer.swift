@@ -1,3 +1,4 @@
+import AppKit
 import os
 import ScreenCaptureKit
 import ShotCore
@@ -12,9 +13,19 @@ enum WindowCapturer {
         let scale: CGFloat
     }
 
+    @MainActor
     static func onScreenWindows() -> [WindowInfo] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        return WindowInfo.parse(list, excludingPID: ProcessInfo.processInfo.processIdentifier)
+        let listed = WindowInfo.parse(list, excludingPID: ProcessInfo.processInfo.processIdentifier)
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        let clickable = WindowInfo.withoutClickThrough(listed, in: list) { point, windowAbove in
+            let hit = NSWindow.windowNumber(at: Geometry.flip(point, primaryHeight: primaryHeight), belowWindowWithWindowNumber: Int(windowAbove))
+            return hit > 0 ? UInt32(hit) : nil
+        }
+        for window in listed where !clickable.contains(window) {
+            log.debug("Skipped click-through window \(window.windowID) of \(window.ownerName ?? "an unnamed app", privacy: .public)")
+        }
+        return clickable
     }
 
     static func capture(windowID: CGWindowID, includeShadow: Bool) async throws -> Result {

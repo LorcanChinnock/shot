@@ -32,3 +32,39 @@ import Testing
     #expect(titled.ownerName == "Simulator")
     #expect(titled.title == "iPhone 17 Pro")
 }
+
+private func windowEntry(_ id: Int, layer: Int = 0, frame: CGRect) -> [String: Any] {
+    [
+        kCGWindowNumber as String: id, kCGWindowLayer as String: layer, kCGWindowOwnerPID as String: 5,
+        kCGWindowBounds as String: frame.dictionaryRepresentation,
+    ]
+}
+
+@Test func aSharingBorderThatClicksPassThroughIsNotPickedOverTheWindowItSurrounds() {
+    let frame = CGRect(x: 100, y: 50, width: 800, height: 600)
+    let list = [windowEntry(9, layer: 25, frame: CGRect(x: 0, y: 0, width: 1000, height: 30)), windowEntry(1, frame: frame), windowEntry(2, frame: frame)]
+    let order: [UInt32] = [9, 1, 2]
+    var asked: [UInt32] = []
+    let windows = WindowInfo.withoutClickThrough(WindowInfo.parse(list, excludingPID: 99), in: list) { _, below in
+        asked.append(below)
+        let next = (order.firstIndex(of: below) ?? -1) + 1
+        return order[next...].first { $0 != 1 }
+    }
+    #expect(asked.prefix(3) == [9, 9, 9])
+    #expect(windows.map(\.windowID) == [2])
+    #expect(WindowInfo.topmost(at: CGPoint(x: 500, y: 300), in: windows)?.windowID == 2)
+}
+
+@Test func aWindowWithAHoleInItsMiddleIsStillPicked() {
+    let list = [windowEntry(1, frame: CGRect(x: 0, y: 0, width: 400, height: 400)), windowEntry(2, frame: CGRect(x: 0, y: 0, width: 400, height: 400))]
+    let windows = WindowInfo.withoutClickThrough(WindowInfo.parse(list, excludingPID: 99), in: list) { point, below in
+        below == 0 && point.x != 200 ? 1 : 2
+    }
+    #expect(windows.map(\.windowID) == [1, 2])
+}
+
+@Test func aWindowIsKeptWhenMacOSCannotSayWhatAClickHits() {
+    let list = [windowEntry(1, frame: CGRect(x: -5000, y: 0, width: 400, height: 400))]
+    let windows = WindowInfo.withoutClickThrough(WindowInfo.parse(list, excludingPID: 99), in: list) { _, _ in nil }
+    #expect(windows.map(\.windowID) == [1])
+}
