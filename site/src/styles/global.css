@@ -59,6 +59,9 @@
   --shadow: 4px;
   --ink-ring: 0 0 0 2px var(--line);
   --ink-drop: 0 4px 0 var(--line);
+  --ink-edge: var(--line);
+  --key: var(--paper);
+  --key-text: var(--ink);
 
   --press: 80ms linear;
   --pop: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -99,11 +102,15 @@
     --record: #ff453a;
     --red-text: #ff7b72;
 
-    --sand: color-mix(in srgb, #f3d9b1 26%, #2c2c30);
-    --lilac: color-mix(in srgb, #dcd6f2 26%, #2c2c30);
-    --sky-panel: color-mix(in srgb, #c9dceb 26%, #2c2c30);
-    --blush: color-mix(in srgb, #f2d3d8 26%, #2c2c30);
-    --sage: color-mix(in srgb, #d8e8d0 26%, #2c2c30);
+    --sand: oklch(0.4 0.04 75);
+    --lilac: oklch(0.39 0.045 292);
+    --sky-panel: oklch(0.4 0.038 238);
+    --blush: oklch(0.39 0.04 12);
+    --sage: oklch(0.4 0.038 145);
+
+    --ink-edge: rgb(237 235 230 / 0.3);
+    --key: #edebe6;
+    --key-text: #16161a;
 
     --band: #111113;
   }
@@ -159,7 +166,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--edge), v
 .ink-card {
   background: var(--surface);
   border-radius: var(--radius-ink);
-  box-shadow: var(--ink-ring), var(--ink-drop);
+  box-shadow: 0 0 0 2px var(--ink-edge), var(--ink-drop);
 }
 .tilt { transform: rotate(var(--tilt, -1.2deg)); transition: transform var(--hover-ease), box-shadow var(--hover-ease); }
 .tilt:hover, .tilt:focus-within { transform: rotate(0deg) translateY(-4px); }
@@ -213,8 +220,8 @@ kbd.key, .prose kbd {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 1.9em; padding: 0.05em 0.45em; margin-bottom: 2px;
   font: 800 0.9em/1.35 var(--font); white-space: nowrap;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--key-text);
+  background: var(--key);
   border-radius: 7px;
   box-shadow: 0 0 0 1.5px var(--line), 0 2px 0 var(--line);
   transition: transform var(--press), box-shadow var(--press);
@@ -257,7 +264,6 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
 }
 .tabs [role="tab"][aria-selected="true"], .tabs label:has(input:checked) {
   color: var(--on-accent); background: var(--accent); border-color: var(--line);
-  box-shadow: 0 3px 0 var(--line); transform: translateY(-2px);
 }
 
 .tabs label { display: inline-flex; align-items: center; gap: 8px; }
@@ -270,7 +276,7 @@ kbd.key.accent { background: var(--accent); color: var(--on-accent); }
   box-shadow: 0 0 0 1px var(--hairline);
   transition: box-shadow 250ms;
 }
-.faq[open] { box-shadow: 0 0 0 1.5px var(--line), 0 4px 0 var(--line); }
+.faq[open] { box-shadow: 0 0 0 1.5px var(--ink-edge), 0 4px 0 var(--line); }
 .faq summary {
   --plus: var(--ink);
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
