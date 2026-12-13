@@ -295,22 +295,30 @@ private struct PermissionStep: View {
                 .fixedSize()
             }
         } trailing: {
-            let asks = !model.hasPermission && !model.requestedAccess
+            let canAsk = !model.hasPermission && !model.requestedAccess
+            let asksFirst = canAsk && !model.visitedSettings
+            if canAsk, !asksFirst {
+                grantButton(.secondary)
+            }
             Button("Relaunch") { Permissions.relaunch() }
-                .buttonStyle(ThemeButtonStyle(asks ? .secondary : .main, large: true))
-                .keyboardShortcut(asks ? nil : .defaultAction)
+                .buttonStyle(ThemeButtonStyle(asksFirst ? .secondary : .main, large: true))
+                .keyboardShortcut(asksFirst ? nil : .defaultAction)
                 .fixedSize()
-            if asks {
-                Button("Grant") {
-                    Permissions.requestScreenCapture()
-                    model.requestedAccess = true
-                    model.visitedSettings = true
-                }
-                .buttonStyle(ThemeButtonStyle(.main, large: true))
-                .keyboardShortcut(.defaultAction)
-                .fixedSize()
+            if asksFirst {
+                grantButton(.main)
+                    .keyboardShortcut(.defaultAction)
             }
         }
+    }
+
+    private func grantButton(_ kind: ThemeButtonStyle.Kind) -> some View {
+        Button("Grant") {
+            Permissions.requestScreenCapture(keepsExistingGrant: model.visitedSettings)
+            model.requestedAccess = true
+            model.visitedSettings = true
+        }
+        .buttonStyle(ThemeButtonStyle(kind, large: true))
+        .fixedSize()
     }
 }
 

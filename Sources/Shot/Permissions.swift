@@ -8,10 +8,12 @@ enum Permissions {
 
     private(set) static var requestedScreenCapture = false
 
-    static func requestScreenCapture() {
+    static func requestScreenCapture(keepsExistingGrant: Bool = false) {
         requestedScreenCapture = true
         Task {
-            await clearStaleGrantFromADifferentlySignedBuild()
+            if !keepsExistingGrant {
+                await clearStaleGrantFromADifferentlySignedBuild()
+            }
             CGRequestScreenCaptureAccess()
         }
     }
