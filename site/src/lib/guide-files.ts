@@ -9,7 +9,7 @@ export const groups = [
   { name: 'Edit a recording', color: 'tag-editor', tone: 'sky' },
   { name: 'Organise and share', color: 'tag-gallery', tone: 'sage' },
   { name: 'Reference', color: 'tag-release', tone: 'lilac' },
-  { name: 'Help', color: 'tertiary', tone: 'sand' },
+  { name: 'Help', color: 'tag-help', tone: 'sand' },
 ] as const;
 
 export interface GuideFile {
