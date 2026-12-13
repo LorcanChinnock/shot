@@ -473,7 +473,7 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 }
 .prose .code .copy-code.done { color: #16161a; background: var(--copied); }
 
-.prose kbd { min-width: 1.7em; padding: 0 0.4em; font-size: 0.86em; line-height: 1.5; border-radius: 6px; }
+.prose kbd { min-width: 1.7em; padding: 0 0.4em; margin-inline: 0.15em; font-size: 0.86em; line-height: 1.5; border-radius: 6px; }
 .prose ol { list-style: none; counter-reset: step; padding-left: 0; display: grid; gap: 10px; }
 .prose ol > li { counter-increment: step; position: relative; margin: 0; padding-left: 44px; min-height: 30px; }
 .prose ol > li::before {
@@ -553,6 +553,9 @@ section { padding-block: clamp(48px, 8vw, 96px); }
 }
 @keyframes marquee { to { transform: translateX(-100%); } }
 @keyframes rise { from { opacity: 0; transform: translateY(36px); } }
+@media print {
+  .reveal, .pop, .prose ol > li::before { animation: none !important; opacity: 1; transform: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .motion-toggle { display: none; }
