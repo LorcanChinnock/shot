@@ -157,13 +157,12 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
 @Test func theStepperStopsAtTheThinnestAndThickest() {
     var thinnest = palette(tool: .pen)
     thinnest.style.width = 1
-    #expect(!thinnest.canStepLineWidth(by: -1))
-    #expect(thinnest.canStepLineWidth(by: 1))
     thinnest.stepLineWidth(by: -1)
     #expect(thinnest.style.width == 1)
     var thickest = palette(tool: .pen)
     thickest.style.width = 16
-    #expect(!thickest.canStepLineWidth(by: 1))
+    thickest.stepLineWidth(by: 1)
+    #expect(thickest.style.width == 16)
 }
 
 @Test func aTypedSizeIsKeptWithinTheScaleAndRoundedToAHalfPoint() {

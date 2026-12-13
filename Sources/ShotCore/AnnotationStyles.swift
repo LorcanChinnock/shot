@@ -152,13 +152,6 @@ public enum Redaction: String, CaseIterable, Codable, Sendable {
 
 public enum PenLine: String, CaseIterable, Codable, Sendable {
     case smooth, asDrawn
-
-    public var symbol: String {
-        switch self {
-        case .smooth: "point.topleft.down.to.point.bottomright.curvepath"
-        case .asDrawn: "scribble"
-        }
-    }
 }
 
 public enum TextAlign: String, CaseIterable, Codable, Sendable {
