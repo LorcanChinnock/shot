@@ -34,6 +34,7 @@ enum Theme {
     static let destructiveText = Color(light: Color(hex: 0xC4271E), dark: Color(hex: 0xFF7B72))
     static let focusRing = Color(light: Color(hex: 0xFFD43B), dark: Color(hex: 0xFFD43B).opacity(0.6))
     static let focusRingIncreased = Color(hex: 0xFFD43B)
+    static let focusRingWidth: CGFloat = 4
 
     static let paper = Color(light: .white, dark: Color(hex: 0x3A3A3F))
     static let glass = group
@@ -427,7 +428,7 @@ struct FocusRing<S: InsettableShape>: View {
     private var increased: Bool { contrast == .increased }
 
     var body: some View {
-        let ring = Color.clear.inkBorder(shape, width: 4, color: increased ? Theme.focusRingIncreased : Theme.focusRing)
+        let ring = Color.clear.inkBorder(shape, width: Theme.focusRingWidth, color: increased ? Theme.focusRingIncreased : Theme.focusRing)
         if colorScheme == .light {
             ring.inkBorder(shape, width: increased ? 2.5 : 1.5, color: Theme.ink)
         } else {

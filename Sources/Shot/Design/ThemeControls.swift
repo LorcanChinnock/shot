@@ -260,9 +260,14 @@ private struct SaturationBrightnessField: View {
             .overlay {
                 Circle().fill(Color(hue: hue, saturation: saturation, brightness: brightness))
                     .frame(width: 14, height: 14)
-                    .inkBorder(Circle(), width: 2, color: isFocused ? Theme.yellow : .white)
+                    .inkBorder(Circle(), width: 2, color: .white)
                     .padding(1)
                     .inkBorder(Circle(), width: 1)
+                    .background {
+                        if isFocused {
+                            FocusRing(shape: Circle()).padding(-4)
+                        }
+                    }
                     .position(x: saturation * size.width, y: (1 - brightness) * size.height)
             }
             .contentShape(Rectangle())
