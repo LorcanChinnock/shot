@@ -205,7 +205,7 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(palette(tool: .highlight).colorRows == [.line])
     #expect(palette(tool: .shape).colorRows == [.outline, .fill])
     #expect(palette(tool: .text).colorRows == [.text])
-    #expect(palette(tool: .note).colorRows == [.noteText, .paper])
+    #expect(palette(tool: .note).colorRows == [.paper])
     #expect(palette(tool: .counter).colorRows == [.counter])
     #expect(palette(tool: .arrow, selection: box).colorRows == [.outline, .fill])
     #expect(palette(tool: .arrow, editing: note).colorRows == [.noteText, .paper])
@@ -216,7 +216,7 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
 @Test func onlyRowsWhereTheMarkStaysVisibleOfferTransparent() {
     func transparent(_ tool: EditorTool) -> [Bool] { palette(tool: tool).colorRows.map(\.offersTransparent) }
     #expect(transparent(.shape) == [true, true])
-    #expect(transparent(.note) == [false, true])
+    #expect(transparent(.note) == [true])
     for tool in [EditorTool.arrow, .line, .pen, .highlight, .text, .counter] {
         #expect(transparent(tool) == [false], "\(tool)")
     }
@@ -266,28 +266,35 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
 }
 
 @Test func aNotesTextFollowsThePaperUntilAColourIsPicked() {
-    var next = palette(tool: .note)
-    #expect(next.noteTextColor == nil)
-    next.setNoteTextColor(blue)
-    #expect(next.style.noteTextColor == blue)
-    #expect(next.noteTextColor == blue)
+    #expect(palette(tool: .note).noteTextColor == nil)
 
     var typed = palette(tool: .note, editing: note, isNew: true)
     typed.pickCustomNoteText(red)
     #expect(typed.editingText?.noteTextColor == red)
-    #expect(typed.style.noteTextColor == red)
     #expect(typed.lastCustom(forFill: false) == nil)
     #expect(typed.style.customColors[.noteText] == red)
 
     var selected = palette(tool: .select, selection: note)
     selected.setNoteTextColor(blue)
     #expect(selected.selection?.noteTextColor == blue)
-    #expect(selected.style.noteTextColor == nil)
     #expect(selected.canReset)
     selected.reset()
     #expect(selected.selection?.noteTextColor == nil)
     #expect(palette(tool: .arrow).noteTextColor == nil)
     #expect(palette(tool: .arrow, selection: arrow).noteTextColor == nil)
+}
+
+@Test func aTextColourPickedForOneNoteIsNotUsedForTheNext() {
+    var typed = palette(tool: .note, editing: note, isNew: true)
+    typed.setNoteTextColor(blue)
+    var next = typed
+    next.editingText = nil
+    #expect(next.noteTextColor == nil)
+
+    var picked = palette(tool: .note, selection: typed.editingText)
+    picked.takeStyleOfSelection()
+    picked.selection = nil
+    #expect(picked.noteTextColor == nil)
 }
 
 @Test func theNextSpotlightTakesTheSharedLook() {

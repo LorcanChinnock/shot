@@ -84,7 +84,7 @@ The colours are on the left, a row for each, named on its left. Every row has se
 - **Highlight:** a **Line** row, and the width.
 - **Shape:** **Line** for the outline, and **Fill** under it for the inside, where transparent leaves it unfilled. On the right are the width, **Glow**, and the five outlines: a rectangle, ellipse, triangle, diamond or star. Picking one with a shape selected changes that shape.
 - **Text:** a **Text** row, the text size, and left, centre or right alignment.
-- **Sticky note:** **Text**, and **Background** under it for the paper. Until you pick a text colour, the text is black or white, whichever reads better on the paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
+- **Sticky note:** **Background** for the paper. A new note's text is black or white, whichever reads better on the paper. Once you've placed the note, a **Text** row lets you pick another colour for that note only. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
 - **Counter:** a **Fill** row for the circle behind the number, its size, and the **Glow** button.
 - **Redact:** blur or pixelate, and how strong it is.
 - **Spotlight:** a rectangle or an ellipse, whether to darken or blur outside it, how strongly, and how soft its edge is. Every spotlight in the screenshot shares one dim, so the effect and strength apply to all of them.

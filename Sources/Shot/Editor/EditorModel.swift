@@ -82,9 +82,6 @@ final class EditorModel {
     var fill: RGBA? {
         didSet { rememberStyle { $0.fill = fill } }
     }
-    var noteTextColor: RGBA? {
-        didSet { rememberStyle { $0.noteTextColor = noteTextColor } }
-    }
     var lineDash: LineDash {
         didSet { rememberStyle { $0.lineDash = lineDash } }
     }
@@ -182,7 +179,6 @@ final class EditorModel {
         noteColor = style.noteColor
         highlightColor = style.highlightColor
         fill = style.fill
-        noteTextColor = style.noteTextColor
         lineDash = style.lineDash
         shape = style.shape
         redaction = style.redaction
@@ -337,7 +333,7 @@ final class EditorModel {
 
     private var nextStyle: EditorStyle {
         EditorStyle(
-            tool: tool, color: color, noteColor: noteColor, highlightColor: highlightColor, fill: fill, noteTextColor: noteTextColor, width: width,
+            tool: tool, color: color, noteColor: noteColor, highlightColor: highlightColor, fill: fill, width: width,
             lineDash: lineDash, customColors: customColors, shape: shape, redaction: redaction, redactionAmount: redactionAmount, spotlight: spotlight,
             alignment: alignment, noteAlignment: noteAlignment, verticalAlignment: verticalAlignment, penLine: penLine, objectStyles: objectStyles
         )
@@ -355,7 +351,6 @@ final class EditorModel {
         if next.noteColor != noteColor { noteColor = next.noteColor }
         if next.highlightColor != highlightColor { highlightColor = next.highlightColor }
         if next.fill != fill { fill = next.fill }
-        if next.noteTextColor != noteTextColor { noteTextColor = next.noteTextColor }
         if next.width != width { width = next.width }
         if next.lineDash != lineDash { lineDash = next.lineDash }
         if next.shape != shape { shape = next.shape }
@@ -754,7 +749,7 @@ final class EditorModel {
         AnnotationDraft.Style(
             color: nextColor, fill: fill, noteColor: noteColor, lineWidth: lineWidth, shape: shape,
             redaction: redaction, redactionAmount: redactionAmount, spotlight: nextSpotlightStyle, alignment: alignment, noteAlignment: noteAlignment,
-            verticalAlignment: verticalAlignment, noteTextColor: noteTextColor, lineDash: lineDash, penLine: penLine,
+            verticalAlignment: verticalAlignment, lineDash: lineDash, penLine: penLine,
             glow: glow ? startingStyle(for: .mark).shadow : nil
         )
     }
