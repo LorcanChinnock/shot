@@ -61,7 +61,7 @@
 
 **Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: Shot is built for Intel but not tested on it, so please report anything that breaks.
 
-Paste this into Terminal. It downloads the latest release, checks it against the release's checksum, and copies Shot into Applications:
+Paste this into Terminal and press Return. It downloads the latest release, checks it against the release's checksum, and copies Shot into Applications:
 
 ```sh
 curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash
