@@ -19,4 +19,22 @@ extension WindowInfo {
             )
         }
     }
+
+    private static let clickSamples: [CGFloat] = [0.5, 0.25, 0.75]
+
+    public static func withoutClickThrough(
+        _ windows: [WindowInfo], in list: [[String: Any]], frontmost: (_ point: CGPoint, _ below: UInt32) -> UInt32?
+    ) -> [WindowInfo] {
+        let order = list.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value }
+        return windows.filter { window in
+            guard let index = order.firstIndex(of: window.windowID) else {
+                return true
+            }
+            let windowAbove = index > 0 ? order[index - 1] : 0
+            let hits = clickSamples.compactMap { fraction in
+                frontmost(CGPoint(x: window.frame.minX + window.frame.width * fraction, y: window.frame.minY + window.frame.height * fraction), windowAbove)
+            }
+            return hits.isEmpty || hits.contains(window.windowID)
+        }
+    }
 }
