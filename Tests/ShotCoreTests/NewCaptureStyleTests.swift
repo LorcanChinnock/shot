@@ -41,7 +41,6 @@ private func alpha(_ image: CGImage, _ x: Int, _ y: Int) throws -> UInt8 {
 @Test func theNewCaptureStyleIsSavedOnlyWhileItsSettingIsOn() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     Preferences.registerDefaults(in: store)
     let prefs = Preferences(store: store)
     #expect(prefs.newCaptureStyle == nil)
