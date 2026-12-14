@@ -480,11 +480,7 @@ private struct GalleryPreviewDetails: View {
                 .popover(isPresented: $tagging, arrowEdge: .bottom) {
                     GalleryTagPopover(model: model, targets: [item.url])
                 }
-                .onChange(of: tagging) {
-                    if !tagging, let window = NSApp.keyWindow, window.firstResponder is NSText {
-                        window.makeFirstResponder(nil)
-                    }
-                }
+                .returnsKeyboardToCaptures(closing: tagging)
             }
         }
     }

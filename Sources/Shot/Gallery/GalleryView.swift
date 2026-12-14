@@ -448,6 +448,7 @@ private struct GallerySelectionBarContent: View, Equatable {
                 .popover(isPresented: $tagging, arrowEdge: .top) {
                     GalleryTagPopover(model: model, targets: model.selectedItems.map(\.url))
                 }
+                .returnsKeyboardToCaptures(closing: tagging)
             Button("Show in Finder") { model.reveal(model.selectedItems) }
                 .buttonStyle(ThemeButtonStyle(.toolbar))
                 .themeTip("Show in Finder (⌘R)")
@@ -674,6 +675,7 @@ private struct GalleryTile: View, Equatable {
         .popover(isPresented: Binding(get: { tagging }, set: { if !$0 { model.taggingItem = nil } }), arrowEdge: .bottom) {
             GalleryTagPopover(model: model, targets: model.taggingTargets)
         }
+        .returnsKeyboardToCaptures(closing: tagging)
         .task(id: item) {
             await model.thumbnails.load(item)
         }
@@ -786,6 +788,26 @@ private struct SelectionCheckbox: View {
         .themeTip(checked ? "Deselect (⌘-click)" : "Select (⌘-click)")
         .accessibilityLabel(Text("Select"))
         .accessibilityAddTraits(checked ? .isSelected : [])
+    }
+}
+
+extension View {
+    func returnsKeyboardToCaptures(closing popoverIsOpen: Bool) -> some View {
+        onChange(of: popoverIsOpen) {
+            if !popoverIsOpen, let window = MainWindowController.window, let editor = window.firstResponder as? NSText, !editor.holdsCurrentClick {
+                window.makeFirstResponder(nil)
+            }
+        }
+    }
+}
+
+private extension NSText {
+    var holdsCurrentClick: Bool {
+        guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type), event.window === window else {
+            return false
+        }
+        let field = superview ?? self
+        return field.convert(field.bounds, to: nil).contains(event.locationInWindow)
     }
 }
 
