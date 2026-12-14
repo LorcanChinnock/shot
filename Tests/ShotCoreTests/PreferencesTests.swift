@@ -122,7 +122,7 @@ import Testing
         #expect(style.tool == .arrow)
         #expect(style.color == RGBA.presets[0])
         #expect(style.noteColor == RGBA.presets[2])
-        #expect(style.highlightColor == RGBA.presets[2])
+        #expect(style.highlightColor == StyleBarSwatches.highlighters[0].color)
         #expect(style.fill == nil)
         #expect(style.width == 4)
     }
@@ -147,6 +147,15 @@ import Testing
         Preferences.resetAll(in: store)
         #expect(prefs.editorStyle == EditorStyle())
         #expect(store.object(forKey: "editorRecentColors") == nil)
+    }
+
+    @Test func customColoursSavedWithANoteTextColourStillOpen() throws {
+        let suite = try TestDefaults()
+        let store = suite.store
+        Preferences.registerDefaults(in: store)
+        let colour = #"{"r":0.2,"g":0.4,"b":0.6,"a":1}"#
+        store.set(Data(#"{"note":\#(colour),"noteText":\#(colour)}"#.utf8), forKey: PreferenceKey.editorCustomColors)
+        #expect(Preferences(store: store).editorStyle.customColors[.note] == RGBA(0.2, 0.4, 0.6))
     }
 
     @Test func changingTheEditorStyleWritesOnlyWhatChanged() throws {

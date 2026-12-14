@@ -71,7 +71,7 @@ private let bar = CGSize(width: 260, height: 32)
 
 @Test func onlyAFillClearsToNone() {
     #expect(StyleBarColorRow.fill.clearsToNone)
-    for row in [StyleBarColorRow.line, .outline, .text, .noteText, .paper, .counter] {
+    for row in [StyleBarColorRow.line, .outline, .text, .highlighter, .paper, .counter] {
         #expect(!row.clearsToNone)
     }
 }
@@ -105,10 +105,39 @@ private let bar = CGSize(width: 260, height: 32)
     #expect(EditorStyle.shownSize(width: 4, sizing: .line) == 4)
 }
 
-@Test func theBarOffersEveryPresetColourWhiteIncluded() {
-    #expect(StyleBarSwatches.colors == RGBA.presets)
-    #expect(StyleBarSwatches.contains(RGBA(1, 1, 1)))
-    #expect(!StyleBarSwatches.contains(RGBA(0.5, 0.2, 0.9)))
+@Test func eachRowOffersColoursThatSuitIt() {
+    for row in [StyleBarColorRow.line, .outline, .fill, .text, .counter] {
+        #expect(StyleBarSwatches.presets(for: row).map(\.color) == RGBA.presets)
+    }
+    let highlighters = StyleBarSwatches.presets(for: .highlighter).map(\.color)
+    #expect(!highlighters.contains(RGBA(0, 0, 0)) && !highlighters.contains(RGBA(1, 1, 1)))
+    #expect(highlighters.allSatisfy { $0.relativeLuminance > 0.4 })
+    #expect(highlighters.contains(EditorStyle().highlightColor))
+    #expect(StyleBarSwatches.presets(for: .paper).map(\.color).contains(EditorStyle().noteColor))
+    for row in [StyleBarColorRow.line, .highlighter, .paper] {
+        let presets = StyleBarSwatches.presets(for: row)
+        #expect(Set(presets.map(\.name)).count == presets.count)
+    }
+}
+
+@Test func aPaperSwatchShowsTheNoteYouGet() {
+    for paper in StyleBarSwatches.papers {
+        let layout = Annotation(kind: .note("Hi", rect: CGRect(x: 0, y: 0, width: 80, height: 40)), color: paper.color, lineWidth: 4).noteLayout
+        #expect(StyleBarColorRow.paper.shown(paper.color) == layout?.fill)
+        #expect(layout?.ink == RGBA(0.07, 0.07, 0.10))
+    }
+    #expect(StyleBarColorRow.line.shown(RGBA.presets[4]) == RGBA.presets[4])
+}
+
+@Test func aCustomPaperColourIsTheOneTheNoteTakes() {
+    let pale = RGBA(0.8, 0.9, 0.7)
+    let shown = StyleBarColorRow.paper.shown(StyleBarColorRow.paper.stored(pale))
+    #expect(abs(shown.r - 0.8) < 0.001 && abs(shown.g - 0.9) < 0.001 && abs(shown.b - 0.7) < 0.001)
+    for dark in [RGBA(1, 0, 0), RGBA(0, 0, 0.5), RGBA(0.3, 0.2, 0.1)] {
+        let stored = StyleBarColorRow.paper.stored(dark)
+        #expect(abs(stored.r - stored.b - (dark.r - dark.b) / (1 - min(dark.r, dark.g, dark.b))) < 0.001, "\(dark) keeps its hue")
+    }
+    #expect(StyleBarColorRow.line.stored(RGBA(0.5, 0.2, 0.9)) == RGBA(0.5, 0.2, 0.9))
 }
 
 @Test func theBarKeepsClearOfTheControlsAtTheFoot() {

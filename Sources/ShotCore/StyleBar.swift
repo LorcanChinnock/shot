@@ -23,10 +23,42 @@ public enum StyleBarContent: Equatable, Sendable {
     }
 }
 
-public enum StyleBarSwatches {
-    public static let colors: [RGBA] = RGBA.presets
+public struct StyleBarPreset: Equatable, Sendable {
+    public let color: RGBA
+    public let name: String
+}
 
-    public static func contains(_ color: RGBA) -> Bool { colors.contains(color) }
+public enum StyleBarSwatches {
+    public static func presets(for row: StyleBarColorRow) -> [StyleBarPreset] {
+        switch row {
+        case .paper: papers
+        case .highlighter: highlighters
+        case .line, .outline, .fill, .text, .counter: strong
+        }
+    }
+
+    public static let strong = zip(RGBA.presets, [
+        String(localized: "Red"), String(localized: "Orange"), String(localized: "Yellow"), String(localized: "Green"),
+        String(localized: "Blue"), String(localized: "Black"), String(localized: "White"),
+    ]).map(StyleBarPreset.init)
+
+    public static let papers = [
+        StyleBarPreset(color: RGBA.presets[2], name: String(localized: "Yellow")),
+        StyleBarPreset(color: RGBA(1, 0.57, 0.1), name: String(localized: "Orange")),
+        StyleBarPreset(color: RGBA(1, 0.42, 0.6), name: String(localized: "Pink")),
+        StyleBarPreset(color: RGBA(0.66, 0.49, 1), name: String(localized: "Purple")),
+        StyleBarPreset(color: RGBA(0.37, 0.7, 1), name: String(localized: "Blue")),
+        StyleBarPreset(color: RGBA(0.46, 0.84, 0.3), name: String(localized: "Green")),
+        StyleBarPreset(color: RGBA(1, 1, 1), name: String(localized: "White")),
+    ]
+
+    public static let highlighters = [
+        StyleBarPreset(color: RGBA(1, 0.88, 0.3), name: String(localized: "Yellow")),
+        StyleBarPreset(color: RGBA(0.49, 0.92, 0.42), name: String(localized: "Green")),
+        StyleBarPreset(color: RGBA(1, 0.54, 0.76), name: String(localized: "Pink")),
+        StyleBarPreset(color: RGBA(0.42, 0.77, 1), name: String(localized: "Blue")),
+        StyleBarPreset(color: RGBA(1, 0.69, 0.36), name: String(localized: "Orange")),
+    ]
 }
 
 public enum StyleBarPlacement {
@@ -72,7 +104,7 @@ public enum StyleBarColorRow: Equatable, Sendable {
     case outline
     case fill
     case text
-    case noteText
+    case highlighter
     case paper
     case counter
 
@@ -80,9 +112,10 @@ public enum StyleBarColorRow: Equatable, Sendable {
         switch kind {
         case .shape: [.outline, .fill]
         case .text: [.text]
-        case .note: [.noteText, .paper]
+        case .note: [.paper]
         case .counter: [.counter]
-        case .arrow, .line, .freehand, .marker, .highlight: [.line]
+        case .marker, .highlight: [.highlighter]
+        case .arrow, .line, .freehand: [.line]
         case .pixelate, .blur, .spotlight, .image: []
         }
     }
@@ -93,7 +126,8 @@ public enum StyleBarColorRow: Equatable, Sendable {
         case .text: [.text]
         case .note: [.paper]
         case .counter: [.counter]
-        case .arrow, .line, .pen, .highlight: [.line]
+        case .highlight: [.highlighter]
+        case .arrow, .line, .pen: [.line]
         case .select, .hand, .spotlight, .redact, .crop: []
         }
     }
@@ -101,7 +135,6 @@ public enum StyleBarColorRow: Equatable, Sendable {
     public static func colorRow(for tool: EditorTool) -> StyleBarColorRow? {
         switch tool {
         case .shape: .outline
-        case .note: .paper
         default: rows(for: tool).first
         }
     }
@@ -109,11 +142,15 @@ public enum StyleBarColorRow: Equatable, Sendable {
     public var offersTransparent: Bool {
         switch self {
         case .outline, .fill, .paper: true
-        case .line, .text, .noteText, .counter: false
+        case .line, .text, .highlighter, .counter: false
         }
     }
 
     public var clearsToNone: Bool { self == .fill }
+
+    public func shown(_ color: RGBA) -> RGBA { self == .paper ? color.noteFill : color }
+
+    public func stored(_ shown: RGBA) -> RGBA { self == .paper ? shown.noteColor : shown }
 }
 
 public enum StyleBarControl: Equatable, Sendable {

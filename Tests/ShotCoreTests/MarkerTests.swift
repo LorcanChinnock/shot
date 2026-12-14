@@ -18,7 +18,7 @@ private func marker(_ points: [CGPoint], lineWidth: CGFloat = 4) -> Annotation {
 
 @Test func theHighlighterKeepsItsOwnColour() {
     let style = EditorStyle()
-    #expect(style.highlightColor == RGBA.presets[2])
+    #expect(style.highlightColor == StyleBarSwatches.highlighters[0].color)
     #expect(style.highlightColor != style.color)
 }
 

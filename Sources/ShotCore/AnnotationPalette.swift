@@ -62,6 +62,7 @@ public struct AnnotationPalette: Equatable, Sendable {
     public mutating func setColor(_ color: RGBA) {
         if let text = editingText {
             editingText?.color = color
+            editingText?.noteTextColor = nil
             if editingTextIsNew {
                 if case .note = text.kind {
                     style.noteColor = color
@@ -72,6 +73,7 @@ public struct AnnotationPalette: Equatable, Sendable {
             return
         }
         selection?.color = color
+        selection?.noteTextColor = nil
         if stylesNextAnnotation {
             nextColor = color
         }
@@ -86,23 +88,6 @@ public struct AnnotationPalette: Equatable, Sendable {
         if stylesNextAnnotation {
             style.fill = fill
         }
-    }
-
-    public var noteTextColor: RGBA? {
-        shown?.noteTextColor
-    }
-
-    public mutating func setNoteTextColor(_ color: RGBA?) {
-        if editingText != nil {
-            editingText?.noteTextColor = color
-        } else {
-            selection?.noteTextColor = color
-        }
-    }
-
-    public mutating func pickCustomNoteText(_ color: RGBA) {
-        setNoteTextColor(color)
-        style.customColors[.noteText] = color
     }
 
     public var colorRows: [StyleBarColorRow] {
@@ -134,7 +119,7 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
         if alignment != nil {
             if verticalAlignment != nil {
-                rows += [[.alignment], [.verticalAlignment]]
+                rows[0] += [.alignment, .verticalAlignment]
             } else {
                 rows[0].append(.alignment)
             }
@@ -540,9 +525,6 @@ public struct AnnotationPalette: Equatable, Sendable {
             case .note: setColor(defaults.noteColor)
             case .highlight: setColor(defaults.highlightColor)
             case .stroke, .fill, .noteText: setColor(defaults.color)
-            }
-            if colorRows.contains(.noteText) {
-                setNoteTextColor(nil)
             }
             makeTextOneSize()
             setLineWidth(points: defaults.width)
