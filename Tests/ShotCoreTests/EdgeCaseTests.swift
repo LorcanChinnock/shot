@@ -93,7 +93,6 @@ private func grey(width: Int, height: Int) -> CGImage {
 @Test func quickAccessNeverClosingIsKeptAndATileSizeOutOfRangeFallsBack() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     Preferences.registerDefaults(in: store)
     let prefs = Preferences(store: store)
     store.set(0.0, forKey: PreferenceKey.quickAccessDuration)

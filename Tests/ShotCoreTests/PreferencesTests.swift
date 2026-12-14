@@ -6,7 +6,6 @@ import Testing
     @Test func registeringDefaultsFollowsReplacementButKeepsCustomShortcuts() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         #expect(prefs.hotkey(for: .record)?.displayString == "⇧⌘5")
@@ -25,7 +24,6 @@ import Testing
     @Test func preferenceDefaults() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         #expect(prefs.saveFolder.path.hasSuffix("/Pictures/Shot"))
@@ -70,7 +68,6 @@ import Testing
     @Test func resetAndPrefixSanitizing() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         store.set("  ", forKey: PreferenceKey.filePrefix)
@@ -92,7 +89,6 @@ import Testing
     @Test func capturesGoToTheSaveFolderOnlyWhenSavingIsOn() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         store.set("/tmp/ShotSaves", forKey: PreferenceKey.saveFolder)
@@ -104,7 +100,6 @@ import Testing
     @Test func exportOptionsRememberFormatAndGIFSettingsOnly() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         Preferences.remember(VideoExportOptions(format: .gif, gifFrameRate: 24, gifWidth: VideoExportOptions.originalWidth, muted: true, speed: 2), in: store)
@@ -121,7 +116,6 @@ import Testing
     @Test func editorStyleStartsWithArrowFirstColourAndMiddleWidth() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let style = Preferences(store: store).editorStyle
         #expect(style == EditorStyle())
@@ -136,7 +130,6 @@ import Testing
     @Test func editorStyleRemembersToolColoursAndWidth() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         let blue = RGBA(0, 0.48, 1)
@@ -159,7 +152,6 @@ import Testing
     @Test func customColoursSavedWithANoteTextColourStillOpen() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let colour = #"{"r":0.2,"g":0.4,"b":0.6,"a":1}"#
         store.set(Data(#"{"note":\#(colour),"noteText":\#(colour)}"#.utf8), forKey: PreferenceKey.editorCustomColors)
@@ -169,7 +161,6 @@ import Testing
     @Test func changingTheEditorStyleWritesOnlyWhatChanged() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         Preferences.remember(EditorStyle(tool: .pen), in: store)
@@ -178,7 +169,7 @@ import Testing
         store.removeObject(forKey: PreferenceKey.editorTool)
         store.removeObject(forKey: PreferenceKey.editorLineWidth)
         Preferences.changeEditorStyle(in: store) { $0.color = RGBA.presets[3] }
-        let saved = store.persistentDomain(forName: suite.name) ?? [:]
+        let saved = store.savedValues
         #expect(saved[PreferenceKey.editorTool] == nil)
         #expect(saved[PreferenceKey.editorLineWidth] == nil)
         #expect(prefs.editorStyle.color == RGBA.presets[3])
@@ -187,7 +178,6 @@ import Testing
     @Test func theLineDashIsRememberedAndStartsSolid() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         #expect(prefs.editorStyle.lineDash == .solid)
@@ -200,7 +190,6 @@ import Testing
     @Test func selectAndCropAreNeverTheStartingTool() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         Preferences.remember(EditorStyle(tool: .pen), in: store)
@@ -217,7 +206,6 @@ import Testing
     @Test func editorStyleIgnoresValuesShotDoesNotOffer() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         store.set("lasso", forKey: PreferenceKey.editorTool)
@@ -236,7 +224,6 @@ import Testing
     @Test func aWidthFromBeforeTheStepperLandsOnItsStep() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         for (index, points) in [(0, CGFloat(2)), (1, 4), (2, 8)] {
@@ -257,7 +244,6 @@ import Testing
     @Test func notesStartCentredEvenWhereAnOlderVersionSavedTheTop() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         #expect(prefs.editorStyle.noteAlignment == .center)
@@ -274,7 +260,6 @@ import Testing
     @Test func toolsFromOlderVersionsBecomeTheToolsThatReplacedThem() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
         for (old, tool) in [("rect", EditorTool.shape), ("ellipse", .shape), ("pixelate", .redact), ("blur", .redact)] {
@@ -286,7 +271,6 @@ import Testing
     @Test func removingTextCaptureDeletesItsShortcut() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         store.set("17:4608", forKey: "hotkey.capture-text")
         store.set("", forKey: PreferenceKey.hotkey(.record))
@@ -299,7 +283,6 @@ import Testing
     @Test func removingTranslateTargetDeletesTheSavedLanguage() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         store.set("fr", forKey: "translateTarget")
         store.set("fr", forKey: "unrelatedKey")
         Preferences.removeTranslateTarget(in: store)
@@ -310,7 +293,6 @@ import Testing
     @Test func menuOnlyActionsHaveNoShortcutAndTheirSavedOnesAreRemoved() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         let menuOnly: [ShotAction] = [.pickColor, .copyPath]
         #expect(ShotAction.allCases.filter { !$0.hasShortcut } == menuOnly)
         for action in menuOnly {
@@ -356,36 +338,20 @@ import Testing
 @Test func removingRememberedPanelsDeletesWhetherLayersAndTheInspectorWereOpen() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     for key in ["editorShowsLayers", "videoEditorShowsInspector"] {
         store.set(true, forKey: key)
     }
     store.set(true, forKey: "unrelatedKey")
     Preferences.removeRememberedPanels(in: store)
     for key in ["editorShowsLayers", "videoEditorShowsInspector"] {
-        #expect(store.persistentDomain(forName: suite.name)?[key] == nil, Comment(rawValue: key))
+        #expect(store.savedValues[key] == nil, Comment(rawValue: key))
     }
     #expect(store.bool(forKey: "unrelatedKey"))
-}
-
-@Test func aTestStoreKeepsARemovedKeyRemovedWhenAnotherSynchronizes() throws {
-    let suite = try TestDefaults()
-    let other = try TestDefaults()
-    defer {
-        suite.remove()
-        other.remove()
-    }
-    let key = "testDefaultsIsolation"
-    suite.store.set(true, forKey: key)
-    other.store.synchronize()
-    suite.store.removeObject(forKey: key)
-    #expect(suite.store.object(forKey: key) == nil)
 }
 
 @Test func separateCaptureActionsMoveToScreenshotAndRecord() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     let custom = KeyCombo(keyCode: 122, modifiers: KeyCombo.control | KeyCombo.option).encoded
     store.set(custom, forKey: "hotkey.capture-area")
     store.set("20:4608", forKey: "hotkey.capture-fullscreen")
@@ -405,23 +371,21 @@ import Testing
 @Test func someoneNewGetsTheSelectionAidsOff() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     Preferences.registerDefaults(in: store)
     Preferences.keepEarlierSelectionAids(saved: [:], in: store)
     let prefs = Preferences(store: store)
     #expect(!prefs.showMagnifier && !prefs.showCrosshair && !prefs.showSizeLabel)
-    Preferences.keepEarlierSelectionAids(saved: store.persistentDomain(forName: suite.name) ?? [:], in: store)
+    Preferences.keepEarlierSelectionAids(saved: store.savedValues, in: store)
     #expect(!prefs.showMagnifier && !prefs.showCrosshair && !prefs.showSizeLabel)
 }
 
 @Test func someoneWhoUsedShotKeepsTheSelectionAidsTheyHad() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     Preferences.registerDefaults(in: store)
     store.set(true, forKey: PreferenceKey.gaveBackTextCaptureKey)
     store.set(false, forKey: PreferenceKey.showCrosshair)
-    Preferences.keepEarlierSelectionAids(saved: store.persistentDomain(forName: suite.name) ?? [:], in: store)
+    Preferences.keepEarlierSelectionAids(saved: store.savedValues, in: store)
     let prefs = Preferences(store: store)
     #expect(prefs.showMagnifier)
     #expect(prefs.showSizeLabel)
@@ -442,16 +406,14 @@ import Testing
 @Test func resettingSettingsKeepsTheOnboardingProgress() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     store.set(OnboardingProgress.done.rawValue, forKey: PreferenceKey.onboarding)
     Preferences.resetAll(in: store)
-    #expect(store.persistentDomain(forName: suite.name)?[PreferenceKey.onboarding] as? String == "done")
+    #expect(store.savedValues[PreferenceKey.onboarding] as? String == "done")
 }
 
 struct RememberedTargetTests {
     @Test func screenshotsAndRecordingsRememberTheirOwnTarget() throws {
         let suite = try TestDefaults()
-        defer { suite.remove() }
         let prefs = Preferences(store: suite.store)
         #expect(prefs.screenshotTarget == .area)
         #expect(prefs.recordTarget == .area)
@@ -463,7 +425,6 @@ struct RememberedTargetTests {
 
     @Test func theRetiredBrowserTargetOpensOnWindow() throws {
         let suite = try TestDefaults()
-        defer { suite.remove() }
         suite.store.set("browser", forKey: PreferenceKey.screenshotTarget)
         suite.store.set("browser", forKey: PreferenceKey.recordTarget)
         let prefs = Preferences(store: suite.store)
@@ -473,7 +434,6 @@ struct RememberedTargetTests {
 
     @Test func browserWindowsAreCapturedWholeUntilTheSettingIsOn() throws {
         let suite = try TestDefaults()
-        defer { suite.remove() }
         #expect(!Preferences(store: suite.store).browserPageOnly)
         suite.store.set(true, forKey: PreferenceKey.browserPageOnly)
         #expect(Preferences(store: suite.store).browserPageOnly)
@@ -481,7 +441,6 @@ struct RememberedTargetTests {
 
     @Test func anUnknownStoredTargetFallsBackToArea() throws {
         let suite = try TestDefaults()
-        defer { suite.remove() }
         suite.store.set("page", forKey: PreferenceKey.screenshotTarget)
         #expect(Preferences(store: suite.store).screenshotTarget == .area)
     }
