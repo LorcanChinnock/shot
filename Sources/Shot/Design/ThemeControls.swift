@@ -87,7 +87,7 @@ struct CustomColorButton: View {
         }
         .background {
             if focused {
-                Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(isSelected ? -7.5 : -4)
+                FocusRing(shape: Circle()).padding(isSelected ? -7.5 : -4)
             }
         }
         .contentShape(Circle())
@@ -105,7 +105,7 @@ struct CustomColorButton: View {
         .frame(width: isSelected ? 22 : 18, height: isSelected ? 22 : 18)
         .background {
             if focused {
-                Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(-4)
+                FocusRing(shape: Circle()).padding(-4)
             }
         }
         .frame(width: 26, height: 30)
@@ -260,9 +260,14 @@ private struct SaturationBrightnessField: View {
             .overlay {
                 Circle().fill(Color(hue: hue, saturation: saturation, brightness: brightness))
                     .frame(width: 14, height: 14)
-                    .inkBorder(Circle(), width: 2, color: isFocused ? Theme.yellow : .white)
+                    .inkBorder(Circle(), width: 2, color: .white)
                     .padding(1)
                     .inkBorder(Circle(), width: 1)
+                    .background {
+                        if isFocused {
+                            FocusRing(shape: Circle()).padding(-4).environment(\.colorScheme, .light)
+                        }
+                    }
                     .position(x: saturation * size.width, y: (1 - brightness) * size.height)
             }
             .contentShape(Rectangle())
@@ -346,7 +351,7 @@ struct ThemeSlider: View {
                 .frame(width: knob, height: knob)
                 .background {
                     if isFocused, isEnabled {
-                        Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(-4)
+                        FocusRing(shape: Circle()).padding(-4)
                     }
                 }
                 .offset(x: fraction * (width - knob))

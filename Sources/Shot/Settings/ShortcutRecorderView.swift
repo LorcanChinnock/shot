@@ -139,8 +139,7 @@ private struct RecorderButtonStyle: ButtonStyle {
             }
             .background {
                 if state == .listening {
-                    Color.clear
-                        .inkBorder(RoundedRectangle(cornerRadius: Self.radius + 4, style: .circular), width: 4, color: Theme.focusRing)
+                    FocusRing(shape: RoundedRectangle(cornerRadius: Self.radius + 4, style: .circular))
                         .padding(-4)
                 }
             }
