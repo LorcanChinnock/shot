@@ -41,7 +41,6 @@ func afterCaptureFollowsTheSettings(_ row: AfterCaptureRow) {
 @Test func recordingsUseTheirOwnCopySetting() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     store.set(true, forKey: PreferenceKey.copyAfterCapture)
     store.set(false, forKey: PreferenceKey.copyAfterRecording)
     store.set(false, forKey: PreferenceKey.quickAccessAfterCapture)
