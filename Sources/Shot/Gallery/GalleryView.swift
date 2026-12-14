@@ -509,21 +509,24 @@ private struct GallerySelectionBarContent: View, Equatable {
 }
 
 private struct VoiceOverFollower: View {
-    private static let gridBuildsTileAllowance: Duration = .milliseconds(80)
-
     let model: GalleryModel
     var focus: AccessibilityFocusState<URL?>.Binding
+    @State private var pace = VoiceOverPace()
+    @State private var pendingMove: Task<Void, Never>?
 
     var body: some View {
         Color.clear.onChange(of: model.lead) {
+            pendingMove?.cancel()
             guard NSWorkspace.shared.isVoiceOverEnabled, let lead = model.lead else {
                 return
             }
-            Task { @MainActor in
-                try? await Task.sleep(for: Self.gridBuildsTileAllowance)
-                guard model.lead == lead else {
+            let nextMove = pace.nextMove(after: .now)
+            pendingMove = Task { @MainActor in
+                try? await Task.sleep(until: nextMove, clock: .continuous)
+                guard !Task.isCancelled else {
                     return
                 }
+                pace.moved(at: .now)
                 focus.wrappedValue = lead
             }
         }
