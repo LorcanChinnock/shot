@@ -72,7 +72,7 @@ struct EditorRootView: View {
 
 enum EditorTitleBarMetrics {
     static let minimumWindowWidth: CGFloat = 1092
-    static let nameMinWidth: CGFloat = 100
+    static let nameMinWidth: CGFloat = 96
     static let tightNameMinWidth: CGFloat = 80
     static let nameMaxWidth: CGFloat = 190
     static let nameLeadingPadding: CGFloat = 8
@@ -82,15 +82,13 @@ enum EditorTitleBarMetrics {
 
 private struct EditorTitleBar: View {
     @Bindable var model: EditorModel
-    @Environment(\.textSize) private var textSize
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             row(compactCanvas: false)
             row(compactCanvas: true)
-            if textSize != .standard {
-                row(compactCanvas: true, tight: true)
-            }
+            row(compactCanvas: true, tight: true)
+            row(compactCanvas: true, compactShare: true, tight: true)
         }
     }
 
@@ -98,7 +96,7 @@ private struct EditorTitleBar: View {
         tight ? EditorTitleBarMetrics.tightNameMinWidth : EditorTitleBarMetrics.nameMinWidth
     }
 
-    private func row(compactCanvas: Bool, tight: Bool = false) -> some View {
+    private func row(compactCanvas: Bool, compactShare: Bool = false, tight: Bool = false) -> some View {
         HStack(spacing: tight ? EditorTitleBarMetrics.tightSpacing : EditorTitleBarMetrics.spacing) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.fileURL.lastPathComponent)
@@ -118,7 +116,7 @@ private struct EditorTitleBar: View {
             Spacer(minLength: 0)
             EditorToolGroup(model: model)
             Spacer(minLength: 0)
-            actions(compactCanvas: compactCanvas)
+            actions(compactCanvas: compactCanvas, compactShare: compactShare)
         }
         .environment(\.tightToolbar, tight)
     }
@@ -129,7 +127,7 @@ private struct EditorTitleBar: View {
         model.isDirty ? Text("Edited · \(size)") : Text(verbatim: size)
     }
 
-    private func actions(compactCanvas: Bool) -> some View {
+    private func actions(compactCanvas: Bool, compactShare: Bool) -> some View {
         HStack(spacing: 4) {
             Tile(selected: false, help: "Undo", key: "⌘Z", detail: "Redo with ⇧⌘Z.", isEnabled: model.history.canUndo) {
                 model.undo()
@@ -155,7 +153,7 @@ private struct EditorTitleBar: View {
                 .frame(width: 1, height: 20)
                 .padding(.horizontal, 6)
                 .accessibilityHidden(true)
-            ShareMenu(model: model)
+            ShareMenu(model: model, compact: compactShare)
             Button { Task { await model.save() } } label: {
                 ConfirmableLabel(confirmation: model.confirmations.on(.save)) { Text("Save") }
             }
@@ -209,19 +207,24 @@ private struct CanvasMenu: View {
 
 private struct ShareMenu: View {
     let model: EditorModel
+    let compact: Bool
 
     var body: some View {
         ThemeDropdown(title: "Share", entries: entries) {
             ConfirmableLabel(confirmation: model.confirmations.on(.share)) {
-                HStack(spacing: 6) {
-                    Text("Share")
-                    Image(systemName: "chevron.down")
-                        .font(.scaled(9, weight: .bold))
-                        .foregroundStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink))
+                if compact {
+                    Image(systemName: "square.and.arrow.up").font(Theme.toolIcon)
+                } else {
+                    HStack(spacing: 6) {
+                        Text("Share")
+                        Image(systemName: "chevron.down")
+                            .font(.scaled(9, weight: .bold))
+                            .foregroundStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink))
+                    }
                 }
             }
         }
-        .buttonStyle(ThemeButtonStyle())
+        .buttonStyle(ThemeButtonStyle(compact ? .toolbar : .secondary))
         .confirmationFeedback(model.confirmations.on(.share))
         .fixedSize()
         .themeTip("Share", detail: "Copy the file's path for an AI assistant or a chat, save a copy somewhere else, show it in Finder or pin it to your screen.")

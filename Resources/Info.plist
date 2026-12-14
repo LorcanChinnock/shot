@@ -54,7 +54,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Shot records your microphone during screen recordings when you turn it on.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Shot turns the speech in a video into captions on your Mac. Your audio never leaves it.</string>
+	<string>Shot only uses the speech recognition that runs on your Mac, so your audio isn’t sent to Apple. It turns the speech in a video into captions.</string>
 	<!-- Empty in ShotDev, so the updater never starts and Sparkle can't replace a local build with a release. -->
 	<key>SUFeedURL</key>
 	<string>$(SHOT_FEED_URL)</string>

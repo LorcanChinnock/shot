@@ -51,4 +51,4 @@ Shot's windows and panels follow your Mac's light or dark appearance. To pick on
 
 ## Reset everything
 
-In **Settings › About**, click **Reset…**, then **Click to confirm**. It restores every setting and shortcut. Your captures stay.
+In **Settings › About**, click **Reset…**, then **Reset All Settings**. It restores every setting and shortcut, and you can't undo it. Your captures stay.

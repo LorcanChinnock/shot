@@ -137,7 +137,7 @@ Under the file name, the title bar shows the size the image saves at, such as "1
 
 ## Share
 
-The **Share** menu, beside Save, holds what you need less often:
+The **Share** menu, beside Save, holds what you need less often. When the title bar is short of room, it shows as an icon:
 
 - **Copy Image** copies the annotated image, as Copy does.
 - **Copy Path** copies where the file is on your Mac, for an assistant that can open files. See [Share a capture with an AI assistant](#share-a-capture-with-an-ai-assistant).
