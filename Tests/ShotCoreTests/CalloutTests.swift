@@ -193,3 +193,111 @@ private func black(_ side: Int) throws -> CGImage {
     #expect(try pixel(without, 80, 120)[0] < 0.2)
     #expect(try pixel(withPointer, 140, 120)[0] < 0.2)
 }
+
+private let draftStyle = AnnotationDraft.Style(
+    color: RGBA.presets[0], fill: nil, noteColor: RGBA.presets[2], lineWidth: 4, shape: .rectangle, redaction: .blur, redactionAmount: 0.01,
+    spotlight: SpotlightStyle(), alignment: .left, noteAlignment: .center, verticalAlignment: .middle
+)
+
+private func drafted(from tip: CGPoint, to point: CGPoint, in canvas: CGRect? = nil) -> Annotation {
+    AnnotationDraft.callout(id: UUID(), pointingAt: tip, bubbleAt: point, clickPlacesIn: canvas, style: draftStyle)
+}
+
+@Test func draggingOutACalloutPointsAtWhereYouPressed() throws {
+    let tip = CGPoint(x: 100, y: 400), end = CGPoint(x: 400, y: 100)
+    let callout = drafted(from: tip, to: end)
+    #expect(callout.pointerTip == tip)
+    #expect(abs(callout.bounds.midX - end.x) < 0.001 && abs(callout.bounds.midY - end.y) < 0.001)
+    #expect(callout.color == RGBA.presets[2])
+    #expect(callout.boundsWithPointer.contains(CGPoint(x: 101, y: 399)))
+    #expect(callout.alignment == .center && callout.verticalAlignment == .middle)
+    let draft = try #require(AnnotationDraft.annotation(
+        tool: .callout, from: tip, to: end, previous: callout, constrain: false, fromCenter: false, minDistance: 1, style: draftStyle
+    ))
+    #expect(draft == callout)
+}
+
+@Test func aClickPlacesACalloutWithAShortPointerInsideTheCanvas() {
+    let canvas = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    for tip in [CGPoint(x: 500, y: 300), CGPoint(x: 500, y: 2), CGPoint(x: 3, y: 300), CGPoint(x: 998, y: 598)] {
+        let callout = drafted(from: tip, to: tip, in: canvas)
+        #expect(callout.pointerTip == tip)
+        #expect(!callout.bounds.contains(tip), "\(tip)")
+        #expect(canvas.contains(callout.bounds), "\(tip)")
+        #expect(abs(callout.bounds.midY - tip.y) < callout.noteFontSize * 4, "\(tip)")
+    }
+}
+
+@Test func aClickedCalloutGrowsAwayFromWhatItPointsAt() {
+    let tip = CGPoint(x: 500, y: 300)
+    var callout = drafted(from: tip, to: tip, in: CGRect(x: 0, y: 0, width: 1000, height: 600))
+    callout.setText("A longer note that wraps over quite a few lines as you type it in")
+    #expect(callout.bounds.minY > tip.y)
+}
+
+@Test func theTipHandleAimsTheCalloutAndLeavesTheBubble() throws {
+    var callout = drafted(from: CGPoint(x: 100, y: 400), to: CGPoint(x: 400, y: 100))
+    #expect(callout.handles.last?.handle == .tip)
+    #expect(callout.handle(at: CGPoint(x: 101, y: 399), tolerance: 6) == .tip)
+    let bubble = callout.bounds
+    callout.resize(.tip, to: CGPoint(x: 700, y: 300))
+    #expect(callout.pointerTip == CGPoint(x: 700, y: 300))
+    #expect(callout.bounds == bubble)
+    let inside = CGPoint(x: bubble.midX, y: bubble.midY)
+    callout.resize(.tip, to: inside)
+    #expect(callout.handle(at: inside, tolerance: 6) == .tip)
+    var note = callout
+    note.pointerTip = nil
+    note.resize(.tip, to: .zero)
+    #expect(note.pointerTip == nil)
+    #expect(!note.handles.contains { $0.handle == .tip })
+}
+
+@Test func draggingACalloutKeepsItsTipAndNudgingMovesBoth() throws {
+    let callout = drafted(from: CGPoint(x: 100, y: 400), to: CGPoint(x: 400, y: 100))
+    let base = try #require(CGContext(data: nil, width: 800, height: 600, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage())
+    let delta = CGVector(dx: 20, dy: 30)
+    var dragged = EditorDocument(base: base, annotations: [callout])
+    dragged.drag(callout.id, by: delta, margin: 0)
+    #expect(dragged.annotations[0].pointerTip == callout.pointerTip)
+    #expect(dragged.annotations[0].bounds == callout.bounds.offsetBy(dx: 20, dy: 30))
+    var nudged = EditorDocument(base: base, annotations: [callout])
+    nudged.move(callout.id, by: delta, margin: 0)
+    #expect(nudged.annotations[0].pointerTip == CGPoint(x: 120, y: 430))
+}
+
+@Test func theCalloutToolSitsAfterStickyNoteAndOffersItsStyles() throws {
+    let tools = EditorToolbarLayout.drawingTools
+    let note = try #require(tools.firstIndex(of: .note))
+    #expect(tools[note + 1] == .callout)
+    #expect(EditorTool(key: "k") == .callout)
+    #expect(EditorTool.picking([drafted(from: .zero, to: CGPoint(x: 400, y: 100))]) == .callout)
+    func palette(_ tool: EditorTool) -> AnnotationPalette {
+        AnnotationPalette(style: EditorStyle(tool: tool), editingText: nil, editingTextIsNew: false, selection: nil, tool: tool, scale: 2, imageLength: 1000, sharedSpotlight: nil)
+    }
+    let callout = palette(.callout), sticky = palette(.note)
+    #expect(callout.colorRow == sticky.colorRow && callout.controls == sticky.controls)
+    #expect(callout.color == sticky.color && callout.shownSize == sticky.shownSize && callout.customSlot == sticky.customSlot)
+}
+
+@Test func aShortDragPutsTheBubbleOnTheSideYouDraggedTo() {
+    let tip = CGPoint(x: 500, y: 300)
+    for (drag, side) in [(CGVector(dx: 60, dy: 4), CalloutPointer.Side.left), (CGVector(dx: -60, dy: 4), .right), (CGVector(dx: 5, dy: 25), .top), (CGVector(dx: 5, dy: -25), .bottom)] {
+        let callout = drafted(from: tip, to: CGPoint(x: tip.x + drag.dx, y: tip.y + drag.dy))
+        #expect(CalloutPointer.side(of: callout.bounds, closestTo: tip) == side, "\(drag)")
+        let gap = max(callout.bounds.minX - tip.x, tip.x - callout.bounds.maxX, callout.bounds.minY - tip.y, tip.y - callout.bounds.maxY)
+        #expect(gap >= callout.noteFontSize, "\(drag)")
+    }
+}
+
+@Test func theCanvasGrowsForATipDraggedPastItsEdge() throws {
+    let callout = drafted(from: CGPoint(x: 100, y: 400), to: CGPoint(x: 400, y: 100))
+    let base = try #require(CGContext(data: nil, width: 800, height: 600, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage())
+    var doc = EditorDocument(base: base, annotations: [callout])
+    doc.annotations[0].resize(.tip, to: CGPoint(x: -80, y: 300))
+    doc.grow(toFit: doc.annotations[0], margin: 10)
+    #expect(doc.contentRect.minX <= -80)
+    doc.annotations[0].resize(.tip, to: CGPoint(x: 100, y: 300))
+    doc.shrinkPadding(margin: 10)
+    #expect(doc.contentRect.minX == 0)
+}

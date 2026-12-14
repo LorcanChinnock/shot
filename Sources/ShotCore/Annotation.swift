@@ -581,7 +581,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             return [(.start, from), (.end, to), (.mid, middle)]
         case .shape, .highlight, .pixelate, .blur, .spotlight, .note, .freehand, .marker, .text where textWidth != nil:
             let frame = bounds
-            return AnnotationHandle.box.map { ($0, $0.point(in: frame)) }
+            return AnnotationHandle.box.map { ($0, $0.point(in: frame)) } + (pointerTip.map { [(.tip, $0)] } ?? [])
         case let .image(_, rect):
             return AnnotationHandle.corners.map { ($0, $0.point(in: rect)) }
         case .text, .counter:
@@ -626,8 +626,15 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         let bounds = bounds
         let centre = distance(CGPoint(x: bounds.midX, y: bounds.midY))
         let bendable = hypot(bounds.width, bounds.height) > tolerance * 4
+        func isGrabbable(_ handle: AnnotationHandle, at handlePoint: CGPoint) -> Bool {
+            switch handle {
+            case .mid: bendable
+            case .tip: true
+            default: distance(handlePoint) < centre
+            }
+        }
         return (handles + radiusHandles(tolerance: tolerance))
-            .filter { abs(point.x - $0.point.x) <= tolerance && abs(point.y - $0.point.y) <= tolerance && ($0.handle == .mid ? bendable : distance($0.point) < centre) }
+            .filter { abs(point.x - $0.point.x) <= tolerance && abs(point.y - $0.point.y) <= tolerance && isGrabbable($0.handle, at: $0.point) }
             .min { distance($0.point) < distance($1.point) }?
             .handle
     }
@@ -638,6 +645,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
                 let inset = ((point.x - corner.x) * inward.dx + (point.y - corner.y) * inward.dy) / 2
                 cornerRadius = shape.clampedRadius(max(0, (inset - tolerance * 2) * 2), in: rect)
             }
+            return
+        }
+        if handle == .tip {
+            pointerTip = pointerTip == nil ? nil : point
             return
         }
         func corners(_ rect: CGRect) -> (min: CGPoint, max: CGPoint) {
@@ -844,6 +855,7 @@ public enum AnnotationHandle: Hashable, Sendable {
     case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left
     case start, end
     case mid
+    case tip
     case radius(Int)
 
     public static let box: [AnnotationHandle] = [.topLeft, .topRight, .bottomRight, .bottomLeft, .top, .right, .bottom, .left]
@@ -861,7 +873,7 @@ public enum AnnotationHandle: Hashable, Sendable {
         case .left: .right
         case .start: .end
         case .end: .start
-        case .mid, .radius: self
+        case .mid, .tip, .radius: self
         }
     }
 

@@ -73,7 +73,7 @@ const tools = [
   { id: 'highlight', name: 'Highlight', key: 'M', body: 'Draw the eye to one line.', tilt: '0.8deg' },
   { id: 'spot', name: 'Spotlight', key: 'F', body: 'Dim or blur everything else.', tilt: '-0.8deg' },
   { id: 'count', name: 'Numbered steps', key: 'N', body: 'Circles that count up for you.', tilt: '-1deg' },
-  { id: 'note', name: 'Sticky notes', key: 'S', body: 'Say it right next to the problem.', tilt: '1.2deg' },
+  { id: 'note', name: 'Notes and callouts', key: 'S', body: 'Say it right next to the problem, or point at it.', tilt: '1.2deg' },
 ];
 
 const promises: [string, string][] = [
@@ -221,7 +221,7 @@ const software = {
             <p>Hover the corner card and click the pencil. In the editor, each tool has its own key, and your marks stay editable, even after you save.</p>
           </div>
           <div class="editor-shot anchor tilt steady" style="--tilt: 1deg">
-            <div class="crop" style="--iw: 3200; --x: 940; --y: 78; --w: 1820; --h: 1392">
+            <div class="crop" style="--iw: 3200; --x: 915; --y: 78; --w: 1845; --h: 1411">
               <Image src={editor} alt="Close up of the editor: the highlighted discount line on a support ticket, with a red arrow pointing at it from a sticky note, under the toolbar with Share, Save and Copy" widths={[1760, 3200]} sizes="(min-width: 1240px) 1760px, 237vw" />
             </div>
             <span class="editable deco" aria-hidden="true"><Arrow placed from={[44, -42]} to={[2, -4]} bend={-0.2} /><span class="note wobble">this arrow stays editable</span></span>

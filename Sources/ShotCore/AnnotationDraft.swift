@@ -89,6 +89,8 @@ public enum AnnotationDraft {
             kind = .freehand(Freehand.adding(point, to: points, minDistance: minDistance))
         case .note:
             return note(id: id, from: start, to: point, style: style)
+        case .callout:
+            return callout(id: id, pointingAt: start, bubbleAt: point, style: style)
         }
         var shape = Annotation(id: id, kind: kind, color: style.color, lineWidth: style.lineWidth)
         if shape.supportsFill {
@@ -107,6 +109,44 @@ public enum AnnotationDraft {
         note.verticalAlignment = style.verticalAlignment
         note.kind = .note("", rect: NoteLayout.placementRect(from: start, to: end, fontSize: note.noteFontSize))
         return note
+    }
+
+    private static let shortPointerPerFontSize: CGFloat = 1.6
+    private static let clickReachPerFontSize: CGFloat = 0.5
+
+    public static func callout(id: UUID, pointingAt tip: CGPoint, bubbleAt point: CGPoint, clickPlacesIn canvas: CGRect? = nil, style: Style) -> Annotation {
+        var callout = note(id: id, from: point, to: point, style: style)
+        callout.pointerTip = tip
+        let size = callout.bounds.size, fontSize = callout.noteFontSize
+        let gap = fontSize * shortPointerPerFontSize
+        let drag = CGVector(dx: point.x - tip.x, dy: point.y - tip.y)
+        var centre = point
+        if hypot(drag.dx, drag.dy) < fontSize * clickReachPerFontSize {
+            centre = centreForClick(at: tip, size: size, gap: gap, canvas: canvas)
+        } else if abs(drag.dx) < size.width / 2 + gap, abs(drag.dy) < size.height / 2 + gap {
+            if abs(drag.dx) / size.width > abs(drag.dy) / size.height {
+                centre.x = tip.x + (drag.dx < 0 ? -1 : 1) * (size.width / 2 + gap)
+            } else {
+                centre.y = tip.y + (drag.dy < 0 ? -1 : 1) * (size.height / 2 + gap)
+            }
+        }
+        callout.kind = .note("", rect: CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: 0))
+        return callout
+    }
+
+    private static func centreForClick(at tip: CGPoint, size: CGSize, gap: CGFloat, canvas: CGRect?) -> CGPoint {
+        let reach = size.height / 2 + gap
+        var centre = CGPoint(x: tip.x, y: tip.y + reach)
+        guard let canvas else {
+            return centre
+        }
+        if centre.y + size.height / 2 > canvas.maxY {
+            centre.y = tip.y - reach
+        }
+        if size.width <= canvas.width {
+            centre.x = min(max(centre.x, canvas.minX + size.width / 2), canvas.maxX - size.width / 2)
+        }
+        return centre
     }
 
     static func box(from start: CGPoint, to point: CGPoint, constrain: Bool, fromCenter: Bool) -> CGRect {

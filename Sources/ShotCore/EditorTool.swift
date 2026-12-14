@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
-    case select, hand, arrow, line, shape, pen, text, note, highlight, spotlight, redact, counter, crop
+    case select, hand, arrow, line, shape, pen, text, note, callout, highlight, spotlight, redact, counter, crop
 
     public var id: String { rawValue }
 
@@ -16,6 +16,7 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
         case .pen: "d"
         case .text: "t"
         case .note: "s"
+        case .callout: "k"
         case .highlight: "m"
         case .spotlight: "f"
         case .redact: "b"
@@ -31,11 +32,13 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
         self = tool
     }
 
+    public var placesNotes: Bool { self == .note || self == .callout }
+
     public var isDrawing: Bool { self != .select && self != .hand && self != .crop }
 
     public var editsSelection: Bool {
         switch self {
-        case .select, .text, .note: true
+        case .select, .text, .note, .callout: true
         case .hand, .arrow, .line, .shape, .pen, .highlight, .spotlight, .redact, .counter, .crop: false
         }
     }
@@ -43,7 +46,7 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
     public var showsHoverHandles: Bool {
         switch self {
         case .arrow, .line, .shape, .spotlight, .redact: true
-        case .select, .hand, .pen, .text, .note, .highlight, .counter, .crop: false
+        case .select, .hand, .pen, .text, .note, .callout, .highlight, .counter, .crop: false
         }
     }
 
@@ -76,8 +79,8 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
             && selection.hitTest(point, tolerance: 0)
     }
 
-    public init(drawing kind: Annotation.Kind) {
-        self = switch kind {
+    public init(drawing annotation: Annotation) {
+        self = switch annotation.kind {
         case .arrow: .arrow
         case .line: .line
         case .shape: .shape
@@ -86,7 +89,7 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
         case .spotlight: .spotlight
         case .text: .text
         case .counter: .counter
-        case .note: .note
+        case .note: annotation.isCallout ? .callout : .note
         case .freehand: .pen
         case .image: .select
         }
@@ -96,19 +99,19 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
         guard layers.count == 1, let layer = layers.first, !layer.isLocked else {
             return .select
         }
-        return EditorTool(drawing: layer.kind)
+        return EditorTool(drawing: layer)
     }
 
     public var takesColorAndWidth: Bool {
         switch self {
-        case .arrow, .line, .shape, .pen, .text, .note, .highlight, .counter: true
+        case .arrow, .line, .shape, .pen, .text, .note, .callout, .highlight, .counter: true
         case .select, .hand, .spotlight, .redact, .crop: false
         }
     }
 
     public var sizesText: Bool {
         switch self {
-        case .text, .note, .counter: true
+        case .text, .note, .callout, .counter: true
         case .select, .hand, .arrow, .line, .shape, .pen, .highlight, .spotlight, .redact, .crop: false
         }
     }
@@ -116,14 +119,14 @@ public enum EditorTool: String, CaseIterable, Identifiable, Sendable {
     public var takesGlow: Bool {
         switch self {
         case .arrow, .line, .shape, .pen, .counter: true
-        case .select, .hand, .text, .note, .highlight, .spotlight, .redact, .crop: false
+        case .select, .hand, .text, .note, .callout, .highlight, .spotlight, .redact, .crop: false
         }
     }
 
     public var takesLineDash: Bool {
         switch self {
         case .arrow, .line: true
-        case .select, .hand, .shape, .pen, .text, .note, .highlight, .spotlight, .redact, .counter, .crop: false
+        case .select, .hand, .shape, .pen, .text, .note, .callout, .highlight, .spotlight, .redact, .counter, .crop: false
         }
     }
 }
@@ -258,7 +261,7 @@ public enum ColorSlot: String, Codable, CodingKeyRepresentable, Sendable {
             }
         } else {
             switch tool {
-            case .note: self = .note
+            case .note, .callout: self = .note
             case .highlight: self = .highlight
             case .select, .hand, .arrow, .line, .shape, .pen, .text, .spotlight, .redact, .counter, .crop, nil: self = .stroke
             }
@@ -277,6 +280,7 @@ extension EditorTool {
         case .pen: String(localized: "Pen")
         case .text: String(localized: "Text")
         case .note: String(localized: "Sticky note")
+        case .callout: String(localized: "Callout")
         case .highlight: String(localized: "Highlight")
         case .spotlight: String(localized: "Spotlight")
         case .redact: String(localized: "Redact")

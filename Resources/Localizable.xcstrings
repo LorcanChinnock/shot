@@ -36205,6 +36205,110 @@
         }
       }
     },
+    "Press on something, drag to where the words go, then type." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drücke auf etwas, ziehe dorthin, wo der Text stehen soll, und tippe dann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa sobre algo, arrastra hasta donde quieras el texto y escribe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez sur un élément, glissez jusqu’à l’endroit du texte, puis écrivez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi su qualcosa, trascina dove vuoi il testo, poi scrivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指したいものを押し、文字を置く場所までドラッグして入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가리킬 곳을 누르고 글을 놓을 곳까지 드래그한 다음 입력하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pressione sobre algo, arraste até onde o texto deve ficar e digite."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住要指向的内容，拖到放置文字的位置，然后输入。"
+          }
+        }
+      }
+    },
+    "Press on something, then drag to where the words go" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drücke auf etwas und ziehe dann dorthin, wo der Text stehen soll"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa sobre algo y arrastra hasta donde quieras el texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez sur un élément, puis glissez jusqu’à l’endroit du texte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi su qualcosa, poi trascina dove vuoi il testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指したいものを押して、文字を置く場所までドラッグします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가리킬 곳을 누른 다음 글을 놓을 곳까지 드래그하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pressione sobre algo e arraste até onde o texto deve ficar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住要指向的内容，然后拖到放置文字的位置"
+          }
+        }
+      }
+    },
     "Press the new keys. Escape cancels and Delete clears." : {
       "localizations" : {
         "de" : {

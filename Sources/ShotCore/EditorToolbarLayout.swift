@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 public enum EditorToolbarLayout {
-    public static let drawingTools: [EditorTool] = [.select, .arrow, .line, .shape, .pen, .text, .note, .highlight, .spotlight, .redact, .counter]
+    public static let drawingTools: [EditorTool] = [.select, .arrow, .line, .shape, .pen, .text, .note, .callout, .highlight, .spotlight, .redact, .counter]
 
     public static let afterDivider: [EditorTool] = [.crop]
 

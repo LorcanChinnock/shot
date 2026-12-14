@@ -259,7 +259,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
             if editingText == nil, !selected.isLocked {
                 for handle in selected.handles {
-                    SelectionStyle.handle(at: viewRect(CGRect(origin: handle.point, size: .zero)).origin)
+                    SelectionStyle.handle(at: viewRect(CGRect(origin: handle.point, size: .zero)).origin, round: handle.handle == .tip)
                 }
                 let radiusHandles = selected.radiusHandles(tolerance: handleTolerance)
                 for handle in radiusHandles {
@@ -560,7 +560,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         let finishedTyping = textField != nil
         if finishedTyping {
             commitText()
-            guard model.tool == .text || model.tool == .note else {
+            guard model.tool == .text || model.tool.placesNotes else {
                 return
             }
         }
@@ -622,7 +622,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 return
             }
             beginCropDrag(at: point)
-        case .note:
+        case .note, .callout:
             pressedText = textOrNote(at: point)
             pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
             if let pressedText {
@@ -672,7 +672,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             dragCrop(to: point, from: start, shift: event.modifierFlags.contains(.shift))
         case .text:
             needsDisplay = true
-        case .arrow, .line, .shape, .pen, .note, .highlight, .spotlight, .redact, .counter, .hand:
+        case .arrow, .line, .shape, .pen, .note, .callout, .highlight, .spotlight, .redact, .counter, .hand:
             guard let drawn = AnnotationDraft.annotation(
                 tool: model.tool, from: start, to: point, previous: draft,
                 constrain: event.modifierFlags.contains(.shift), fromCenter: event.modifierFlags.contains(.option),
@@ -707,7 +707,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 doc.shrinkPadding(margin: margin)
             }
         } else {
-            model.apply { $0.move(id, by: CGVector(dx: point.x - last.x, dy: point.y - last.y), margin: margin) }
+            model.apply { $0.drag(id, by: CGVector(dx: point.x - last.x, dy: point.y - last.y), margin: margin) }
         }
     }
 
@@ -750,6 +750,12 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         if model.tool == .note, resizeHandle == nil, let start = dragStart {
             beginNote(newNote(id: draft?.id ?? UUID(), from: start, to: imagePoint(event)))
+            return
+        }
+        if model.tool == .callout, resizeHandle == nil, let start = dragStart {
+            beginNote(AnnotationDraft.callout(
+                id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: imagePoint(event), clickPlacesIn: canvasRect, style: model.draftStyle
+            ))
             return
         }
         if let draft, case .spotlight = draft.kind, draft.bounds.isEmpty {
@@ -1072,7 +1078,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             model.isCanvasDragging = dragging
         }
         let mark = (editingPaper ?? editedText ?? model.selection).flatMap { annotation -> CGRect? in
-            let bounds = annotation.bounds
+            let bounds = annotation.boundsWithPointer
             guard !bounds.isNull else {
                 return nil
             }
@@ -1216,7 +1222,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         guard let note = editedText, let frame = note.noteLayout?.frame else {
             return nil
         }
-        return Annotation(id: note.id, kind: .note("", rect: frame), color: note.color, lineWidth: note.lineWidth)
+        var paper = Annotation(id: note.id, kind: .note("", rect: frame), color: note.color, lineWidth: note.lineWidth)
+        paper.pointerTip = note.pointerTip
+        return paper
     }
 
     private func beginNote(_ note: Annotation) {

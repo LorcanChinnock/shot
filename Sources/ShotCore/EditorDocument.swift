@@ -115,7 +115,7 @@ public struct EditorDocument: @unchecked Sendable {
         if case .spotlight = annotation.kind {
             return
         }
-        let shape = annotation.bounds
+        let shape = annotation.boundsWithPointer
         let painted = annotation.paintedBounds.insetBy(dx: -margin, dy: -margin)
         var minX = contentRect.minX, minY = contentRect.minY, maxX = contentRect.maxX, maxY = contentRect.maxY
         if shape.minX < minX { minX = painted.minX }
@@ -133,7 +133,7 @@ public struct EditorDocument: @unchecked Sendable {
         let shapes = annotations.filter { annotation in
             if case .spotlight = annotation.kind { return false }
             return true
-        }.map { (annotation: $0, bounds: $0.bounds) }
+        }.map { (annotation: $0, bounds: $0.boundsWithPointer) }
         let capture = capturePaintedBounds
         func edge(_ current: CGFloat, image imageEdge: CGFloat, reaches: ((CGRect) -> Bool), painted paintedEdge: ((CGRect) -> CGFloat), outward: CGFloat) -> CGFloat {
             guard (current - imageEdge) * outward > 0 else {
@@ -472,6 +472,15 @@ extension EditorDocument {
             return
         }
         annotations[index].offset(by: delta)
+        grow(toFit: annotations[index], margin: margin)
+        shrinkPadding(margin: margin)
+    }
+
+    public mutating func drag(_ id: UUID, by delta: CGVector, margin: CGFloat) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        annotations[index].moveBubble(by: delta)
         grow(toFit: annotations[index], margin: margin)
         shrinkPadding(margin: margin)
     }

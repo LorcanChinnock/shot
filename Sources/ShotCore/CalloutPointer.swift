@@ -15,7 +15,7 @@ public enum CalloutPointer {
         public var baseWidth: CGFloat { hypot(baseEnd.x - baseStart.x, baseEnd.y - baseStart.y) }
     }
 
-    public static let narrowestShareOfPreferredWidth: CGFloat = 0.35
+    public static let narrowestShareOfPreferredWidth: CGFloat = 0.6
 
     public static func side(of bubble: CGRect, closestTo tip: CGPoint) -> Side? {
         guard !bubble.isNull, !bubble.isEmpty, !bubble.contains(tip) else {
@@ -40,9 +40,10 @@ public enum CalloutPointer {
         let radius = min(max(cornerRadius, 0), (high - low) / 2)
         let straightLow = low + radius, straightHigh = high - radius
         let wanted = alongX ? tip.x : tip.y
-        let centre = min(max(wanted, straightLow), straightHigh)
-        let roomToCorner = min(centre - low, high - centre)
         let narrowest = preferredHalfWidth * narrowestShareOfPreferredWidth
+        let clearOfCorner = min(narrowest, (straightHigh - straightLow) / 2)
+        let centre = min(max(wanted, straightLow + clearOfCorner), straightHigh - clearOfCorner)
+        let roomToCorner = min(centre - low, high - centre)
         let half = max(min(preferredHalfWidth, roomToCorner - radius, (high - low) / 4), min(narrowest, roomToCorner))
         let inset = min(radius, (alongX ? bubble.height : bubble.width) / 2)
         let edge: CGFloat = switch side {
@@ -91,6 +92,10 @@ extension Annotation {
             return nil
         }
         return max(1, layout.fontSize * Self.calloutOutlineWidthPerFontSize)
+    }
+
+    public var boundsWithPointer: CGRect {
+        pointerTip.map { bounds.union(CGRect(origin: $0, size: .zero)) } ?? bounds
     }
 
     func hitsPointer(_ point: CGPoint, tolerance: CGFloat) -> Bool {

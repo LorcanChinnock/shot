@@ -121,8 +121,8 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     #expect(EditorTool(key: "") == nil)
 }
 
-@Test func onlySelectTextAndNoteEditTheSelection() {
-    #expect(EditorTool.allCases.filter(\.editsSelection) == [.select, .text, .note])
+@Test func onlySelectTextNotesAndCalloutsEditTheSelection() {
+    #expect(EditorTool.allCases.filter(\.editsSelection) == [.select, .text, .note, .callout])
 }
 
 @Test func drawingToolsShowTheMarkJustDrawnsHandlesOnlyWhileHovered() {
@@ -344,7 +344,7 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
 }
 
 @Test func onlyTextNotesAndCountersSizeText() {
-    #expect(EditorTool.allCases.filter(\.sizesText) == [.text, .note, .counter])
+    #expect(EditorTool.allCases.filter(\.sizesText) == [.text, .note, .callout, .counter])
     #expect(annotation(.counter(1, center: .zero)).sizesText)
     #expect(!annotation(.line(from: .zero, to: CGPoint(x: 9, y: 9))).sizesText)
 }
