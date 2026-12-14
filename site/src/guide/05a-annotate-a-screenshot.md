@@ -35,6 +35,7 @@ Press a tool's key, or click it in the group of tools in the middle of the title
 | <kbd>D</kbd> | **Pen:** draw freehand. |
 | <kbd>T</kbd> | **Text:** click and type, or drag out a box for text that wraps. |
 | <kbd>S</kbd> | **Sticky note** |
+| <kbd>K</kbd> | **Callout:** a speech bubble that points at something. |
 | <kbd>M</kbd> | **Highlight:** a freehand marker. |
 | <kbd>F</kbd> | **Spotlight:** dims or blurs everything outside an area. |
 | <kbd>B</kbd> | **Redact:** blurs or pixelates an area, to [hide private details](#hide-private-details-blur). |
@@ -54,6 +55,8 @@ Drag on the screenshot to draw with the tool you picked. While you drag:
 - <kbd>Esc</kbd> cancels what you're drawing.
 
 Your marks can reach past the edges of the screenshot. The canvas grows to fit them.
+
+With the callout tool, press on the thing you mean, drag to where the words should go, let go and type. The bubble's pointer ends where you pressed. If you click without dragging, the bubble sits beside that spot with a short pointer.
 
 With the text tool:
 
@@ -84,7 +87,7 @@ The colours are on the left, with a rainbow swatch at the end that picks any col
 - **Highlight:** the colour and the width.
 - **Shape:** the colour, **Outline** or **Filled**, the width, the five shapes (a rectangle, ellipse, triangle, diamond or star) and **Glow**. Picking another with a shape selected changes that shape. A shape you saved with two colours in an earlier version keeps them until you click a colour, **Outline** or **Filled** on it.
 - **Text:** the colour, the text size, and left, centre or right alignment.
-- **Sticky note:** the colour of the paper. The text is black or white, whichever reads better on the paper. If you gave a note its own text colour in an earlier version, it keeps it until you change its paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
+- **Sticky note and Callout:** the colour of the paper. The text is black or white, whichever reads better on the paper. If you gave a note its own text colour in an earlier version, it keeps it until you change its paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
 - **Counter:** the colour of the circle behind the number, its size, and the **Glow** button.
 - **Redact:** **Blur** or **Pixelate**, and how strong it is.
 - **Spotlight:** a rectangle or an ellipse, **Darken** or **Blur** for everything outside it, how strongly, and how soft its edge is. Every spotlight in the screenshot shares one dim, so the effect and strength apply to all of them.
@@ -108,8 +111,9 @@ What you've just drawn stays selected, so you can fix its colour, width or fill 
 - **Move** it by dragging, or nudge it with the arrow keys, 1 pixel at a time or 10 with <kbd>Shift</kbd>.
 - **Resize** it with its handles. A text box has handles on its corners and sides: they change the box's width and height, and the text wraps again to fit without changing size. <kbd>Shift</kbd> keeps a box's proportions, or snaps an arrow or line end to 45°. <kbd>⌥</kbd> resizes from the centre. Hold <kbd>Space</kbd> to move the whole shape mid-drag.
 - **Bend** an arrow or line by dragging its middle handle.
+- **Aim a callout** by dragging the round handle at its tip. Dragging the bubble leaves the tip where it is, so it still points at the right thing. The arrow keys move both.
 - **Round the corners** of a shape with the small round handles inside them, up to a pill on a rectangle.
-- **Edit text** in a text box or sticky note by double-clicking it.
+- **Edit text** in a text box, sticky note or callout by double-clicking it.
 - **Delete** it with <kbd>Delete</kbd>. <kbd>Esc</kbd> deselects.
 - **Copy, paste and duplicate** it with <kbd>⌘C</kbd>, <kbd>⌘V</kbd> and <kbd>⌘D</kbd>, even into another editor window.
 

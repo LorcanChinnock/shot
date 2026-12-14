@@ -33,7 +33,7 @@
 - **Capture:** an area on a frozen screen (with a magnifier if you want one), a window, or the whole screen, with a delay if you need one. Shot copies and saves it as soon as you let go.
 - **Capture a long page:** turn on Scroll, pick the part of the screen that scrolls and scroll it yourself, in any direction. Shot builds one screenshot as you go, keeps sticky headers and columns once, and shows you what you haven't covered yet.
 - **Quick Access:** a card in the corner after every capture. Annotate it, pin it above your other windows, or drag it straight into another app.
-- **Annotate:** arrows, text, sticky notes, highlights, a spotlight, blur and pixelate, and several images on one canvas.
+- **Annotate:** arrows, text, sticky notes, callouts, highlights, a spotlight, blur and pixelate, and several images on one canvas.
 - **Record:** an area, a window or a screen to MP4, with your microphone, the sound from your Mac and a camera bubble.
 - **Edit video and make GIFs:** trim, cut, cut long pauses, crop, speed up or slow down sections, zoom in on your clicks and draw over a recording, talk over it a bit at a time with the noise cleaned up and the video's own sound dipping, add captions made on your Mac, then export an MP4 or a GIF.
 - **Organise:** browse every capture in the gallery, search the text in screenshots, and group captures into folders and Finder tags when you want to.

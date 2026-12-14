@@ -92,7 +92,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 
 | Keys | What it does |
 |---|---|
-| <kbd>V</kbd> <kbd>H</kbd> <kbd>A</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>D</kbd> <kbd>T</kbd> <kbd>S</kbd> <kbd>M</kbd> <kbd>F</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>C</kbd> | Choose a tool (see [Pick a tool](#pick-a-tool)). |
+| <kbd>V</kbd> <kbd>H</kbd> <kbd>A</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>D</kbd> <kbd>T</kbd> <kbd>S</kbd> <kbd>K</kbd> <kbd>M</kbd> <kbd>F</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>C</kbd> | Choose a tool (see [Pick a tool](#pick-a-tool)). |
 | <kbd>⇧</kbd> / <kbd>⌥</kbd> while drawing | Keep it square or at 45° / draw from the centre. |
 | <kbd>⇧</kbd> / <kbd>⌥</kbd> / <kbd>Space</kbd> while dragging a handle | Keep proportions or 45° (free on an image) / resize from the centre / move the shape. |
 | <kbd>Delete</kbd> | Delete the selection. |
