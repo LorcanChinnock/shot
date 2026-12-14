@@ -51,7 +51,12 @@ final class SelectionOverlayController {
     private(set) var scrolling = false
     let windows: [WindowInfo]
     let isLive: Bool
-    private(set) var hoveredWindow: WindowInfo?
+    private(set) var hoveredWindow: WindowInfo? {
+        didSet { measureHoveredCorners() }
+    }
+    private var measuredCorners: [UInt32: CornerRadii] = [:]
+    private var cornerTasks: [UInt32: Task<Void, Never>] = [:]
+    private static let cornersUntilMeasured = CornerRadii.uniform(Theme.Radius.panel)
     private(set) var hoveredPage: CGRect?
     var areaShape = AreaShape() {
         didSet {
@@ -120,6 +125,9 @@ final class SelectionOverlayController {
             }
         }
         controller.magnifierTask?.cancel()
+        for task in controller.cornerTasks.values {
+            task.cancel()
+        }
         controller.barTimer?.cancel()
         withExtendedLifetime(controller) {}
         return OverlayResult(
@@ -551,6 +559,28 @@ final class SelectionOverlayController {
             view.needsDisplay = true
         }
         views.first?.announceWindow()
+    }
+
+    func corners(of window: WindowInfo) -> CornerRadii {
+        measuredCorners[window.windowID] ?? Self.cornersUntilMeasured
+    }
+
+    private func measureHoveredCorners() {
+        guard let id = hoveredWindow?.windowID, cornerTasks[id] == nil else {
+            return
+        }
+        cornerTasks[id] = Task { [weak self] in
+            do {
+                let corners = try await WindowCapturer.corners(windowID: id)
+                guard let self, !Task.isCancelled else {
+                    return
+                }
+                measuredCorners[id] = corners
+                redrawAll()
+            } catch {
+                log.debug("Couldn't measure the corners of window \(id): \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     private func pageRect(of window: WindowInfo) -> CGRect? {

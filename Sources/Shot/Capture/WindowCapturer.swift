@@ -48,6 +48,11 @@ enum WindowCapturer {
         return Result(image: image, scale: scale)
     }
 
+    static func corners(windowID: CGWindowID) async throws -> CornerRadii {
+        let window = try await capture(windowID: windowID, includeShadow: false)
+        return CornerRadii.measured(in: window.image, scale: window.scale)
+    }
+
     static func capturePage(of info: WindowInfo, insets: PageInsets) async throws -> Result {
         let window = try await capture(windowID: info.windowID, includeShadow: false)
         let page = insets.page(in: CGRect(origin: .zero, size: info.frame.size))
