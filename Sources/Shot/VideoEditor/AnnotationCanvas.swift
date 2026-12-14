@@ -148,7 +148,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(self)
         if field != nil {
             commitField()
-            guard model.annotationTool == .text || model.annotationTool == .note else {
+            guard model.annotationTool == .text || model.annotationTool?.placesNotes == true else {
                 return
             }
         }
@@ -184,7 +184,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             text.alignment = model.annotationStyle.alignment
             beginField(for: text, isNew: true)
             dragStart = nil
-        case .note:
+        case .note, .callout:
             if let hit = model.project.annotationClips(at: model.playhead).last(where: { clip in
                 if case .note = clip.annotation.kind { clip.annotation.hitTest(point, tolerance: tolerance) } else { false }
             }) {
@@ -216,14 +216,14 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 changed = resizeStart
                 changed.resize(resizeHandle, to: point, tolerance: handleTolerance)
             } else {
-                changed.offset(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
+                changed.moveBubble(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
             }
             editing = changed
             model.previewAnnotation(changed, replacing: clip.id)
             needsDisplay = true
         case .crop, .hand, .counter, .text:
             return
-        case .arrow, .line, .shape, .highlight, .redact, .spotlight, .pen, .note:
+        case .arrow, .line, .shape, .highlight, .redact, .spotlight, .pen, .note, .callout:
             guard let drawn = AnnotationDraft.annotation(
                 tool: tool, from: start, to: point, previous: draft,
                 constrain: event.modifierFlags.contains(.shift), fromCenter: event.modifierFlags.contains(.option),
@@ -247,6 +247,16 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
         if let editing, let clip = selected {
             model.commitAnnotation(editing, id: clip.id)
+            return
+        }
+        if model.annotationTool == .callout, let start = dragStart {
+            beginField(
+                for: AnnotationDraft.callout(
+                    id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: canvasPoint(event),
+                    clickPlacesIn: CGRect(origin: .zero, size: model.project.canvasSize), style: model.draftStyle
+                ),
+                isNew: true
+            )
             return
         }
         guard let draft else {

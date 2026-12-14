@@ -89,6 +89,8 @@ public enum AnnotationDraft {
             kind = .freehand(Freehand.adding(point, to: points, minDistance: minDistance))
         case .note:
             return note(id: id, from: start, to: point, style: style)
+        case .callout:
+            return callout(id: id, pointingAt: start, bubbleAt: point, style: style)
         }
         var shape = Annotation(id: id, kind: kind, color: style.color, lineWidth: style.lineWidth)
         if shape.supportsFill {
@@ -107,6 +109,33 @@ public enum AnnotationDraft {
         note.verticalAlignment = style.verticalAlignment
         note.kind = .note("", rect: NoteLayout.placementRect(from: start, to: end, fontSize: note.noteFontSize))
         return note
+    }
+
+    private static let shortPointerPerFontSize: CGFloat = 1.6
+
+    public static func callout(id: UUID, pointingAt tip: CGPoint, bubbleAt point: CGPoint, clickPlacesIn canvas: CGRect? = nil, style: Style) -> Annotation {
+        var callout = note(id: id, from: point, to: point, style: style)
+        callout.pointerTip = tip
+        let size = callout.bounds.size
+        func place(centredAt centre: CGPoint) {
+            callout.kind = .note("", rect: CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: 0))
+        }
+        place(centredAt: point)
+        guard callout.bounds.contains(tip) else {
+            return callout
+        }
+        let reach = size.height / 2 + callout.noteFontSize * shortPointerPerFontSize
+        var centre = CGPoint(x: tip.x, y: tip.y - reach)
+        if let canvas {
+            if centre.y - size.height / 2 < canvas.minY {
+                centre.y = tip.y + reach
+            }
+            if size.width <= canvas.width {
+                centre.x = min(max(centre.x, canvas.minX + size.width / 2), canvas.maxX - size.width / 2)
+            }
+        }
+        place(centredAt: centre)
+        return callout
     }
 
     static func box(from start: CGPoint, to point: CGPoint, constrain: Bool, fromCenter: Bool) -> CGRect {

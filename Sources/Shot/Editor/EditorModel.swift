@@ -13,6 +13,7 @@ extension EditorTool {
         case .pen: "scribble"
         case .text: "textformat"
         case .note: "note.text"
+        case .callout: "bubble.left"
         case .highlight: "highlighter"
         case .spotlight: "flashlight.on.fill"
         case .redact: "eye.slash"
@@ -31,6 +32,7 @@ extension EditorTool {
         case .pen: String(localized: "Drag to draw freehand.")
         case .text: String(localized: "Click to type a label, or drag out a box for text that wraps.")
         case .note: String(localized: "Drag to add a sticky note.")
+        case .callout: String(localized: "Press on something, drag to where the words go, then type.")
         case .highlight: String(localized: "Drag over text to highlight it. Hold Shift for a straight line.")
         case .spotlight: String(localized: "Drag to dim or blur everything outside an area.")
         case .redact: String(localized: "Drag over private details to blur or pixelate them.")

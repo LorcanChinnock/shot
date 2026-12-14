@@ -120,7 +120,7 @@ public enum StyleBarColorRow: Equatable, Sendable {
     public static func row(for tool: EditorTool) -> StyleBarColorRow? {
         switch tool {
         case .text: .text
-        case .note: .paper
+        case .note, .callout: .paper
         case .counter: .counter
         case .highlight: .highlighter
         case .arrow, .line, .shape, .pen: .line

@@ -105,6 +105,7 @@ public struct CanvasHint: Equatable, Sendable {
         case .pen: CanvasHint(String(localized: "Drag to draw freehand"))
         case .text: CanvasHint(String(localized: "Click to type"), [Part(nil, String(localized: "drag for a text box"))])
         case .note: CanvasHint(String(localized: "Drag to add a sticky note"))
+        case .callout: CanvasHint(String(localized: "Press on something, then drag to where the words go"))
         case .highlight: CanvasHint(String(localized: "Drag over text"), [Part(.shift, String(localized: "straight line"))])
         case .spotlight: CanvasHint(String(localized: "Drag around what matters"), [fromCentre])
         case .redact: CanvasHint(String(localized: "Drag over private details"), [fromCentre])

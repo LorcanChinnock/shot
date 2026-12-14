@@ -475,6 +475,15 @@ extension EditorDocument {
         grow(toFit: annotations[index], margin: margin)
         shrinkPadding(margin: margin)
     }
+
+    public mutating func drag(_ id: UUID, by delta: CGVector, margin: CGFloat) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        annotations[index].moveBubble(by: delta)
+        grow(toFit: annotations[index], margin: margin)
+        shrinkPadding(margin: margin)
+    }
 }
 
 extension EditorDocument {

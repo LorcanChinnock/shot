@@ -71,7 +71,7 @@ struct EditorRootView: View {
 }
 
 enum EditorTitleBarMetrics {
-    static let minimumWindowWidth: CGFloat = 1060
+    static let minimumWindowWidth: CGFloat = 1092
     static let nameMinWidth: CGFloat = 100
     static let tightNameMinWidth: CGFloat = 80
     static let nameMaxWidth: CGFloat = 190

@@ -41,7 +41,7 @@ public struct AnnotationPalette: Equatable, Sendable {
         get {
             let defaults = EditorStyle()
             let (color, fallback) = switch tool {
-            case .note: (style.noteColor, defaults.noteColor)
+            case .note, .callout: (style.noteColor, defaults.noteColor)
             case .highlight: (style.highlightColor, defaults.highlightColor)
             case .select, .hand, .arrow, .line, .shape, .pen, .text, .spotlight, .redact, .counter, .crop, nil: (style.color, defaults.color)
             }
@@ -52,7 +52,7 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
         set {
             switch tool {
-            case .note: style.noteColor = newValue
+            case .note, .callout: style.noteColor = newValue
             case .highlight: style.highlightColor = newValue
             case .select, .hand, .arrow, .line, .shape, .pen, .text, .spotlight, .redact, .counter, .crop, nil: style.color = newValue
             }
@@ -149,7 +149,7 @@ public struct AnnotationPalette: Equatable, Sendable {
         case nil:
             switch tool {
             case .text: return .text
-            case .note: return .note
+            case .note, .callout: return .note
             case .counter: return .counter
             default: return .line
             }
@@ -385,7 +385,7 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
         switch tool {
         case .text: return style.alignment
-        case .note: return style.noteAlignment
+        case .note, .callout: return style.noteAlignment
         default: return nil
         }
     }
@@ -409,7 +409,7 @@ public struct AnnotationPalette: Equatable, Sendable {
             if case .note = shown.kind { return true }
             return false
         }
-        return tool == .note
+        return tool?.placesNotes == true
     }
 
     private mutating func setNextAlignment(_ alignment: TextAlign) {
@@ -427,7 +427,7 @@ public struct AnnotationPalette: Equatable, Sendable {
             }
             return shown.verticalAlignment
         }
-        return tool == .note ? style.verticalAlignment : nil
+        return tool?.placesNotes == true ? style.verticalAlignment : nil
     }
 
     public mutating func setVerticalAlignment(_ alignment: VerticalTextAlign) {
