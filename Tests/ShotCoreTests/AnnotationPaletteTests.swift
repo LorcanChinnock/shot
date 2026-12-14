@@ -291,6 +291,21 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(outlined.selection?.fill == nil)
 }
 
+@Test func pickingASavedShapeInLayersLeavesItsColoursAlone() {
+    var twoColours = box
+    twoColours.fill = blue
+    var noOutline = twoColours
+    noOutline.color = .clear
+    for (saved, next) in [(twoColours, red), (noOutline, blue)] {
+        var picked = palette(tool: .shape, selection: saved)
+        picked.takeStyleOfSelection()
+        #expect(picked.selection == saved)
+        picked.selection = nil
+        #expect(picked.color == next)
+        #expect(picked.finish == .filled)
+    }
+}
+
 @Test func aShapeSavedWithNoOutlineShowsItsFill() {
     var borderless = box
     borderless.color = .clear
