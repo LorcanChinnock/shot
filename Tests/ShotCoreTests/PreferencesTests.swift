@@ -152,7 +152,6 @@ import Testing
     @Test func customColoursSavedWithANoteTextColourStillOpen() throws {
         let suite = try TestDefaults()
         let store = suite.store
-        defer { suite.remove() }
         Preferences.registerDefaults(in: store)
         let colour = #"{"r":0.2,"g":0.4,"b":0.6,"a":1}"#
         store.set(Data(#"{"note":\#(colour),"noteText":\#(colour)}"#.utf8), forKey: PreferenceKey.editorCustomColors)
