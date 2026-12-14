@@ -1676,8 +1676,7 @@ private struct AllowButton: View {
 }
 
 private struct DataCard: View {
-    @State private var confirmingReset = false
-    @State private var confirmingClear = false
+    @Setting(PreferenceKey.saveFolder) private var saveFolder: String
     @State private var keptBytes = ProjectStore.app.keptOriginalsSize()
 
     private var keptSize: String {
@@ -1692,7 +1691,7 @@ private struct DataCard: View {
 
     var body: some View {
         SettingsCard(title: "Data") {
-            SettingRow(title: String(localized: "Save folder"), subtitle: (Preferences().saveFolder.path as NSString).abbreviatingWithTildeInPath) {
+            SettingRow(title: String(localized: "Save folder"), subtitle: (saveFolder as NSString).abbreviatingWithTildeInPath) {
                 Button("Show in Finder") {
                     let folder = Preferences().saveFolder
                     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -1702,32 +1701,57 @@ private struct DataCard: View {
                 .fixedSize()
             }
             SettingRow(title: "Kept originals", subtitle: keptSubtitle) {
-                Button(confirmingClear ? "Click to confirm" : "Clear…") {
-                    if confirmingClear {
-                        ProjectStore.app.removeKeptOriginals()
-                        keptBytes = ProjectStore.app.keptOriginalsSize()
-                        confirmingClear = false
-                    } else {
-                        confirmingClear = true
-                    }
-                }
-                .buttonStyle(ThemeButtonStyle(confirmingClear ? .main : .secondary, destructive: confirmingClear))
-                .fixedSize()
-                .disabled(keptBytes == 0 && !confirmingClear)
+                Button("Clear…", action: confirmClear)
+                    .buttonStyle(ThemeButtonStyle())
+                    .fixedSize()
+                    .disabled(keptBytes == 0)
             }
             SettingRow(title: "Reset all settings", subtitle: "Restores every setting and shortcut. Your captures stay.") {
-                Button(confirmingReset ? "Click to confirm" : "Reset…") {
-                    if confirmingReset {
-                        Preferences.resetAll()
-                        SystemShortcuts.useShot(Preferences().replacesSystemScreenshots)
-                        confirmingReset = false
-                        Toast.show("Settings reset")
-                    } else {
-                        confirmingReset = true
-                    }
-                }
-                .buttonStyle(ThemeButtonStyle(confirmingReset ? .main : .secondary, destructive: true))
-                .fixedSize()
+                Button("Reset…", action: confirmReset)
+                    .buttonStyle(ThemeButtonStyle(destructive: true))
+                    .fixedSize()
+            }
+        }
+    }
+
+    private func confirmClear() {
+        confirm(
+            String(localized: "Clear kept originals?"),
+            detail: String(localized: "This deletes \(keptSize) of originals. Your saved screenshots stay, but you can no longer undo the edits saved over them."),
+            action: String(localized: "Clear Kept Originals")
+        ) {
+            ProjectStore.app.removeKeptOriginals()
+            keptBytes = ProjectStore.app.keptOriginalsSize()
+        }
+    }
+
+    private func confirmReset() {
+        confirm(
+            String(localized: "Reset all settings?"),
+            detail: String(localized: "This restores every setting and shortcut. Your captures stay. You can’t undo this."),
+            action: String(localized: "Reset All Settings")
+        ) {
+            Preferences.resetAll()
+            SystemShortcuts.useShot(Preferences().replacesSystemScreenshots)
+            Toast.show("Settings reset")
+        }
+    }
+
+    private func confirm(_ question: String, detail: String, action: String, perform: @escaping () -> Void) {
+        guard let window = NSApp.keyWindow, window.attachedSheet == nil else {
+            return
+        }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = question
+        alert.informativeText = detail
+        let button = alert.addButton(withTitle: action)
+        button.hasDestructiveAction = true
+        button.keyEquivalent = ""
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn {
+                perform()
             }
         }
     }
