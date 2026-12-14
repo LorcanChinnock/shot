@@ -387,7 +387,6 @@ final class EditorModel {
 
     var sizesText: Bool { palette.sizesText }
 
-
     var paletteLineDash: LineDash? { palette.lineDash }
 
     func setLineDash(_ dash: LineDash) {

@@ -96,6 +96,9 @@ public struct AnnotationPalette: Equatable, Sendable {
             selection?.fill = finish == .filled ? visible : nil
         }
         if stylesNextAnnotation {
+            if tool == .shape {
+                nextColor = visible
+            }
             style.fill = finish == .filled ? nextColor : nil
         }
     }

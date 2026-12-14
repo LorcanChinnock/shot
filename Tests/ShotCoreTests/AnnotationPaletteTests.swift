@@ -305,9 +305,12 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     var style = EditorStyle(tool: .shape)
     style.color = .clear
     style.fill = blue
-    let next = AnnotationPalette(style: style, editingText: nil, editingTextIsNew: false, selection: nil, tool: .shape, scale: 2, imageLength: 1000, sharedSpotlight: nil)
+    var next = AnnotationPalette(style: style, editingText: nil, editingTextIsNew: false, selection: nil, tool: .shape, scale: 2, imageLength: 1000, sharedSpotlight: nil)
     #expect(next.color == blue)
     #expect(next.finish == .filled)
+    next.setFinish(.outline)
+    #expect(next.color == blue)
+    #expect(next.finish == .outline)
 }
 
 @Test func aNotesOldTextColourStaysUntilThePaperChanges() {
