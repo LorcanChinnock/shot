@@ -91,7 +91,7 @@ public enum StyleBarColorRow: Equatable, Sendable {
         switch tool {
         case .shape: [.outline, .fill]
         case .text: [.text]
-        case .note: [.noteText, .paper]
+        case .note: [.paper]
         case .counter: [.counter]
         case .arrow, .line, .pen, .highlight: [.line]
         case .select, .hand, .spotlight, .redact, .crop: []

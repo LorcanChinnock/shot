@@ -130,7 +130,6 @@ import Testing
         #expect(style.noteColor == RGBA.presets[2])
         #expect(style.highlightColor == RGBA.presets[2])
         #expect(style.fill == nil)
-        #expect(style.noteTextColor == nil)
         #expect(style.width == 4)
     }
 
@@ -144,7 +143,7 @@ import Testing
         let custom = RGBA(0.2, 0.4, 0.6, 0.5)
         let style = EditorStyle(
             tool: .shape, color: blue, noteColor: RGBA.presets[3], highlightColor: RGBA.presets[4], fill: custom,
-            noteTextColor: RGBA.presets[6], width: 6.5,
+            width: 6.5,
             customColors: [.stroke: custom, .note: blue, .highlight: RGBA.presets[1]],
             shape: .star, redaction: .pixelate, redactionAmount: 0.013, spotlight: SpotlightStyle(shape: .ellipse, effect: .blur, strength: 0.7),
             alignment: .center, noteAlignment: .right, verticalAlignment: .bottom, penLine: .asDrawn, glow: true

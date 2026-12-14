@@ -6,7 +6,6 @@ public enum AnnotationDraft {
         public var color: RGBA
         public var fill: RGBA?
         public var noteColor: RGBA
-        public var noteTextColor: RGBA?
         public var lineWidth: CGFloat
         public var lineDash: LineDash
         public var shape: BoxShape
@@ -22,13 +21,12 @@ public enum AnnotationDraft {
         public init(
             color: RGBA, fill: RGBA?, noteColor: RGBA, lineWidth: CGFloat, shape: BoxShape,
             redaction: Redaction, redactionAmount: CGFloat, spotlight: SpotlightStyle, alignment: TextAlign, noteAlignment: TextAlign,
-            verticalAlignment: VerticalTextAlign, noteTextColor: RGBA? = nil, lineDash: LineDash = .solid, penLine: PenLine = .smooth,
+            verticalAlignment: VerticalTextAlign, lineDash: LineDash = .solid, penLine: PenLine = .smooth,
             glow: Shadow? = nil
         ) {
             self.color = color
             self.fill = fill
             self.noteColor = noteColor
-            self.noteTextColor = noteTextColor
             self.lineWidth = lineWidth
             self.lineDash = lineDash
             self.shape = shape
@@ -108,7 +106,6 @@ public enum AnnotationDraft {
         note.alignment = style.noteAlignment
         note.verticalAlignment = style.verticalAlignment
         note.kind = .note("", rect: NoteLayout.placementRect(from: start, to: end, fontSize: note.noteFontSize))
-        note.noteTextColor = style.noteTextColor
         return note
     }
 

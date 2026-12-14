@@ -175,7 +175,6 @@ public struct EditorStyle: Equatable, Sendable {
     public var noteColor: RGBA
     public var highlightColor: RGBA
     public var fill: RGBA?
-    public var noteTextColor: RGBA?
     public var width: CGFloat
     public var lineDash: LineDash
     public var customColors: [ColorSlot: RGBA]
@@ -203,7 +202,7 @@ public struct EditorStyle: Equatable, Sendable {
 
     public init(
         tool: EditorTool = .arrow, color: RGBA = RGBA.presets[0], noteColor: RGBA = RGBA.presets[2],
-        highlightColor: RGBA = RGBA.presets[2], fill: RGBA? = nil, noteTextColor: RGBA? = nil,
+        highlightColor: RGBA = RGBA.presets[2], fill: RGBA? = nil,
         width: CGFloat = EditorStyle.defaultWidth, lineDash: LineDash = .solid, customColors: [ColorSlot: RGBA] = [:],
         shape: BoxShape = .rectangle, redaction: Redaction = .blur, redactionAmount: CGFloat = Redaction.defaultAmount,
         spotlight: SpotlightStyle = SpotlightStyle(),
@@ -215,7 +214,6 @@ public struct EditorStyle: Equatable, Sendable {
         self.noteColor = noteColor
         self.highlightColor = highlightColor
         self.fill = fill
-        self.noteTextColor = noteTextColor
         self.width = width
         self.lineDash = lineDash
         self.customColors = customColors

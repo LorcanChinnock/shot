@@ -52,7 +52,6 @@ public enum PreferenceKey {
     public static let recentCustomColors = "recentCustomColors"
     public static let editorWidth = "editorWidth"
     public static let editorLineWidth = "editorLineWidth"
-    public static let editorNoteTextColor = "editorNoteTextColor"
     public static let editorShape = "editorShape"
     public static let editorLineDash = "editorLineDash"
     public static let editorRedaction = "editorRedaction"
@@ -146,7 +145,6 @@ public struct Preferences {
             PreferenceKey.editorFill: Data(),
             PreferenceKey.editorCustomColors: Data(),
             PreferenceKey.recentCustomColors: Data(),
-            PreferenceKey.editorNoteTextColor: Data(),
             PreferenceKey.editorShape: EditorStyle().shape.rawValue,
             PreferenceKey.editorLineDash: EditorStyle().lineDash.rawValue,
             PreferenceKey.editorRedaction: EditorStyle().redaction.rawValue,
@@ -195,7 +193,7 @@ public struct Preferences {
         for key in defaults.keys {
             store.removeObject(forKey: key)
         }
-        for key in ["editorRecentColors", "editorVerticalAlignment", PreferenceKey.editorWidth, PreferenceKey.editorLineWidth] {
+        for key in ["editorRecentColors", "editorNoteTextColor", "editorVerticalAlignment", PreferenceKey.editorWidth, PreferenceKey.editorLineWidth] {
             store.removeObject(forKey: key)
         }
     }
@@ -280,9 +278,6 @@ public struct Preferences {
         }
         if changed(\.customColors) {
             store.set(try? JSONEncoder().encode(style.customColors), forKey: PreferenceKey.editorCustomColors)
-        }
-        if changed(\.noteTextColor) {
-            store.set(style.noteTextColor.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: PreferenceKey.editorNoteTextColor)
         }
         if changed(\.width) {
             store.set(Double(style.width), forKey: PreferenceKey.editorLineWidth)
@@ -431,7 +426,6 @@ public struct Preferences {
             noteColor: colour(PreferenceKey.editorNoteColor, default: defaults.noteColor),
             highlightColor: decoded(PreferenceKey.editorHighlightColor) ?? defaults.highlightColor,
             fill: decoded(PreferenceKey.editorFill),
-            noteTextColor: decoded(PreferenceKey.editorNoteTextColor),
             width: width,
             lineDash: LineDash(rawValue: store.string(forKey: PreferenceKey.editorLineDash) ?? "") ?? defaults.lineDash,
             customColors: decoded(PreferenceKey.editorCustomColors) ?? defaults.customColors,

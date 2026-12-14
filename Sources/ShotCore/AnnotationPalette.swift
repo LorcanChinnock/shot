@@ -89,23 +89,14 @@ public struct AnnotationPalette: Equatable, Sendable {
     }
 
     public var noteTextColor: RGBA? {
-        if let shown {
-            return shown.noteTextColor
-        }
-        return tool == .note ? style.noteTextColor : nil
+        shown?.noteTextColor
     }
 
     public mutating func setNoteTextColor(_ color: RGBA?) {
         if editingText != nil {
             editingText?.noteTextColor = color
-            if editingTextIsNew {
-                style.noteTextColor = color
-            }
-            return
-        }
-        selection?.noteTextColor = color
-        if stylesNextAnnotation {
-            style.noteTextColor = color
+        } else {
+            selection?.noteTextColor = color
         }
     }
 
@@ -504,9 +495,6 @@ public struct AnnotationPalette: Equatable, Sendable {
         if picked.supportsFill {
             setFill(picked.fill)
         }
-        if case .note = picked.kind {
-            setNoteTextColor(picked.noteTextColor)
-        }
         if picked.takesColorAndWidth {
             setLineWidth(points: picked.lineWidth / scale)
         }
@@ -561,7 +549,7 @@ public struct AnnotationPalette: Equatable, Sendable {
             case .stroke, .fill, .noteText: setColor(defaults.color)
             }
             if colorRows.contains(.noteText) {
-                setNoteTextColor(defaults.noteTextColor)
+                setNoteTextColor(nil)
             }
             makeTextOneSize()
             setLineWidth(points: defaults.width)
