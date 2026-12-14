@@ -39,7 +39,6 @@ protocol StyleBarEditing: AnyObject, Observable {
     var paletteShownSize: CGFloat? { get }
     var paletteSizeChoices: [CGFloat] { get }
     func setShownSize(_ size: CGFloat)
-    func canStepLineWidth(by steps: Int) -> Bool
     func stepLineWidth(by steps: Int)
     var paletteLineDash: LineDash? { get }
     func setLineDash(_ dash: LineDash)
@@ -81,7 +80,7 @@ struct StyleBar<Model: StyleBarEditing>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .circular)
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: isOneRow ? .center : .top, spacing: 8) {
             switch content {
             case .colorAndWidth: colorAndWidth
             case .redaction: redaction
@@ -105,6 +104,10 @@ struct StyleBar<Model: StyleBarEditing>: View {
         .accessibilityLabel(Text("Style"))
     }
 
+    private var isOneRow: Bool {
+        content != .colorAndWidth || max(model.paletteColorRows.count, model.paletteControlRows.count) <= 1
+    }
+
     private var solid: Bool { contrast == .increased || reduceTransparency }
 
     @ViewBuilder private var colorAndWidth: some View {
@@ -113,7 +116,9 @@ struct StyleBar<Model: StyleBarEditing>: View {
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: rowSpacing) {
             ForEach(rows.indices, id: \.self) { index in
                 GridRow {
-                    rowLabel(rows[index])
+                    if rows.count > 1 {
+                        rowLabel(rows[index])
+                    }
                     colorRow(rows[index])
                 }
             }
@@ -143,17 +148,25 @@ struct StyleBar<Model: StyleBarEditing>: View {
             }
         case .penLine:
             if let penLine = model.palettePenLine {
-                GlyphSegmented(selection: penLine, options: PenLine.allCases.map { ($0, $0.title) }, choose: model.setPenLine) { penLine, selected in
-                    StyleBarGlyph(symbol: penLine.symbol, selected: selected)
-                }
-                .accessibilityLabel(Text("Smooth or as drawn"))
+                WordSegmented(selection: penLine, options: PenLine.allCases.map { ($0, $0.title) }, choose: model.setPenLine)
+                    .accessibilityLabel(Text("Smooth or as drawn"))
             }
         case .glow:
             if let glow = model.paletteGlow {
                 let tint = model.paletteColor
                 Toggle("Glow", isOn: Binding(get: { glow }, set: { model.setGlow($0) }))
                     .toggleStyle(GlyphToggleStyle { on in
-                        GlowGlyph(on: on, tint: tint.a == 0 ? nil : tint.swiftUIColor)
+                        HStack(spacing: 5) {
+                            GlowGlyph(on: on, tint: tint.a == 0 ? nil : tint.swiftUIColor)
+                            ZStack {
+                                Text("Glow").font(Theme.small).hidden()
+                                Text("Glow")
+                                    .font(on ? Theme.small : .scaled(12))
+                                    .foregroundStyle(on ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink)))
+                            }
+                        }
+                        .padding(.leading, 4)
+                        .padding(.trailing, 8)
                     })
                     .labelsHidden()
                     .frame(height: 24)
@@ -187,12 +200,8 @@ struct StyleBar<Model: StyleBarEditing>: View {
 
     @ViewBuilder private var redaction: some View {
         if let redaction = model.paletteRedaction {
-            GlyphSegmented(
-                selection: redaction, options: Redaction.allCases.map { ($0, $0.title) }, choose: model.setRedaction
-            ) { redaction, selected in
-                StyleBarGlyph(symbol: redaction == .blur ? "drop.halffull" : "square.grid.3x3", selected: selected)
-            }
-            .accessibilityLabel(Text("Blur or pixelate"))
+            WordSegmented(selection: redaction, options: Redaction.allCases.map { ($0, $0.title) }, choose: model.setRedaction)
+                .accessibilityLabel(Text("Blur or pixelate"))
             StyleBarDivider()
             slider(
                 "Amount", value: model.paletteRedactionAmount, range: Redaction.amounts.lowerBound...Redaction.amounts.upperBound,
@@ -213,13 +222,10 @@ struct StyleBar<Model: StyleBarEditing>: View {
             }
             .accessibilityLabel(Text("Spotlight shape"))
             StyleBarDivider()
-            GlyphSegmented(
-                selection: spotlight.effect,
-                options: SpotlightStyle.Effect.allCases.map { ($0, String(localized: "\($0.title) outside")) },
+            WordSegmented(
+                selection: spotlight.effect, options: SpotlightStyle.Effect.allCases.map { ($0, $0.title) },
                 choose: { model.setSpotlightLook(effect: $0, strength: spotlight.strength) }
-            ) { effect, selected in
-                StyleBarGlyph(symbol: effect == .darken ? "moon.fill" : "drop.halffull", selected: selected)
-            }
+            )
             .accessibilityLabel(Text("Outside the spotlight"))
             StyleBarDivider()
             slider("Strength", value: spotlight.strength, range: SpotlightStyle.strengths, default: SpotlightStyle.defaultStrength) {
@@ -315,9 +321,6 @@ struct StyleBar<Model: StyleBarEditing>: View {
             value: model.paletteShownSize,
             choices: model.paletteSizeChoices,
             label: sizesText ? String(localized: "Text size") : String(localized: "Line width"),
-            down: sizesText ? String(localized: "Smaller") : String(localized: "Thinner"),
-            up: sizesText ? String(localized: "Larger") : String(localized: "Thicker"),
-            canStep: model.canStepLineWidth(by:),
             step: model.stepLineWidth(by:),
             set: model.setShownSize
         )
@@ -407,9 +410,6 @@ private struct StyleBarSizeBox: View {
     let value: CGFloat?
     let choices: [CGFloat]
     let label: String
-    let down: String
-    let up: String
-    let canStep: (Int) -> Bool
     let step: (Int) -> Void
     let set: (CGFloat) -> Void
     @State private var typed = ""
@@ -423,8 +423,6 @@ private struct StyleBarSizeBox: View {
     var body: some View {
         let track = RoundedRectangle(cornerRadius: 8, style: .circular)
         HStack(spacing: 0) {
-            arrow("chevron.down", help: down, by: -1)
-            arrow("chevron.up", help: up, by: 1)
             field
             menu
         }
@@ -491,30 +489,11 @@ private struct StyleBarSizeBox: View {
             Image(systemName: "chevron.up.chevron.down")
                 .font(.scaled(8, weight: .bold))
                 .foregroundStyle(StyleBarGlyph.color(selected: false))
-                .frame(width: 12, height: 20)
-                .contentShape(Rectangle())
+                .frame(width: 24, height: 20)
+                .contentShape(Rectangle().inset(by: -2))
         }
         .buttonStyle(.halo(radius: 6))
         .themeTip("Sizes")
-    }
-
-    private func arrow(_ symbol: String, help: String, by steps: Int) -> some View {
-        Button {
-            stepAndShow(steps)
-        } label: {
-            StyleBarGlyph(symbol: symbol, selected: false)
-                .frame(width: 18, height: 20)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.halo(radius: 6))
-        .disabled(!canStep(steps))
-        .opacity(canStep(steps) ? 1 : 0.35)
-        .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
-            stepAndShow(press.key == .rightArrow ? 1 : -1)
-            return .handled
-        }
-        .accessibilityHidden(true)
-        .themeTip(help)
     }
 
     private func stepAndShow(_ steps: Int) {
@@ -545,6 +524,16 @@ private struct GlyphSegmented<Value: Hashable, Glyph: View>: View {
             glyphSize: CGSize(width: 26, height: 20),
             glyph: glyph
         )
+    }
+}
+
+private struct WordSegmented<Value: Hashable>: View {
+    let selection: Value
+    let options: [(Value, String)]
+    let choose: (Value) -> Void
+
+    var body: some View {
+        ThemeSegmented(selection: Binding(get: { selection }, set: { choose($0) }), options: options.map { (value: $0.0, label: $0.1) })
     }
 }
 
