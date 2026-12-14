@@ -591,17 +591,19 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 | Bubble | The camera, mirrored and clipped to a circle as wide as the size picked in Settings › Recording, from 160 pt for small to 300 pt for large |
 | Ring | 3 pt white outside the circle, so it never covers the picture |
 | Shadow | macOS's own window shadow, which follows the circle |
-| Place | 18 pt in from the area's left and bottom edges to start, and kept 18 pt inside the area as you drag it |
-| Handle | Checking before recording only: a 16 pt white circle with a 1.5 pt ink edge, centred on the circle's lower edge at 45°, on the side facing the middle of the area |
+| Place | 18 pt in from the area's left and bottom edges the first time, then where it was last left. Kept 18 pt inside the area as you drag it |
+| Before the picture | `person.fill` in white at 45% on `#3A3A3F`, half the circle's width, until the camera is ready. The picture then fades in over 0.25 s |
+| Handle | Until recording starts: a 16 pt white circle with a 1.5 pt ink edge, centred on the circle's lower edge at 45°, on the side facing the middle of the area |
 
+- **On the record overlay (#1617).** With the camera on in Record mode, the bubble shows before anything is picked, above the overlay, on the screen under the pointer. It keeps its share of the free room as an area is dragged out, shrinks through the three sizes to fit, and goes when none fits. A click on it never picks or records. There's no bubble for Window or a screenshot, and hiding it stops the camera. The capture bar moves to the top while the bubble would cover it. The camera switch's tooltip says "Camera: drag your picture to place it", or what went wrong if the camera can't start.
 - **Resizing.** Dragging the handle snaps to small, medium or large, whichever is nearest the circle through the pointer, and never past the largest that fits the area. Double-clicking still steps through the three, and the bubble keeps its centre either way. The size you pick becomes the default. `CameraBubbleStyle` and `CameraBubbleLayout` in ShotCore hold the sizes, where the handle sits and which size a drag asks for, with tests.
 - **The handle goes when the recording starts.** It's for setting up, so the countdown and the recording show the bubble with only its ring, as the While recording board does.
 - **Departures from the board.** The boards place the bubble bottom-right. Shot keeps it bottom-left, where it has always started, since the bottom right of most windows holds the buttons and scroll bars people are recording. The handle mirrors with it, so it always points at the room the bubble can grow into. The boards draw one 120 pt bubble; Shot keeps the three sizes Settings offers. The shadow is macOS's window shadow rather than the board's `0 10px 24px` at 35%, because a drawn shadow would sit in the panel and catch clicks around the circle. The board clips the handle to the circle; Shot draws it whole, on the ring.
-- **Keyboard.** The bubble's panel never takes the keyboard. While the check-before-recording bar shows with the camera on, ⌘+ and ⌘− step the bubble larger and smaller, and the camera toggle's tooltip says so. While recording, the bar never takes the keyboard, so only the mouse and VoiceOver resize it.
+- **Keyboard.** The bubble's panel never takes the keyboard. On the record overlay, and while the check-before-recording bar shows with the camera on, ⌘+ and ⌘− step the bubble larger and smaller and ⌘ with the arrow keys moves it. While recording, the bar never takes the keyboard, so only the mouse and VoiceOver resize it.
 - **VoiceOver** reads the bubble as "Camera bubble" with its size as the value, such as "Medium". Its actions Make larger and Make smaller step the size, offered only when a step would fit, and increment and decrement do the same.
 - **Text size** changes nothing, since the bubble holds no text and its sizes come from Settings.
 - **Dark appearance** changes nothing: the white ring is drawn over the screen in both.
-- **Reduce Motion** changes nothing, since the bubble never animates. Moving and resizing are instant.
+- **Reduce Motion** changes nothing, for moving and resizing, which are always instant. It drops the fade from the figure to the picture.
 - **Increase Contrast** adds a 1 pt ink line outside the white ring, so the bubble reads on a white page.
 
 ### Discard and recovery

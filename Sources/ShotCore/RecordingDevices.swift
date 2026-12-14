@@ -47,10 +47,6 @@ public struct RecordingDevices: Equatable, Sendable {
         }
     }
 
-    public func hintsCameraPlacement(for target: CaptureTarget) -> Bool {
-        isOn(.camera, for: target)
-    }
-
     public subscript(device: RecordingDevice) -> Bool {
         get {
             device == .microphone ? microphone : camera

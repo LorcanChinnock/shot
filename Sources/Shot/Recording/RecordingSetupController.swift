@@ -255,6 +255,9 @@ final class RecordingSetupController {
             await showSetup(placeCamera: true)
         } else {
             setSetupVisible(true)
+            if model.cameraOn {
+                await showCamera()
+            }
         }
     }
 
@@ -317,16 +320,6 @@ final class RecordingSetupController {
             toggleCursor: { [weak self] in self?.toggleCursor() },
             toggleSystemAudio: { [weak self] in self?.toggleSystemAudio() },
             setFrameRate: { [weak self] in self?.setFrameRate($0) },
-            resizeCamera: { [weak self] step in
-                if self?.model.cameraOn == true {
-                    CameraBubble.shared.step(by: step)
-                }
-            },
-            moveCamera: { [weak self] right, up in
-                if self?.model.cameraOn == true {
-                    CameraBubble.shared.nudge(right: right, up: up)
-                }
-            },
             record: { [weak self] in self?.confirm() },
             cancel: { [weak self] in self?.cancel() },
             stepFrame: { [weak self] right, up, resizing in self?.stepFrame(right: right, up: up, resizing: resizing) }
@@ -632,8 +625,6 @@ private final class SetupBarPanel: FloatingPanelWindow {
         let toggleCursor: @MainActor () -> Void
         let toggleSystemAudio: @MainActor () -> Void
         let setFrameRate: @MainActor (Int) -> Void
-        let resizeCamera: @MainActor (Int) -> Void
-        let moveCamera: @MainActor (_ right: CGFloat, _ up: CGFloat) -> Void
         let record: @MainActor () -> Void
         let cancel: @MainActor () -> Void
         let stepFrame: @MainActor (_ right: CGFloat, _ up: CGFloat, _ resizing: Bool) -> Void
@@ -674,24 +665,7 @@ private final class SetupBarPanel: FloatingPanelWindow {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.modifierFlags.intersection([.command, .option, .control]) == .command,
-           let arrow = event.key?.arrow(step: event.modifierFlags.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step) {
-            actions.moveCamera(arrow.right, arrow.up)
-            return true
-        }
-        if event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.shift) == .command {
-            switch event.charactersIgnoringModifiers {
-            case "=", "+":
-                actions.resizeCamera(1)
-                return true
-            case "-":
-                actions.resizeCamera(-1)
-                return true
-            default:
-                break
-            }
-        }
-        return super.performKeyEquivalent(with: event)
+        CameraBubble.shared.perform(event) || super.performKeyEquivalent(with: event)
     }
 
     func place(below region: CGRect, on screen: NSScreen) {
