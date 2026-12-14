@@ -1,6 +1,6 @@
 # Shot website
 
-The marketing site at [shot.lorcanchinnock.com](https://shot.lorcanchinnock.com): a static [Astro](https://astro.build) site served by Cloudflare Workers static assets. It ships no analytics, cookies or third-party requests.
+The marketing site at [shot.lorcanwashere.com](https://shot.lorcanwashere.com): a static [Astro](https://astro.build) site served by Cloudflare Workers static assets. It ships no analytics, cookies or third-party requests.
 
 ```sh
 cd site
@@ -31,4 +31,4 @@ Cloudflare Workers Builds builds and deploys the site from the GitHub repo, so i
 
 The version shown uses the latest published release as of the last build. The build after a release PR merges can run before the release is published, so it can show the previous version until the next push to `main` or a retry from the dashboard (Deployments › Retry build).
 
-`lorcanchinnock.com` must be a zone on the same Cloudflare account; the first deploy creates the `shot` custom domain and its DNS record. To deploy by hand: `npx wrangler login`, then `npm run build && npx wrangler deploy`.
+`lorcanwashere.com` and `lorcanchinnock.com` must both be zones on the same Cloudflare account; a deploy creates the `shot` custom domain and DNS record on each. The old `shot.lorcanchinnock.com` stays in `wrangler.jsonc` because links in installed copies and old install commands use it. A Redirect Rule on the `lorcanchinnock.com` zone, set up in the Cloudflare dashboard, sends it to the same path on `shot.lorcanwashere.com` with a 301. To deploy by hand: `npx wrangler login`, then `npm run build && npx wrangler deploy`.

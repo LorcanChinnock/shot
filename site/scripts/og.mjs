@@ -50,7 +50,7 @@ const scenes = {
   updates: `<div class="sc-list"><p><span>Check for updates</span><i class="on"></i></p><p><span>Ask me before going online</span><i class="on"></i></p><p class="btn"><b>Check Now</b></p></div>`,
   privacy: `<div class="sc-list"><p class="no"><b>✕</b><span>No account</span></p><p class="no"><b>✕</b><span>No cloud</span></p><p class="no"><b>✕</b><span>No analytics</span></p><p class="fine">Goes online only to check for updates.</p></div>`,
   troubleshooting: `<div class="sc-list"><p class="q"><b>?</b><span>Captures fail after I turned on Screen Recording</span></p><p class="q"><b>?</b><span>Microphone says NOT ASKED</span></p><p class="q"><b>?</b><span>⇧⌘4 still opens the macOS tool</span></p></div>`,
-  'removing-shot': code(['<b>$</b> curl -fsSL \\', '  shot.lorcanchinnock.com/uninstall.sh \\', '  | bash']),
+  'removing-shot': code(['<b>$</b> curl -fsSL \\', '  shot.lorcanwashere.com/uninstall.sh \\', '  | bash']),
   'share-a-capture-with-an-ai-assistant': `<div class="sc-chat"><div class="msg">${shot('editor.png', [3200, 2000], [1564, 934, 920, 560])}<p>The code is valid, so why is the total the same?</p></div><p class="ask">Reply…</p></div>`,
 };
 

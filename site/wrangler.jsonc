@@ -6,5 +6,8 @@
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },
-  "routes": [{ "pattern": "shot.lorcanchinnock.com", "custom_domain": true }]
+  "routes": [
+    { "pattern": "shot.lorcanwashere.com", "custom_domain": true },
+    { "pattern": "shot.lorcanchinnock.com", "custom_domain": true }
+  ]
 }

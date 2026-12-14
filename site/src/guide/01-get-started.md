@@ -11,7 +11,7 @@ Shot needs macOS 15 or later, and you install it with one line in Terminal, the 
 Paste this line into Terminal and press Return. It downloads the latest Shot, checks nobody has changed it on the way, copies it into Applications and opens it:
 
 ```sh
-curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash
+curl -fsSL https://shot.lorcanwashere.com/install.sh | bash
 ```
 
 ## If you downloaded the zip instead

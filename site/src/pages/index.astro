@@ -17,7 +17,7 @@ import videoEditor from '../../../docs/media/video-editor.png';
 import gallery from '../../../docs/media/gallery.png';
 
 const release = await latestRelease();
-const install = 'curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash';
+const install = 'curl -fsSL https://shot.lorcanwashere.com/install.sh | bash';
 const [major, minor] = release.version.split('.');
 const shortVersion = `${major}.${minor}${release.version.includes('beta') ? ' beta' : ''}`;
 const updated = release.date ? new Date(release.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : undefined;
@@ -87,8 +87,8 @@ const software = {
   '@type': 'SoftwareApplication',
   name: 'Shot',
   description: 'A screenshot, annotation and screen recording app for the Mac menu bar, with a GIF exporter. Free and open source.',
-  url: 'https://shot.lorcanchinnock.com/',
-  image: 'https://shot.lorcanchinnock.com/icon-256.png',
+  url: 'https://shot.lorcanwashere.com/',
+  image: 'https://shot.lorcanwashere.com/icon-256.png',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'macOS 15 or later',
   softwareVersion: release.version,

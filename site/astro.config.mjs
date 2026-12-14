@@ -41,7 +41,7 @@ function search() {
 }
 
 export default defineConfig({
-  site: 'https://shot.lorcanchinnock.com',
+  site: 'https://shot.lorcanwashere.com',
   trailingSlash: 'ignore',
   redirects: { '/docs': '/docs/get-started/' },
   integrations: [redirects(), search()],
