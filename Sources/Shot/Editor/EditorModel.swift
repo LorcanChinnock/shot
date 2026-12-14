@@ -733,10 +733,6 @@ final class EditorModel {
         adopt(changed)
     }
 
-    func canStepLineWidth(by steps: Int) -> Bool {
-        palette.canStepLineWidth(by: steps)
-    }
-
     func stepLineWidth(by steps: Int) {
         var changed = palette
         changed.stepLineWidth(by: steps)

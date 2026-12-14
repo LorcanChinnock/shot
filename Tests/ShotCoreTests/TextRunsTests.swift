@@ -324,7 +324,6 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
     caret.stepLineWidth(by: 1)
     #expect(caret.editingText?.textRuns == runs((4, 72), (5, 36)))
     var mark = sizing(selected: mixedText(), tool: .select)
-    #expect(mark.canStepLineWidth(by: -1))
     mark.stepLineWidth(by: -1)
     #expect(mark.selection?.textRuns == runs((4, 36), (5, 18)))
 }
@@ -340,8 +339,12 @@ private func sizing(editing: Annotation? = nil, selection: Range<Int>? = nil, se
     #expect(stepped.editingText?.textRuns == runs((4, 60), (5, 33)))
     var largest = mixedText()
     largest.setTextRuns(runs((4, 192), (5, 24)))
-    #expect(!sizing(editing: largest, selection: 0..<9).canStepLineWidth(by: 1))
-    #expect(sizing(editing: largest, selection: 4..<9).canStepLineWidth(by: 1))
+    var whole = sizing(editing: largest, selection: 0..<9)
+    whole.stepLineWidth(by: 1)
+    #expect(whole.editingText?.textRuns == largest.textRuns)
+    var part = sizing(editing: largest, selection: 4..<9)
+    part.stepLineWidth(by: 1)
+    #expect(part.editingText?.textRuns != largest.textRuns)
 }
 
 @Test func aNotesPartsShowInTheNotesSizes() throws {

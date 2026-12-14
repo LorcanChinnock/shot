@@ -938,7 +938,7 @@ private struct GlyphToggle<Glyph: View>: View {
             }
         } label: {
             glyph
-                .frame(width: glyphSize.width, height: glyphSize.height)
+                .frame(minWidth: glyphSize.width, minHeight: glyphSize.height)
                 .background {
                     if configuration.isOn {
                         SegmentThumb().transition(.opacity)

@@ -204,13 +204,6 @@ public struct AnnotationPalette: Equatable, Sendable {
         EditorStyle.widths.map { EditorStyle.shownSize(width: $0, sizing: sizeKind) }
     }
 
-    public func canStepLineWidth(by steps: Int) -> Bool {
-        guard let target = sizeTarget else {
-            return EditorStyle.step(from: shownWidth, up: steps > 0) != nil
-        }
-        return target.reference.flatMap { nextSize(after: points(pixels: $0), up: steps > 0) } != nil
-    }
-
     public mutating func stepLineWidth(by steps: Int) {
         guard let target = sizeTarget else {
             if let next = EditorStyle.step(from: shownWidth, up: steps > 0) {
