@@ -430,16 +430,19 @@ private struct FrameRowView: View {
             Image(systemName: "crop")
                 .font(.scaled(12, weight: .semibold))
                 .frame(width: 16)
+                .fadesWithLayerRow()
                 .accessibilityHidden(true)
             Text("Frame")
                 .font(.scaled(13, weight: row.isSelected ? .semibold : .regular))
                 .lineLimit(1)
+                .fadesWithLayerRow()
             Spacer(minLength: 4)
             Text(verbatim: row.detail)
                 .font(.scaled(11, weight: .medium))
                 .monospacedDigit()
                 .lineLimit(1)
                 .foregroundStyle(row.isSelected ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink)))
+                .fadesWithLayerRow()
             HStack(spacing: 0) {
                 RowButton(symbol: row.isHidden ? "eye.slash" : "eye", isOn: row.isHidden, label: row.isHidden ? "Show" : "Hide", action: onHide)
                 RowButton(symbol: "trash", isOn: false, label: "Delete", isShown: isHovered, action: onDelete)
@@ -449,7 +452,7 @@ private struct FrameRowView: View {
         .padding(.trailing, 4)
         .frame(height: LayersPanel.rowContentHeight)
         .foregroundStyle(Theme.ink)
-        .opacity(row.isHidden ? (contrast == .increased ? 0.8 : 0.5) : 1)
+        .environment(\.layerRowOpacity, row.isHidden ? (contrast == .increased ? 0.8 : 0.5) : 1)
         .inkOnFill(row.isSelected ? Theme.yellow : nil)
         .background {
             let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .circular)
@@ -546,6 +549,7 @@ private struct LayerRowView: View {
             GripDots()
                 .foregroundStyle(Theme.faded(isLifted ? 0.8 : 0.4))
                 .frame(width: 10, height: LayersPanel.rowContentHeight)
+                .fadesWithLayerRow()
                 .contentShape(Rectangle())
                 .pointerStyle(isLifted ? .grabActive : .grabIdle)
                 .accessibilityHidden(true)
@@ -553,14 +557,17 @@ private struct LayerRowView: View {
                 .font(.scaled(12, weight: .medium))
                 .foregroundStyle(ContrastAware(standard: Theme.ink.opacity(0.85), increased: Theme.ink))
                 .frame(width: 16)
+                .fadesWithLayerRow()
                 .accessibilityHidden(true)
             if isRenaming {
                 LayerNameField(name: row.name, fontSize: 13, onCommit: { onRename($0) }, onCancel: { onRename(nil) })
+                    .fadesWithLayerRow()
             } else {
                 Text(row.name)
                     .font(.scaled(13, weight: isSelected ? .semibold : .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .fadesWithLayerRow()
             }
             Spacer(minLength: 4)
             if row.isCropped {
@@ -578,7 +585,7 @@ private struct LayerRowView: View {
         .padding(.trailing, 4)
         .frame(height: LayersPanel.rowContentHeight)
         .foregroundStyle(Theme.ink)
-        .opacity(row.isHidden && !isLifted ? (contrast == .increased ? 0.8 : 0.5) : 1)
+        .environment(\.layerRowOpacity, row.isHidden && !isLifted ? (contrast == .increased ? 0.8 : 0.5) : 1)
         .background { background }
         .scaleEffect(isLifted ? 1.03 : 1)
         .pointerStyle(isLifted ? .grabActive : nil)
@@ -643,6 +650,7 @@ private struct CropBadge: View {
                 .padding(.vertical, 1)
                 .background(Theme.ink.opacity(contrast == .increased ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: Theme.Radius.tiny, style: .circular))
                 .opacity(isEnabled ? 1 : 0.5)
+                .fadesWithLayerRow()
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -706,6 +714,24 @@ struct LayerNameField: View {
     }
 }
 
+private extension EnvironmentValues {
+    @Entry var layerRowOpacity = 1.0
+}
+
+private struct FadesWithLayerRow: ViewModifier {
+    @Environment(\.layerRowOpacity) private var opacity
+
+    func body(content: Content) -> some View {
+        content.opacity(opacity)
+    }
+}
+
+private extension View {
+    func fadesWithLayerRow() -> some View {
+        modifier(FadesWithLayerRow())
+    }
+}
+
 private struct RowButtonFocus: SwiftUI.PreferenceKey {
     static let defaultValue = false
 
@@ -731,6 +757,7 @@ private struct RowButton: View {
                 .font(.scaled(11, weight: .semibold))
                 .frame(width: 20, height: 20)
                 .foregroundStyle(Theme.ink.opacity(opacity))
+                .fadesWithLayerRow()
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

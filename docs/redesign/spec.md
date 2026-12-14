@@ -109,7 +109,7 @@ In dark, Rest is a 0.5 pt `rgba(255,255,255,0.12)` edge with `0 1px 1px rgba(0,0
 | Checkbox (on) | 1.5 pt inner edge | none |
 | App icon tile, empty-state tile | 1.5 pt | 2 pt |
 | Recording border | 2 pt record red with a soft glow | none |
-| Focus ring | 4 pt halo, accent at 60% (`rgba(255,212,59,0.6)`) | none |
+| Focus ring | 4 pt halo. Light: `#FFD43B` with a 1.5 pt ink outer line, 2.5 pt with Increase Contrast, since yellow alone is under 1.5:1 on paper (#1597). Dark: `#FFD43B` at 60%, solid with Increase Contrast | none |
 
 Ink is drawn with `inkBorder`, crisp on 1× displays (`inkBorder` snaps the width to whole device pixels, and is the one way to draw it).
 
@@ -127,7 +127,7 @@ Ink is drawn with `inkBorder`, crisp on 1× displays (`inkBorder` snaps the widt
 
 - **Destructive** turns a main button record red with white text (`#C4271E` with Increase Contrast, where record red is under 4.5:1), and other kinds `#C4271E` text and a 40% edge of it (dark `#FF7B72`).
 - **Floating** panels' buttons use group corners. The main button keeps the accent with `#000000` ink, secondary is `rgba(255,255,255,0.12)` with white text, and a toolbar toggle that's on is `rgba(255,255,255,0.16)`.
-- **Focus** replaces the system ring with the 4 pt accent halo. **Reduce Motion** keeps the drop still and darkens the fill on press. **Increase Contrast** takes a secondary button's edge to 60% ink.
+- **Focus** replaces the system ring with the 4 pt accent halo, drawn by `FocusRing`. **Reduce Motion** keeps the drop still and darkens the fill on press. **Increase Contrast** takes a secondary button's edge to 60% ink.
 
 ### Choice controls
 

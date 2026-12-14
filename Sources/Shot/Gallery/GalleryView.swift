@@ -809,7 +809,9 @@ struct GalleryTagManager: View {
                             GalleryTagManagerRow(model: model, tag: tag)
                         }
                     }
+                    .padding(Theme.focusRingWidth)
                 }
+                .padding(-Theme.focusRingWidth)
                 .frame(maxHeight: 260)
                 Text("Tags are Finder tags, so a change here shows in Finder too.")
                     .font(Theme.caption)
@@ -907,7 +909,9 @@ struct GalleryTagPopover: View {
                             row(tag)
                         }
                     }
+                    .padding(Theme.focusRingWidth)
                 }
+                .padding(-Theme.focusRingWidth)
                 .frame(maxHeight: 220)
             }
         }
