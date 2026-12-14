@@ -35,7 +35,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Lorcan Chinnock</string>
+	<string>© 2026 Lorcan</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<!-- Each capture frees several screen-sized buffers, and malloc's large-block cache kept them resident for minutes,
