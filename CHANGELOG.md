@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.7.0-beta.104](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.103...v0.7.0-beta.104) (2026-12-14)
+
+
+### Features
+
+* **capture:** show microphone and camera switches on the capture bar ([#1544](https://github.com/LorcanChinnock/shot/issues/1544)) ([cb4a228](https://github.com/LorcanChinnock/shot/commit/cb4a228bc6e84239a1db14ff15bcb2067539a4ab))
+* **editor:** a Callout tool that points at something ([#1614](https://github.com/LorcanChinnock/shot/issues/1614)) ([a155361](https://github.com/LorcanChinnock/shot/commit/a155361f911005c2c2d40b42f5ae1e9d6483ec55))
+* **editor:** highlighter and paper colours in the style bar ([#1611](https://github.com/LorcanChinnock/shot/issues/1611)) ([07122ff](https://github.com/LorcanChinnock/shot/commit/07122ffbc378621d6bf57f44e41eea943db58b1d))
+* **editor:** one colour and Outline or Filled for shapes ([#1613](https://github.com/LorcanChinnock/shot/issues/1613)) ([6e8830d](https://github.com/LorcanChinnock/shot/commit/6e8830dfcfc23275818d665ebb12971e01a84aa0))
+* **editor:** one size control and named switches in the style bar ([#1608](https://github.com/LorcanChinnock/shot/issues/1608)) ([ecc5fca](https://github.com/LorcanChinnock/shot/commit/ecc5fca5b47383840e4e38e1aac2271b0d0aae9d))
+* **editor:** store a callout's pointer tip and draw it in ShotCore ([#1565](https://github.com/LorcanChinnock/shot/issues/1565)) ([c13affb](https://github.com/LorcanChinnock/shot/commit/c13affb7ddb28afaf91dc1beeca4901f75783386))
+* **video-editor:** change the speed of part of a recording ([#1552](https://github.com/LorcanChinnock/shot/issues/1552)) ([751dc16](https://github.com/LorcanChinnock/shot/commit/751dc167df164c4dd0d4f4cde34da11acb3b78d1))
+* **video-editor:** clean up background noise in voiceovers ([#1551](https://github.com/LorcanChinnock/shot/issues/1551)) ([2695958](https://github.com/LorcanChinnock/shot/commit/26959582d4f8c7a87d768759d3f1b013789cf215))
+* **video-editor:** clear out voiceover takes nothing uses any more ([#1545](https://github.com/LorcanChinnock/shot/issues/1545)) ([9c4d6ea](https://github.com/LorcanChinnock/shot/commit/9c4d6ead8c5c60e6fa45a28211ae2b5c3d0c8a8c))
+* **video-editor:** cut long pauses out of speech ([#1549](https://github.com/LorcanChinnock/shot/issues/1549)) ([52ec1ec](https://github.com/LorcanChinnock/shot/commit/52ec1ec2902d7e4b4655019c0ee26ad6396a3d72))
+* **video-editor:** let Trim idle work after any edit ([#1546](https://github.com/LorcanChinnock/shot/issues/1546)) ([1f954ef](https://github.com/LorcanChinnock/shot/commit/1f954ef5bdf33a8c65e334ef5f898e07b455c6bb))
+* **video-editor:** lower the video's sound while a voiceover plays ([#1547](https://github.com/LorcanChinnock/shot/issues/1547)) ([7175df3](https://github.com/LorcanChinnock/shot/commit/7175df3854f696555ea7defb1f58e16cf0d9d5bf))
+* **video-editor:** make captions from speech, on your Mac ([#1550](https://github.com/LorcanChinnock/shot/issues/1550)) ([0958915](https://github.com/LorcanChinnock/shot/commit/0958915d6555240209f83a0fc489208b1ecfee35))
+* **video-editor:** record a voiceover while editing a recording ([#1542](https://github.com/LorcanChinnock/shot/issues/1542)) ([7b63fc7](https://github.com/LorcanChinnock/shot/commit/7b63fc71a24387630c0558dec78f490ad2100815))
+* **video-editor:** zoom in on clicks ([#1548](https://github.com/LorcanChinnock/shot/issues/1548)) ([a7ded8a](https://github.com/LorcanChinnock/shot/commit/a7ded8adafb54654a3bd709ecb1c3a2cba702161))
+
+
+### Bug Fixes
+
+* **a11y:** make the keyboard focus ring visible in light mode ([#1603](https://github.com/LorcanChinnock/shot/issues/1603)) ([19acbe1](https://github.com/LorcanChinnock/shot/commit/19acbe1fc42cfe8ab26258ca84160fd878bc2dcb))
+* **captions:** say clearly that audio isn't sent to Apple ([#1602](https://github.com/LorcanChinnock/shot/issues/1602)) ([6451a1d](https://github.com/LorcanChinnock/shot/commit/6451a1d571dc0a6daeaff569223537ad90b13a5f))
+* **capture:** skip see-through windows when picking a window ([#1598](https://github.com/LorcanChinnock/shot/issues/1598)) ([f653a8c](https://github.com/LorcanChinnock/shot/commit/f653a8c6b7274061d1781d262b82c442d0a3609d))
+* **editor:** fit the title bar in every language at the smallest width ([#1601](https://github.com/LorcanChinnock/shot/issues/1601)) ([901905b](https://github.com/LorcanChinnock/shot/commit/901905b67eef8d8aed13ba1f833e55981be9915e))
+* **editor:** keep a note's text colour to that note ([#1604](https://github.com/LorcanChinnock/shot/issues/1604)) ([3b60f52](https://github.com/LorcanChinnock/shot/commit/3b60f52f56dee0c0ba2f96f7e4193200eb17de50))
+* **gallery:** give the keyboard back to captures after the tag list ([#1612](https://github.com/LorcanChinnock/shot/issues/1612)) ([2cb597f](https://github.com/LorcanChinnock/shot/commit/2cb597f5fabd093f0da3ae77b96bb8a959ba0103))
+* **gallery:** keep VoiceOver on the selected capture when keys come quickly ([#1615](https://github.com/LorcanChinnock/shot/issues/1615)) ([1ff325e](https://github.com/LorcanChinnock/shot/commit/1ff325eacbac3ba4fdf310b1dc86fe15f7a2c6e3)), closes [#1605](https://github.com/LorcanChinnock/shot/issues/1605)
+* **settings:** confirm Reset and Clear in a sheet ([#1600](https://github.com/LorcanChinnock/shot/issues/1600)) ([0ae8b6b](https://github.com/LorcanChinnock/shot/commit/0ae8b6b71f9d481da58f5ab1e16223ba636213bd))
+* **text:** read text and reset Screen Recording off the main actor and the Swift pool ([#1528](https://github.com/LorcanChinnock/shot/issues/1528)) ([9377ef5](https://github.com/LorcanChinnock/shot/commit/9377ef5bf497a80f8a5dc8ca1ba6d2d031b3c672))
+* **video-editor:** make cuts, Trim idle, pauses and speed treat every lane the same way ([#1560](https://github.com/LorcanChinnock/shot/issues/1560)) ([13d15a6](https://github.com/LorcanChinnock/shot/commit/13d15a64eb263af5d093626fd74218917776c610))
+* wait on real signals instead of guessed delays ([#1529](https://github.com/LorcanChinnock/shot/issues/1529)) ([ddd135c](https://github.com/LorcanChinnock/shot/commit/ddd135c3560db46a7b5d5ceba07a55b33f40b56c))
+* **welcome:** highlight Relaunch after you open System Settings ([#1592](https://github.com/LorcanChinnock/shot/issues/1592)) ([05df236](https://github.com/LorcanChinnock/shot/commit/05df236ab640bd1bb50145ea8134ac3c4176ceeb))
+* **windows:** show the title bar's controls in full screen ([#1599](https://github.com/LorcanChinnock/shot/issues/1599)) ([b10fe7e](https://github.com/LorcanChinnock/shot/commit/b10fe7e3c57ad5172d98d99290d4ae6f4de7bd00))
+
 ## [0.7.0-beta.103](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.102...v0.7.0-beta.103) (2026-11-29)
 
 
