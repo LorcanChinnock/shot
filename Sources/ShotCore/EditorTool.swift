@@ -249,10 +249,8 @@ public struct EditorStyle: Equatable, Sendable {
 public enum ColorSlot: String, Codable, CodingKeyRepresentable, Sendable {
     case stroke, fill, note, highlight, noteText
 
-    public init(forFill: Bool, shown: Annotation?, tool: EditorTool?) {
-        if forFill {
-            self = .fill
-        } else if let shown {
+    public init(shown: Annotation?, tool: EditorTool?) {
+        if let shown {
             switch shown.kind {
             case .note: self = .note
             case .marker: self = .highlight

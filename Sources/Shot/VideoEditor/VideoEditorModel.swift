@@ -1417,7 +1417,6 @@ extension VideoEditorModel {
 
     var sizesText: Bool { palette.sizesText }
 
-    var showsFill: Bool { palette.showsFill }
 
     var paletteLineDash: LineDash? { palette.lineDash }
 
@@ -1506,18 +1505,17 @@ extension VideoEditorModel {
         adopt(changed)
     }
 
-    var paletteFill: RGBA? {
-        get { palette.fill }
-        set {
-            var changed = palette
-            changed.setFill(newValue)
-            adopt(changed)
-        }
+    var paletteFinish: ShapeFinish? { palette.finish }
+
+    func setFinish(_ finish: ShapeFinish) {
+        var changed = palette
+        changed.setFinish(finish)
+        adopt(changed)
     }
 
-    var paletteColorRows: [StyleBarColorRow] { palette.colorRows }
+    var paletteColorRow: StyleBarColorRow? { palette.colorRow }
 
-    var paletteControlRows: [[StyleBarControl]] { palette.controlRows }
+    var paletteControls: [StyleBarControl] { palette.controls }
 
     var paletteShownSize: CGFloat? { palette.shownSize }
 
@@ -1539,17 +1537,15 @@ extension VideoEditorModel {
         history.stopCoalescing()
     }
 
-    func pickCustom(_ color: RGBA, forFill: Bool) {
+    func pickCustom(_ color: RGBA) {
         var changed = palette
-        changed.pickCustom(color, forFill: forFill)
-        adopt(changed, coalescing: selectedClipID.map { "\($0)-custom-\(forFill)" })
-        let slot = changed.customSlot(forFill: forFill)
+        changed.pickCustom(color)
+        adopt(changed, coalescing: selectedClipID.map { "\($0)-custom" })
+        let slot = changed.customSlot
         Preferences.changeEditorStyle { $0.customColors[slot] = color }
     }
 
-    func lastCustom(forFill: Bool) -> RGBA? {
-        palette.lastCustom(forFill: forFill)
-    }
+    var lastCustom: RGBA? { palette.lastCustom }
 
     var canResetToolOptions: Bool { palette.canReset }
 

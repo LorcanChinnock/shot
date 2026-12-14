@@ -92,7 +92,7 @@ public enum AnnotationDraft {
         }
         var shape = Annotation(id: id, kind: kind, color: style.color, lineWidth: style.lineWidth)
         if shape.supportsFill {
-            shape.fill = style.fill
+            shape.fill = style.fill == nil ? nil : style.color
         }
         shape.lineDash = style.lineDash
         if shape.takesGlow, let glow = style.glow {

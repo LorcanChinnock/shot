@@ -33,7 +33,7 @@ public enum StyleBarSwatches {
         switch row {
         case .paper: papers
         case .highlighter: highlighters
-        case .line, .outline, .fill, .text, .counter: strong
+        case .line, .text, .counter: strong
         }
     }
 
@@ -101,59 +101,42 @@ public enum StyleBarPlacement {
 
 public enum StyleBarColorRow: Equatable, Sendable {
     case line
-    case outline
-    case fill
     case text
     case highlighter
     case paper
     case counter
 
-    public static func rows(for kind: Annotation.Kind) -> [StyleBarColorRow] {
+    public static func row(for kind: Annotation.Kind) -> StyleBarColorRow? {
         switch kind {
-        case .shape: [.outline, .fill]
-        case .text: [.text]
-        case .note: [.paper]
-        case .counter: [.counter]
-        case .marker, .highlight: [.highlighter]
-        case .arrow, .line, .freehand: [.line]
-        case .pixelate, .blur, .spotlight, .image: []
+        case .text: .text
+        case .note: .paper
+        case .counter: .counter
+        case .marker, .highlight: .highlighter
+        case .arrow, .line, .shape, .freehand: .line
+        case .pixelate, .blur, .spotlight, .image: nil
         }
     }
 
-    public static func rows(for tool: EditorTool) -> [StyleBarColorRow] {
+    public static func row(for tool: EditorTool) -> StyleBarColorRow? {
         switch tool {
-        case .shape: [.outline, .fill]
-        case .text: [.text]
-        case .note: [.paper]
-        case .counter: [.counter]
-        case .highlight: [.highlighter]
-        case .arrow, .line, .pen: [.line]
-        case .select, .hand, .spotlight, .redact, .crop: []
+        case .text: .text
+        case .note: .paper
+        case .counter: .counter
+        case .highlight: .highlighter
+        case .arrow, .line, .shape, .pen: .line
+        case .select, .hand, .spotlight, .redact, .crop: nil
         }
     }
 
-    public static func colorRow(for tool: EditorTool) -> StyleBarColorRow? {
-        switch tool {
-        case .shape: .outline
-        default: rows(for: tool).first
-        }
-    }
-
-    public var offersTransparent: Bool {
-        switch self {
-        case .outline, .fill, .paper: true
-        case .line, .text, .highlighter, .counter: false
-        }
-    }
-
-    public var clearsToNone: Bool { self == .fill }
+    public var offersTransparent: Bool { self == .paper }
 
     public func shown(_ color: RGBA) -> RGBA { self == .paper ? color.noteFill : color }
 
     public func stored(_ shown: RGBA) -> RGBA { self == .paper ? shown.noteColor : shown }
 }
 
-public enum StyleBarControl: Equatable, Sendable {
+public enum StyleBarControl: Hashable, Sendable {
+    case finish
     case width
     case lineDash
     case outline

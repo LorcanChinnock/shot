@@ -85,9 +85,9 @@ private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y 
     #expect(redaction.kind == .pixelate(CGRect(x: 0, y: 0, width: 40, height: 30), amount: 0.02))
 }
 
-@Test func shapesTakeTheFillAndStartSquareButLinesTakeNeither() throws {
+@Test func aFilledShapeIsOneColourAndStartsSquareButLinesTakeNeither() throws {
     let shape = try #require(draft(.shape, to: CGPoint(x: 40, y: 30)))
-    #expect(shape.fill == style.fill)
+    #expect(shape.fill == style.color)
     #expect(shape.cornerRadius == nil)
     #expect(shape.color == style.color)
     #expect(shape.lineWidth == style.lineWidth)

@@ -34,7 +34,7 @@ public struct AnnotationPalette: Equatable, Sendable {
     }
 
     public var color: RGBA {
-        editingText?.color ?? selection?.color ?? nextColor
+        editingText?.color ?? selection?.mainColor ?? nextColor
     }
 
     public var nextColor: RGBA {
@@ -45,10 +45,10 @@ public struct AnnotationPalette: Equatable, Sendable {
             case .highlight: (style.highlightColor, defaults.highlightColor)
             case .select, .hand, .arrow, .line, .shape, .pen, .text, .spotlight, .redact, .counter, .crop, nil: (style.color, defaults.color)
             }
-            guard color.a == 0, let row = tool.flatMap(StyleBarColorRow.colorRow(for:)), !row.offersTransparent else {
+            guard color.a == 0, let row = tool.flatMap(StyleBarColorRow.row(for:)), !row.offersTransparent else {
                 return color
             }
-            return fallback
+            return tool == .shape ? style.fill.flatMap { $0.a > 0 ? $0 : nil } ?? fallback : fallback
         }
         set {
             switch tool {
@@ -72,6 +72,9 @@ public struct AnnotationPalette: Equatable, Sendable {
             }
             return
         }
+        if selection?.isFilled == true {
+            selection?.fill = color
+        }
         selection?.color = color
         selection?.noteTextColor = nil
         if stylesNextAnnotation {
@@ -79,70 +82,50 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
     }
 
-    public var fill: RGBA? {
-        selection != nil ? selection?.fill : style.fill
+    public var finish: ShapeFinish? {
+        guard let shown else {
+            return tool == .shape ? (style.fill == nil ? .outline : .filled) : nil
+        }
+        return shown.supportsFill ? (shown.isFilled ? .filled : .outline) : nil
     }
 
-    public mutating func setFill(_ fill: RGBA?) {
-        selection?.fill = fill
+    public mutating func setFinish(_ finish: ShapeFinish) {
+        let visible = color.a > 0 ? color : EditorStyle().color
+        if selection?.supportsFill == true {
+            selection?.color = visible
+            selection?.fill = finish == .filled ? visible : nil
+        }
         if stylesNextAnnotation {
-            style.fill = fill
+            style.fill = finish == .filled ? nextColor : nil
         }
     }
 
-    public var colorRows: [StyleBarColorRow] {
+    public var colorRow: StyleBarColorRow? {
+        guard showsStyle else {
+            return nil
+        }
+        return shown.map { StyleBarColorRow.row(for: $0.kind) } ?? tool.flatMap(StyleBarColorRow.row(for:))
+    }
+
+    public var controls: [StyleBarControl] {
         guard showsStyle else {
             return []
         }
-        if let shown {
-            return StyleBarColorRow.rows(for: shown.kind)
-        }
-        return tool.map(StyleBarColorRow.rows(for:)) ?? []
+        let offered: [(StyleBarControl, Bool)] = [
+            (.finish, finish != nil), (.width, true), (.outline, shape != nil), (.lineDash, lineDash != nil), (.penLine, penLine != nil),
+            (.glow, glow != nil), (.alignment, alignment != nil), (.verticalAlignment, verticalAlignment != nil),
+        ]
+        return offered.filter(\.1).map(\.0)
     }
 
-    public var controlRows: [[StyleBarControl]] {
-        guard showsStyle else {
-            return []
-        }
-        var rows: [[StyleBarControl]] = [[.width]]
-        if lineDash != nil {
-            rows[0].append(.lineDash)
-        }
-        if penLine != nil {
-            rows[0].append(.penLine)
-        }
-        if glow != nil {
-            rows[0].append(.glow)
-        }
-        if shape != nil {
-            rows.append([.outline])
-        }
-        if alignment != nil {
-            if verticalAlignment != nil {
-                rows[0] += [.alignment, .verticalAlignment]
-            } else {
-                rows[0].append(.alignment)
-            }
-        }
-        return rows
+    public mutating func pickCustom(_ color: RGBA) {
+        setColor(color)
+        style.customColors[customSlot] = color
     }
 
-    public mutating func pickCustom(_ color: RGBA, forFill: Bool) {
-        if forFill {
-            setFill(color)
-        } else {
-            setColor(color)
-        }
-        style.customColors[customSlot(forFill: forFill)] = color
-    }
+    public var lastCustom: RGBA? { style.customColors[customSlot] }
 
-    public func lastCustom(forFill: Bool) -> RGBA? {
-        style.customColors[customSlot(forFill: forFill)]
-    }
-
-    public func customSlot(forFill: Bool) -> ColorSlot {
-        ColorSlot(forFill: forFill, shown: shown, tool: tool)
-    }
+    public var customSlot: ColorSlot { ColorSlot(shown: shown, tool: tool) }
 
     public var showsStyle: Bool {
         editingText != nil || (selection?.takesColorAndWidth ?? tool?.takesColorAndWidth ?? false)
@@ -150,10 +133,6 @@ public struct AnnotationPalette: Equatable, Sendable {
 
     public var sizesText: Bool {
         shown?.sizesText ?? tool?.sizesText ?? false
-    }
-
-    public var showsFill: Bool {
-        selection?.supportsFill ?? (tool == .shape)
     }
 
     public var lineWidth: CGFloat { style.width * scale }
@@ -469,9 +448,9 @@ public struct AnnotationPalette: Equatable, Sendable {
         guard editingText == nil, let picked = selection, stylesNextAnnotation else {
             return
         }
-        setColor(picked.color)
+        setColor(picked.mainColor)
         if picked.supportsFill {
-            setFill(picked.fill)
+            style.fill = picked.isFilled ? picked.mainColor : nil
         }
         if picked.takesColorAndWidth {
             setLineWidth(points: picked.lineWidth / scale)
@@ -521,15 +500,15 @@ public struct AnnotationPalette: Equatable, Sendable {
     public mutating func reset() {
         let defaults = EditorStyle()
         if showsStyle {
-            switch ColorSlot(forFill: false, shown: shown, tool: tool) {
+            switch customSlot {
             case .note: setColor(defaults.noteColor)
             case .highlight: setColor(defaults.highlightColor)
             case .stroke, .fill, .noteText: setColor(defaults.color)
             }
             makeTextOneSize()
             setLineWidth(points: defaults.width)
-            if showsFill {
-                setFill(defaults.fill)
+            if finish != nil {
+                setFinish(.outline)
             }
         }
         if lineDash != nil {

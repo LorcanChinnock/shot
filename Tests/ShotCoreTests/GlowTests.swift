@@ -58,9 +58,9 @@ private func palette(tool: EditorTool?, selection: Annotation? = nil, style: Edi
 
 @Test func theStyleBarShowsGlowForMarksOnly() {
     #expect(palette(tool: .arrow).glow == false)
-    #expect(palette(tool: .arrow).controlRows[0] == [.width, .lineDash, .glow])
-    #expect(palette(tool: .shape).controlRows[0] == [.width, .glow])
-    #expect(palette(tool: .pen).controlRows[0] == [.width, .penLine, .glow])
+    #expect(palette(tool: .arrow).controls == [.width, .lineDash, .glow])
+    #expect(palette(tool: .shape).controls == [.finish, .width, .outline, .glow])
+    #expect(palette(tool: .pen).controls == [.width, .penLine, .glow])
     #expect(palette(tool: .highlight).glow == nil)
     #expect(palette(tool: .text).glow == nil)
 }

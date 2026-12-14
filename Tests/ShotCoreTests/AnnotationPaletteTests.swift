@@ -13,20 +13,19 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
 }
 
 @Test func eachToolAndSelectionUsesItsColourSlot() {
-    #expect(palette(tool: .note).customSlot(forFill: false) == .note)
-    #expect(palette(tool: .highlight).customSlot(forFill: false) == .highlight)
-    #expect(palette(tool: .pen).customSlot(forFill: false) == .stroke)
-    #expect(palette(tool: nil).customSlot(forFill: false) == .stroke)
-    #expect(palette(tool: .highlight, selection: arrow).customSlot(forFill: false) == .stroke)
-    #expect(palette(tool: .arrow, editing: note).customSlot(forFill: false) == .note)
-    #expect(palette(tool: .shape).customSlot(forFill: true) == .fill)
+    #expect(palette(tool: .note).customSlot == .note)
+    #expect(palette(tool: .highlight).customSlot == .highlight)
+    #expect(palette(tool: .pen).customSlot == .stroke)
+    #expect(palette(tool: nil).customSlot == .stroke)
+    #expect(palette(tool: .highlight, selection: arrow).customSlot == .stroke)
+    #expect(palette(tool: .arrow, editing: note).customSlot == .note)
+    #expect(palette(tool: .shape).customSlot == .stroke)
 
     var picked = palette(tool: .note)
-    picked.pickCustom(blue, forFill: false)
+    picked.pickCustom(blue)
     #expect(picked.style.customColors == [.note: blue])
     #expect(picked.style.noteColor == blue)
-    #expect(picked.lastCustom(forFill: false) == blue)
-    #expect(picked.lastCustom(forFill: true) == nil)
+    #expect(picked.lastCustom == blue)
 }
 
 @Test func theToolbarStylesTheNextAnnotationUnlessOnePickedWithSelectIsSelected() {
@@ -112,8 +111,8 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(palette(tool: .arrow).shape == nil)
     #expect(palette(tool: .arrow, selection: box).shape == .rectangle)
     #expect(palette(tool: .shape, selection: arrow).shape == nil)
-    #expect(palette(tool: .shape).showsFill)
-    #expect(!palette(tool: .shape, selection: arrow).showsFill)
+    #expect(palette(tool: .shape).finish == .outline)
+    #expect(palette(tool: .shape, selection: arrow).finish == nil)
     #expect(palette(tool: .redact).redaction == .blur)
     #expect(palette(tool: .shape).redaction == nil)
     #expect(palette(tool: .spotlight).spotlight == SpotlightStyle())
@@ -197,28 +196,26 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(palette(tool: .arrow, selection: note).shownSize == 14)
 }
 
-@Test func eachMarkHasItsOwnColourRows() {
-    #expect(palette(tool: .arrow).colorRows == [.line])
-    #expect(palette(tool: .line).colorRows == [.line])
-    #expect(palette(tool: .pen).colorRows == [.line])
-    #expect(palette(tool: .highlight).colorRows == [.highlighter])
-    #expect(palette(tool: .shape).colorRows == [.outline, .fill])
-    #expect(palette(tool: .text).colorRows == [.text])
-    #expect(palette(tool: .note).colorRows == [.paper])
-    #expect(palette(tool: .counter).colorRows == [.counter])
-    #expect(palette(tool: .arrow, selection: box).colorRows == [.outline, .fill])
-    #expect(palette(tool: .arrow, editing: note).colorRows == [.paper])
-    #expect(palette(tool: .redact).colorRows.isEmpty)
-    #expect(palette(tool: .spotlight).colorRows.isEmpty)
+@Test func eachMarkHasItsOwnColourRow() {
+    #expect(palette(tool: .arrow).colorRow == .line)
+    #expect(palette(tool: .line).colorRow == .line)
+    #expect(palette(tool: .pen).colorRow == .line)
+    #expect(palette(tool: .highlight).colorRow == .highlighter)
+    #expect(palette(tool: .shape).colorRow == .line)
+    #expect(palette(tool: .text).colorRow == .text)
+    #expect(palette(tool: .note).colorRow == .paper)
+    #expect(palette(tool: .counter).colorRow == .counter)
+    #expect(palette(tool: .arrow, selection: box).colorRow == .line)
+    #expect(palette(tool: .arrow, editing: note).colorRow == .paper)
+    #expect(palette(tool: .redact).colorRow == nil)
+    #expect(palette(tool: .spotlight).colorRow == nil)
 }
 
-@Test func onlyRowsWhereTheMarkStaysVisibleOfferTransparent() {
-    func transparent(_ tool: EditorTool) -> [Bool] { palette(tool: tool).colorRows.map(\.offersTransparent) }
-    #expect(transparent(.shape) == [true, true])
-    #expect(transparent(.note) == [true])
-    for tool in [EditorTool.arrow, .line, .pen, .highlight, .text, .counter] {
-        #expect(transparent(tool) == [false], "\(tool)")
+@Test func onlyPaperCanBeTransparent() {
+    for tool in [EditorTool.arrow, .line, .shape, .pen, .highlight, .text, .counter] {
+        #expect(palette(tool: tool).colorRow?.offersTransparent == false, "\(tool)")
     }
+    #expect(palette(tool: .note).colorRow?.offersTransparent == true)
 }
 
 @Test func aTransparentColourRememberedFromAnOutlineDoesNotCarryToAToolWithoutTransparent() {
@@ -229,9 +226,8 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     func next(_ tool: EditorTool) -> RGBA {
         AnnotationPalette(style: style, editingText: nil, editingTextIsNew: false, selection: nil, tool: tool, scale: 2, imageLength: 1000, sharedSpotlight: nil).nextColor
     }
-    #expect(next(.shape) == .clear)
     #expect(next(.note) == .clear)
-    for tool in [EditorTool.arrow, .line, .pen, .text, .counter] {
+    for tool in [EditorTool.arrow, .line, .shape, .pen, .text, .counter] {
         #expect(next(tool) == EditorStyle().color, "\(tool)")
     }
     #expect(next(.highlight) == EditorStyle().highlightColor)
@@ -243,25 +239,75 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     #expect(palette(tool: .arrow, selection: clearArrow).color == .clear)
 }
 
-@Test func theControlsBesideTheColoursStackSoTheBarStaysNarrow() {
-    #expect(palette(tool: .arrow).controlRows == [[.width, .lineDash, .glow]])
-    #expect(palette(tool: .line).controlRows == [[.width, .lineDash, .glow]])
-    #expect(palette(tool: .pen).controlRows == [[.width, .penLine, .glow]])
-    #expect(palette(tool: .counter).controlRows == [[.width, .glow]])
-    #expect(palette(tool: .shape).controlRows == [[.width, .glow], [.outline]])
-    #expect(palette(tool: .text).controlRows == [[.width, .alignment]])
-    #expect(palette(tool: .note).controlRows == [[.width, .alignment, .verticalAlignment]])
-    #expect(palette(tool: .redact).controlRows.isEmpty)
+@Test func eachToolsControlsSitInOneRow() {
+    #expect(palette(tool: .arrow).controls == [.width, .lineDash, .glow])
+    #expect(palette(tool: .line).controls == [.width, .lineDash, .glow])
+    #expect(palette(tool: .pen).controls == [.width, .penLine, .glow])
+    #expect(palette(tool: .counter).controls == [.width, .glow])
+    #expect(palette(tool: .shape).controls == [.finish, .width, .outline, .glow])
+    #expect(palette(tool: .text).controls == [.width, .alignment])
+    #expect(palette(tool: .note).controls == [.width, .alignment, .verticalAlignment])
+    #expect(palette(tool: .redact).controls.isEmpty)
 }
 
-@Test func aShapesOutlineCanBeMadeTransparent() {
+@Test func aFilledShapeTakesOneColour() {
     var drawn = palette(tool: .shape, selection: box)
-    drawn.setColor(.clear)
-    #expect(drawn.selection?.color == .clear)
-    #expect(drawn.style.color == .clear)
-    #expect(drawn.canReset)
-    drawn.reset()
-    #expect(drawn.selection?.color == EditorStyle().color)
+    drawn.setFinish(.filled)
+    #expect(drawn.selection?.color == red)
+    #expect(drawn.selection?.fill == red)
+    #expect(drawn.finish == .filled)
+    drawn.setColor(blue)
+    #expect(drawn.selection?.color == blue)
+    #expect(drawn.selection?.fill == blue)
+    drawn.setFinish(.outline)
+    #expect(drawn.selection?.color == blue)
+    #expect(drawn.selection?.fill == nil)
+
+    var outlined = palette(tool: .shape, selection: box)
+    outlined.setColor(blue)
+    #expect(outlined.selection?.fill == nil)
+}
+
+@Test func aShapeSavedWithTwoColoursKeepsBothUntilAColourOrFinishIsPicked() {
+    var two = box
+    two.fill = blue
+    var opened = palette(tool: .select, selection: two)
+    #expect(opened.selection == two)
+    #expect(opened.color == red)
+    #expect(opened.finish == .filled)
+    opened.setLineWidth(points: 8)
+    opened.setShape(.ellipse)
+    #expect(opened.selection?.color == red)
+    #expect(opened.selection?.fill == blue)
+
+    var recoloured = opened
+    recoloured.setColor(RGBA.presets[3])
+    #expect(recoloured.selection?.color == RGBA.presets[3])
+    #expect(recoloured.selection?.fill == RGBA.presets[3])
+
+    var outlined = opened
+    outlined.setFinish(.outline)
+    #expect(outlined.selection?.color == red)
+    #expect(outlined.selection?.fill == nil)
+}
+
+@Test func aShapeSavedWithNoOutlineShowsItsFill() {
+    var borderless = box
+    borderless.color = .clear
+    borderless.fill = blue
+    var opened = palette(tool: .select, selection: borderless)
+    #expect(opened.color == blue)
+    #expect(opened.finish == .filled)
+    opened.setFinish(.outline)
+    #expect(opened.selection?.color == blue)
+    #expect(opened.selection?.fill == nil)
+
+    var style = EditorStyle(tool: .shape)
+    style.color = .clear
+    style.fill = blue
+    let next = AnnotationPalette(style: style, editingText: nil, editingTextIsNew: false, selection: nil, tool: .shape, scale: 2, imageLength: 1000, sharedSpotlight: nil)
+    #expect(next.color == blue)
+    #expect(next.finish == .filled)
 }
 
 @Test func aNotesOldTextColourStaysUntilThePaperChanges() {
@@ -313,7 +359,7 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     var drawn = palette(tool: .shape, selection: box)
     drawn.setColor(blue)
     drawn.setLineWidth(points: 16)
-    drawn.setFill(blue)
+    drawn.setFinish(.filled)
     drawn.setShape(.ellipse)
     drawn.style.customColors[.stroke] = blue
     #expect(drawn.canReset)
@@ -413,7 +459,7 @@ private func palette(tool: EditorTool? = .arrow, selection: Annotation? = nil, e
     var shaped = palette(tool: .shape, selection: ellipse)
     shaped.takeStyleOfSelection()
     #expect(shaped.style.shape == .ellipse)
-    #expect(shaped.style.fill == blue)
+    #expect(shaped.style.fill == red)
 
     var noted = palette(tool: .note, selection: note)
     noted.takeStyleOfSelection()
