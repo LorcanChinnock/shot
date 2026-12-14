@@ -28,6 +28,8 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private var editing: Annotation?
     private var resizeHandle: AnnotationHandle?
     private var resizeStart: Annotation?
+    private var pressedNote: Annotation?
+    private var shownPaper: Annotation?
     private var field: RunsTextField?
     private var fieldIsNew = false
     private var fieldAnnotation: Annotation? {
@@ -185,12 +187,14 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             beginField(for: text, isNew: true)
             dragStart = nil
         case .note, .callout:
-            if let hit = model.project.annotationClips(at: model.playhead).last(where: { clip in
+            if let clip = selected, case .note = clip.annotation.kind, let handle = clip.annotation.handle(at: point, tolerance: tolerance) {
+                resizeHandle = handle
+                resizeStart = clip.annotation
+            } else if let hit = model.project.annotationClips(at: model.playhead).last(where: { clip in
                 if case .note = clip.annotation.kind { clip.annotation.hitTest(point, tolerance: tolerance) } else { false }
             }) {
                 model.selectClip(hit.id)
-                beginField(for: hit.annotation, isNew: false)
-                dragStart = nil
+                pressedNote = hit.annotation
             } else {
                 model.selectClip(nil as UUID?)
             }
@@ -205,22 +209,17 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         let point = canvasPoint(event)
+        if pressedNote != nil, editing == nil, hypot(point.x - start.x, point.y - start.y) * fit < Self.dragThreshold {
+            return
+        }
         defer { lastPoint = point }
+        if resizeHandle != nil || pressedNote != nil {
+            dragSelection(to: point, from: last)
+            return
+        }
         switch tool {
         case .select:
-            guard let clip = selected else {
-                return
-            }
-            var changed = editing ?? clip.annotation
-            if let resizeHandle, let resizeStart {
-                changed = resizeStart
-                changed.resize(resizeHandle, to: point, tolerance: handleTolerance)
-            } else {
-                changed.moveBubble(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
-            }
-            editing = changed
-            model.previewAnnotation(changed, replacing: clip.id)
-            needsDisplay = true
+            dragSelection(to: point, from: last)
         case .crop, .hand, .counter, .text:
             return
         case .arrow, .line, .shape, .highlight, .redact, .spotlight, .pen, .note, .callout:
@@ -236,6 +235,24 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
+    private static let dragThreshold: CGFloat = 4
+
+    private func dragSelection(to point: CGPoint, from last: CGPoint) {
+        guard let clip = selected else {
+            return
+        }
+        var changed = editing ?? clip.annotation
+        if let resizeHandle, let resizeStart {
+            changed = resizeStart
+            changed.resize(resizeHandle, to: point, tolerance: handleTolerance)
+        } else {
+            changed.moveBubble(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
+        }
+        editing = changed
+        model.previewAnnotation(changed, replacing: clip.id)
+        needsDisplay = true
+    }
+
     override func mouseUp(with event: NSEvent) {
         defer {
             draft = nil
@@ -243,10 +260,18 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             dragStart = nil
             resizeHandle = nil
             resizeStart = nil
+            pressedNote = nil
             needsDisplay = true
         }
         if let editing, let clip = selected {
             model.commitAnnotation(editing, id: clip.id)
+            return
+        }
+        if let pressedNote {
+            beginField(for: pressedNote, isNew: false)
+            return
+        }
+        guard resizeHandle == nil else {
             return
         }
         if model.annotationTool == .callout, let start = dragStart {
@@ -311,6 +336,20 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             model.previewAnnotation(nil)
             model.hideAnnotation(annotation.id)
         }
+        showPaper()
+    }
+
+    private func showPaper() {
+        guard let note = editedField, let frame = note.noteLayout?.frame else {
+            return
+        }
+        var paper = note
+        paper.kind = .note("", rect: frame)
+        guard paper != shownPaper else {
+            return
+        }
+        shownPaper = paper
+        model.previewAnnotation(paper, replacing: fieldIsNew ? nil : note.id)
     }
 
     private var editedField: Annotation? {
@@ -351,6 +390,9 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 alignment: annotation.alignment.textAlignment, viewScale: fit
             )
             field.frame = TextLayout.borderlessFieldFrame(around: viewRect(layout.alignedTextRect))
+            if shownPaper != nil {
+                showPaper()
+            }
         case let .text(_, origin, fontSize):
             field.restyle(
                 emptySize: fontSize, color: NSColor(srgbRed: annotation.color.r, green: annotation.color.g, blue: annotation.color.b, alpha: 1),
@@ -399,6 +441,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         let old = field
         field = nil
         fieldAnnotation = nil
+        shownPaper = nil
         model.editingSelection = nil
         old?.delegate = nil
         old?.removeFromSuperview()

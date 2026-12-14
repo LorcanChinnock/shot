@@ -272,3 +272,25 @@ private func drafted(from tip: CGPoint, to point: CGPoint, in canvas: CGRect? = 
     #expect(callout.colorRow == sticky.colorRow && callout.controls == sticky.controls)
     #expect(callout.color == sticky.color && callout.shownSize == sticky.shownSize && callout.customSlot == sticky.customSlot)
 }
+
+@Test func aShortDragPutsTheBubbleOnTheSideYouDraggedTo() {
+    let tip = CGPoint(x: 500, y: 300)
+    for (drag, side) in [(CGVector(dx: 60, dy: 4), CalloutPointer.Side.left), (CGVector(dx: -60, dy: 4), .right), (CGVector(dx: 5, dy: 25), .top), (CGVector(dx: 5, dy: -25), .bottom)] {
+        let callout = drafted(from: tip, to: CGPoint(x: tip.x + drag.dx, y: tip.y + drag.dy))
+        #expect(CalloutPointer.side(of: callout.bounds, closestTo: tip) == side, "\(drag)")
+        let gap = max(callout.bounds.minX - tip.x, tip.x - callout.bounds.maxX, callout.bounds.minY - tip.y, tip.y - callout.bounds.maxY)
+        #expect(gap >= callout.noteFontSize, "\(drag)")
+    }
+}
+
+@Test func theCanvasGrowsForATipDraggedPastItsEdge() throws {
+    let callout = drafted(from: CGPoint(x: 100, y: 400), to: CGPoint(x: 400, y: 100))
+    let base = try #require(CGContext(data: nil, width: 800, height: 600, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage())
+    var doc = EditorDocument(base: base, annotations: [callout])
+    doc.annotations[0].resize(.tip, to: CGPoint(x: -80, y: 300))
+    doc.grow(toFit: doc.annotations[0], margin: 10)
+    #expect(doc.contentRect.minX <= -80)
+    doc.annotations[0].resize(.tip, to: CGPoint(x: 100, y: 300))
+    doc.shrinkPadding(margin: 10)
+    #expect(doc.contentRect.minX == 0)
+}
