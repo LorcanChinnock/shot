@@ -154,7 +154,12 @@ struct StyleBar<Model: StyleBarEditing>: View {
                     .toggleStyle(GlyphToggleStyle { on in
                         HStack(spacing: 5) {
                             GlowGlyph(on: on, tint: tint.a == 0 ? nil : tint.swiftUIColor)
-                            Text("Glow").font(Theme.small).foregroundStyle(StyleBarGlyph.color(selected: on))
+                            ZStack {
+                                Text("Glow").font(Theme.small).hidden()
+                                Text("Glow")
+                                    .font(on ? Theme.small : .scaled(12))
+                                    .foregroundStyle(on ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink)))
+                            }
                         }
                         .padding(.leading, 4)
                         .padding(.trailing, 8)
@@ -463,8 +468,8 @@ private struct StyleBarSizeBox: View {
             Image(systemName: "chevron.up.chevron.down")
                 .font(.scaled(8, weight: .bold))
                 .foregroundStyle(StyleBarGlyph.color(selected: false))
-                .frame(width: 12, height: 20)
-                .contentShape(Rectangle())
+                .frame(width: 24, height: 20)
+                .contentShape(Rectangle().inset(by: -2))
         }
         .buttonStyle(.halo(radius: 6))
         .themeTip("Sizes")
