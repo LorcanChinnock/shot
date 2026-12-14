@@ -465,7 +465,6 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     }
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     Preferences.registerDefaults(in: store)
     let prefs = Preferences(store: store)
     #expect(prefs.editorStyle.objectStyles.isEmpty)
