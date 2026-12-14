@@ -133,7 +133,10 @@ private let bar = CGSize(width: 260, height: 32)
     let pale = RGBA(0.8, 0.9, 0.7)
     let shown = StyleBarColorRow.paper.shown(StyleBarColorRow.paper.stored(pale))
     #expect(abs(shown.r - 0.8) < 0.001 && abs(shown.g - 0.9) < 0.001 && abs(shown.b - 0.7) < 0.001)
-    #expect(StyleBarColorRow.paper.stored(RGBA(1, 0, 0)) == RGBA(1, 0, 0))
+    for dark in [RGBA(1, 0, 0), RGBA(0, 0, 0.5), RGBA(0.3, 0.2, 0.1)] {
+        let stored = StyleBarColorRow.paper.stored(dark)
+        #expect(abs(stored.r - stored.b - (dark.r - dark.b) / (1 - min(dark.r, dark.g, dark.b))) < 0.001, "\(dark) keeps its hue")
+    }
     #expect(StyleBarColorRow.line.stored(RGBA(0.5, 0.2, 0.9)) == RGBA(0.5, 0.2, 0.9))
 }
 

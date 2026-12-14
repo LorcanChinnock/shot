@@ -27,7 +27,9 @@ public struct RGBA: Equatable, Hashable, Sendable, Codable {
     }
 
     public var noteColor: RGBA {
-        func strong(_ c: CGFloat) -> CGFloat { max(0, (c - Self.notePaleness) / (1 - Self.notePaleness)) }
+        let darkest = min(r, g, b)
+        let lift = darkest < Self.notePaleness ? (Self.notePaleness - darkest) / (1 - darkest) : 0
+        func strong(_ c: CGFloat) -> CGFloat { max(0, (c + (1 - c) * lift - Self.notePaleness) / (1 - Self.notePaleness)) }
         return RGBA(strong(r), strong(g), strong(b), a)
     }
 
