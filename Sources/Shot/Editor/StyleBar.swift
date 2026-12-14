@@ -604,7 +604,7 @@ private struct StyleBarSwatch: View {
             }
             .background {
                 if focused {
-                    Color.clear.inkBorder(Circle(), width: 4, color: Theme.focusRing).padding(selected ? -7.5 : -4)
+                    FocusRing(shape: Circle()).padding(selected ? -7.5 : -4)
                 }
             }
             .contentShape(Circle())

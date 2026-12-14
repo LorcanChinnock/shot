@@ -38,8 +38,7 @@ private struct ThemeField: ViewModifier {
             .shadow(color: kind == .text && isEnabled ? restShadow : .clear, radius: 0.5, y: 1)
             .background {
                 if focused, isEnabled {
-                    Color.clear
-                        .inkBorder(RoundedRectangle(cornerRadius: Theme.Radius.control + 4, style: .circular), width: 4, color: Theme.focusRing)
+                    FocusRing(shape: RoundedRectangle(cornerRadius: Theme.Radius.control + 4, style: .circular))
                         .padding(-4)
                 }
             }
