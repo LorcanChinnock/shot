@@ -93,6 +93,10 @@ extension Annotation {
         return max(1, layout.fontSize * Self.calloutOutlineWidthPerFontSize)
     }
 
+    public var boundsWithPointer: CGRect {
+        pointerTip.map { bounds.union(CGRect(origin: $0, size: .zero)) } ?? bounds
+    }
+
     func hitsPointer(_ point: CGPoint, tolerance: CGFloat) -> Bool {
         guard isCallout, let outline = calloutPath else {
             return false

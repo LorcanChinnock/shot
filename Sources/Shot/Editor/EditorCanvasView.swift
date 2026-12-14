@@ -259,7 +259,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
             if editingText == nil, !selected.isLocked {
                 for handle in selected.handles {
-                    SelectionStyle.handle(at: viewRect(CGRect(origin: handle.point, size: .zero)).origin)
+                    SelectionStyle.handle(at: viewRect(CGRect(origin: handle.point, size: .zero)).origin, round: handle.handle == .tip)
                 }
                 let radiusHandles = selected.radiusHandles(tolerance: handleTolerance)
                 for handle in radiusHandles {
@@ -1078,7 +1078,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             model.isCanvasDragging = dragging
         }
         let mark = (editingPaper ?? editedText ?? model.selection).flatMap { annotation -> CGRect? in
-            let bounds = annotation.bounds
+            let bounds = annotation.boundsWithPointer
             guard !bounds.isNull else {
                 return nil
             }

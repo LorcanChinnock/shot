@@ -3,10 +3,10 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-@Test func theToolGroupHoldsThirteenButtonsInTheBoardsOrder() {
-    #expect(EditorToolbarLayout.drawingTools == [.select, .arrow, .line, .shape, .pen, .text, .note, .highlight, .spotlight, .redact, .counter])
+@Test func theToolGroupHoldsFourteenButtonsInTheBoardsOrder() {
+    #expect(EditorToolbarLayout.drawingTools == [.select, .arrow, .line, .shape, .pen, .text, .note, .callout, .highlight, .spotlight, .redact, .counter])
     #expect(EditorToolbarLayout.afterDivider == [.crop])
-    #expect(EditorToolbarLayout.groupedTools.count + 1 == 13)
+    #expect(EditorToolbarLayout.groupedTools.count + 1 == 14)
 }
 
 @Test func everyToolButTheHandHasOneButton() {

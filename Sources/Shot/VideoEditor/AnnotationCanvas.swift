@@ -132,8 +132,8 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
         let annotation = editing ?? clip.annotation
         SelectionStyle.outline(viewRect(annotation.paintedBounds))
-        for (_, point) in annotation.handles {
-            SelectionStyle.handle(at: viewport.viewPoint(point))
+        for (handle, point) in annotation.handles {
+            SelectionStyle.handle(at: viewport.viewPoint(point), round: handle == .tip)
         }
         let radiusHandles = annotation.radiusHandles(tolerance: handleTolerance)
         for (_, point) in radiusHandles {

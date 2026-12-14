@@ -3,11 +3,11 @@ import Testing
 
 @Test func videoDrawToolsListEveryDrawingToolThenAddImageThenCrop() {
     #expect(VideoDrawTools.drawing == [
-        .tool(.select), .tool(.arrow), .tool(.line), .tool(.shape), .tool(.pen), .tool(.text), .tool(.note),
+        .tool(.select), .tool(.arrow), .tool(.line), .tool(.shape), .tool(.pen), .tool(.text), .tool(.note), .tool(.callout),
         .tool(.highlight), .tool(.spotlight), .tool(.redact), .tool(.counter), .addImage,
     ])
     #expect(VideoDrawTools.afterDivider == [.cropVideo])
-    #expect(VideoDrawTools.all.count == 13)
+    #expect(VideoDrawTools.all.count == 14)
 }
 
 @Test func videoDrawToolsMatchTheImageEditorsGroup() {
