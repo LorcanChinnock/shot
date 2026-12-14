@@ -442,11 +442,11 @@ final class SelectionOverlayView: NSView {
         ctx.clear(dirtyRect)
 
         let hole = holeRect()
-        let radius = controller.target == .window && controller.hoveredPageFrame == nil ? Theme.Radius.panel : 0
+        let corners = hole.map(pickCorners) ?? .square
         let dim = CGMutablePath()
         dim.addRect(bounds)
         if let hole {
-            dim.addPath(Self.roundedPath(hole, radius: radius))
+            dim.addPath(corners.outline(of: hole))
         }
         ctx.addPath(dim)
         let dimColor = switch controller.target {
@@ -460,7 +460,7 @@ final class SelectionOverlayView: NSView {
         if let hole {
             switch controller.target {
             case .area: drawAreaEdge(hole, in: ctx)
-            case .window, .screen: drawPickHighlight(hole, radius: radius, in: ctx)
+            case .window, .screen: drawPickHighlight(hole, corners: corners, in: ctx)
             }
         }
 
@@ -511,16 +511,27 @@ final class SelectionOverlayView: NSView {
 
     private static let pickDim = CGColor(srgbRed: 12 / 255, green: 12 / 255, blue: 16 / 255, alpha: 0.34)
 
-    private static func roundedPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
-        let corner = max(min(radius, rect.width / 2, rect.height / 2), 0)
-        return CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
+    private func pickCorners(of hole: CGRect) -> CornerRadii {
+        switch controller.target {
+        case .area:
+            return .square
+        case .screen:
+            let notchHeight = NSScreen.screens.first { $0.frame == display.frame }?.safeAreaInsets.top ?? 0
+            return .screen(notchHeight: notchHeight, includesMenuBar: true)
+        case .window:
+            guard let window = controller.hoveredWindow else {
+                return .square
+            }
+            let frame = controller.appKitFrame(of: window).offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+            return controller.corners(of: window).clipped(from: frame, to: hole)
+        }
     }
 
-    private func drawPickHighlight(_ hole: CGRect, radius: CGFloat, in ctx: CGContext) {
+    private func drawPickHighlight(_ hole: CGRect, corners: CornerRadii, in ctx: CGContext) {
         let ink = Theme.inkWidth(1.5, scale: window?.backingScaleFactor ?? 2)
         let ring: CGFloat = 3
         func path(_ inset: CGFloat) -> CGPath {
-            Self.roundedPath(hole.insetBy(dx: inset, dy: inset), radius: radius - inset)
+            corners.inset(by: inset).outline(of: hole.insetBy(dx: inset, dy: inset))
         }
         ctx.addPath(path(0))
         ctx.setFillColor(Theme.yellowNS.withAlphaComponent(0.16).cgColor)
