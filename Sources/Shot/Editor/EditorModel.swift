@@ -387,8 +387,6 @@ final class EditorModel {
 
     var sizesText: Bool { palette.sizesText }
 
-    var showsFill: Bool { palette.showsFill }
-
     var paletteLineDash: LineDash? { palette.lineDash }
 
     func setLineDash(_ dash: LineDash) {
@@ -678,32 +676,29 @@ final class EditorModel {
         adopt(changed)
     }
 
-    var paletteFill: RGBA? {
-        get { palette.fill }
-        set {
-            var changed = palette
-            changed.setFill(newValue)
-            adopt(changed)
-        }
+    var paletteFinish: ShapeFinish? { palette.finish }
+
+    func setFinish(_ finish: ShapeFinish) {
+        var changed = palette
+        changed.setFinish(finish)
+        adopt(changed)
     }
 
     func beginColorPick() {
         history.stopCoalescing()
     }
 
-    func pickCustom(_ colour: RGBA, forFill: Bool) {
+    func pickCustom(_ colour: RGBA) {
         var changed = palette
-        changed.pickCustom(colour, forFill: forFill)
-        adopt(changed, coalescing: selection.map { "\($0.id)-\(forFill)" })
+        changed.pickCustom(colour)
+        adopt(changed, coalescing: selection.map { "\($0.id)-custom" })
     }
 
-    func lastCustom(forFill: Bool) -> RGBA? {
-        palette.lastCustom(forFill: forFill)
-    }
+    var lastCustom: RGBA? { palette.lastCustom }
 
-    var paletteColorRows: [StyleBarColorRow] { palette.colorRows }
+    var paletteColorRow: StyleBarColorRow? { palette.colorRow }
 
-    var paletteControlRows: [[StyleBarControl]] { palette.controlRows }
+    var paletteControls: [StyleBarControl] { palette.controls }
 
     var paletteShownSize: CGFloat? { palette.shownSize }
 

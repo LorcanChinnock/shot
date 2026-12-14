@@ -134,6 +134,17 @@ public enum BoxShape: String, CaseIterable, Codable, Sendable {
     }
 }
 
+public enum ShapeFinish: CaseIterable, Sendable {
+    case outline, filled
+
+    public var title: String {
+        switch self {
+        case .outline: String(localized: "Outline")
+        case .filled: String(localized: "Filled")
+        }
+    }
+}
+
 public enum Redaction: String, CaseIterable, Codable, Sendable {
     case blur, pixelate
 

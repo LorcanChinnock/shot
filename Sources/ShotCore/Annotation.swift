@@ -256,6 +256,15 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         }
     }
 
+    public var isFilled: Bool { supportsFill && (fill?.a ?? 0) > 0 }
+
+    public var mainColor: RGBA {
+        guard isFilled, color.a == 0, let fill else {
+            return color
+        }
+        return fill
+    }
+
     public var sizesText: Bool {
         switch kind {
         case .text, .note, .counter: true

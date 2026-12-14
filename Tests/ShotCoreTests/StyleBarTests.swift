@@ -69,13 +69,6 @@ private let bar = CGSize(width: 260, height: 32)
     #expect(StyleBarContent.content(showsStyle: true, tool: .crop, showsRedaction: true, showsSpotlight: true) == nil)
 }
 
-@Test func onlyAFillClearsToNone() {
-    #expect(StyleBarColorRow.fill.clearsToNone)
-    for row in [StyleBarColorRow.line, .outline, .text, .highlighter, .paper, .counter] {
-        #expect(!row.clearsToNone)
-    }
-}
-
 @Test func theWidthsStepEvenlyThroughTheOldPresets() {
     let widths = EditorStyle.widths
     #expect(widths == widths.sorted())
@@ -106,7 +99,7 @@ private let bar = CGSize(width: 260, height: 32)
 }
 
 @Test func eachRowOffersColoursThatSuitIt() {
-    for row in [StyleBarColorRow.line, .outline, .fill, .text, .counter] {
+    for row in [StyleBarColorRow.line, .text, .counter] {
         #expect(StyleBarSwatches.presets(for: row).map(\.color) == RGBA.presets)
     }
     let highlighters = StyleBarSwatches.presets(for: .highlighter).map(\.color)

@@ -30,10 +30,11 @@ struct StyleBarOverlay: View {
 @MainActor
 protocol StyleBarEditing: AnyObject, Observable {
     var sizesText: Bool { get }
-    var paletteColorRows: [StyleBarColorRow] { get }
-    var paletteControlRows: [[StyleBarControl]] { get }
+    var paletteColorRow: StyleBarColorRow? { get }
+    var paletteControls: [StyleBarControl] { get }
     var paletteColor: RGBA { get set }
-    var paletteFill: RGBA? { get set }
+    var paletteFinish: ShapeFinish? { get }
+    func setFinish(_ finish: ShapeFinish)
     var paletteShownSize: CGFloat? { get }
     var paletteSizeChoices: [CGFloat] { get }
     func setShownSize(_ size: CGFloat)
@@ -58,8 +59,8 @@ protocol StyleBarEditing: AnyObject, Observable {
     func setAlignment(_ alignment: TextAlign)
     var paletteVerticalAlignment: VerticalTextAlign? { get }
     func setVerticalAlignment(_ alignment: VerticalTextAlign)
-    func lastCustom(forFill: Bool) -> RGBA?
-    func pickCustom(_ color: RGBA, forFill: Bool)
+    var lastCustom: RGBA? { get }
+    func pickCustom(_ color: RGBA)
     func beginColorPick()
     var canResetToolOptions: Bool { get }
     func resetToolOptions()
@@ -76,7 +77,7 @@ struct StyleBar<Model: StyleBarEditing>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.group, style: .circular)
-        HStack(alignment: isOneRow ? .center : .top, spacing: 8) {
+        HStack(spacing: 8) {
             switch content {
             case .colorAndWidth: colorAndWidth
             case .redaction: redaction
@@ -100,39 +101,23 @@ struct StyleBar<Model: StyleBarEditing>: View {
         .accessibilityLabel(Text("Style"))
     }
 
-    private var isOneRow: Bool {
-        content != .colorAndWidth || max(model.paletteColorRows.count, model.paletteControlRows.count) <= 1
-    }
-
     private var solid: Bool { contrast == .increased || reduceTransparency }
 
     @ViewBuilder private var colorAndWidth: some View {
-        let rows = model.paletteColorRows
-        let controls = model.paletteControlRows
-        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: rowSpacing) {
-            ForEach(rows.indices, id: \.self) { index in
-                GridRow {
-                    if rows.count > 1 {
-                        rowLabel(rows[index])
-                    }
-                    colorRow(rows[index])
-                }
-            }
+        if let row = model.paletteColorRow {
+            swatches(row)
+            StyleBarDivider()
         }
-        StyleBarDivider(rows: max(rows.count, controls.count))
-        VStack(alignment: .leading, spacing: rowSpacing) {
-            ForEach(controls.indices, id: \.self) { index in
-                HStack(spacing: 8) {
-                    ForEach(controls[index].indices, id: \.self) { position in
-                        control(controls[index][position])
-                    }
-                }
-            }
-        }
+        ForEach(model.paletteControls, id: \.self) { control($0) }
     }
 
     @ViewBuilder private func control(_ control: StyleBarControl) -> some View {
         switch control {
+        case .finish:
+            if let finish = model.paletteFinish {
+                WordSegmented(selection: finish, options: ShapeFinish.allCases.map { ($0, $0.title) }, choose: model.setFinish)
+                    .accessibilityLabel(Text("Outline or filled"))
+            }
         case .width:
             stepper
         case .lineDash:
@@ -236,62 +221,34 @@ struct StyleBar<Model: StyleBarEditing>: View {
 
     private var labelColor: ContrastAware { ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink) }
 
-    @ViewBuilder private func colorRow(_ row: StyleBarColorRow) -> some View {
-        switch row {
-        case .line, .outline, .text, .highlighter, .paper, .counter:
-            swatches(
-                row, selected: model.paletteColor, clear: .clear, help: String(localized: "Custom colour"),
-                lastCustom: model.lastCustom(forFill: false)
-            ) {
-                model.paletteColor = $0 ?? .clear
-            } pickCustom: {
-                model.pickCustom($0, forFill: false)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(row.title))
-        case .fill:
-            swatches(row, selected: model.paletteFill, clear: nil, help: String(localized: "Custom fill colour"), lastCustom: model.lastCustom(forFill: true)) {
-                model.paletteFill = $0
-            } pickCustom: {
-                model.pickCustom($0, forFill: true)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(row.title))
-        }
-    }
-
-    private func rowLabel(_ row: StyleBarColorRow) -> some View {
-        Text(row.title).font(Theme.small).foregroundStyle(labelColor).accessibilityHidden(true)
-    }
-
-    private func swatches(
-        _ row: StyleBarColorRow, selected: RGBA?, clear: RGBA?, help: String, lastCustom: RGBA?,
-        choose: @escaping (RGBA?) -> Void, pickCustom: @escaping (RGBA) -> Void
-    ) -> some View {
-        let isClear = selected.map { $0.a == 0 } ?? true
+    private func swatches(_ row: StyleBarColorRow) -> some View {
+        let selected = model.paletteColor
         let presets = StyleBarSwatches.presets(for: row)
-        let custom = selected.flatMap { color in color.a == 0 || presets.contains { $0.color == color } ? nil : color }
+        let isClear = selected.a == 0
+        let isCustom = !isClear && !presets.contains { $0.color == selected }
         return HStack(spacing: 8) {
             ForEach(presets, id: \.name) { preset in
                 StyleBarSwatch(color: row.shown(preset.color), name: preset.name, selected: selected == preset.color) {
-                    choose(preset.color)
+                    model.paletteColor = preset.color
                 }
             }
             if row.offersTransparent {
-                StyleBarSwatch(color: nil, name: String(localized: "Transparent"), selected: isClear) { choose(clear) }
+                StyleBarSwatch(color: nil, name: String(localized: "Transparent"), selected: isClear) { model.paletteColor = .clear }
             }
             CustomColorButton(
-                custom: custom.map(row.shown),
-                lastCustom: lastCustom.map(row.shown),
-                fallback: selected.flatMap { $0.a == 0 ? nil : row.shown($0) } ?? RGBA(1, 1, 1),
-                help: help,
-                pick: { pickCustom(row.stored($0)) },
+                custom: isCustom ? row.shown(selected) : nil,
+                lastCustom: model.lastCustom.map(row.shown),
+                fallback: isClear ? RGBA(1, 1, 1) : row.shown(selected),
+                help: String(localized: "Custom colour"),
+                pick: { model.pickCustom(row.stored($0)) },
                 beginPicking: model.beginColorPick,
                 editorShown: { _ in },
                 compact: true
             )
         }
         .frame(height: 24)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(row.title))
     }
 
     private var stepper: some View {
@@ -372,13 +329,11 @@ private struct GlowGlyph: View {
     }
 }
 
-private let rowSpacing: CGFloat = 8
-
 extension StyleBarColorRow {
     var title: String {
         switch self {
-        case .line, .outline, .highlighter: String(localized: "Line")
-        case .fill, .counter: String(localized: "Fill")
+        case .line, .highlighter: String(localized: "Line")
+        case .counter: String(localized: "Fill")
         case .text: String(localized: "Text")
         case .paper: String(localized: "Background")
         }
@@ -530,12 +485,10 @@ private struct StyleBarGlyph: View {
 }
 
 private struct StyleBarDivider: View {
-    var rows = 1
-
     var body: some View {
         Rectangle()
             .fill(Theme.controlEdge)
-            .frame(width: 1, height: CGFloat(rows) * 24 + CGFloat(rows - 1) * rowSpacing - 6)
+            .frame(width: 1, height: 18)
             .padding(.vertical, 3)
             .accessibilityHidden(true)
     }
