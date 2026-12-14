@@ -253,6 +253,12 @@ public enum AnnotationRenderer {
             stroke(line, dash: annotation.lineDash, width: width, in: ctx)
         case let .shape(shape, rect):
             let path = shape.path(in: rect, cornerRadius: annotation.cornerRadius)
+            if annotation.fill == color, color.a < 1, width > 0 {
+                let edge = path.copy(strokingWithWidth: width, lineCap: .round, lineJoin: .round, miterLimit: 10)
+                ctx.addPath(path.union(edge))
+                ctx.fillPath()
+                return
+            }
             if let fill = annotation.fill {
                 ctx.setFillColor(fill.cgColor)
                 ctx.fill(path)

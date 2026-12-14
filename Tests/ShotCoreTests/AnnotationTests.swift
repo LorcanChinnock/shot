@@ -231,6 +231,19 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     #expect(pixel(x: 5, y: 5) == [255, 255, 255])
 }
 
+@Test func aFilledShapeInASeeThroughColourHasNoDarkerEdge() throws {
+    let ctx = CGContext(data: nil, width: 140, height: 100, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+    ctx.fill(CGRect(x: 0, y: 0, width: 140, height: 100))
+    let half = RGBA(1, 0, 0, 0.5)
+    let doc = EditorDocument(base: ctx.makeImage()!, annotations: [Annotation(kind: .shape(.rectangle, rect: CGRect(x: 20, y: 20, width: 100, height: 60)), color: half, fill: half, lineWidth: 8)])
+    let image = try #require(AnnotationRenderer.flatten(doc))
+    let middle = try pixelBytes(image, 70, 50)
+    #expect(try pixelBytes(image, 22, 50) == middle)
+    #expect(try pixelBytes(image, 18, 50) == middle)
+    #expect(try pixelBytes(image, 10, 50) != middle)
+}
+
 @Test func eachPaletteHasItsOwnCustomColourSlot() {
     let note = annotation(.note("", rect: CGRect(x: 0, y: 0, width: 50, height: 50)))
     let arrow = annotation(.arrow(from: .zero, to: CGPoint(x: 10, y: 0)))
