@@ -42,7 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GalleryController.shared.onScreenshot = { [weak self] in
             self?.coordinator.perform(.screenshot)
         }
-        LegacyAgentCleanup.runOnce(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 HotkeyCenter.shared.reloadFromPreferences()
