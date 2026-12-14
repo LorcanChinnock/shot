@@ -3,7 +3,7 @@ import Testing
 @testable import ShotCore
 
 private func prefs(microphone: Bool, camera: Bool) -> Preferences {
-    let store = UserDefaults(suiteName: "RecordingDevicesTests-\(UUID().uuidString)")!
+    let store = InMemoryDefaults(suiteName: nil)!
     store.set(microphone, forKey: PreferenceKey.recordMicrophone)
     store.set(camera, forKey: PreferenceKey.recordCamera)
     return Preferences(store: store)

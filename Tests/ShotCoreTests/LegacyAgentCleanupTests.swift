@@ -5,7 +5,6 @@ import Testing
 @Test func agentCleanupRemovesTheLeftoverPreferencesSocketAndMarks() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     for key in LegacyAgentCleanup.keys {
         store.set(true, forKey: key)
     }
@@ -61,7 +60,6 @@ import Testing
 @Test func agentCleanupRunsOnceAndLeavesLaterPreferencesAlone() throws {
     let suite = try TestDefaults()
     let store = suite.store
-    defer { suite.remove() }
     let support = FileManager.default.temporaryDirectory.appendingPathComponent("agent-once-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: support) }

@@ -116,7 +116,6 @@ private func item(_ name: String, folder: String = "") -> GalleryItem {
 
 @Test func capturesInTheSaveFoldersFoldersAreShotsOwn() throws {
     let suite = try TestDefaults()
-    defer { suite.remove() }
     Preferences.registerDefaults(in: suite.store)
     let root = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: root) }

@@ -13,19 +13,10 @@ func temporaryFolder() throws -> URL {
 }
 
 struct TestDefaults {
-    let name: String
-    let store: UserDefaults
-    private let folder: URL
+    let store: InMemoryDefaults
 
     init() throws {
-        folder = try temporaryFolder()
-        name = folder.appendingPathComponent("defaults").path
-        store = try #require(UserDefaults(suiteName: name))
-    }
-
-    func remove() {
-        store.removePersistentDomain(forName: name)
-        try? FileManager.default.removeItem(at: folder)
+        store = try #require(InMemoryDefaults(suiteName: nil))
     }
 }
 
