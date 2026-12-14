@@ -1518,7 +1518,7 @@ private struct ProjectCard: View {
     }
 
     private static let repository = URL(string: "https://github.com/LorcanChinnock/shot")!
-    private static let guide = URL(string: "https://shot.lorcanchinnock.com/docs/")!
+    private static let guide = URL(string: "https://shot.lorcanwashere.com/docs/")!
     private static let sponsors = URL(string: "https://github.com/sponsors/LorcanChinnock")!
 }
 
