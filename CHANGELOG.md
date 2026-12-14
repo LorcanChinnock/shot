@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0-beta.105](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.104...v0.7.0-beta.105) (2026-12-14)
+
+
+### Features
+
+* **recording:** show and place the camera picture from the record bar ([#1618](https://github.com/LorcanChinnock/shot/issues/1618)) ([8128309](https://github.com/LorcanChinnock/shot/commit/81283097076c639664690a67a4c228ff8dfe8f2b))
+
 ## [0.7.0-beta.104](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.103...v0.7.0-beta.104) (2026-12-14)
 
 
