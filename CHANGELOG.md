@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0-beta.106](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.105...v0.7.0-beta.106) (2026-12-14)
+
+
+### Bug Fixes
+
+* **about:** credit Lorcan without the surname ([#1625](https://github.com/LorcanChinnock/shot/issues/1625)) ([acec733](https://github.com/LorcanChinnock/shot/commit/acec733ae551fcfdd6b79ff15019db75302fc188))
+* **settings:** open the website at its new address ([#1622](https://github.com/LorcanChinnock/shot/issues/1622)) ([70ea56a](https://github.com/LorcanChinnock/shot/commit/70ea56a3bb4c990d2fa11cce06e8869cc776c243)), closes [#1620](https://github.com/LorcanChinnock/shot/issues/1620)
+
 ## [0.7.0-beta.105](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.104...v0.7.0-beta.105) (2026-12-14)
 
 
