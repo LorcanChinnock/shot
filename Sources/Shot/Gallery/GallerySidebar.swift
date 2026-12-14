@@ -66,6 +66,7 @@ struct GallerySidebar: View {
             .popover(isPresented: $managingTags, arrowEdge: .trailing) {
                 GalleryTagManager(model: model)
             }
+            .returnsKeyboardToCaptures(closing: managingTags)
         }
         ForEach(model.allTags, id: \.self) { tag in
             GalleryTagRow(model: model, tag: tag, count: model.counts.count(ofTag: tag), selected: model.isShowing(tag)) {
