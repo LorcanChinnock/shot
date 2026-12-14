@@ -202,7 +202,7 @@ public struct EditorStyle: Equatable, Sendable {
 
     public init(
         tool: EditorTool = .arrow, color: RGBA = RGBA.presets[0], noteColor: RGBA = RGBA.presets[2],
-        highlightColor: RGBA = RGBA.presets[2], fill: RGBA? = nil,
+        highlightColor: RGBA = StyleBarSwatches.highlighters[0].color, fill: RGBA? = nil,
         width: CGFloat = EditorStyle.defaultWidth, lineDash: LineDash = .solid, customColors: [ColorSlot: RGBA] = [:],
         shape: BoxShape = .rectangle, redaction: Redaction = .blur, redactionAmount: CGFloat = Redaction.defaultAmount,
         spotlight: SpotlightStyle = SpotlightStyle(),

@@ -1519,25 +1519,6 @@ extension VideoEditorModel {
 
     var paletteControlRows: [[StyleBarControl]] { palette.controlRows }
 
-    var paletteNoteTextColor: RGBA? { palette.noteTextColor }
-
-    func setNoteTextColor(_ color: RGBA?) {
-        var changed = palette
-        changed.setNoteTextColor(color)
-        adopt(changed)
-    }
-
-    func pickCustomNoteText(_ color: RGBA) {
-        var changed = palette
-        changed.pickCustomNoteText(color)
-        adopt(changed, coalescing: selectedClipID.map { "\($0)-custom-noteText" })
-        Preferences.changeEditorStyle { $0.customColors[.noteText] = color }
-    }
-
-    func lastCustomNoteText() -> RGBA? {
-        palette.style.customColors[.noteText]
-    }
-
     var paletteShownSize: CGFloat? { palette.shownSize }
 
     var paletteSizeChoices: [CGFloat] { palette.sizeChoices }

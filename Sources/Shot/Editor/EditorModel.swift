@@ -705,24 +705,6 @@ final class EditorModel {
 
     var paletteControlRows: [[StyleBarControl]] { palette.controlRows }
 
-    var paletteNoteTextColor: RGBA? { palette.noteTextColor }
-
-    func setNoteTextColor(_ color: RGBA?) {
-        var changed = palette
-        changed.setNoteTextColor(color)
-        adopt(changed)
-    }
-
-    func pickCustomNoteText(_ color: RGBA) {
-        var changed = palette
-        changed.pickCustomNoteText(color)
-        adopt(changed, coalescing: selection.map { "\($0.id)-noteText" })
-    }
-
-    func lastCustomNoteText() -> RGBA? {
-        palette.style.customColors[.noteText]
-    }
-
     var paletteShownSize: CGFloat? { palette.shownSize }
 
     var paletteSizeChoices: [CGFloat] { palette.sizeChoices }

@@ -46,10 +46,7 @@ struct EditorToolGroup: View {
 }
 
 enum PresetColorNames {
-    static let all = [
-        String(localized: "Red"), String(localized: "Orange"), String(localized: "Yellow"), String(localized: "Green"),
-        String(localized: "Blue"), String(localized: "Black"), String(localized: "White"),
-    ]
+    static let all = StyleBarSwatches.strong.map(\.name)
 }
 
 enum WidthOptions {

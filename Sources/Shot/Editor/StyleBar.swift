@@ -34,8 +34,6 @@ protocol StyleBarEditing: AnyObject, Observable {
     var paletteControlRows: [[StyleBarControl]] { get }
     var paletteColor: RGBA { get set }
     var paletteFill: RGBA? { get set }
-    var paletteNoteTextColor: RGBA? { get }
-    func setNoteTextColor(_ color: RGBA?)
     var paletteShownSize: CGFloat? { get }
     var paletteSizeChoices: [CGFloat] { get }
     func setShownSize(_ size: CGFloat)
@@ -62,8 +60,6 @@ protocol StyleBarEditing: AnyObject, Observable {
     func setVerticalAlignment(_ alignment: VerticalTextAlign)
     func lastCustom(forFill: Bool) -> RGBA?
     func pickCustom(_ color: RGBA, forFill: Bool)
-    func lastCustomNoteText() -> RGBA?
-    func pickCustomNoteText(_ color: RGBA)
     func beginColorPick()
     var canResetToolOptions: Bool { get }
     func resetToolOptions()
@@ -237,9 +233,9 @@ struct StyleBar<Model: StyleBarEditing>: View {
 
     @ViewBuilder private func colorRow(_ row: StyleBarColorRow) -> some View {
         switch row {
-        case .line, .outline, .text, .paper, .counter:
+        case .line, .outline, .text, .highlighter, .paper, .counter:
             swatches(
-                selected: model.paletteColor, transparent: row.offersTransparent, clear: .clear, help: String(localized: "Custom colour"),
+                row, selected: model.paletteColor, clear: .clear, help: String(localized: "Custom colour"),
                 lastCustom: model.lastCustom(forFill: false)
             ) {
                 model.paletteColor = $0 ?? .clear
@@ -249,63 +245,46 @@ struct StyleBar<Model: StyleBarEditing>: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(row.title))
         case .fill:
-            swatches(selected: model.paletteFill, transparent: true, clear: nil, help: String(localized: "Custom fill colour"), lastCustom: model.lastCustom(forFill: true)) {
+            swatches(row, selected: model.paletteFill, clear: nil, help: String(localized: "Custom fill colour"), lastCustom: model.lastCustom(forFill: true)) {
                 model.paletteFill = $0
             } pickCustom: {
                 model.pickCustom($0, forFill: true)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(row.title))
-        case .noteText:
-            let chosen = model.paletteNoteTextColor
-            swatches(selected: chosen, help: String(localized: "Custom colour"), lastCustom: model.lastCustomNoteText(), matchesNone: false) { color in
-                model.setNoteTextColor(color == chosen ? nil : color)
-            } pickCustom: {
-                model.pickCustomNoteText($0)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(row.title))
-            .accessibilityValue(chosen == nil ? Text("Automatic") : Text(verbatim: ""))
         }
     }
 
-    @ViewBuilder private func rowLabel(_ row: StyleBarColorRow) -> some View {
-        let label = Text(row.title).font(Theme.small).foregroundStyle(labelColor).accessibilityHidden(true)
-        if row == .noteText {
-            label.themeTip(
-                row.title,
-                detail: String(localized: "With no colour chosen, the text is black or white, whichever reads better on the paper. Click the chosen colour again to go back to that.")
-            )
-        } else {
-            label
-        }
+    private func rowLabel(_ row: StyleBarColorRow) -> some View {
+        Text(row.title).font(Theme.small).foregroundStyle(labelColor).accessibilityHidden(true)
     }
 
     private func swatches(
-        selected: RGBA?, transparent: Bool = false, clear: RGBA? = nil, help: String, lastCustom: RGBA?, matchesNone: Bool = true,
+        _ row: StyleBarColorRow, selected: RGBA?, clear: RGBA?, help: String, lastCustom: RGBA?,
         choose: @escaping (RGBA?) -> Void, pickCustom: @escaping (RGBA) -> Void
     ) -> some View {
-        let isClear = selected.map { $0.a == 0 } ?? matchesNone
+        let isClear = selected.map { $0.a == 0 } ?? true
+        let presets = StyleBarSwatches.presets(for: row)
+        let custom = selected.flatMap { color in color.a == 0 || presets.contains { $0.color == color } ? nil : color }
         return HStack(spacing: 8) {
-            ForEach(StyleBarSwatches.colors.indices, id: \.self) { index in
-                let color = StyleBarSwatches.colors[index]
-                StyleBarSwatch(color: color, name: PresetColorNames.all[index], selected: selected == color) {
-                    choose(color)
+            ForEach(presets, id: \.name) { preset in
+                StyleBarSwatch(color: row.shown(preset.color), name: preset.name, selected: selected == preset.color) {
+                    choose(preset.color)
                 }
             }
+            if row.offersTransparent {
+                StyleBarSwatch(color: nil, name: String(localized: "Transparent"), selected: isClear) { choose(clear) }
+            }
             CustomColorButton(
-                custom: selected.flatMap { StyleBarSwatches.contains($0) || $0.a == 0 ? nil : $0 },
-                lastCustom: lastCustom,
-                fallback: selected.flatMap { $0.a == 0 ? nil : $0 } ?? RGBA(1, 1, 1),
+                custom: custom.map(row.shown),
+                lastCustom: lastCustom.map(row.shown),
+                fallback: selected.flatMap { $0.a == 0 ? nil : row.shown($0) } ?? RGBA(1, 1, 1),
                 help: help,
-                pick: pickCustom,
+                pick: { pickCustom(row.stored($0)) },
                 beginPicking: model.beginColorPick,
                 editorShown: { _ in },
                 compact: true
             )
-            if transparent {
-                StyleBarSwatch(color: nil, name: String(localized: "Transparent"), selected: isClear) { choose(clear) }
-            }
         }
         .frame(height: 24)
     }
@@ -393,9 +372,9 @@ private let rowSpacing: CGFloat = 8
 extension StyleBarColorRow {
     var title: String {
         switch self {
-        case .line, .outline: String(localized: "Line")
+        case .line, .outline, .highlighter: String(localized: "Line")
         case .fill, .counter: String(localized: "Fill")
-        case .text, .noteText: String(localized: "Text")
+        case .text: String(localized: "Text")
         case .paper: String(localized: "Background")
         }
     }
