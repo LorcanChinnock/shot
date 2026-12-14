@@ -76,3 +76,16 @@ private func place(
     #expect(place(nil, current: .top, pointerOnBar: true) == .top)
     #expect(place(nil, current: .hidden, pointerOnBar: true) == .bottom)
 }
+
+@Test func overlayBarMovesOffTheCamera() {
+    let overBar = CGRect(x: 600, y: 18, width: 220, height: 220)
+    #expect(OverlayBarPlacement.placement(for: bar, visible: visible, avoiding: nil, camera: overBar, dragging: false, current: .bottom, pointerOnBar: false) == .top)
+    let corner = CGRect(x: 18, y: 18, width: 220, height: 220)
+    #expect(OverlayBarPlacement.placement(for: bar, visible: visible, avoiding: nil, camera: corner, dragging: false, current: .bottom, pointerOnBar: false) == .bottom)
+}
+
+@Test func overlayBarStaysReachableWhenTheCameraTakesTheLastClearEdge() {
+    let area = OverlayBarPlacement.Aim.area(CGRect(x: 500, y: 700, width: 400, height: 175))
+    let overBar = CGRect(x: 600, y: 18, width: 220, height: 220)
+    #expect(OverlayBarPlacement.placement(for: bar, visible: visible, avoiding: area, camera: overBar, dragging: false, current: .bottom, pointerOnBar: false) == .bottom)
+}

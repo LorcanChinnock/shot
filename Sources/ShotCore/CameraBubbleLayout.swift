@@ -44,6 +44,34 @@ public enum CameraBubbleStyle {
     public static var margin: CGFloat { ringWidth + contrastEdgeWidth }
 }
 
+public struct CameraBubblePlace: Equatable, Sendable {
+    public static let bottomLeft = CameraBubblePlace(x: 0, y: 0)
+
+    public let x: CGFloat
+    public let y: CGFloat
+
+    public init(x: CGFloat, y: CGFloat) {
+        self.x = min(max(x, 0), 1)
+        self.y = min(max(y, 0), 1)
+    }
+
+    public func moved(to circle: CGRect, in region: CGRect, inset: CGFloat) -> CameraBubblePlace {
+        let room = region.insetBy(dx: inset, dy: inset)
+        let freeWidth = room.width - circle.width
+        let freeHeight = room.height - circle.height
+        return CameraBubblePlace(
+            x: freeWidth > 0 ? (circle.minX - room.minX) / freeWidth : x,
+            y: freeHeight > 0 ? (circle.minY - room.minY) / freeHeight : y
+        )
+    }
+
+    public func circle(diameter: CGFloat, in region: CGRect, inset: CGFloat) -> CGRect {
+        let freeWidth = max(region.width - inset * 2 - diameter, 0)
+        let freeHeight = max(region.height - inset * 2 - diameter, 0)
+        return CGRect(x: region.minX + inset + freeWidth * x, y: region.minY + inset + freeHeight * y, width: diameter, height: diameter)
+    }
+}
+
 public enum CameraBubbleLayout {
     public static func handleCenter(for circle: CGRect, in region: CGRect) -> CGPoint {
         let offset = circle.width / 2 / 2.squareRoot()
@@ -54,10 +82,6 @@ public enum CameraBubbleLayout {
     public static func resizeTarget(pointer: CGPoint, circle: CGRect, region: CGRect, inset: CGFloat) -> CameraBubbleSize? {
         let distance = hypot(pointer.x - circle.midX, pointer.y - circle.midY)
         return CameraBubbleSize.fitting(.nearest(toDiameter: distance * 2), in: region, inset: inset)
-    }
-
-    public static func initialFrame(in region: CGRect, diameter: CGFloat, inset: CGFloat) -> CGRect {
-        CGRect(x: region.minX + inset, y: region.minY + inset, width: diameter, height: diameter)
     }
 
     public static func resized(_ frame: CGRect, to diameter: CGFloat) -> CGRect {

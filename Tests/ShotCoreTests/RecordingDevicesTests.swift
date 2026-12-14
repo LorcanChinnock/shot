@@ -52,10 +52,3 @@ private func prefs(microphone: Bool, camera: Bool) -> Preferences {
     #expect(on.flip(.microphone, for: .area, access: .blocked) == .turnOff)
     #expect(on.flip(.camera, for: .area, access: .undetermined) == .turnOff)
 }
-
-@Test func theCameraHintShowsOnlyWhileTheBubbleWillAppear() {
-    let devices = RecordingDevices(microphone: false, camera: true)
-    #expect(devices.hintsCameraPlacement(for: .area))
-    #expect(!devices.hintsCameraPlacement(for: .window))
-    #expect(!RecordingDevices(microphone: true, camera: false).hintsCameraPlacement(for: .area))
-}

@@ -7555,7 +7555,7 @@
         }
       }
     },
-    "Camera: hold ⌥ as you pick to place it" : {
+    "Camera: drag your picture to place it" : {
 
     },
     "Can't add %@ there" : {
@@ -18961,7 +18961,7 @@
         }
       }
     },
-    "Drag to move it, or press Command and an arrow key while you check before recording. Double-click to change its size." : {
+    "Drag to move it, or press Command and an arrow key before recording starts. Double-click to change its size." : {
 
     },
     "Drag to point at something." : {

@@ -18,7 +18,13 @@ final class SelectionOverlayView: NSView {
     }
     private var pointer: CGPoint?
     private var dragStart: CGPoint?
-    private var selection: CGRect?
+    private(set) var selection: CGRect? {
+        didSet {
+            if selection != oldValue {
+                controller.updateCamera()
+            }
+        }
+    }
     private var isMoving = false
     private var lastDragPoint: CGPoint?
     private var isKeyboardSelection = false
@@ -107,6 +113,7 @@ final class SelectionOverlayView: NSView {
     override func mouseEntered(with event: NSEvent) {
         window?.makeKey()
         window?.makeFirstResponder(self)
+        controller.pointerEntered(display: index)
         needsDisplay = true
     }
 
@@ -308,6 +315,13 @@ final class SelectionOverlayView: NSView {
             return
         }
         controller.finish(.area(display: index, rect: selection, ratio: controller.areaShape.widthOverHeight), modifiers: event.modifierFlags)
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if controller.recording, CameraBubble.shared.perform(event) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     override func keyDown(with event: NSEvent) {
@@ -871,8 +885,10 @@ final class SelectionOverlayView: NSView {
             tip = isMicrophone
                 ? String(localized: "Shot can't use the microphone. Turn it on in System Settings › Privacy & Security › Microphone.")
                 : String(localized: "Shot can't use the camera. Turn it on in System Settings › Privacy & Security › Camera.")
-        } else if !isMicrophone, controller.devices.hintsCameraPlacement(for: controller.target), !Preferences().adjustBeforeRecording {
-            tip = String(localized: "Camera: hold ⌥ as you pick to place it")
+        } else if !isMicrophone, let problem = controller.cameraProblem {
+            tip = problem
+        } else if !isMicrophone, on, CameraBubble.shared.isOpen {
+            tip = String(localized: "Camera: drag your picture to place it")
         }
         return BarButton(
             symbol: isMicrophone ? (on ? "mic" : "mic.slash") : (on ? "video" : "video.slash"), label: nil, on: on, look: .toggle,
@@ -971,7 +987,7 @@ final class SelectionOverlayView: NSView {
             return AutoHideDock.visible(screen.visibleFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY), in: bounds, shownHeight: dock)
         } ?? bounds
         barPlacement = OverlayBarPlacement.placement(
-            for: size, visible: visible, avoiding: aim(hole), dragging: dragging, current: barPlacement,
+            for: size, visible: visible, avoiding: aim(hole), camera: cameraFrame, dragging: dragging, current: barPlacement,
             pointerOnBar: dragStart == nil && pointer.map { previousFrame?.contains($0) == true } ?? false
         )
         guard let frame = barPlacement.frame(of: size, visible: visible) else {
@@ -1296,6 +1312,13 @@ final class SelectionOverlayView: NSView {
 
     override func accessibilityChildren() -> [Any]? {
         barElements
+    }
+
+    private var cameraFrame: CGRect? {
+        guard controller.recording, let frame = CameraBubble.shared.visibleFrame else {
+            return nil
+        }
+        return frame.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
     }
 
     private func aim(_ hole: CGRect?) -> OverlayBarPlacement.Aim? {

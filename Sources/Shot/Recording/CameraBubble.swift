@@ -27,22 +27,35 @@ final class CameraBubble {
 
     private var panel: CameraBubblePanel?
     private var session: AVCaptureSession?
-    private var generation = 0
+    private var opening: Task<Void, any Error>?
 
     var windowID: CGWindowID? { panel.map { CGWindowID($0.windowNumber) } }
-    var isVisible: Bool { panel != nil }
+    var isOpen: Bool { panel != nil }
+    var isVisible: Bool { panel?.isVisible ?? false }
+    var visibleFrame: CGRect? { isVisible ? panel?.frame : nil }
+    var onChange: () -> Void = {} {
+        didSet { panel?.onChange = onChange }
+    }
 
     var showsHandle = false {
         didSet { panel?.showsHandle = showsHandle }
     }
 
-    func step(by step: Int) {
-        panel?.step(by: step)
-    }
-
-    @discardableResult
-    func nudge(right: CGFloat, up: CGFloat) -> Bool {
-        panel?.nudge(right: right, up: up) ?? false
+    func perform(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        guard modifiers.subtracting(.shift) == .command else {
+            return false
+        }
+        if let arrow = event.key?.arrow(step: modifiers.contains(.shift) ? KeyboardArea.fineStep : KeyboardArea.step) {
+            panel?.nudge(right: arrow.right, up: arrow.up)
+            return true
+        }
+        switch event.charactersIgnoringModifiers {
+        case "=", "+": panel?.step(by: 1)
+        case "-": panel?.step(by: -1)
+        default: return false
+        }
+        return true
     }
 
     func move(by delta: CGVector) {
@@ -53,7 +66,7 @@ final class CameraBubble {
     }
 
     func setRegion(_ region: CGRect) {
-        panel?.region = region
+        panel?.keepInside(region)
     }
 
     @discardableResult
@@ -62,66 +75,96 @@ final class CameraBubble {
             Toast.error("Shot can't use the camera. Turn it on in System Settings › Privacy & Security › Camera.")
             return false
         }
-        let prefs = Preferences()
         do {
-            try await show(in: region, preferred: prefs.cameraSize, deviceID: prefs.cameraDeviceID)
+            try await open(in: region, level: .statusBar).value
+            if isOpen, !isVisible {
+                throw CameraError.regionTooSmall
+            }
+        } catch is CancellationError {
+            return isVisible
         } catch CameraError.regionTooSmall {
+            hide()
             Toast.error(CameraError.regionTooSmall.localizedDescription)
         } catch {
+            hide()
             Toast.error("Camera unavailable: \(error.localizedDescription)")
         }
         return isVisible
     }
 
-    func show(in region: CGRect, preferred: CameraBubbleSize, deviceID: String) async throws {
-        hide()
-        let current = generation
-        guard let size = CameraBubbleSize.fitting(preferred, in: region, inset: CameraBubbleStyle.inset) else {
-            throw CameraError.regionTooSmall
+    func open(in region: CGRect, level: NSWindow.Level) -> Task<Void, any Error> {
+        if let opening {
+            follow(region, level: level)
+            return opening
         }
-        guard let device = CaptureDevices.device(id: deviceID, for: .video) else {
+        let panel = CameraBubblePanel(region: region)
+        panel.showsHandle = showsHandle
+        panel.onChange = onChange
+        self.panel = panel
+        follow(region, level: level)
+        let task = Task { try await start(on: panel) }
+        opening = task
+        return task
+    }
+
+    func follow(_ region: CGRect, level: NSWindow.Level) {
+        guard let panel else {
+            return
+        }
+        let wasVisible = panel.isVisible
+        let oldLevel = panel.level
+        panel.level = level
+        guard panel.follow(region) else {
+            panel.orderOut(nil)
+            return
+        }
+        if !wasVisible || oldLevel != level {
+            panel.orderFrontRegardless()
+        }
+    }
+
+    private func start(on panel: CameraBubblePanel) async throws {
+        guard let device = CaptureDevices.device(id: Preferences().cameraDeviceID, for: .video) else {
             throw CameraError.noCamera
         }
+        let warmUp = CameraWarmUp(device: device)
+        let box = try await Task.detached { try Self.session(feeding: warmUp) }.value
+        try Task.checkCancellation()
+        session = box.session
+        panel.attach(box.session)
+        await Task.detached { box.session.startRunning() }.value
+        guard !Task.isCancelled else {
+            Task.detached { box.session.stopRunning() }
+            throw CancellationError()
+        }
+        await warmUp.wait(upTo: Self.warmUpTimeout)
+        warmUp.output.setSampleBufferDelegate(nil, queue: nil)
+        try await Task.sleep(for: Self.previewFirstFrameAllowance)
+        panel.revealPicture()
+        log.notice("Camera bubble live: \(device.localizedName, privacy: .public)")
+    }
+
+    private nonisolated static func session(feeding warmUp: CameraWarmUp) throws -> SessionBox {
         let session = AVCaptureSession()
         session.sessionPreset = .high
-        let input = try AVCaptureDeviceInput(device: device)
+        let input = try AVCaptureDeviceInput(device: warmUp.device)
         guard session.canAddInput(input) else {
             throw CameraError.cannotUseCamera
         }
         session.addInput(input)
-        let warmUp = CameraWarmUp(device: device)
-        let output = AVCaptureVideoDataOutput()
-        output.alwaysDiscardsLateVideoFrames = true
-        if session.canAddOutput(output) {
-            output.setSampleBufferDelegate(warmUp, queue: DispatchQueue(label: "camera-warm-up"))
-            session.addOutput(output)
+        warmUp.output.alwaysDiscardsLateVideoFrames = true
+        if session.canAddOutput(warmUp.output) {
+            warmUp.output.setSampleBufferDelegate(warmUp, queue: DispatchQueue(label: "camera-warm-up"))
+            session.addOutput(warmUp.output)
         } else {
             warmUp.finish()
         }
-        let panel = CameraBubblePanel(session: session, frame: CameraBubbleLayout.initialFrame(in: region, diameter: size.diameter, inset: CameraBubbleStyle.inset), size: size, region: region)
-        panel.showsHandle = showsHandle
-        let box = SessionBox(session: session)
-        await Task.detached { box.session.startRunning() }.value
-        await warmUp.wait(upTo: Self.warmUpTimeout)
-        output.setSampleBufferDelegate(nil, queue: nil)
-        guard current == generation else {
-            Task.detached { box.session.stopRunning() }
-            return
-        }
-        panel.orderFrontRegardless()
-        try? await Task.sleep(for: Self.previewFirstFrameAllowance)
-        guard current == generation else {
-            panel.orderOut(nil)
-            Task.detached { box.session.stopRunning() }
-            return
-        }
-        self.session = session
-        self.panel = panel
-        log.notice("Camera bubble shown: \(device.localizedName, privacy: .public), \(size.rawValue, privacy: .public)")
+        return SessionBox(session: session)
     }
 
     func hide() {
-        generation += 1
+        opening?.cancel()
+        opening = nil
         panel?.orderOut(nil)
         panel = nil
         if let session {
@@ -135,7 +178,8 @@ final class CameraBubble {
 private final class CameraWarmUp: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private static let framesNeeded = 5
 
-    private let device: AVCaptureDevice
+    let device: AVCaptureDevice
+    let output = AVCaptureVideoDataOutput()
     private let lock = NSLock()
     private var frames = 0
     private var done = false
@@ -183,16 +227,19 @@ private final class CameraWarmUp: NSObject, AVCaptureVideoDataOutputSampleBuffer
 }
 
 private final class CameraBubblePanel: NSPanel {
-    private let previewLayer: AVCaptureVideoPreviewLayer
+    private static let figureShare: CGFloat = 0.5
+    private static let revealDuration: CFTimeInterval = 0.25
+
+    private let previewLayer = AVCaptureVideoPreviewLayer()
+    private let figureLayer = CALayer()
     private let videoLayer = CALayer()
     private let ringLayer = CAShapeLayer()
     private let contrastLayer = CAShapeLayer()
     private let handleLayer = CAShapeLayer()
     private let bubbleView = BubbleView()
     private(set) var size: CameraBubbleSize
-    var region: CGRect {
-        didSet { place(circle) }
-    }
+    var onChange: () -> Void = {}
+    private var region: CGRect
 
     var showsHandle = false {
         didSet {
@@ -203,11 +250,12 @@ private final class CameraBubblePanel: NSPanel {
         }
     }
 
-    init(session: AVCaptureSession, frame: CGRect, size: CameraBubbleSize, region: CGRect) {
-        self.size = size
+    init(region: CGRect) {
+        let prefs = Preferences()
+        size = prefs.cameraSize
         self.region = region
-        previewLayer = AVCaptureVideoPreviewLayer(session: session)
-        super.init(contentRect: Self.windowFrame(forCircle: frame), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let circle = prefs.cameraPlace.circle(diameter: prefs.cameraSize.diameter, in: region, inset: CameraBubbleStyle.inset)
+        super.init(contentRect: Self.windowFrame(forCircle: circle), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
         isOpaque = false
         backgroundColor = .clear
@@ -216,18 +264,20 @@ private final class CameraBubblePanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
 
         previewLayer.videoGravity = .resizeAspectFill
-        if let connection = previewLayer.connection, connection.isVideoMirroringSupported {
-            connection.automaticallyAdjustsVideoMirroring = false
-            connection.isVideoMirrored = true
-        }
+        previewLayer.opacity = 0
+        let figure = NSImage.SymbolConfiguration(pointSize: CameraBubbleSize.large.diameter * Self.figureShare, weight: .regular)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.white.withAlphaComponent(0.45)]))
+        figureLayer.contents = NSImage(systemSymbolName: "person.fill", accessibilityDescription: nil)?.withSymbolConfiguration(figure)
+        figureLayer.contentsGravity = .resizeAspect
         bubbleView.panel = self
         bubbleView.wantsLayer = true
         for layer in [contrastLayer, ringLayer, videoLayer, handleLayer] {
             bubbleView.layer?.addSublayer(layer)
         }
+        videoLayer.addSublayer(figureLayer)
         videoLayer.addSublayer(previewLayer)
         videoLayer.masksToBounds = true
-        videoLayer.backgroundColor = NSColor.black.cgColor
+        videoLayer.backgroundColor = CGColor(srgbRed: 58 / 255, green: 58 / 255, blue: 63 / 255, alpha: 1)
         ringLayer.fillColor = NSColor.white.cgColor
         contrastLayer.fillColor = nil
         contrastLayer.strokeColor = Theme.inkNS.cgColor
@@ -244,6 +294,44 @@ private final class CameraBubblePanel: NSPanel {
 
     @objc private func displayOptionsChanged() {
         layoutLayers()
+    }
+
+    func attach(_ session: AVCaptureSession) {
+        previewLayer.session = session
+        if let connection = previewLayer.connection, connection.isVideoMirroringSupported {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = true
+        }
+    }
+
+    func revealPicture() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(Motion.reduced)
+        CATransaction.setAnimationDuration(Self.revealDuration)
+        previewLayer.opacity = 1
+        CATransaction.commit()
+    }
+
+    func follow(_ region: CGRect) -> Bool {
+        let prefs = Preferences()
+        let inset = CameraBubbleStyle.inset
+        guard let fitted = CameraBubbleSize.fitting(prefs.cameraSize, in: region, inset: inset) else {
+            return false
+        }
+        size = fitted
+        self.region = region
+        place(prefs.cameraPlace.circle(diameter: fitted.diameter, in: region, inset: inset))
+        return true
+    }
+
+    func keepInside(_ region: CGRect) {
+        self.region = region
+        place(circle)
+    }
+
+    func rememberPlace() {
+        let prefs = Preferences()
+        prefs.cameraPlace = prefs.cameraPlace.moved(to: circle, in: region, inset: CameraBubbleStyle.inset)
     }
 
     private static func windowFrame(forCircle circle: CGRect) -> CGRect {
@@ -276,6 +364,8 @@ private final class CameraBubblePanel: NSPanel {
         videoLayer.frame = local
         videoLayer.cornerRadius = size.diameter / 2
         previewLayer.frame = videoLayer.bounds
+        let figureInset = size.diameter * (1 - Self.figureShare) / 2
+        figureLayer.frame = videoLayer.bounds.insetBy(dx: figureInset, dy: figureInset)
         ringLayer.path = CGPath(ellipseIn: local.insetBy(dx: -ring, dy: -ring), transform: nil)
         let edge = Theme.inkWidth(CameraBubbleStyle.contrastEdgeWidth, scale: scale)
         contrastLayer.lineWidth = edge
@@ -299,6 +389,7 @@ private final class CameraBubblePanel: NSPanel {
     private func place(_ circle: CGRect) {
         setFrame(Self.windowFrame(forCircle: CameraBubbleLayout.clamped(circle, in: region, inset: CameraBubbleStyle.inset)), display: true)
         layoutLayers()
+        onChange()
     }
 
     @discardableResult
@@ -308,6 +399,7 @@ private final class CameraBubblePanel: NSPanel {
         guard frame.origin != before else {
             return false
         }
+        rememberPlace()
         if !(NSApp.currentEvent?.isARepeat ?? false) {
             NSAccessibility.post(element: bubbleView, notification: .announcementRequested, userInfo: [.announcement: String(localized: "Camera bubble moved"), .priority: NSAccessibilityPriorityLevel.low.rawValue])
         }
@@ -329,6 +421,9 @@ private final class CameraBubblePanel: NSPanel {
         let circle = circle
         size = newSize
         place(CameraBubbleLayout.resized(circle, to: size.diameter))
+        if remember {
+            rememberPlace()
+        }
     }
 
     func cycleSize() {
@@ -406,8 +501,16 @@ private final class BubbleView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        if case .resize(let start) = drag, let panel, panel.size != start {
-            panel.resize(to: panel.size, remember: true)
+        switch drag {
+        case .move:
+            panel?.rememberPlace()
+        case .resize(let start):
+            if let panel, panel.size != start {
+                panel.resize(to: panel.size, remember: true)
+                panel.rememberPlace()
+            }
+        case nil:
+            break
         }
         drag = nil
     }
@@ -426,7 +529,7 @@ private final class BubbleView: NSView {
         setAccessibilityRole(.group)
         setAccessibilityLabel(String(localized: "Camera bubble"))
         setAccessibilityValue(size.title)
-        setAccessibilityHelp(String(localized: "Drag to move it, or press Command and an arrow key while you check before recording. Double-click to change its size."))
+        setAccessibilityHelp(String(localized: "Drag to move it, or press Command and an arrow key before recording starts. Double-click to change its size."))
         var actions: [NSAccessibilityCustomAction] = []
         let step = KeyboardArea.step
         for (name, right, up) in [(String(localized: "Move Left"), -step, 0.0), (String(localized: "Move Right"), step, 0.0),

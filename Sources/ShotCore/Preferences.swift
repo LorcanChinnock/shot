@@ -39,6 +39,8 @@ public enum PreferenceKey {
     public static let cameraDeviceID = "cameraDeviceID"
     public static let cameraDeviceName = "cameraDeviceName"
     public static let cameraSize = "cameraSize"
+    public static let cameraPlaceX = "cameraPlaceX"
+    public static let cameraPlaceY = "cameraPlaceY"
     public static let replacesSystemScreenshots = "replacesSystemScreenshots"
     public static let videoExportFormat = "videoExportFormat"
     public static let gifFrameRate = "gifFrameRate"
@@ -130,6 +132,8 @@ public struct Preferences {
             PreferenceKey.cameraDeviceID: "",
             PreferenceKey.cameraDeviceName: "",
             PreferenceKey.cameraSize: CameraBubbleSize.medium.rawValue,
+            PreferenceKey.cameraPlaceX: Double(CameraBubblePlace.bottomLeft.x),
+            PreferenceKey.cameraPlaceY: Double(CameraBubblePlace.bottomLeft.y),
             PreferenceKey.textSize: TextSize.standard.rawValue,
             PreferenceKey.appearance: AppearanceMode.system.rawValue,
             PreferenceKey.screenshotTarget: CaptureTarget.area.rawValue,
@@ -485,6 +489,14 @@ public struct Preferences {
 
     public var cameraSize: CameraBubbleSize {
         CameraBubbleSize(rawValue: store.string(forKey: PreferenceKey.cameraSize) ?? "") ?? .medium
+    }
+
+    public var cameraPlace: CameraBubblePlace {
+        get { CameraBubblePlace(x: store.double(forKey: PreferenceKey.cameraPlaceX), y: store.double(forKey: PreferenceKey.cameraPlaceY)) }
+        nonmutating set {
+            store.set(Double(newValue.x), forKey: PreferenceKey.cameraPlaceX)
+            store.set(Double(newValue.y), forKey: PreferenceKey.cameraPlaceY)
+        }
     }
 
     public func hotkey(for action: ShotAction) -> KeyCombo? {
