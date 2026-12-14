@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0-beta.107](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.106...v0.7.0-beta.107) (2026-12-14)
+
+
+### Features
+
+* **capture:** match the snap and highlight to the captured shape ([#1628](https://github.com/LorcanChinnock/shot/issues/1628)) ([3145765](https://github.com/LorcanChinnock/shot/commit/3145765400d8bbb127301341b434a8695347270c)), closes [#1627](https://github.com/LorcanChinnock/shot/issues/1627)
+
 ## [0.7.0-beta.106](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.105...v0.7.0-beta.106) (2026-12-14)
 
 
