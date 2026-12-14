@@ -228,6 +228,13 @@ private func drafted(from tip: CGPoint, to point: CGPoint, in canvas: CGRect? = 
     }
 }
 
+@Test func aClickedCalloutGrowsAwayFromWhatItPointsAt() {
+    let tip = CGPoint(x: 500, y: 300)
+    var callout = drafted(from: tip, to: tip, in: CGRect(x: 0, y: 0, width: 1000, height: 600))
+    callout.setText("A longer note that wraps over quite a few lines as you type it in")
+    #expect(callout.bounds.minY > tip.y)
+}
+
 @Test func theTipHandleAimsTheCalloutAndLeavesTheBubble() throws {
     var callout = drafted(from: CGPoint(x: 100, y: 400), to: CGPoint(x: 400, y: 100))
     #expect(callout.handles.last?.handle == .tip)

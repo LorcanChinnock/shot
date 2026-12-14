@@ -136,12 +136,12 @@ public enum AnnotationDraft {
 
     private static func centreForClick(at tip: CGPoint, size: CGSize, gap: CGFloat, canvas: CGRect?) -> CGPoint {
         let reach = size.height / 2 + gap
-        var centre = CGPoint(x: tip.x, y: tip.y - reach)
+        var centre = CGPoint(x: tip.x, y: tip.y + reach)
         guard let canvas else {
             return centre
         }
-        if centre.y - size.height / 2 < canvas.minY {
-            centre.y = tip.y + reach
+        if centre.y + size.height / 2 > canvas.maxY {
+            centre.y = tip.y - reach
         }
         if size.width <= canvas.width {
             centre.x = min(max(centre.x, canvas.minX + size.width / 2), canvas.maxX - size.width / 2)
