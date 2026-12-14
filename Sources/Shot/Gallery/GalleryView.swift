@@ -794,10 +794,20 @@ private struct SelectionCheckbox: View {
 extension View {
     func returnsKeyboardToCaptures(closing popoverIsOpen: Bool) -> some View {
         onChange(of: popoverIsOpen) {
-            if !popoverIsOpen, let window = MainWindowController.window, window.firstResponder is NSText {
+            if !popoverIsOpen, let window = MainWindowController.window, let editor = window.firstResponder as? NSText, !editor.holdsCurrentClick {
                 window.makeFirstResponder(nil)
             }
         }
+    }
+}
+
+private extension NSText {
+    var holdsCurrentClick: Bool {
+        guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type), event.window === window else {
+            return false
+        }
+        let field = superview ?? self
+        return field.convert(field.bounds, to: nil).contains(event.locationInWindow)
     }
 }
 
