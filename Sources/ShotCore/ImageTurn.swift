@@ -60,8 +60,12 @@ extension Annotation {
         return (base.turned(around: rect.centre, by: turn), knob.turned(around: rect.centre, by: turn))
     }
 
+    public var shapeBounds: CGRect {
+        isTurned ? boundsWithPointer.union(bounds.turnedBox(by: turn)) : boundsWithPointer
+    }
+
     public func handleReach(tolerance: CGFloat) -> CGRect {
-        let shown = boundsWithPointer.union(bounds.turnedBox(by: turn))
+        let shown = shapeBounds
         guard let knob = turnStem(tolerance: tolerance)?.to else {
             return shown
         }
