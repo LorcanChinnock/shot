@@ -112,3 +112,28 @@ private func near(_ a: CGPoint, _ b: CGPoint) -> Bool {
     let straightCorner = try pixelBytes(flat, 68, 68)
     #expect(straightCorner[2] < 200 || straightCorner[0] > 60)
 }
+
+@Test func aVideoStickerShowsItsTurnSoItsHandlesFollowIt() throws {
+    var clip = AnnotationClip(annotation: try sticker(), start: 0, duration: 3)
+    clip.transform.rotation = .pi / 2
+    let shown = clip.shown(atTimeline: 1)
+    #expect(abs(shown.turn - .pi / 2) < 1e-9)
+    #expect(clip.storing(shown) == clip.annotation)
+    let stem = try #require(shown.turnStem(tolerance: 5))
+    #expect(near(stem.to, CGPoint(x: 270, y: 150)))
+
+    var turned = shown
+    turned.resize(.turn, to: CGPoint(x: 200, y: 300), constrain: true)
+    #expect(abs(clip.rotation(for: turned) - .pi) < 1e-9)
+
+    var moved = shown
+    moved.offset(by: CGVector(dx: 10, dy: 0))
+    #expect(clip.storing(moved).turn == 0)
+    #expect(clip.storing(moved).bounds.minX == 160)
+}
+
+@Test func onlyAVideoStickerTakesItsTurnOntoTheCanvas() {
+    var clip = AnnotationClip(annotation: Annotation(kind: .shape(.rectangle, rect: CGRect(x: 0, y: 0, width: 40, height: 40)), color: RGBA(1, 0, 0), lineWidth: 4), start: 0, duration: 3)
+    clip.transform.rotation = 1
+    #expect(clip.shown(atTimeline: 1) == clip.annotation)
+}
