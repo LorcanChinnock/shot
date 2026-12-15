@@ -216,7 +216,7 @@ final class EditorModel {
 
     var layerRows: [LayerRow] {
         layers.map {
-            LayerRow(id: $0.id, name: $0.layerName, symbol: $0.layerSymbol, isHidden: $0.isHidden, isLocked: $0.isLocked, isImage: $0.imageFullRect != nil, isCropped: $0.imageCrop != nil)
+            LayerRow(id: $0.id, name: $0.layerName, symbol: $0.layerSymbol, isHidden: $0.isHidden, isLocked: $0.isLocked, isImage: $0.isCroppableImage, isCropped: $0.imageCrop != nil)
         }
     }
 
@@ -505,6 +505,13 @@ final class EditorModel {
         styleTarget.map { document.hasTransparency(of: $0) } ?? false
     }
 
+    var targetTakesCorners: Bool {
+        guard case let .annotation(id)? = styleTarget else {
+            return true
+        }
+        return document.annotations.first { $0.id == id }?.isSticker != true
+    }
+
     var targetHasWindowShadow: Bool {
         styleTarget == .capture && document.usesWindowShadow
     }
@@ -752,7 +759,7 @@ final class EditorModel {
     }
 
     private var croppableSelection: UUID? {
-        selection.flatMap { $0.imageFullRect != nil && !$0.isLocked ? $0.id : nil }
+        selection.flatMap { $0.isCroppableImage && !$0.isLocked ? $0.id : nil }
     }
 
     var cropImageFullRect: CGRect? {
@@ -760,7 +767,7 @@ final class EditorModel {
     }
 
     func cropImage(_ id: UUID) {
-        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.imageFullRect != nil, !annotation.isLocked else {
+        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.isCroppableImage, !annotation.isLocked else {
             return
         }
         if tool == .crop {
