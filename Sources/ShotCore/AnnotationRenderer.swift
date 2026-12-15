@@ -291,7 +291,9 @@ public enum AnnotationRenderer {
                 drawUpright(blurred.image, in: blurred.frame, ctx: ctx)
             }
         case let .image(image, rect):
-            drawImage(image.cropped(annotation.imageCrop), in: pixelAligned(rect), cornerRadius: annotation.imageCornerRadius, style: annotation.style, shadowBackground: look.background, ctx: ctx)
+            let shown = pixelAligned(rect)
+            let picture = annotation.sticker.flatMap { stickerPicture($0, in: shown, ctx: ctx) } ?? image.cropped(annotation.imageCrop)
+            drawImage(picture, in: shown, cornerRadius: annotation.imageCornerRadius, style: annotation.style, shadowBackground: look.background, ctx: ctx)
         case let .text(string, origin, fontSize):
             let runs = annotation.mixedRuns
             let layout = TextLayout(string: string, fontSize: fontSize, color: annotation.color, width: annotation.textWidth, runs: runs)
@@ -358,6 +360,13 @@ public enum AnnotationRenderer {
                 ctx.draw(line, at: CGPoint(x: x, y: text.minY + baseline), outlined: false)
             }
         }
+    }
+
+    static func stickerPicture(_ sticker: Sticker, in rect: CGRect, ctx: CGContext) -> CGImage? {
+        guard StickerArt.canDraw(sticker) else {
+            return nil
+        }
+        return StickerArt.image(of: sticker, side: StickerArt.renderSide(for: rect, pixelScale: ctx.pixelScale))
     }
 
     static func drawImage(_ image: CGImage, in rect: CGRect, cornerRadius: CGFloat, style: ObjectStyle, shadowBackground: RGBA?, ctx: CGContext) {

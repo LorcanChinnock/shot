@@ -4579,6 +4579,9 @@
         }
       }
     },
+    "Alarm clock" : {
+
+    },
     "Align Bottom" : {
       "localizations" : {
         "de" : {
@@ -7188,6 +7191,12 @@
         }
       }
     },
+    "Bug" : {
+
+    },
+    "Bullseye" : {
+
+    },
     "C: crosshair" : {
       "localizations" : {
         "de" : {
@@ -9022,6 +9031,9 @@
         }
       }
     },
+    "Check" : {
+
+    },
     "Check automatically" : {
       "localizations" : {
         "de" : {
@@ -9229,6 +9241,9 @@
           }
         }
       }
+    },
+    "Check mark" : {
+
     },
     "Check now" : {
       "localizations" : {
@@ -9854,6 +9869,9 @@
         }
       }
     },
+    "Clapping hands" : {
+
+    },
     "Cleaning up…" : {
       "comment" : "Video editor: the voiceover button while Shot reduces background noise in the take just recorded.",
       "localizations" : {
@@ -10218,6 +10236,9 @@
           }
         }
       }
+    },
+    "Click" : {
+
     },
     "Click Grant, or open System Settings." : {
       "localizations" : {
@@ -15773,6 +15794,12 @@
         }
       }
     },
+    "Cross" : {
+
+    },
+    "Cross mark" : {
+
+    },
     "Crosshair" : {
       "localizations" : {
         "de" : {
@@ -15824,6 +15851,9 @@
           }
         }
       }
+    },
+    "Crying face" : {
+
     },
     "Cursor" : {
       "localizations" : {
@@ -20944,6 +20974,9 @@
         }
       }
     },
+    "Exclamation mark" : {
+
+    },
     "Exclude menu bar" : {
       "localizations" : {
         "de" : {
@@ -21047,6 +21080,9 @@
           }
         }
       }
+    },
+    "Exploding head" : {
+
     },
     "Export" : {
       "localizations" : {
@@ -21574,6 +21610,9 @@
         }
       }
     },
+    "Eyes" : {
+
+    },
     "Fade In" : {
       "localizations" : {
         "de" : {
@@ -22094,6 +22133,9 @@
         }
       }
     },
+    "Fire" : {
+
+    },
     "Fit" : {
       "localizations" : {
         "de" : {
@@ -22302,6 +22344,9 @@
         }
       }
     },
+    "Fixed" : {
+
+    },
     "Flatten" : {
       "localizations" : {
         "de" : {
@@ -22405,6 +22450,9 @@
           }
         }
       }
+    },
+    "Folded hands" : {
+
     },
     "Folder" : {
       "localizations" : {
@@ -24078,6 +24126,12 @@
         }
       }
     },
+    "Grimacing face" : {
+
+    },
+    "Grinning face" : {
+
+    },
     "Guide lines through the pointer across the screen." : {
       "localizations" : {
         "de" : {
@@ -24337,6 +24391,12 @@
           }
         }
       }
+    },
+    "Heart" : {
+
+    },
+    "Heart eyes" : {
+
     },
     "Hide" : {
       "localizations" : {
@@ -24913,6 +24973,9 @@
         }
       }
     },
+    "Hundred points" : {
+
+    },
     "I: size" : {
       "localizations" : {
         "de" : {
@@ -24964,6 +25027,9 @@
           }
         }
       }
+    },
+    "Idea" : {
+
     },
     "Image" : {
       "localizations" : {
@@ -25172,6 +25238,9 @@
           }
         }
       }
+    },
+    "Info" : {
+
     },
     "Input" : {
       "localizations" : {
@@ -27418,6 +27487,9 @@
         }
       }
     },
+    "Light bulb" : {
+
+    },
     "Lilac" : {
       "localizations" : {
         "de" : {
@@ -27938,6 +28010,9 @@
         }
       }
     },
+    "Locked" : {
+
+    },
     "Looking for a new version…" : {
       "localizations" : {
         "de" : {
@@ -28405,6 +28480,9 @@
           }
         }
       }
+    },
+    "Magnifying glass" : {
+
     },
     "Make Frame Narrower" : {
 
@@ -30443,6 +30521,9 @@
           }
         }
       }
+    },
+    "New" : {
+
     },
     "New Folder" : {
       "localizations" : {
@@ -34388,6 +34469,9 @@
         }
       }
     },
+    "Party" : {
+
+    },
     "Paste" : {
       "localizations" : {
         "de" : {
@@ -35168,6 +35252,9 @@
         }
       }
     },
+    "Pin" : {
+
+    },
     "Pin to Screen" : {
       "localizations" : {
         "de" : {
@@ -35895,6 +35982,18 @@
           }
         }
       }
+    },
+    "Pointing down" : {
+
+    },
+    "Pointing left" : {
+
+    },
+    "Pointing right" : {
+
+    },
+    "Pointing up" : {
+
     },
     "Pop" : {
       "localizations" : {
@@ -36676,6 +36775,9 @@
         }
       }
     },
+    "Pushpin" : {
+
+    },
     "Puts the format, GIF size, mute and speed back to how new exports start." : {
       "localizations" : {
         "de" : {
@@ -37040,6 +37142,12 @@
         }
       }
     },
+    "Question" : {
+
+    },
+    "Question mark" : {
+
+    },
     "Quick Access" : {
       "localizations" : {
         "de" : {
@@ -37351,6 +37459,9 @@
           }
         }
       }
+    },
+    "Raising hands" : {
+
     },
     "Ratio %@" : {
       "localizations" : {
@@ -38917,6 +39028,9 @@
           }
         }
       }
+    },
+    "Red heart" : {
+
     },
     "Redact" : {
       "localizations" : {
@@ -41042,6 +41156,9 @@
           }
         }
       }
+    },
+    "Rocket" : {
+
     },
     "S: scroll" : {
       "localizations" : {
@@ -49406,6 +49523,12 @@
         }
       }
     },
+    "Sparkles" : {
+
+    },
+    "Speech balloon" : {
+
+    },
     "Speech recognition is turned off on this Mac, so Shot can't make captions." : {
       "localizations" : {
         "de" : {
@@ -50348,6 +50471,9 @@
         }
       }
     },
+    "Sticker" : {
+
+    },
     "Sticky header" : {
       "localizations" : {
         "de" : {
@@ -50660,6 +50786,9 @@
           }
         }
       }
+    },
+    "Stop sign" : {
+
     },
     "Stop the camera preview" : {
       "localizations" : {
@@ -51076,6 +51205,9 @@
           }
         }
       }
+    },
+    "Surprised face" : {
+
     },
     "Switch between screenshot and record" : {
 
@@ -51917,6 +52049,9 @@
           }
         }
       }
+    },
+    "Tears of joy" : {
+
     },
     "Test" : {
       "localizations" : {
@@ -53427,6 +53562,9 @@
         }
       }
     },
+    "Thinking face" : {
+
+    },
     "This Month" : {
       "localizations" : {
         "de" : {
@@ -53894,6 +54032,12 @@
           }
         }
       }
+    },
+    "Thumbs down" : {
+
+    },
+    "Thumbs up" : {
+
     },
     "Timeline" : {
       "localizations" : {
@@ -56558,6 +56702,12 @@
         }
       }
     },
+    "Warning" : {
+
+    },
+    "Waving hand" : {
+
+    },
     "Welcome to Shot" : {
       "localizations" : {
         "de" : {
@@ -58329,6 +58479,21 @@
         }
       }
     },
+    "applause, well done, bravo" : {
+
+    },
+    "arrow, here, this, look" : {
+
+    },
+    "awkward, oops, yikes" : {
+
+    },
+    "badge, label, done, solved, resolved" : {
+
+    },
+    "badge, label, fresh, added" : {
+
+    },
     "bug issue feedback idea" : {
       "comment" : "Search words for the Report a problem row in Settings › About, separated by spaces",
       "localizations" : {
@@ -58382,6 +58547,12 @@
         }
       }
     },
+    "caution, alert, careful, danger" : {
+
+    },
+    "celebrate, congratulations, launch, done" : {
+
+    },
     "close" : {
       "localizations" : {
         "de" : {
@@ -58433,6 +58604,9 @@
           }
         }
       }
+    },
+    "comment, chat, message, say" : {
+
     },
     "credits Sparkle warranty" : {
       "comment" : "Search words for the Acknowledgements row in Settings › About, separated by spaces",
@@ -58540,6 +58714,9 @@
         }
       }
     },
+    "cursor, mouse, tap, press" : {
+
+    },
     "delete" : {
       "localizations" : {
         "de" : {
@@ -58643,6 +58820,9 @@
           }
         }
       }
+    },
+    "dislike, bad, no" : {
+
     },
     "done" : {
       "localizations" : {
@@ -58800,6 +58980,9 @@
         }
       }
     },
+    "favourite, best, rating" : {
+
+    },
     "from centre" : {
       "localizations" : {
         "de" : {
@@ -58851,6 +59034,9 @@
           }
         }
       }
+    },
+    "hello, hi, bye, wave" : {
+
     },
     "help manual docs" : {
       "comment" : "Search words for the User guide row in Settings › About, separated by spaces",
@@ -58904,6 +59090,27 @@
           }
         }
       }
+    },
+    "help, ask, unsure, why" : {
+
+    },
+    "hooray, celebrate, yes" : {
+
+    },
+    "hot, urgent, great" : {
+
+    },
+    "idea, tip, hint, suggestion" : {
+
+    },
+    "important, attention, alert" : {
+
+    },
+    "information, note, about, tip" : {
+
+    },
+    "issue, defect, broken" : {
+
     },
     "it doesn't exist" : {
       "localizations" : {
@@ -59216,6 +59423,33 @@
           }
         }
       }
+    },
+    "laugh, funny, lol" : {
+
+    },
+    "launch, ship, fast, release" : {
+
+    },
+    "lightbulb, tip, hint, suggestion" : {
+
+    },
+    "like, good, yes, approve" : {
+
+    },
+    "location, mark, here" : {
+
+    },
+    "lock, private, secure, password" : {
+
+    },
+    "look, see, watch, notice" : {
+
+    },
+    "love, beautiful, wow" : {
+
+    },
+    "love, like, favourite" : {
+
     },
     "macOS gets its screenshot keys back when Shot quits." : {
       "localizations" : {
@@ -59531,6 +59765,12 @@
         }
       }
     },
+    "mind blown, shock, wow" : {
+
+    },
+    "new, shiny, magic, clean" : {
+
+    },
     "next" : {
       "localizations" : {
         "de" : {
@@ -59582,6 +59822,9 @@
           }
         }
       }
+    },
+    "no, wrong, remove, error" : {
+
     },
     "or" : {
       "localizations" : {
@@ -59635,6 +59878,15 @@
         }
       }
     },
+    "perfect, score, agree" : {
+
+    },
+    "pin, location, mark, here" : {
+
+    },
+    "please, thanks, hope" : {
+
+    },
     "resize freely" : {
       "localizations" : {
         "de" : {
@@ -59686,6 +59938,15 @@
           }
         }
       }
+    },
+    "sad, sorry, upset" : {
+
+    },
+    "search, find, zoom, look" : {
+
+    },
+    "smile, happy, glad" : {
+
     },
     "snap 45°" : {
       "localizations" : {
@@ -59845,6 +60106,9 @@
         }
       }
     },
+    "stop, halt, block" : {
+
+    },
     "straight line" : {
       "localizations" : {
         "de" : {
@@ -59896,6 +60160,9 @@
           }
         }
       }
+    },
+    "target, goal, aim" : {
+
     },
     "the sound" : {
       "localizations" : {
@@ -60001,6 +60268,27 @@
         }
       }
     },
+    "think, hmm, unsure, wonder" : {
+
+    },
+    "this, here, point, above" : {
+
+    },
+    "this, here, point, back" : {
+
+    },
+    "this, here, point, below" : {
+
+    },
+    "this, here, point, next" : {
+
+    },
+    "tick, yes, done, correct, ok" : {
+
+    },
+    "time, deadline, late, reminder" : {
+
+    },
     "trimmed" : {
       "comment" : "Video editor title bar, after Edited: the recording's start or end is trimmed off.",
       "localizations" : {
@@ -60105,6 +60393,9 @@
           }
         }
       }
+    },
+    "wow, surprise, shock" : {
+
     },
     "“%@” · %lld matches" : {
       "localizations" : {

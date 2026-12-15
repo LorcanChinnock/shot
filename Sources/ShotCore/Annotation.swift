@@ -40,16 +40,29 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     public var cornerRadius: CGFloat? {
         get { kind.isImage ? imageRadius : boxRadius }
         set {
-            if kind.isImage { imageRadius = newValue } else { boxRadius = newValue }
+            if kind.isImage { imageRadius = isSticker ? nil : newValue } else { boxRadius = newValue }
         }
     }
     private var imageRadius: CGFloat?
     private var boxRadius: CGFloat?
     public var imageCrop: ImageCrop? {
         get { crop }
-        set { crop = kind.isImage && newValue?.isEmpty == false ? newValue : nil }
+        set { crop = kind.isImage && !isSticker && newValue?.isEmpty == false ? newValue : nil }
     }
     private var crop: ImageCrop?
+    public var sticker: Sticker? {
+        get { kind.isImage ? stickerSource : nil }
+        set {
+            stickerSource = kind.isImage ? newValue : nil
+            if stickerSource != nil {
+                crop = nil
+                imageRadius = nil
+            }
+        }
+    }
+    private var stickerSource: Sticker?
+    public var isSticker: Bool { sticker != nil }
+    public var isCroppableImage: Bool { kind.isImage && !isSticker }
     public var textWidth: CGFloat? {
         get { wrapWidth }
         set { wrapWidth = kind.isText ? newValue : nil }
@@ -93,6 +106,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case noteInk = "noteTextColor"
         case calloutTip = "pointerTip"
         case outlineInk = "calloutOutline"
+        case stickerSource = "sticker"
         case imageRadius = "cornerRadius"
         case customName = "name"
     }
@@ -119,6 +133,11 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         noteInk = kind.isNote ? try container.decodeIfPresent(RGBA.self, forKey: .noteInk) : nil
         calloutTip = kind.isNote ? (try? container.decodeIfPresent(CGPoint.self, forKey: .calloutTip)) ?? nil : nil
         outlineInk = kind.isNote ? (try? container.decodeIfPresent(RGBA.self, forKey: .outlineInk)) ?? nil : nil
+        stickerSource = kind.isImage ? (try? container.decodeIfPresent(Sticker.self, forKey: .stickerSource)) ?? nil : nil
+        if stickerSource != nil {
+            crop = nil
+            imageRadius = nil
+        }
         sizeRuns = try container.decodeIfPresent([ScaledRun].self, forKey: .sizeRuns)
         if let runs = sizeRuns, runs.count < 2 || runs.contains(where: { $0.length <= 0 || !($0.scale > 0) })
             || runs.reduce(0, { $0 + $1.length }) != text?.utf16.count {
@@ -229,7 +248,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     }
 
     public var takesCornerRadius: Bool {
-        styleKind?.takesCorners == true || roundsShape
+        (styleKind?.takesCorners == true && !isSticker) || roundsShape
     }
 
     public var takesLineDash: Bool {
@@ -704,7 +723,8 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             let (min, max) = corners(rect)
             kind = .marker(Freehand.scaled(points, from: rect, min: min, max: max))
         case let (.image(image, rect), _):
-            kind = .image(image, rect: Self.resizedImageRect(rect, handle: handle, to: point, free: constrain, fromCenter: fromCenter))
+            let resized = Self.resizedImageRect(rect, handle: handle, to: point, free: constrain && !isSticker, fromCenter: fromCenter)
+            kind = .image(image, rect: isSticker ? Self.squared(resized, handle: handle, fromCenter: fromCenter) : resized)
         }
     }
 
@@ -764,6 +784,18 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             return CGRect(x: centre.x - width / 2, y: centre.y - height / 2, width: width, height: height)
         }
         return CGRect(x: handle.dx < 0 ? anchor.x - width : anchor.x, y: handle.dy < 0 ? anchor.y - height : anchor.y, width: width, height: height)
+    }
+
+    private static func squared(_ rect: CGRect, handle: AnnotationHandle, fromCenter: Bool) -> CGRect {
+        guard handle.dx != 0, handle.dy != 0, rect.width != rect.height else {
+            return rect
+        }
+        let side = max(rect.width, rect.height)
+        if fromCenter {
+            return CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side)
+        }
+        let anchor = handle.opposite.point(in: rect)
+        return CGRect(x: handle.dx < 0 ? anchor.x - side : anchor.x, y: handle.dy < 0 ? anchor.y - side : anchor.y, width: side, height: side)
     }
 
     private mutating func resizeNote(_ string: String, rect: CGRect, handle: AnnotationHandle, to point: CGPoint) {
