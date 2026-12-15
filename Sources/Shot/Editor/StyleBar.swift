@@ -246,8 +246,12 @@ struct StyleBar<Model: StyleBarEditing>: View {
                 .accessibilityLabel(Text("Fill"))
                 StyleBarDivider()
             }
-            StyleBarChip(title: "Edge", detail: "A white edge that follows the sticker's shape.", isOn: sticker.edge, set: model.setStickerEdge)
-            StyleBarChip(title: "Shadow", detail: "A soft shadow under the sticker.", isOn: sticker.shadow, set: model.setStickerShadow)
+            if sticker.isSticker {
+                StyleBarChip(title: "Edge", detail: "A white edge that follows the sticker's shape.", isOn: sticker.edge, set: model.setStickerEdge)
+                StyleBarChip(title: "Shadow", detail: "A soft shadow under the sticker.", isOn: sticker.shadow, set: model.setStickerShadow)
+            } else {
+                StyleBarChip(title: "Edge", detail: "A white edge and soft shadow that follow the image's shape, so it looks cut out.", isOn: sticker.edge, set: model.setStickerEdge)
+            }
         }
     }
 

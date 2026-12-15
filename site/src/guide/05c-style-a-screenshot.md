@@ -38,6 +38,8 @@ Point at a preset to preview it on the canvas, and click to apply it. With keybo
 
 Solid and Outline come in three widths, **S**, **M** and **L**, in the palette colours. They start at M, in the colour of the border already there, or else white.
 
+For a quick cut-out look, select a sticker or an image with see-through pixels and click **Edge** in the bar above it. It adds a white outline sized to the image and, if there's no shadow yet, a soft one. Click **Edge** again to take off just the outline, leaving the shadow. Stickers start with **Edge** on, and **Edit › Reset Style** puts it back. Other images start without it.
+
 **Reset** on a mark, text or image also makes the next one of that kind start plain. On a screenshot it leaves **Use for new captures** as it is. The video editor's Style panel has the same **Reset**.
 
 > [!NOTE]
@@ -51,6 +53,7 @@ With something selected, the top of the panel styles that instead of the screens
 |---|---|
 | Nothing: the screenshot | Background, padding, corners, shadow, border and size. |
 | A placed image | The same as the screenshot. |
+| A sticker | A shadow and border, but no corners. |
 | A shape, arrow, line, pen stroke or counter | A shadow or glow. Glow takes the mark's colour. |
 | Text | A shadow or glow, and an outline round each letter, so it reads on a busy screenshot. The outline starts black or white, whichever stands out from the text. |
 | A blur, pixelate, spotlight, highlight or note | Nothing. A note has a shadow of its own. |

@@ -485,7 +485,7 @@ public struct AnnotationPalette: Equatable, Sendable {
     }
 
     public var offersReset: Bool {
-        showsStyle || redaction != nil || spotlight != nil
+        showsStyle || redaction != nil || spotlight != nil || selection?.offersEdge == true
     }
 
     public var canReset: Bool {
@@ -546,6 +546,18 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
         if verticalAlignment != nil {
             setVerticalAlignment(defaults.verticalAlignment)
+        }
+        resetEdge()
+    }
+
+    private mutating func resetEdge() {
+        guard let picked = selection, picked.offersEdge, !picked.isLocked else {
+            return
+        }
+        if picked.isSticker, let defaults = picked.editorDefaultStyle(scale: scale) {
+            selection?.style = defaults
+        } else {
+            selection?.style = picked.styleWithEdge(false, scale: scale)
         }
     }
 }
