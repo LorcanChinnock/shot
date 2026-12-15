@@ -301,3 +301,27 @@ private func drafted(from tip: CGPoint, to point: CGPoint, in canvas: CGRect? = 
     doc.shrinkPadding(margin: 10)
     #expect(doc.contentRect.minX == 0)
 }
+
+@Test func draggingACalloutMovesTheBubbleSmoothly() {
+    let tip = CGPoint(x: 500, y: 300)
+    func centre(angle: CGFloat, distance: CGFloat) -> CGPoint {
+        let bounds = drafted(from: tip, to: CGPoint(x: tip.x + cos(angle) * distance, y: tip.y + sin(angle) * distance)).bounds
+        return CGPoint(x: bounds.midX, y: bounds.midY)
+    }
+    for distance: CGFloat in [2, 20, 60, 300] {
+        var previous = centre(angle: 0, distance: distance)
+        for step in 1...720 {
+            let next = centre(angle: CGFloat(step) * .pi / 360, distance: distance)
+            #expect(hypot(next.x - previous.x, next.y - previous.y) < 6, "\(distance) \(step)")
+            previous = next
+        }
+    }
+    for angle: CGFloat in [0, 0.4, .pi / 2, 2.5, 4] {
+        var previous = centre(angle: angle, distance: 1)
+        for distance in stride(from: CGFloat(2), through: 400, by: 2) {
+            let next = centre(angle: angle, distance: distance)
+            #expect(hypot(next.x - previous.x, next.y - previous.y) < 4, "\(angle) \(distance)")
+            previous = next
+        }
+    }
+}

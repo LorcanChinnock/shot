@@ -625,7 +625,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         case .note, .callout:
             pressedText = textOrNote(at: point)
             pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
-            if let pressedText {
+            if let pressedText, !finishedTyping {
                 model.selectedID = pressedText.id
             }
         case .counter:
@@ -635,7 +635,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         case .text:
             pressedText = textOrNote(at: point)
             pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
-            if let pressedText {
+            if let pressedText, !finishedTyping {
                 model.selectedID = pressedText.id
             }
         default:
@@ -656,8 +656,15 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             guard movedSinceMouseDown || hypot(point.x - start.x, point.y - start.y) >= Self.dragThreshold / viewScale else {
                 return
             }
+            if let pressedText, model.selectedID != pressedText.id {
+                model.selectedID = pressedText.id
+            }
             dragSelection(to: point, from: last, modifiers: event.modifierFlags)
             lastPoint = point
+            return
+        }
+        if model.tool == .callout, draft == nil, resizeHandle == nil, !movingSelection,
+           hypot(point.x - start.x, point.y - start.y) < Self.dragThreshold / viewScale {
             return
         }
         defer { lastPoint = point }
@@ -736,9 +743,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             } else if pressedTextWasSelected {
                 model.selectedID = nil
                 if case .note = pressedText.kind {
-                    beginNote(pressedText)
+                    beginNote(pressedText, caretAt: event.locationInWindow)
                 } else if case let .text(_, origin, _) = pressedText.kind {
-                    beginText(at: origin, editing: pressedText)
+                    beginText(at: origin, editing: pressedText, caretAt: event.locationInWindow)
                 }
             }
             return
@@ -754,7 +761,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         if model.tool == .callout, resizeHandle == nil, let start = dragStart {
             beginNote(AnnotationDraft.callout(
-                id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: imagePoint(event), clickPlacesIn: canvasRect, style: model.draftStyle
+                id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: draft == nil ? start : imagePoint(event), clickPlacesIn: canvasRect, style: model.draftStyle
             ))
             return
         }
@@ -1101,7 +1108,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return textBox(from: start, to: end)
     }
 
-    private func beginText(at point: CGPoint, box: CGSize? = nil, editing existing: Annotation? = nil) {
+    private func beginText(at point: CGPoint, box: CGSize? = nil, editing existing: Annotation? = nil, caretAt click: CGPoint? = nil) {
         if let existing {
             editingText = existing
         } else {
@@ -1131,6 +1138,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         textField = field
         layoutTextField()
         window?.makeFirstResponder(field)
+        if let click {
+            field.placeCaret(at: click)
+        }
         syncEditing()
     }
 
@@ -1227,7 +1237,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return paper
     }
 
-    private func beginNote(_ note: Annotation) {
+    private func beginNote(_ note: Annotation, caretAt click: CGPoint? = nil) {
         guard case .note = note.kind, note.noteLayout != nil else {
             return
         }
@@ -1246,6 +1256,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         textField = field
         layoutNoteField()
         window?.makeFirstResponder(field)
+        if let click {
+            field.placeCaret(at: click)
+        }
         syncEditing()
     }
 

@@ -112,7 +112,7 @@ public enum AnnotationDraft {
     }
 
     private static let shortPointerPerFontSize: CGFloat = 1.6
-    private static let clickReachPerFontSize: CGFloat = 0.5
+    private static let clickSlack: CGFloat = 0.5
 
     public static func callout(id: UUID, pointingAt tip: CGPoint, bubbleAt point: CGPoint, clickPlacesIn canvas: CGRect? = nil, style: Style) -> Annotation {
         var callout = note(id: id, from: point, to: point, style: style)
@@ -120,18 +120,21 @@ public enum AnnotationDraft {
         let size = callout.bounds.size, fontSize = callout.noteFontSize
         let gap = fontSize * shortPointerPerFontSize
         let drag = CGVector(dx: point.x - tip.x, dy: point.y - tip.y)
-        var centre = point
-        if hypot(drag.dx, drag.dy) < fontSize * clickReachPerFontSize {
-            centre = centreForClick(at: tip, size: size, gap: gap, canvas: canvas)
-        } else if abs(drag.dx) < size.width / 2 + gap, abs(drag.dy) < size.height / 2 + gap {
-            if abs(drag.dx) / size.width > abs(drag.dy) / size.height {
-                centre.x = tip.x + (drag.dx < 0 ? -1 : 1) * (size.width / 2 + gap)
-            } else {
-                centre.y = tip.y + (drag.dy < 0 ? -1 : 1) * (size.height / 2 + gap)
-            }
+        let length = hypot(drag.dx, drag.dy)
+        let centre = if length < clickSlack {
+            centreForClick(at: tip, size: size, gap: gap, canvas: canvas)
+        } else {
+            centreForDrag(from: tip, along: CGVector(dx: drag.dx / length, dy: drag.dy / length), length: length, size: size, gap: gap)
         }
         callout.kind = .note("", rect: CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: 0))
         return callout
+    }
+
+    private static func centreForDrag(from tip: CGPoint, along direction: CGVector, length: CGFloat, size: CGSize, gap: CGFloat) -> CGPoint {
+        let toEdgeX = direction.dx == 0 ? CGFloat.infinity : size.width / 2 / abs(direction.dx)
+        let toEdgeY = direction.dy == 0 ? CGFloat.infinity : size.height / 2 / abs(direction.dy)
+        let reach = max(length, gap + min(toEdgeX, toEdgeY))
+        return CGPoint(x: tip.x + direction.dx * reach, y: tip.y + direction.dy * reach)
     }
 
     private static func centreForClick(at tip: CGPoint, size: CGSize, gap: CGFloat, canvas: CGRect?) -> CGPoint {

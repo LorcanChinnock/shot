@@ -96,6 +96,14 @@ final class RunsTextField: NSTextField {
         }
     }
 
+    func placeCaret(at windowPoint: CGPoint) {
+        guard let editor else {
+            return
+        }
+        let index = editor.characterIndexForInsertion(at: editor.convert(windowPoint, from: nil))
+        editor.setSelectedRange(NSRange(location: min(index, (editor.string as NSString).length), length: 0))
+    }
+
     func perform(_ command: Selector, in textView: NSTextView) -> Bool {
         switch command {
         case #selector(NSResponder.cancelOperation(_:)):
