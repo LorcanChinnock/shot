@@ -267,6 +267,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             turned.resize(.turn, to: point, constrain: snaps)
             values.rotation = clip.rotation(for: turned)
             model.setValues(values, of: clip.id)
+            model.previewAnnotation(clip.annotation, replacing: clip.id)
             needsDisplay = true
             return
         }
@@ -383,7 +384,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         shownPaper = paper
-        model.previewAnnotation(paper, replacing: fieldIsNew ? nil : note.id)
+        model.previewAnnotation(paper, replacing: fieldIsNew ? nil : note.id, keepingTransform: false)
     }
 
     private var editedField: Annotation? {

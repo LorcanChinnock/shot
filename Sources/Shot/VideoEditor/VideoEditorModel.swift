@@ -1573,7 +1573,7 @@ extension VideoEditorModel {
         }
     }
 
-    func previewAnnotation(_ annotation: Annotation?, replacing id: UUID? = nil) {
+    func previewAnnotation(_ annotation: Annotation?, replacing id: UUID? = nil, keepingTransform: Bool = true) {
         guard let annotation else {
             liveState = ([], [])
             compositeLive?.clear()
@@ -1581,9 +1581,10 @@ extension VideoEditorModel {
             return
         }
         let existing = id.flatMap(project.annotationClip)
+        let kept = keepingTransform ? existing : nil
         let clip = AnnotationClip(
             id: id ?? UUID(), annotation: annotation, start: existing?.start ?? playhead, duration: existing?.duration ?? AnnotationClip.defaultDuration,
-            transform: existing?.transform ?? .identity, reveal: existing?.reveal ?? 1, animation: existing?.animation ?? ClipAnimation()
+            transform: kept?.transform ?? .identity, reveal: kept?.reveal ?? 1, animation: kept?.animation ?? ClipAnimation()
         )
         liveState = (id.map { [$0] } ?? [], [clip])
         compositeLive?.set(hidden: liveState.hidden, drawn: liveState.drawn)
