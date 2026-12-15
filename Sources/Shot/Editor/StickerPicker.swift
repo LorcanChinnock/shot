@@ -121,7 +121,7 @@ private struct StickerTile: View, Equatable {
     @State private var hovered = false
     @Environment(\.displayScale) private var displayScale
 
-    static func == (a: Self, b: Self) -> Bool {
+    nonisolated static func == (a: Self, b: Self) -> Bool {
         a.source == b.source && a.highlighted == b.highlighted
     }
 
