@@ -949,6 +949,7 @@ extension Annotation {
         case let .note(string, _) where isCallout: Self.firstWords(of: string).map { String(localized: "Callout \($0)") } ?? kindTitle
         case let .note(string, _): Self.firstWords(of: string) ?? kindTitle
         case let .counter(number, _): String(localized: "Step \(number)")
+        case .image where isSticker: sticker?.name ?? kindTitle
         case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .freehand, .marker, .image: kindTitle
         }
     }
@@ -968,6 +969,7 @@ extension Annotation {
         case .counter: String(localized: "Step")
         case .freehand: String(localized: "Pen")
         case .marker: String(localized: "Highlighter")
+        case .image where isSticker: String(localized: "Sticker")
         case .image: String(localized: "Image")
         }
     }

@@ -26,6 +26,26 @@ struct EditorToolGroup: View {
                 }
                 .environment(\.tightToolbar, false)
             }
+            Tile(
+                selected: model.showsStickerPicker, help: "Sticker", key: String(EditorToolbarLayout.stickerKey).uppercased(),
+                detail: "Place one of Shot's stickers or an emoji"
+            ) {
+                if model.showsStickerPicker {
+                    model.showsStickerPicker = false
+                } else {
+                    model.openStickerPicker()
+                }
+            } label: {
+                Image(systemName: "face.smiling").font(Theme.toolIcon)
+            }
+            .popover(isPresented: $model.showsStickerPicker, arrowEdge: .bottom) {
+                StickerPicker(recents: model.recentStickers) { source, shift in
+                    model.placeSticker(source, keepsPickerOpen: shift)
+                } showAllEmoji: {
+                    model.showAllEmoji()
+                }
+                .environment(\.tightToolbar, false)
+            }
             ForEach(EditorToolbarLayout.afterDivider) { toolTile($0) }
         }
         .padding(3)

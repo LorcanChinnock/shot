@@ -1,0 +1,165 @@
+import CoreGraphics
+import Foundation
+
+extension Sticker.Source {
+    public var token: String {
+        switch self {
+        case let .emoji(emoji): "emoji:" + emoji
+        case let .shot(sticker): "shot:" + sticker.rawValue
+        case let .mine(id): "mine:" + id.uuidString
+        }
+    }
+
+    public init?(token: String) {
+        guard let colon = token.firstIndex(of: ":") else {
+            return nil
+        }
+        let value = String(token[token.index(after: colon)...])
+        switch token[..<colon] {
+        case "emoji" where !value.isEmpty && !value.contains("\n"): self = .emoji(value)
+        case "shot": guard let sticker = ShotSticker(rawValue: value) else { return nil }; self = .shot(sticker)
+        case "mine": guard let id = UUID(uuidString: value) else { return nil }; self = .mine(id)
+        default: return nil
+        }
+    }
+
+    public var name: String { Sticker(self).name }
+
+    public var accessibilityLabel: String {
+        switch self {
+        case .emoji: String(localized: "\(name), emoji")
+        case .shot: String(localized: "\(name), Shot sticker")
+        case .mine: String(localized: "\(name), your sticker")
+        }
+    }
+
+    public static func emoji(typed string: String) -> Sticker.Source? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count == 1, let character = trimmed.first, character.isStickerEmoji else {
+            return nil
+        }
+        return .emoji(trimmed)
+    }
+}
+
+extension Character {
+    var isStickerEmoji: Bool {
+        guard let first = unicodeScalars.first else {
+            return false
+        }
+        let properties = first.properties
+        if properties.isEmojiPresentation || unicodeScalars.count > 1 && properties.isEmoji {
+            return true
+        }
+        return unicodeScalars.contains { $0 == "\u{FE0F}" } && properties.isEmoji
+    }
+}
+
+public enum StickerRecents {
+    public static let limit = 8
+
+    public static func decode(_ stored: String) -> [Sticker.Source] {
+        var seen = Set<Sticker.Source>()
+        return stored.split(separator: "\n").compactMap { Sticker.Source(token: String($0)) }.filter { seen.insert($0).inserted }.prefix(limit).map { $0 }
+    }
+
+    public static func encode(_ sources: [Sticker.Source]) -> String {
+        sources.prefix(limit).map(\.token).joined(separator: "\n")
+    }
+
+    public static func adding(_ source: Sticker.Source, to stored: String) -> String {
+        encode([source] + decode(stored).filter { $0 != source })
+    }
+
+    public static func removing(_ source: Sticker.Source, from stored: String) -> String {
+        encode(decode(stored).filter { $0 != source })
+    }
+}
+
+public enum StickerPickerGrid {
+    public static let columns = 8
+    public static let tile: CGFloat = 32
+
+    public enum Move: Sendable {
+        case left, right, up, down
+    }
+
+    public static func moved(_ index: Int?, _ move: Move, count: Int) -> Int? {
+        guard count > 0 else {
+            return nil
+        }
+        guard let index, (0..<count).contains(index) else {
+            return 0
+        }
+        switch move {
+        case .left: return max(index - 1, 0)
+        case .right: return min(index + 1, count - 1)
+        case .up: return index - columns >= 0 ? index - columns : index
+        case .down: return index + columns < count ? index + columns : index
+        }
+    }
+
+    public static let stagger: CGFloat = 16
+
+    public static func center(after last: CGPoint?, visible: CGRect, documentScale: CGFloat, staggers: Bool) -> CGPoint {
+        let middle = CGPoint(x: visible.midX.rounded(), y: visible.midY.rounded())
+        guard staggers, let last else {
+            return middle
+        }
+        let step = stagger * max(documentScale, 0.01)
+        let next = CGPoint(x: last.x + step, y: last.y + step)
+        return visible.contains(next) ? next : middle
+    }
+}
+
+public struct StickerStyleState: Equatable, Sendable {
+    public var tint: RGBA?
+    public var takesTint: Bool
+    public var edge: Bool
+    public var shadow: Bool
+
+    public var shownColor: RGBA { tint ?? StickerArt.accent }
+}
+
+extension StyleBarSwatches {
+    public static let stickers = [
+        StyleBarPreset(color: StickerArt.accent, name: String(localized: "Yellow")),
+        StyleBarPreset(color: RGBA.presets[0], name: String(localized: "Red")),
+        StyleBarPreset(color: RGBA.presets[1], name: String(localized: "Orange")),
+        StyleBarPreset(color: RGBA.presets[3], name: String(localized: "Green")),
+        StyleBarPreset(color: RGBA.presets[4], name: String(localized: "Blue")),
+        StyleBarPreset(color: RGBA(1, 0.42, 0.6), name: String(localized: "Pink")),
+        StyleBarPreset(color: RGBA(1, 1, 1), name: String(localized: "White")),
+    ]
+}
+
+extension Sticker {
+    public static func storedTint(for color: RGBA) -> RGBA? {
+        color == StickerArt.accent ? nil : color
+    }
+}
+
+extension Annotation {
+    public var stickerStyle: StickerStyleState? {
+        guard let sticker else {
+            return nil
+        }
+        return StickerStyleState(tint: sticker.tint, takesTint: sticker.takesTint, edge: hasEdge, shadow: style.shadow != nil)
+    }
+
+    public var hasEdge: Bool {
+        style.border?.kind == .outline
+    }
+
+    public func styleWithEdge(_ on: Bool) -> ObjectStyle {
+        var changed = style
+        changed.border = on ? Sticker.edgeBorder(side: min(bounds.width, bounds.height)) : nil
+        return changed
+    }
+
+    public func styleWithShadow(_ on: Bool, scale: CGFloat) -> ObjectStyle {
+        var changed = style
+        changed.shadow = on ? ShadowPreset.soft.shadow(scale: scale) : nil
+        return changed
+    }
+}

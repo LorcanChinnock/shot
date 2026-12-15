@@ -67,6 +67,7 @@ extension Annotation {
         case .note where isCallout: "bubble.left"
         case .note: "note.text"
         case .freehand: "scribble"
+        case .image where isSticker: "face.smiling"
         case .image: "photo"
         }
     }

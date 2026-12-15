@@ -142,6 +142,17 @@ final class EditorModel {
     var revealedID: UUID?
     private(set) var showsLayers = false
     var showsImagePicker = false
+    var showsStickerPicker = false {
+        didSet {
+            if showsStickerPicker, !oldValue {
+                lastStickerCenter = nil
+            }
+        }
+    }
+    @ObservationIgnored private var lastStickerCenter: CGPoint?
+    @ObservationIgnored @Setting(PreferenceKey.editorRecentStickers) private var storedRecentStickers: String
+    @ObservationIgnored var visibleImageRect: (() -> CGRect?)?
+    @ObservationIgnored var showCharacterPalette: (() -> Void)?
     private(set) var showsStylePanel = false
     var editingText: Annotation?
     var editingSelection: Range<Int>?
@@ -384,7 +395,38 @@ final class EditorModel {
     var showsStyle: Bool { palette.showsStyle }
 
     var styleBarContent: StyleBarContent? {
-        StyleBarContent.content(showsStyle: showsStyle, tool: tool, showsRedaction: paletteRedaction != nil, showsSpotlight: paletteSpotlight != nil)
+        StyleBarContent.content(
+            showsStyle: showsStyle, tool: tool, showsRedaction: paletteRedaction != nil, showsSpotlight: paletteSpotlight != nil,
+            showsSticker: paletteSticker != nil
+        )
+    }
+
+    var paletteSticker: StickerStyleState? {
+        guard let selection, !selection.isLocked else {
+            return nil
+        }
+        return selection.stickerStyle
+    }
+
+    func setStickerColor(_ color: RGBA) {
+        guard let id = selection?.id, paletteSticker?.takesTint == true else {
+            return
+        }
+        edit { $0.setStickerTint(Sticker.storedTint(for: color), of: id) }
+    }
+
+    func setStickerEdge(_ on: Bool) {
+        guard let selection, paletteSticker != nil else {
+            return
+        }
+        edit { $0.setStyle(selection.styleWithEdge(on), of: .annotation(selection.id), margin: canvasMargin) }
+    }
+
+    func setStickerShadow(_ on: Bool) {
+        guard let selection, paletteSticker != nil else {
+            return
+        }
+        edit { $0.setStyle(selection.styleWithShadow(on, scale: scale), of: .annotation(selection.id), margin: canvasMargin) }
     }
 
     var sizesText: Bool { palette.sizesText }
@@ -1082,6 +1124,39 @@ final class EditorModel {
 
     func addImageFiles(_ urls: [URL]) {
         addImages(urls.compactMap { try? Data(contentsOf: $0) }, at: nil)
+    }
+
+    var recentStickers: [Sticker.Source] { StickerRecents.decode(storedRecentStickers) }
+
+    func openStickerPicker() {
+        commitPendingText?()
+        showsImagePicker = false
+        showsStickerPicker = true
+    }
+
+    func placeSticker(_ source: Sticker.Source, keepsPickerOpen: Bool = false, at point: CGPoint? = nil) {
+        commitPendingText?()
+        let visible = visibleImageRect?() ?? document.canvasRect
+        let side = Sticker.placementSide(visible: visible.size, documentScale: scale)
+        let center = point ?? StickerPickerGrid.center(after: lastStickerCenter, visible: visible, documentScale: scale, staggers: keepsPickerOpen)
+        var added: UUID?
+        edit { added = $0.addSticker(Sticker(source), side: side, centeredAt: center, scale: scale, margin: canvasMargin) }
+        guard let added else {
+            Toast.error("Couldn't place that sticker")
+            return
+        }
+        lastStickerCenter = center
+        storedRecentStickers = StickerRecents.adding(source, to: storedRecentStickers)
+        tool = .select
+        selectedID = added
+        if !keepsPickerOpen {
+            showsStickerPicker = false
+        }
+    }
+
+    func showAllEmoji() {
+        showsStickerPicker = false
+        showCharacterPalette?()
     }
 
     func deleteSelection() {
