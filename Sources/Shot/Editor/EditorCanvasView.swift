@@ -837,7 +837,17 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         save.target = self
         save.representedObject = hit.id
         menu.addItem(save)
+        let lift = NSMenuItem(title: String(localized: "Lift Subject"), action: #selector(liftSubjectFromMenu(_:)), keyEquivalent: "")
+        lift.target = self
+        lift.representedObject = hit.id
+        menu.addItem(lift)
         return menu
+    }
+
+    @objc private func liftSubjectFromMenu(_ item: NSMenuItem) {
+        if let id = item.representedObject as? UUID {
+            model.liftSubject(id)
+        }
     }
 
     @objc private func saveAsStickerFromMenu(_ item: NSMenuItem) {

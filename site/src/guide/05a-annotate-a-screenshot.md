@@ -85,6 +85,7 @@ A sticker is a picture, so it keeps its shape: corners stretch it evenly. Select
 Keep a logo, an avatar or a product shot as a sticker, so it's one click away in every screenshot:
 
 - Right-click a placed image, on the canvas or in the layers, and choose **Save as Sticker**.
+- To keep just the person, pet or product in a photo, right-click it and choose **Lift Subject**. Shot cuts the subject out on your Mac, with no internet connection and no permission to give, and saves it to your stickers. If it can't find a subject, it tells you and changes nothing.
 - Or click **Add from File…** in the picker and pick a picture. It's kept and placed.
 
 Your stickers appear under **Yours** in the picker, newest first, once you've saved one. Shot trims see-through margins and keeps each one as a PNG in its own folder, `~/Library/Application Support/dev.lorcan.Shot/Stickers`. To take one out, right-click it in the picker and choose **Remove**. A screenshot that already uses it keeps showing it.

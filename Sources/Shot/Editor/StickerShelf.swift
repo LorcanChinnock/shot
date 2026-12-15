@@ -30,6 +30,22 @@ final class StickerShelf {
         return id
     }
 
+    func liftSubject(from image: CGImage) {
+        Task {
+            do {
+                guard let cutOut = try await SubjectLift.lift(image) else {
+                    Toast.show("Couldn't find a subject to lift in that image")
+                    return
+                }
+                _ = save(cutOut)
+            } catch is CancellationError {
+                return
+            } catch {
+                Toast.error("Couldn't lift the subject from that image")
+            }
+        }
+    }
+
     func addFromFile() -> UUID? {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
