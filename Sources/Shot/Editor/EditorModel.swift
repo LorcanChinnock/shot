@@ -111,6 +111,9 @@ final class EditorModel {
     var penLine: PenLine {
         didSet { rememberStyle { $0.penLine = penLine } }
     }
+    var calloutOutline: RGBA? {
+        didSet { rememberStyle { $0.calloutOutline = calloutOutline } }
+    }
     var glow: Bool {
         get { EditorStyle(objectStyles: objectStyles).glow }
         set {
@@ -190,6 +193,7 @@ final class EditorModel {
         noteAlignment = style.noteAlignment
         verticalAlignment = style.verticalAlignment
         penLine = style.penLine
+        calloutOutline = style.calloutOutline
         customColors = style.customColors
         width = style.width
         objectStyles = style.objectStyles
@@ -337,7 +341,8 @@ final class EditorModel {
         EditorStyle(
             tool: tool, color: color, noteColor: noteColor, highlightColor: highlightColor, fill: fill, width: width,
             lineDash: lineDash, customColors: customColors, shape: shape, redaction: redaction, redactionAmount: redactionAmount, spotlight: spotlight,
-            alignment: alignment, noteAlignment: noteAlignment, verticalAlignment: verticalAlignment, penLine: penLine, objectStyles: objectStyles
+            alignment: alignment, noteAlignment: noteAlignment, verticalAlignment: verticalAlignment, penLine: penLine,
+            calloutOutline: calloutOutline, objectStyles: objectStyles
         )
     }
 
@@ -363,6 +368,7 @@ final class EditorModel {
         if next.noteAlignment != noteAlignment { noteAlignment = next.noteAlignment }
         if next.verticalAlignment != verticalAlignment { verticalAlignment = next.verticalAlignment }
         if next.penLine != penLine { penLine = next.penLine }
+        if next.calloutOutline != calloutOutline { calloutOutline = next.calloutOutline }
         if next.glow != glow { glow = next.glow }
         for (slot, colour) in next.customColors where customColors[slot] != colour {
             customColors[slot] = colour
@@ -418,6 +424,15 @@ final class EditorModel {
     func setGlow(_ on: Bool) {
         var changed = palette
         changed.setGlow(on)
+        adopt(changed)
+    }
+
+    var paletteOffersCalloutOutline: Bool { palette.offersCalloutOutline }
+    var paletteCalloutOutline: RGBA? { palette.calloutOutline }
+
+    func setCalloutOutline(_ outline: RGBA?) {
+        var changed = palette
+        changed.setCalloutOutline(outline)
         adopt(changed)
     }
 
@@ -725,7 +740,7 @@ final class EditorModel {
             color: nextColor, fill: fill, noteColor: noteColor, lineWidth: lineWidth, shape: shape,
             redaction: redaction, redactionAmount: redactionAmount, spotlight: nextSpotlightStyle, alignment: alignment, noteAlignment: noteAlignment,
             verticalAlignment: verticalAlignment, lineDash: lineDash, penLine: penLine,
-            glow: glow ? startingStyle(for: .mark).shadow : nil
+            glow: glow ? startingStyle(for: .mark).shadow : nil, calloutOutline: calloutOutline
         )
     }
     var canvasMargin: CGFloat { 16 * scale }

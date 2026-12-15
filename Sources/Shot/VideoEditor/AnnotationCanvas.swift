@@ -212,6 +212,10 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         if pressedNote != nil, editing == nil, hypot(point.x - start.x, point.y - start.y) * fit < Self.dragThreshold {
             return
         }
+        if tool == .callout, draft == nil, resizeHandle == nil, pressedNote == nil,
+           hypot(point.x - start.x, point.y - start.y) * fit < Self.dragThreshold {
+            return
+        }
         defer { lastPoint = point }
         if resizeHandle != nil || pressedNote != nil {
             dragSelection(to: point, from: last)
@@ -277,7 +281,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         if model.annotationTool == .callout, let start = dragStart {
             beginField(
                 for: AnnotationDraft.callout(
-                    id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: canvasPoint(event),
+                    id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: draft == nil ? start : canvasPoint(event),
                     clickPlacesIn: CGRect(origin: .zero, size: model.project.canvasSize), style: model.draftStyle
                 ),
                 isNew: true

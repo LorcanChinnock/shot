@@ -71,6 +71,11 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     }
     private var calloutTip: CGPoint?
     public var isCallout: Bool { calloutTip != nil }
+    public var calloutOutline: RGBA? {
+        get { outlineInk }
+        set { outlineInk = kind.isNote ? newValue.flatMap { $0.a > 0 ? $0 : nil } : nil }
+    }
+    private var outlineInk: RGBA?
     private var sizeRuns: [ScaledRun]?
 
     private struct ScaledRun: Equatable, Sendable, Codable {
@@ -87,6 +92,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case id, kind, color, fill, lineWidth, bend, textAlign, textVerticalAlign, hidden, locked, objectStyle, boxRadius, crop, wrapWidth, boxHeight, sizeRuns, dash
         case noteInk = "noteTextColor"
         case calloutTip = "pointerTip"
+        case outlineInk = "calloutOutline"
         case imageRadius = "cornerRadius"
         case customName = "name"
     }
@@ -112,6 +118,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         boxHeight = kind.isText ? try container.decodeIfPresent(CGFloat.self, forKey: .boxHeight) : nil
         noteInk = kind.isNote ? try container.decodeIfPresent(RGBA.self, forKey: .noteInk) : nil
         calloutTip = kind.isNote ? (try? container.decodeIfPresent(CGPoint.self, forKey: .calloutTip)) ?? nil : nil
+        outlineInk = kind.isNote ? (try? container.decodeIfPresent(RGBA.self, forKey: .outlineInk)) ?? nil : nil
         sizeRuns = try container.decodeIfPresent([ScaledRun].self, forKey: .sizeRuns)
         if let runs = sizeRuns, runs.count < 2 || runs.contains(where: { $0.length <= 0 || !($0.scale > 0) })
             || runs.reduce(0, { $0 + $1.length }) != text?.utf16.count {
@@ -333,7 +340,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         guard case let .note(string, rect) = kind else {
             return nil
         }
-        return NoteLayout(string: string, rect: rect, fontSize: noteFontSize, color: color, textColor: noteTextColor, verticalAlignment: verticalAlignment, runs: mixedRuns)
+        return NoteLayout(
+            string: string, rect: rect, fontSize: noteFontSize, color: color, textColor: noteTextColor, verticalAlignment: verticalAlignment, runs: mixedRuns,
+            bubble: isCallout
+        )
     }
 
     public var textSize: CGFloat? {
@@ -777,7 +787,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         let resized: CGRect
         switch handle.dy {
         case -1:
-            let textHeight = NoteLayout(string: string, rect: CGRect(x: minX, y: 0, width: width, height: 0), fontSize: layout.fontSize, color: color, runs: mixedRuns).frame.height
+            let textHeight = NoteLayout(string: string, rect: CGRect(x: minX, y: 0, width: width, height: 0), fontSize: layout.fontSize, color: color, runs: mixedRuns, bubble: isCallout).frame.height
             let minY = min(point.y, frame.maxY - textHeight)
             resized = CGRect(x: minX, y: minY, width: width, height: frame.maxY - minY)
         case 1:

@@ -170,6 +170,10 @@ public struct NoteLayout {
     public let textHeight: CGFloat
     public let frame: CGRect
     public let verticalAlignment: VerticalTextAlign
+    public let isBubble: Bool
+
+    public static let paperRadiusPerFontSize: CGFloat = 0.35
+    public static let bubbleRadiusPerFontSize: CGFloat = 0.6
 
     public var textRect: CGRect { frame.insetBy(dx: padding, dy: padding) }
 
@@ -193,22 +197,23 @@ public struct NoteLayout {
 
     public init(
         string: String, rect: CGRect, fontSize: CGFloat, color: RGBA, textColor: RGBA? = nil, verticalAlignment: VerticalTextAlign = .top,
-        runs: TextRuns? = nil
+        runs: TextRuns? = nil, bubble: Bool = false
     ) {
         self.fontSize = fontSize
         self.verticalAlignment = verticalAlignment
+        isBubble = bubble
         padding = Self.padding(fontSize: fontSize)
-        cornerRadius = fontSize * 0.35
-        shadowOffset = fontSize * 0.15
-        shadowBlur = fontSize * 0.5
-        fill = color.noteFill
+        cornerRadius = fontSize * (bubble ? Self.bubbleRadiusPerFontSize : Self.paperRadiusPerFontSize)
+        shadowOffset = fontSize * (bubble ? 0.12 : 0.15)
+        shadowBlur = fontSize * (bubble ? 0.4 : 0.5)
+        fill = bubble && color.a > 0 ? color : color.noteFill
         ink = textColor ?? fill.contrastingInk
 
         let width = max(rect.width, Self.minWidth(fontSize: fontSize))
         let wrapWidth = width - padding * 2
-        let font = TextFont(size: fontSize)
+        let font = TextFont(size: fontSize, bold: bubble)
         let sizes = TextLayout.sizes(of: string, runs: runs, fontSize: fontSize)
-        let laid = TextLayout.wrapped(string, width: wrapWidth, sizes: sizes, fallback: fontSize, bold: false, color: ink)
+        let laid = TextLayout.wrapped(string, width: wrapWidth, sizes: sizes, fallback: fontSize, bold: bubble, color: ink)
         lines = laid.map(\.line)
         let metrics = CoreTextShaper.metrics(of: font)
         ascent = metrics.ascent

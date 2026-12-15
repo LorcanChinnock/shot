@@ -17,12 +17,13 @@ public enum AnnotationDraft {
         public var verticalAlignment: VerticalTextAlign
         public var penLine: PenLine
         public var glow: Shadow?
+        public var calloutOutline: RGBA?
 
         public init(
             color: RGBA, fill: RGBA?, noteColor: RGBA, lineWidth: CGFloat, shape: BoxShape,
             redaction: Redaction, redactionAmount: CGFloat, spotlight: SpotlightStyle, alignment: TextAlign, noteAlignment: TextAlign,
             verticalAlignment: VerticalTextAlign, lineDash: LineDash = .solid, penLine: PenLine = .smooth,
-            glow: Shadow? = nil
+            glow: Shadow? = nil, calloutOutline: RGBA? = nil
         ) {
             self.color = color
             self.fill = fill
@@ -38,6 +39,7 @@ public enum AnnotationDraft {
             self.verticalAlignment = verticalAlignment
             self.penLine = penLine
             self.glow = glow
+            self.calloutOutline = calloutOutline
         }
     }
 
@@ -117,6 +119,7 @@ public enum AnnotationDraft {
     public static func callout(id: UUID, pointingAt tip: CGPoint, bubbleAt point: CGPoint, clickPlacesIn canvas: CGRect? = nil, style: Style) -> Annotation {
         var callout = note(id: id, from: point, to: point, style: style)
         callout.pointerTip = tip
+        callout.calloutOutline = style.calloutOutline
         let size = callout.bounds.size, fontSize = callout.noteFontSize
         let gap = fontSize * shortPointerPerFontSize
         let drag = CGVector(dx: point.x - tip.x, dy: point.y - tip.y)

@@ -16,7 +16,7 @@ final class RunsTextField: NSTextField {
 
     init(annotation: Annotation) {
         super.init(frame: .zero)
-        bold = if case .note = annotation.kind { false } else { true }
+        bold = if case .note = annotation.kind { annotation.isCallout } else { true }
         emptySize = annotation.textSize ?? emptySize
         allowsEditingTextAttributes = true
         importsGraphics = false
