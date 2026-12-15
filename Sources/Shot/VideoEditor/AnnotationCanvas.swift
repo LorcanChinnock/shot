@@ -30,6 +30,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private var resizeStart: Annotation?
     private var pressedNote: Annotation?
     private var turning = false
+    private var pressedNoteText = false
     private var shownPaper: Annotation?
     private var field: RunsTextField?
     private var fieldIsNew = false
@@ -211,6 +212,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             }) {
                 model.selectClip(hit.id)
                 pressedNote = hit.annotation
+                pressedNoteText = hit.annotation.clickEditsText(at: point)
             } else {
                 model.selectClip(nil as UUID?)
             }
@@ -292,6 +294,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             resizeStart = nil
             pressedNote = nil
             turning = false
+            pressedNoteText = false
             needsDisplay = true
         }
         if turning {
@@ -303,7 +306,9 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         if let pressedNote {
-            beginField(for: pressedNote, isNew: false)
+            if pressedNoteText {
+                beginField(for: pressedNote, isNew: false, caretAt: event.locationInWindow)
+            }
             return
         }
         guard resizeHandle == nil else {
@@ -337,7 +342,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    private func beginField(for annotation: Annotation, isNew: Bool) {
+    private func beginField(for annotation: Annotation, isNew: Bool, caretAt click: CGPoint? = nil) {
         let field = RunsTextField(annotation: annotation)
         field.isBordered = false
         field.focusRingType = .none
@@ -366,6 +371,9 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         fieldIsNew = isNew
         layoutField()
         window?.makeFirstResponder(field)
+        if let click {
+            field.placeCaret(at: click)
+        }
         syncField()
         if !isNew {
             model.previewAnnotation(nil)

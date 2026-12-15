@@ -375,6 +375,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         let point = viewport.imagePoint(viewPoint)
         let hit = model.document.annotations.topmostIndex(at: point, tolerance: handleTolerance).map { model.document.annotations[$0] }
         hoveredImageID = hit?.imageFullRect != nil ? hit?.id : nil
+        if model.tool.placesNotes, textField == nil, !spaceHeld {
+            (hit?.clickEditsText(at: point) == true ? NSCursor.iBeam : restingCursor).set()
+        }
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -641,9 +644,16 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             beginCropDrag(at: point)
         case .note, .callout:
             pressedText = textOrNote(at: point)
-            pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
-            if let pressedText, !finishedTyping {
-                model.selectedID = pressedText.id
+            if let pressedText, case .note = pressedText.kind {
+                pressedTextWasSelected = pressedText.clickEditsText(at: point)
+                if !pressedTextWasSelected {
+                    model.selectedID = pressedText.id
+                }
+            } else {
+                pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
+                if let pressedText, !finishedTyping {
+                    model.selectedID = pressedText.id
+                }
             }
         case .counter:
             let counter = Annotation(kind: .counter(model.document.annotations.nextCounterNumber, center: point), color: model.nextColor, lineWidth: model.lineWidth)
