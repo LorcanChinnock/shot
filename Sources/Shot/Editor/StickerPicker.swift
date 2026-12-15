@@ -95,7 +95,7 @@ struct StickerPicker: View {
         case .upArrow: .up
         default: .down
         }
-        highlighted = StickerPickerGrid.moved(highlighted, direction, count: flattened.count)
+        highlighted = StickerPickerGrid.moved(highlighted, direction, sections: sections.map(\.sources.count))
     }
 
     private func placeHighlighted() {

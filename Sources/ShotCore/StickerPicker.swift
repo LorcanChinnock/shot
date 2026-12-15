@@ -85,18 +85,40 @@ public enum StickerPickerGrid {
     }
 
     public static func moved(_ index: Int?, _ move: Move, count: Int) -> Int? {
-        guard count > 0 else {
+        moved(index, move, sections: [count])
+    }
+
+    public static func moved(_ index: Int?, _ move: Move, sections: [Int]) -> Int? {
+        let rows = rows(of: sections)
+        guard let last = rows.last else {
             return nil
         }
-        guard let index, (0..<count).contains(index) else {
+        let count = last.start + last.length
+        guard let index, (0..<count).contains(index), let row = rows.firstIndex(where: { index < $0.start + $0.length }) else {
             return 0
+        }
+        let column = index - rows[row].start
+        func land(on target: Int) -> Int {
+            rows[target].start + min(column, rows[target].length - 1)
         }
         switch move {
         case .left: return max(index - 1, 0)
         case .right: return min(index + 1, count - 1)
-        case .up: return index - columns >= 0 ? index - columns : index
-        case .down: return index + columns < count ? index + columns : index
+        case .up: return row > 0 ? land(on: row - 1) : index
+        case .down: return row < rows.count - 1 ? land(on: row + 1) : index
         }
+    }
+
+    static func rows(of sections: [Int]) -> [(start: Int, length: Int)] {
+        var rows: [(start: Int, length: Int)] = []
+        var start = 0
+        for size in sections where size > 0 {
+            for offset in stride(from: 0, to: size, by: columns) {
+                rows.append((start + offset, min(columns, size - offset)))
+            }
+            start += size
+        }
+        return rows
     }
 
     public static let stagger: CGFloat = 16
