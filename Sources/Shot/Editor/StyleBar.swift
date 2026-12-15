@@ -74,13 +74,6 @@ protocol StyleBarEditing: AnyObject, Observable {
     func setStickerShadow(_ on: Bool)
 }
 
-extension StyleBarEditing {
-    var paletteSticker: StickerStyleState? { nil }
-    func setStickerColor(_ color: RGBA) {}
-    func setStickerEdge(_ on: Bool) {}
-    func setStickerShadow(_ on: Bool) {}
-}
-
 extension EditorModel: StyleBarEditing {}
 
 struct StyleBar<Model: StyleBarEditing>: View {

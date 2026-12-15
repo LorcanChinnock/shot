@@ -4,10 +4,11 @@ public enum VideoDrawTools {
     public enum Button: Hashable, Sendable {
         case tool(EditorTool)
         case addImage
+        case addSticker
         case cropVideo
     }
 
-    public static let drawing: [Button] = EditorToolbarLayout.drawingTools.map(Button.tool) + [.addImage]
+    public static let drawing: [Button] = EditorToolbarLayout.drawingTools.map(Button.tool) + [.addImage, .addSticker]
 
     public static let afterDivider: [Button] = [.cropVideo]
 

@@ -182,3 +182,31 @@ public enum StickerSearch {
         string.trimmingCharacters(in: .whitespacesAndNewlines).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 }
+
+extension Annotation {
+    public static func placing(_ sticker: Sticker, side: CGFloat, centeredAt point: CGPoint, scale: CGFloat = 1) -> Annotation? {
+        let side = max(side.rounded(), AnnotationImage.minSide)
+        guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: side)) else {
+            return nil
+        }
+        let rect = CGRect(x: (point.x - side / 2).rounded(), y: (point.y - side / 2).rounded(), width: side, height: side)
+        var annotation = Annotation(kind: .image(AnnotationImage(fallback), rect: rect), color: RGBA(0, 0, 0), lineWidth: 0)
+        annotation.sticker = sticker
+        annotation.style = Sticker.edgeStyle(side: side, scale: scale)
+        return annotation
+    }
+
+    public func tintingSticker(_ tint: RGBA?) -> Annotation? {
+        guard var sticker, sticker.takesTint, sticker.tint != tint, case let .image(_, rect) = kind else {
+            return nil
+        }
+        sticker.tint = tint
+        guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: max(rect.width, rect.height))) else {
+            return nil
+        }
+        var tinted = self
+        tinted.kind = .image(AnnotationImage(fallback), rect: rect)
+        tinted.sticker = sticker
+        return tinted
+    }
+}

@@ -62,6 +62,11 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     }
     private var stickerSource: Sticker?
     public var isSticker: Bool { sticker != nil }
+    public var withStoredPicture: Annotation {
+        var stored = self
+        stored.stickerSource = nil
+        return stored
+    }
     public var isCroppableImage: Bool { kind.isImage && !isSticker }
     public var textWidth: CGFloat? {
         get { wrapWidth }
