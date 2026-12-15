@@ -13,7 +13,8 @@ struct StylePanel: View {
         let kind = model.targetStyleKind
         let sections = StylePanelLayout.sections(
             kind: kind, windowShadow: model.targetHasWindowShadow,
-            borders: kind.map { !$0.borders(transparent: model.targetHasTransparency).isEmpty } ?? false
+            borders: kind.map { !$0.borders(transparent: model.targetHasTransparency).isEmpty } ?? false,
+            corners: model.targetTakesCorners
         )
         VStack(spacing: 0) {
             header

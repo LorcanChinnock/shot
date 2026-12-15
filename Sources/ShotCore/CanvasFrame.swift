@@ -134,7 +134,7 @@ public enum StylePanelLayout {
         case newCaptures
     }
 
-    public static func sections(kind: StyleKind?, windowShadow: Bool, borders: Bool) -> (target: [Section], canvas: [Section]) {
+    public static func sections(kind: StyleKind?, windowShadow: Bool, borders: Bool, corners: Bool = true) -> (target: [Section], canvas: [Section]) {
         let canvas: [Section] = [.background, .padding, .size]
         guard let kind else {
             return ([.noTargetNote], canvas)
@@ -143,7 +143,7 @@ public enum StylePanelLayout {
         if kind == .capture, windowShadow {
             own = [.windowShadowNote]
         } else {
-            if kind.takesCorners {
+            if kind.takesCorners, corners {
                 own.append(.corners)
             }
             own.append(.shadow)

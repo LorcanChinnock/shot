@@ -1,0 +1,280 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import ShotCore
+
+private func placedSticker(_ source: Sticker.Source = .shot(.check), side: CGFloat = 100) throws -> (doc: EditorDocument, id: UUID) {
+    var doc = EditorDocument(base: solidImage(width: 400, height: 300))
+    let id = try #require(doc.addSticker(Sticker(source), side: side, centeredAt: CGPoint(x: 200, y: 150)))
+    return (doc, id)
+}
+
+private func json(_ annotation: Annotation) throws -> [String: Any] {
+    let data = try JSONEncoder().encode(annotation)
+    return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+private func decoded(_ object: [String: Any]) throws -> Annotation {
+    try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
+}
+
+private func opaqueBox(of image: CGImage) throws -> (box: CGRect, coloured: Bool) {
+    let bitmap = try #require(Bitmap(image))
+    var minX = bitmap.width, minY = bitmap.height, maxX = -1, maxY = -1
+    var coloured = false
+    let bytes = bitmap.pixels
+    for y in 0..<bitmap.height {
+        for x in 0..<bitmap.width {
+            let offset = bytes.startIndex + y * bitmap.bytesPerRow + x * 4
+            let alpha = bytes[offset + 3]
+            guard alpha > 8 else {
+                continue
+            }
+            minX = min(minX, x)
+            maxX = max(maxX, x)
+            minY = min(minY, y)
+            maxY = max(maxY, y)
+            let channels = [bytes[offset], bytes[offset + 1], bytes[offset + 2]].map(Int.init)
+            if alpha == 255, (channels.max() ?? 0) - (channels.min() ?? 0) > 60 {
+                coloured = true
+            }
+        }
+    }
+    guard maxX >= minX else {
+        return (.null, false)
+    }
+    return (CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1), coloured)
+}
+
+@Test func aStickerIsSavedAsAnImageWithAStickerKey() throws {
+    let (doc, _) = try placedSticker(.emoji("👍"))
+    let object = try json(try #require(doc.annotations.last))
+    let kind = try #require(object["kind"] as? [String: Any])
+    #expect(kind["image"] != nil)
+    #expect(object["sticker"] != nil)
+    let back = try decoded(object)
+    #expect(back.sticker == Sticker(.emoji("👍")))
+    #expect(back == doc.annotations.last)
+}
+
+@Test func aVersionThatDoesntKnowStickersOpensOneAsAPlainImage() throws {
+    struct OlderAnnotation: Decodable {
+        let id: UUID
+        let kind: Annotation.Kind
+        let color: RGBA
+        let lineWidth: CGFloat
+        let objectStyle: ObjectStyle?
+    }
+    let (doc, id) = try placedSticker(.shot(.star))
+    let data = try JSONEncoder().encode(doc.annotations)
+    let older = try JSONDecoder().decode([OlderAnnotation].self, from: data)
+    #expect(older.map(\.id) == [id])
+    guard case let .image(image, rect) = older[0].kind else {
+        Issue.record("The sticker didn't open as an image")
+        return
+    }
+    #expect(rect.size == CGSize(width: 100, height: 100))
+    #expect(image.image.width == 200)
+    #expect(older[0].objectStyle == doc.annotations[0].style)
+
+    var withoutKey = try json(doc.annotations[0])
+    withoutKey["sticker"] = nil
+    let plain = try decoded(withoutKey)
+    #expect(plain.sticker == nil)
+    #expect(plain.kind == doc.annotations[0].kind)
+}
+
+@Test func theStickerKeyIsDroppedOnKindsThatArentImages() throws {
+    let (doc, _) = try placedSticker()
+    let stickerValue = try #require(try json(doc.annotations[0])["sticker"])
+    var arrow = try json(Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 40, y: 40)), color: RGBA(1, 0, 0), lineWidth: 4))
+    arrow["sticker"] = stickerValue
+    let decodedArrow = try decoded(arrow)
+    #expect(decodedArrow.sticker == nil)
+    #expect(try json(decodedArrow)["sticker"] == nil)
+
+    var note = Annotation(kind: .note("Hi", rect: CGRect(x: 0, y: 0, width: 80, height: 40)), color: RGBA(1, 0.8, 0), lineWidth: 4)
+    note.sticker = Sticker(.emoji("👍"))
+    #expect(note.sticker == nil)
+}
+
+@Test(arguments: ["👍", "🐛", "✅", "❓"])
+func anEmojiRendersInColourAndFillsItsSquare(_ emoji: String) throws {
+    let sticker = Sticker(.emoji(emoji))
+    #expect(StickerArt.canDraw(sticker))
+    let image = try #require(StickerArt.image(of: sticker, side: 100))
+    let (box, coloured) = try opaqueBox(of: image)
+    #expect(coloured)
+    #expect(max(box.width, box.height) >= 90)
+    #expect(box.minX >= 0 && box.minY >= 0 && box.maxX <= 100 && box.maxY <= 100)
+    #expect(abs(box.midX - 50) <= 10 && abs(box.midY - 50) <= 10)
+}
+
+@Test func anEmptyEmojiOrAStickerOfYourOwnHasNoArt() {
+    #expect(!StickerArt.canDraw(Sticker(.emoji(""))))
+    #expect(!StickerArt.canDraw(Sticker(.mine(UUID()))))
+    #expect(StickerArt.image(of: Sticker(.mine(UUID())), side: 64) == nil)
+}
+
+@Test(arguments: ShotSticker.allCases)
+func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
+    #expect(!sticker.name.isEmpty)
+    #expect(!sticker.keywords.isEmpty)
+    let ctx = try #require(CGContext.bitmap(width: 120, height: 120, format: .sRGB))
+    ctx.translateBy(x: 0, y: 120)
+    ctx.scaleBy(x: 1, y: -1)
+    #expect(StickerArt.draw(Sticker(.shot(sticker)), in: CGRect(x: 10, y: 10, width: 100, height: 100), ctx: ctx))
+    let (box, coloured) = try opaqueBox(of: try #require(ctx.makeImage()))
+    #expect(coloured)
+    #expect(box.minX >= 10 && box.minY >= 10 && box.maxX <= 110 && box.maxY <= 110)
+    #expect(max(box.width, box.height) >= 70)
+}
+
+@Test func everyCuratedEmojiHasANameAndKeywords() {
+    let curated = EmojiSticker.curated
+    #expect((36...44).contains(curated.count))
+    #expect(Set(curated.map(\.emoji)).count == curated.count)
+    for emoji in curated {
+        #expect(!emoji.name.isEmpty)
+        #expect(!emoji.keywords.isEmpty)
+    }
+    #expect(Sticker(.emoji("👍")).name == EmojiSticker.named("👍")?.name)
+    #expect(Sticker(.emoji("🦩")).name == "🦩")
+    #expect(Sticker(.shot(.lightbulb)).name == ShotSticker.lightbulb.name)
+}
+
+@Test func searchFindsStickersAndEmojiByNameAndKeyword() {
+    let thumbs = StickerSearch.results(for: "thumbs")
+    #expect(thumbs.contains(.shot(.thumbsUp)))
+    #expect(thumbs.contains(.emoji("👍")))
+    #expect(thumbs.first == .shot(.thumbsUp))
+    #expect(StickerSearch.results(for: "  THUMBS up ").contains(.emoji("👍")))
+    #expect(!StickerSearch.results(for: "thumbs up").contains(.emoji("👎")))
+    #expect(StickerSearch.results(for: "thumbsUp").contains(.shot(.thumbsUp)))
+    #expect(StickerSearch.results(for: "approve").contains(.emoji("👍")))
+    #expect(StickerSearch.results(for: "🐛") == [.emoji("🐛")])
+    #expect(StickerSearch.results(for: "zzzz").isEmpty)
+    #expect(StickerSearch.results(for: "").count == ShotSticker.allCases.count + EmojiSticker.curated.count)
+}
+
+@Test func aStickerIsPlacedAtAShareOfTheViewWithinLimits() {
+    #expect(Sticker.placementSide(visible: CGSize(width: 1000, height: 800), documentScale: 1) == 96)
+    #expect(Sticker.placementSide(visible: CGSize(width: 200, height: 200), documentScale: 1) == 48)
+    #expect(Sticker.placementSide(visible: CGSize(width: 200, height: 200), documentScale: 2) == 96)
+    #expect(Sticker.placementSide(visible: CGSize(width: 4000, height: 3000), documentScale: 2) == 320)
+    #expect(Sticker.placementSide(visible: CGSize(width: 10000, height: 10000), documentScale: 1) == 160)
+}
+
+@Test func theFallbackImageIsTwiceThePlacedSizeUpToALimit() throws {
+    #expect(Sticker.fallbackSide(forPlaced: 96) == 192)
+    #expect(Sticker.fallbackSide(forPlaced: 320) == 512)
+    let (doc, _) = try placedSticker(side: 120)
+    guard case let .image(image, rect) = doc.annotations[0].kind else {
+        Issue.record("Not an image")
+        return
+    }
+    #expect(rect == CGRect(x: 140, y: 90, width: 120, height: 120))
+    #expect(image.image.width == 240 && image.image.height == 240)
+    #expect(image.hasTransparency)
+}
+
+@Test func aPlacedStickerHasAWhiteEdgeAndASoftShadow() throws {
+    let (doc, _) = try placedSticker()
+    let style = doc.annotations[0].style
+    #expect(style.border?.kind == .outline)
+    #expect(style.border?.paint == RGBA(1, 1, 1))
+    #expect((style.border?.width ?? 0) > 0)
+    #expect(style.shadow == ShadowPreset.soft.shadow(scale: 1))
+}
+
+@Test func aStickerResizesFromItsCornersAndStaysSquare() throws {
+    var sticker = try placedSticker().doc.annotations[0]
+    #expect(sticker.handles.map(\.handle) == AnnotationHandle.corners)
+    for constrain in [false, true] {
+        var resized = sticker
+        resized.resize(.bottomRight, to: CGPoint(x: 330, y: 230), constrain: constrain)
+        #expect(resized.bounds.width == resized.bounds.height)
+        #expect(resized.bounds.origin == CGPoint(x: 150, y: 100))
+        #expect(resized.bounds.width > 100)
+    }
+    sticker.resize(.topLeft, to: CGPoint(x: 100, y: 140), fromCenter: true)
+    #expect(sticker.bounds.width == sticker.bounds.height)
+    #expect(sticker.bounds.midX == 200 && sticker.bounds.midY == 150)
+}
+
+@Test func aStickerHasNoCropBadgeOrCorners() throws {
+    var sticker = try placedSticker().doc.annotations[0]
+    sticker.imageCrop = ImageCrop(left: 0.25, top: 0, right: 0, bottom: 0)
+    sticker.cornerRadius = 12
+    #expect(sticker.imageCrop == nil)
+    #expect(sticker.cornerRadius == nil)
+    #expect(!sticker.takesCornerRadius)
+    #expect(!sticker.isCroppableImage)
+    #expect(!CanvasCropBadge.shows(on: sticker, selected: true, hovered: true))
+    let sections = StylePanelLayout.sections(kind: .image, windowShadow: false, borders: true, corners: false).target
+    #expect(!sections.contains(.corners))
+    #expect(sections.contains(.shadow))
+    #expect(StylePanelLayout.sections(kind: .image, windowShadow: false, borders: true).target.contains(.corners))
+
+    var image = Annotation(kind: .image(AnnotationImage(solidImage(width: 40, height: 20)), rect: CGRect(x: 0, y: 0, width: 40, height: 20)), color: RGBA(0, 0, 0), lineWidth: 0)
+    image.imageCrop = ImageCrop(left: 0.25, top: 0, right: 0, bottom: 0)
+    image.cornerRadius = 6
+    image.sticker = Sticker(.emoji("👍"))
+    #expect(image.imageCrop == nil && image.cornerRadius == nil)
+}
+
+@Test func recolouringRedrawsTheFallbackButKeepsTheSource() throws {
+    let placed = try placedSticker(.shot(.check))
+    var doc = placed.doc
+    let id = placed.id
+    guard case let .image(before, rect) = doc.annotations[0].kind else {
+        Issue.record("Not an image")
+        return
+    }
+    doc.setStickerTint(RGBA(1, 0.23, 0.19), of: id)
+    guard case let .image(after, sameRect) = doc.annotations[0].kind else {
+        Issue.record("Not an image")
+        return
+    }
+    #expect(after != before)
+    #expect(sameRect == rect)
+    #expect(doc.annotations[0].sticker == Sticker(.shot(.check), tint: RGBA(1, 0.23, 0.19)))
+    #expect(try pixelBytes(before.image, 100, 30) != pixelBytes(after.image, 100, 30))
+
+    doc.annotations[0].resize(.bottomRight, to: CGPoint(x: 400, y: 300))
+    guard case let .image(resized, _) = doc.annotations[0].kind else {
+        Issue.record("Not an image")
+        return
+    }
+    #expect(resized == after)
+
+    var emoji = try placedSticker(.emoji("👍"))
+    let kind = emoji.doc.annotations[0].kind
+    emoji.doc.setStickerTint(RGBA(1, 0, 0), of: emoji.id)
+    #expect(emoji.doc.annotations[0].kind == kind)
+    #expect(emoji.doc.annotations[0].sticker?.tint == nil)
+}
+
+@Test func theRendererFallsBackToTheStoredImageWhenTheSourceCantBeDrawn() throws {
+    var doc = EditorDocument(base: solidImage(width: 40, height: 40))
+    let blue = try #require(CGContext.bitmap(width: 8, height: 8, format: .sRGB))
+    blue.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
+    blue.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+    var mine = Annotation(kind: .image(AnnotationImage(try #require(blue.makeImage())), rect: CGRect(x: 10, y: 10, width: 20, height: 20)), color: RGBA(0, 0, 0), lineWidth: 0)
+    mine.sticker = Sticker(.mine(UUID()))
+    doc.annotations = [mine]
+    let flat = try #require(AnnotationRenderer.flatten(doc))
+    let middle = try pixelBytes(flat, 20, 20)
+    #expect(middle[2] > 200 && middle[0] < 60)
+}
+
+@Test func theRendererDrawsAStickerFromItsSourceAtTheSizeShown() throws {
+    var doc = EditorDocument(base: solidImage(width: 600, height: 600))
+    let id = try #require(doc.addSticker(Sticker(.shot(.check)), side: 50, centeredAt: CGPoint(x: 300, y: 300)))
+    let index = try #require(doc.annotations.firstIndex { $0.id == id })
+    doc.annotations[index].style = ObjectStyle()
+    doc.annotations[index].resize(.bottomRight, to: CGPoint(x: 575, y: 575))
+    #expect(doc.annotations[index].bounds.width == 300)
+    let shown = try #require(AnnotationRenderer.stickerPicture(Sticker(.shot(.check)), in: doc.annotations[index].bounds, ctx: try #require(CGContext.bitmap(width: 1, height: 1, format: .sRGB))))
+    #expect(shown.width >= 300)
+}

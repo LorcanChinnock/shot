@@ -604,7 +604,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             } else if event.clickCount == 2, let hit, case let .text(_, origin, _) = hit.kind {
                 model.selectedID = nil
                 beginText(at: origin, editing: hit)
-            } else if event.clickCount == 2, let hit, case .image = hit.kind, !hit.isLocked {
+            } else if event.clickCount == 2, let hit, hit.isCroppableImage, !hit.isLocked {
                 dragStart = nil
                 model.cropImage(hit.id)
             } else if let selected = model.selection, !selected.isLocked, let handle = selected.handle(at: point, tolerance: handleTolerance) {
@@ -802,7 +802,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             return nil
         }
         let hit = model.document.annotations[index]
-        guard hit.imageFullRect != nil, !hit.isLocked else {
+        guard hit.isCroppableImage, !hit.isLocked else {
             return nil
         }
         model.selectedIDs = [hit.id]
