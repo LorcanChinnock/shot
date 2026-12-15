@@ -5,7 +5,7 @@ import SwiftUI
 struct StickerPicker: View {
     let recents: [Sticker.Source]
     let place: (Sticker.Source, Bool) -> Void
-    let showAllEmoji: () -> Void
+    let showAllEmoji: (() -> Void)?
 
     @State private var query = ""
     @State private var highlighted: Int?
@@ -67,9 +67,11 @@ struct StickerPicker: View {
                     .font(Theme.caption)
                     .foregroundStyle(Theme.tertiaryText)
                 Spacer(minLength: 8)
-                Button("All Emoji…", action: showAllEmoji)
-                    .buttonStyle(ThemeButtonStyle())
-                    .themeTip("All Emoji…", detail: "Opens the macOS Character Viewer. The emoji you pick there is placed as a sticker.")
+                if let showAllEmoji {
+                    Button("All Emoji…", action: showAllEmoji)
+                        .buttonStyle(ThemeButtonStyle())
+                        .themeTip("All Emoji…", detail: "Opens the macOS Character Viewer. The emoji you pick there is placed as a sticker.")
+                }
             }
         }
         .padding(12)

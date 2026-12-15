@@ -48221,6 +48221,9 @@
         }
       }
     },
+    "Shows one of Shot's stickers or an emoji over the video, popping in at the playhead." : {
+
+    },
     "Shows the clip's whole picture again, so nothing is cropped off." : {
       "localizations" : {
         "de" : {

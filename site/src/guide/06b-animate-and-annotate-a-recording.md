@@ -10,6 +10,8 @@ group: Edit a recording
 2. Pick a tool and draw, as in the [annotation editor](#annotate-a-screenshot): arrows, shapes, text, blur and more. Text and notes can [mix sizes](#choose-colours-and-options) there too. The hand tool isn't here, and the tools have no letter keys, since the video editor uses those for splitting and playback.
 3. To add a picture, click the image button near the bottom of the column. To crop, click **Crop video** at the bottom, or press <kbd>C</kbd>; when you apply or cancel the crop, you're back on the tool you were using. See [Crop the video](#crop-the-video).
 
+To pop a ✅ or a **FIXED** badge in at the right moment, click **Sticker**, just below the image button. It opens the same picker as in the [annotation editor](#add-stickers-and-emoji): search, click to place, or <kbd>Shift</kbd>-click to place several. A sticker lands in the middle of the frame at the playhead and pops in. Change its animation in the Inspector, and its fill, **Edge** and **Shadow** in the bar at the top. The Character Viewer's **All Emoji…** is only in the annotation editor.
+
 Each annotation starts at the playhead and shows for 3 seconds. It goes on the first annotation lane that's free at that time and not locked, or else on a new lane. The lanes are under the video, named **Draw**, or **Text** when a lane holds only text. Drag an annotation along its lane to change when it shows, or drag its ends to change how long.
 
 ## Fine-tune with the Inspector

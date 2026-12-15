@@ -109,6 +109,8 @@ final class VideoEditorModel {
         didSet { UserDefaults.standard.set(cropAspect.rawValue, forKey: PreferenceKey.editorCropAspect) }
     }
     var annotationStyle = Preferences().editorStyle
+    var showsStickerPicker = false
+    @ObservationIgnored @Setting(PreferenceKey.editorRecentStickers) private var storedRecentStickers: String
     var editingText: Annotation?
     var editingSelection: Range<Int>?
     @ObservationIgnored var commitPendingText: (() -> Void)?
@@ -1950,6 +1952,11 @@ extension VideoEditorModel: StyleEditing {
         guard let kind = targetStyleKind else {
             return
         }
+        if let sticker = selectedAnnotation?.annotation, sticker.isSticker, let defaults = sticker.editorDefaultStyle(scale: scale) {
+            restyleTarget(defaults, cornerRadius: nil)
+            stylePreview = nil
+            return
+        }
         restyleTarget(kind.defaultStyle.scaled(by: scale), cornerRadius: kind.takesCorners ? kind.defaultCornerRadius * scale : nil)
         stylePreview = nil
     }
@@ -2015,7 +2022,9 @@ extension VideoEditorModel: StyleEditing {
                 annotation.cornerRadius = cornerRadius == 0 ? nil : cornerRadius
             }
             commitAnnotation(annotation, id: note.id, coalescing: key)
-            rememberStyle(annotation.style, of: kind)
+            if !annotation.isSticker {
+                rememberStyle(annotation.style, of: kind)
+            }
             refreshFrame()
         } else if let id = selectedClipID, var changed = project.setting(style: style, of: id) {
             if let cornerRadius {
@@ -2105,3 +2114,75 @@ struct LaneDropPreview {
     let drop: LaneDrop
     let result: Project
 }
+
+extension VideoEditorModel {
+    var recentStickers: [Sticker.Source] { StickerRecents.decode(storedRecentStickers) }
+
+    func openStickerPicker() {
+        guard !isExporting else {
+            return
+        }
+        commitPendingText?()
+        showsStickerPicker = true
+    }
+
+    func placeSticker(_ source: Sticker.Source, keepsPickerOpen: Bool = false) {
+        guard !isExporting else {
+            return
+        }
+        commitPendingText?()
+        guard let added = project.adding(sticker: Sticker(source), at: playhead, in: shownFrame, scale: styleScale) else {
+            Toast.error("Couldn't place that sticker")
+            return
+        }
+        storedRecentStickers = StickerRecents.adding(source, to: storedRecentStickers)
+        if isCropping {
+            applyCrop()
+        }
+        if annotationTool != .select {
+            setAnnotationTool(.select)
+        }
+        replaceProject(with: added.project)
+        selectedClipID = added.clip
+        refreshFrame()
+        if !keepsPickerOpen {
+            showsStickerPicker = false
+        }
+    }
+
+    var paletteSticker: StickerStyleState? {
+        guard let annotation = selectedAnnotation?.annotation, editingText == nil else {
+            return nil
+        }
+        return annotation.stickerStyle
+    }
+
+    func setStickerColor(_ color: RGBA) {
+        guard let note = selectedAnnotation, paletteSticker?.takesTint == true, let tinted = note.annotation.tintingSticker(Sticker.storedTint(for: color)) else {
+            return
+        }
+        commitAnnotation(tinted, id: note.id)
+        refreshFrame()
+    }
+
+    func setStickerEdge(_ on: Bool) {
+        guard let note = selectedAnnotation, paletteSticker != nil else {
+            return
+        }
+        var annotation = note.annotation
+        annotation.style = annotation.styleWithEdge(on, scale: styleScale)
+        commitAnnotation(annotation, id: note.id)
+        refreshFrame()
+    }
+
+    func setStickerShadow(_ on: Bool) {
+        guard let note = selectedAnnotation, paletteSticker?.isSticker == true else {
+            return
+        }
+        var annotation = note.annotation
+        annotation.style = annotation.styleWithShadow(on, scale: styleScale)
+        commitAnnotation(annotation, id: note.id)
+        refreshFrame()
+    }
+}
+

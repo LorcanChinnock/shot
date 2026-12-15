@@ -520,29 +520,19 @@ extension EditorDocument {
 
     @discardableResult
     public mutating func addSticker(_ sticker: Sticker, side: CGFloat, centeredAt point: CGPoint, scale: CGFloat = 1, margin: CGFloat = 0) -> UUID? {
-        let side = max(side.rounded(), AnnotationImage.minSide)
-        guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: side)) else {
+        guard let annotation = Annotation.placing(sticker, side: side, centeredAt: point, scale: scale) else {
             return nil
         }
-        let rect = CGRect(x: (point.x - side / 2).rounded(), y: (point.y - side / 2).rounded(), width: side, height: side)
-        var annotation = Annotation(kind: .image(AnnotationImage(fallback), rect: rect), color: RGBA(0, 0, 0), lineWidth: 0)
-        annotation.sticker = sticker
-        annotation.style = Sticker.edgeStyle(side: side, scale: scale)
         annotations.append(annotation)
         grow(toFit: annotation, margin: margin)
         return annotation.id
     }
 
     public mutating func setStickerTint(_ tint: RGBA?, of id: UUID) {
-        guard let index = annotations.firstIndex(where: { $0.id == id }), var sticker = annotations[index].sticker, sticker.takesTint,
-              sticker.tint != tint, !annotations[index].isLocked, case let .image(_, rect) = annotations[index].kind else {
+        guard let index = annotations.firstIndex(where: { $0.id == id }), !annotations[index].isLocked,
+              let tinted = annotations[index].tintingSticker(tint) else {
             return
         }
-        sticker.tint = tint
-        guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: max(rect.width, rect.height))) else {
-            return
-        }
-        annotations[index].kind = .image(AnnotationImage(fallback), rect: rect)
-        annotations[index].sticker = sticker
+        annotations[index] = tinted
     }
 }

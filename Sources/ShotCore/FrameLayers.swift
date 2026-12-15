@@ -37,7 +37,7 @@ enum FrameLayers {
         var run: [AnnotationFrame.Item] = []
         func item(_ clip: AnnotationClip) -> AnnotationFrame.Item {
             let state = clip.rendered(atTimeline: time)
-            return AnnotationFrame.Item(annotation: state.annotation, rotation: state.rotation, opacity: state.opacity)
+            return AnnotationFrame.Item(annotation: state.annotation.withStoredPicture, rotation: state.rotation, opacity: state.opacity)
         }
         func flush() {
             if !run.isEmpty {

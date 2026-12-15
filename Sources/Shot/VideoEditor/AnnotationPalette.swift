@@ -11,7 +11,8 @@ struct VideoStyleBar: View {
             return nil
         }
         return StyleBarContent.content(
-            showsStyle: model.showsStyle, tool: tool, showsRedaction: model.paletteRedaction != nil, showsSpotlight: model.paletteSpotlight != nil
+            showsStyle: model.showsStyle, tool: tool, showsRedaction: model.paletteRedaction != nil, showsSpotlight: model.paletteSpotlight != nil,
+            showsSticker: model.paletteSticker != nil
         )
     }
 
@@ -90,6 +91,19 @@ struct DrawToolColumn: View {
                     pickImage()
                 } label: {
                     icon("photo.badge.plus")
+                }
+            case .addSticker:
+                Tile(selected: model.showsStickerPicker, tool: true, help: "Sticker", key: key, detail: "Shows one of Shot's stickers or an emoji over the video, popping in at the playhead.") {
+                    if model.showsStickerPicker {
+                        model.showsStickerPicker = false
+                    } else {
+                        model.openStickerPicker()
+                    }
+                } label: {
+                    icon("face.smiling")
+                }
+                .popover(isPresented: $model.showsStickerPicker, arrowEdge: .trailing) {
+                    StickerPicker(recents: model.recentStickers, place: { model.placeSticker($0, keepsPickerOpen: $1) }, showAllEmoji: nil)
                 }
             case .cropVideo:
                 Tile(selected: selected, tool: true, help: "Crop video", key: key, detail: "Crops the selected clip's picture, or the whole frame when nothing is selected.") {
