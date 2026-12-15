@@ -55,7 +55,7 @@ private func emptyLibrary() throws -> StickerLibrary {
     #expect(trimmed.width == 40 && trimmed.height == 40)
     let big = try #require(StickerLibrary.prepared(twoTone(width: 2000, height: 1000)))
     #expect(big.width == StickerLibrary.maxSide && big.height == StickerLibrary.maxSide)
-    #expect(StickerLibrary.prepared(padded(side: 20, box: .zero)) == nil)
+    #expect(try StickerLibrary.prepared(padded(side: 20, box: .zero)) == nil)
 }
 
 @Test func aBlankPictureIsntAdded() throws {
