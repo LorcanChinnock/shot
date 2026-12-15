@@ -128,7 +128,7 @@ What you've just drawn stays selected, so you can fix its colour, width or fill 
 - **Bend** an arrow or line by dragging its middle handle.
 - **Aim a callout** by dragging the round handle at its tip. Dragging the bubble leaves the tip where it is, so it still points at the right thing. The arrow keys move both.
 - **Round the corners** of a shape with the small round handles inside them, up to a pill on a rectangle.
-- **Edit text** in a text box, sticky note or callout by double-clicking it.
+- **Edit text** in a text box, sticky note or callout by double-clicking it. With the Sticky note or Callout tool, one click on the words is enough. Click the rest of the note or bubble, such as its edge or pointer, to select it and change its colour, outline or size.
 - **Delete** it with <kbd>Delete</kbd>. <kbd>Esc</kbd> deselects.
 - **Copy, paste and duplicate** it with <kbd>⌘C</kbd>, <kbd>⌘V</kbd> and <kbd>⌘D</kbd>, even into another editor window.
 
