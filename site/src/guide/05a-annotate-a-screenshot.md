@@ -80,7 +80,16 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 
 A sticker is a picture, so it keeps its shape: corners stretch it evenly. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
 
-## Hide private details (blur)
+### Your own stickers
+
+Keep a logo, an avatar or a product shot as a sticker, so it's one click away in every screenshot:
+
+- Right-click a placed image, on the canvas or in the layers, and choose **Save as Sticker**.
+- Or click **Add from File…** in the picker and pick a picture. It's kept and placed.
+
+Your stickers appear under **Yours** in the picker, newest first, once you've saved one. Shot trims see-through margins and keeps each one as a PNG in its own folder, `~/Library/Application Support/dev.lorcan.Shot/Stickers`. To take one out, right-click it in the picker and choose **Remove**. A screenshot that already uses it keeps showing it.
+
+
 
 To hide an email address, a name, a card number or anything else you don't want to share:
 

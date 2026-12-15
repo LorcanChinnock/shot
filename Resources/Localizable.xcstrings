@@ -3918,6 +3918,9 @@
         }
       }
     },
+    "Add from File…" : {
+
+    },
     "Add media" : {
       "localizations" : {
         "de" : {
@@ -8114,6 +8117,9 @@
         }
       }
     },
+    "Can't use %@ as a sticker: it isn't an image Shot can read" : {
+
+    },
     "Can't write this kind of video" : {
       "localizations" : {
         "de" : {
@@ -9577,6 +9583,9 @@
           }
         }
       }
+    },
+    "Choose a picture to keep as a sticker" : {
+
     },
     "Choose an image to show over the video" : {
       "localizations" : {
@@ -14777,6 +14786,9 @@
           }
         }
       }
+    },
+    "Couldn't save that as a sticker" : {
+
     },
     "Couldn't save the caption file: %@" : {
       "localizations" : {
@@ -26265,6 +26277,9 @@
           }
         }
       }
+    },
+    "Keeps a picture, such as a logo or an avatar, in Yours, and places it." : {
+
     },
     "Keeps what's inside the crop. Picking another tool, Copy or Save does too, and Undo takes it back." : {
       "localizations" : {
@@ -39598,6 +39613,9 @@
         }
       }
     },
+    "Remove" : {
+
+    },
     "Remove %@ keyframe" : {
       "localizations" : {
         "de" : {
@@ -41832,6 +41850,9 @@
         }
       }
     },
+    "Save as Sticker" : {
+
+    },
     "Save caption file" : {
       "localizations" : {
         "de" : {
@@ -42727,6 +42748,9 @@
           }
         }
       }
+    },
+    "Saved to your stickers" : {
+
     },
     "Saved, but couldn't reload it: %@" : {
       "localizations" : {
@@ -57599,6 +57623,9 @@
           }
         }
       }
+    },
+    "YOURS" : {
+
     },
     "Yellow" : {
       "localizations" : {

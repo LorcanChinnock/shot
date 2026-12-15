@@ -845,6 +845,14 @@ final class EditorModel {
         tool = .crop
     }
 
+    func saveAsSticker(_ id: UUID) {
+        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.isCroppableImage,
+              case let .image(image, _) = annotation.kind else {
+            return
+        }
+        _ = StickerShelf.shared.save(image.cropped(annotation.imageCrop))
+    }
+
     func resetImageCrop(_ id: UUID) {
         if cropImageID == id {
             cancelCrop()

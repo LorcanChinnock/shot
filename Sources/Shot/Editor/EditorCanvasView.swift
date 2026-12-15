@@ -832,7 +832,18 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             reset.representedObject = hit.id
             menu.addItem(reset)
         }
+        menu.addItem(.separator())
+        let save = NSMenuItem(title: String(localized: "Save as Sticker"), action: #selector(saveAsStickerFromMenu(_:)), keyEquivalent: "")
+        save.target = self
+        save.representedObject = hit.id
+        menu.addItem(save)
         return menu
+    }
+
+    @objc private func saveAsStickerFromMenu(_ item: NSMenuItem) {
+        if let id = item.representedObject as? UUID {
+            model.saveAsSticker(id)
+        }
     }
 
     @objc private func cropImageFromMenu(_ item: NSMenuItem) {
