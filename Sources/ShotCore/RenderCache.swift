@@ -113,7 +113,7 @@ struct SampledImage: Equatable, Sendable {
 
 enum ShadowCaster: Equatable, Sendable {
     case annotation(Annotation)
-    case image(SampledImage, rect: CGRect, cornerRadius: CGFloat, style: ObjectStyle)
+    case image(SampledImage, rect: CGRect, cornerRadius: CGFloat, style: ObjectStyle, turn: CGFloat)
 
     func relative(to origin: CGPoint) -> ShadowCaster {
         func snap(_ point: CGPoint) -> CGPoint {
@@ -123,8 +123,8 @@ enum ShadowCaster: Equatable, Sendable {
         case var .annotation(annotation):
             annotation.movePositions(snap)
             return .annotation(annotation)
-        case let .image(image, rect, cornerRadius, style):
-            return .image(image, rect: CGRect(origin: snap(rect.origin), size: rect.size), cornerRadius: cornerRadius, style: style)
+        case let .image(image, rect, cornerRadius, style, turn):
+            return .image(image, rect: CGRect(origin: snap(rect.origin), size: rect.size), cornerRadius: cornerRadius, style: style, turn: turn)
         }
     }
 }

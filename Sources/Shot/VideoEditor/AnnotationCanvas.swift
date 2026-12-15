@@ -171,7 +171,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 model.selectClip(hit.id)
                 beginField(for: hit.annotation, isNew: false)
                 dragStart = nil
-            } else if let clip = selected, let handle = clip.annotation.handle(at: point, tolerance: tolerance) {
+            } else if let clip = selected, let handle = clip.annotation.handle(at: point, tolerance: tolerance), handle != .turn {
                 resizeHandle = handle
                 resizeStart = clip.annotation
             } else if let hit {

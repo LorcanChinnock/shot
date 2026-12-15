@@ -62,6 +62,15 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     }
     private var stickerSource: Sticker?
     public var isSticker: Bool { sticker != nil }
+    public var turn: CGFloat {
+        get { kind.isImage ? angle ?? 0 : 0 }
+        set {
+            let wrapped = remainder(newValue, 2 * .pi)
+            angle = kind.isImage && abs(wrapped) > Self.straightTurn ? wrapped : nil
+        }
+    }
+    private var angle: CGFloat?
+    static let straightTurn: CGFloat = 1e-4
     public var withStoredPicture: Annotation {
         var stored = self
         stored.stickerSource = nil
@@ -114,6 +123,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case stickerSource = "sticker"
         case imageRadius = "cornerRadius"
         case customName = "name"
+        case angle = "turn"
     }
 
     public init(from decoder: Decoder) throws {
@@ -139,6 +149,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         calloutTip = kind.isNote ? (try? container.decodeIfPresent(CGPoint.self, forKey: .calloutTip)) ?? nil : nil
         outlineInk = kind.isNote ? (try? container.decodeIfPresent(RGBA.self, forKey: .outlineInk)) ?? nil : nil
         stickerSource = kind.isImage ? (try? container.decodeIfPresent(Sticker.self, forKey: .stickerSource)) ?? nil : nil
+        angle = kind.isImage ? (try? container.decodeIfPresent(CGFloat.self, forKey: .angle)) ?? nil : nil
         if stickerSource != nil {
             crop = nil
             imageRadius = nil
@@ -451,9 +462,9 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
 
     public var paintedBounds: CGRect {
         guard styleKind != nil else {
-            return plainPaintedBounds()
+            return plainPaintedBounds().turnedBox(by: turn)
         }
-        return style.paintedRect(around: plainPaintedBounds())
+        return style.paintedRect(around: plainPaintedBounds(), turn: turn)
     }
 
     static let textBoxPadding = (horizontal: 0.4, vertical: 0.2)
@@ -515,8 +526,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             return (textBox ?? bounds).insetBy(dx: -tolerance, dy: -tolerance).contains(point)
         case .note:
             return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point) || hitsPointer(point, tolerance: tolerance)
-        case .highlight, .pixelate, .blur, .spotlight, .image:
+        case .highlight, .pixelate, .blur, .spotlight:
             return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point)
+        case .image:
+            return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(unturned(point))
         case let .counter(_, center):
             return hypot(point.x - center.x, point.y - center.y) <= counterRadius + tolerance
         case let .freehand(points):
@@ -617,7 +630,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             let frame = bounds
             return AnnotationHandle.box.map { ($0, $0.point(in: frame)) } + (pointerTip.map { [(.tip, $0)] } ?? [])
         case let .image(_, rect):
-            return AnnotationHandle.corners.map { ($0, $0.point(in: rect)) }
+            return AnnotationHandle.corners.map { ($0, $0.point(in: rect).turned(around: rect.centre, by: turn)) }
         case .text, .counter:
             return []
         }
@@ -663,11 +676,12 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         func isGrabbable(_ handle: AnnotationHandle, at handlePoint: CGPoint) -> Bool {
             switch handle {
             case .mid: bendable
-            case .tip: true
+            case .tip, .turn: true
             default: distance(handlePoint) < centre
             }
         }
-        return (handles + radiusHandles(tolerance: tolerance))
+        let turnKnob = turnStem(tolerance: tolerance).map { [(handle: AnnotationHandle.turn, point: $0.to)] } ?? []
+        return (handles + radiusHandles(tolerance: tolerance) + turnKnob)
             .filter { abs(point.x - $0.point.x) <= tolerance && abs(point.y - $0.point.y) <= tolerance && isGrabbable($0.handle, at: $0.point) }
             .min { distance($0.point) < distance($1.point) }?
             .handle
@@ -683,6 +697,12 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         }
         if handle == .tip {
             pointerTip = pointerTip == nil ? nil : point
+            return
+        }
+        if handle == .turn {
+            if takesTurn {
+                turn(towards: point, snaps: constrain)
+            }
             return
         }
         func corners(_ rect: CGRect) -> (min: CGPoint, max: CGPoint) {
@@ -728,8 +748,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             let (min, max) = corners(rect)
             kind = .marker(Freehand.scaled(points, from: rect, min: min, max: max))
         case let (.image(image, rect), _):
-            let resized = Self.resizedImageRect(rect, handle: handle, to: point, free: constrain && !isSticker, fromCenter: fromCenter)
-            kind = .image(image, rect: isSticker ? Self.squared(resized, handle: handle, fromCenter: fromCenter) : resized)
+            let local = unturned(point)
+            let resized = Self.resizedImageRect(rect, handle: handle, to: local, free: constrain && !isSticker, fromCenter: fromCenter)
+            let shaped = isSticker ? Self.squared(resized, handle: handle, fromCenter: fromCenter) : resized
+            kind = .image(image, rect: reanchored(shaped, from: rect, handle: handle, fromCenter: fromCenter))
         }
     }
 
@@ -903,6 +925,7 @@ public enum AnnotationHandle: Hashable, Sendable {
     case start, end
     case mid
     case tip
+    case turn
     case radius(Int)
 
     public static let box: [AnnotationHandle] = [.topLeft, .topRight, .bottomRight, .bottomLeft, .top, .right, .bottom, .left]
@@ -920,7 +943,7 @@ public enum AnnotationHandle: Hashable, Sendable {
         case .left: .right
         case .start: .end
         case .end: .start
-        case .mid, .tip, .radius: self
+        case .mid, .tip, .turn, .radius: self
         }
     }
 
