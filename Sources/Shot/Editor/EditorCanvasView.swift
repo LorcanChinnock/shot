@@ -264,8 +264,17 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             SelectionStyle.outline(viewRect(other.bounds.insetBy(dx: -other.lineWidth, dy: -other.lineWidth).union(other.paintedBounds)))
         }
         if selectionShowsHandles(hoveredAt: hoverPoint), let selected = model.selection, selected.id != editingText?.id {
-            SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
+            if selected.isTurned {
+                SelectionStyle.outline(through: selected.turnedCorners.map { viewRect(CGRect(origin: $0, size: .zero)).origin })
+            } else {
+                SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
+            }
             if editingText == nil, !selected.isLocked {
+                if let stem = selected.turnStem(tolerance: handleTolerance) {
+                    SelectionStyle.stem(
+                        from: viewRect(CGRect(origin: stem.from, size: .zero)).origin, to: viewRect(CGRect(origin: stem.to, size: .zero)).origin
+                    )
+                }
                 for handle in selected.handles {
                     SelectionStyle.handle(at: viewRect(CGRect(origin: handle.point, size: .zero)).origin, round: handle.handle == .tip)
                 }
@@ -1141,7 +1150,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             model.isCanvasDragging = dragging
         }
         let mark = (editingPaper ?? editedText ?? model.selection).flatMap { annotation -> CGRect? in
-            let bounds = annotation.boundsWithPointer
+            let bounds = annotation.handleReach(tolerance: handleTolerance)
             guard !bounds.isNull else {
                 return nil
             }

@@ -78,7 +78,7 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 - Drag a sticker from the picker onto the screenshot to put it exactly there.
 - **All Emoji…** opens the macOS Character Viewer. The emoji you pick there is placed as a sticker. With nothing selected, you can also type an emoji with <kbd>Fn</kbd>/<kbd>🌐</kbd>-<kbd>E</kbd> and it's placed the same way.
 
-A sticker is a picture, so it keeps its shape: corners stretch it evenly. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
+A sticker is a picture, so it keeps its shape: corners stretch it evenly. To tilt one, drag the round handle above it; hold <kbd>Shift</kbd> to turn in 15° steps. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
 
 ### Your own stickers
 
