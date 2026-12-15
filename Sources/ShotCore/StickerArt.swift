@@ -13,8 +13,17 @@ public enum StickerArt {
         switch sticker.source {
         case let .emoji(emoji): emojiBounds(of: emoji) != nil
         case .shot: true
-        case .mine: false
+        case let .mine(id): library?.image(for: id) != nil
         }
+    }
+
+    public static var library: StickerLibrary? {
+        get { activeLibrary.withLock { $0 } }
+        set { activeLibrary.withLock { $0 = newValue } }
+    }
+
+    static func forget(_ source: Sticker.Source) {
+        rendered.withLock { entries in entries.removeAll { $0.sticker.source == source } }
     }
 
     @discardableResult
@@ -30,9 +39,24 @@ public enum StickerArt {
         case let .shot(shot):
             drawShot(shot, fill: sticker.tint ?? accent, in: square, ctx: ctx)
             return true
-        case .mine:
-            return false
+        case let .mine(id):
+            guard let image = library?.image(for: id) else {
+                return false
+            }
+            drawPicture(image, in: square, ctx: ctx)
+            return true
         }
+    }
+
+    private static func drawPicture(_ image: CGImage, in square: CGRect, ctx: CGContext) {
+        let fit = min(square.width / CGFloat(image.width), square.height / CGFloat(image.height))
+        let size = CGSize(width: CGFloat(image.width) * fit, height: CGFloat(image.height) * fit)
+        let rect = CGRect(x: square.midX - size.width / 2, y: square.midY - size.height / 2, width: size.width, height: size.height)
+        ctx.saveGState()
+        ctx.translateBy(x: 0, y: rect.minY + rect.maxY)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(image, in: rect)
+        ctx.restoreGState()
     }
 
     public static func image(of sticker: Sticker, side: Int) -> CGImage? {
@@ -68,6 +92,7 @@ public enum StickerArt {
     }
 
     private static let maxRendered = 24
+    private static let activeLibrary = Mutex<StickerLibrary?>(nil)
     private static let rendered = Mutex<[(sticker: Sticker, side: Int, image: CGImage)]>([])
     private static let measured = Mutex<[String: CGRect?]>([:])
     private static let probeSize: CGFloat = 100

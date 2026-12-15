@@ -6,6 +6,7 @@ struct StickerPicker: View {
     let recents: [Sticker.Source]
     let place: (Sticker.Source, Bool) -> Void
     let showAllEmoji: (() -> Void)?
+    var shelf = StickerShelf.shared
 
     @State private var query = ""
     @State private var highlighted: Int?
@@ -19,8 +20,12 @@ struct StickerPicker: View {
             return [StickerSection(title: "RESULTS", sources: StickerSearch.results(for: query))]
         }
         var sections: [StickerSection] = []
+        let recents = shelf.shown(self.recents)
         if !recents.isEmpty {
             sections.append(StickerSection(title: "RECENT", sources: recents))
+        }
+        if !shelf.yours.isEmpty {
+            sections.append(StickerSection(title: "YOURS", sources: shelf.yourSources))
         }
         sections.append(StickerSection(title: "SHOT", sources: Self.shot))
         sections.append(StickerSection(title: "EMOJI", sources: Self.emoji))
@@ -62,17 +67,20 @@ struct StickerPicker: View {
             }
             .frame(width: StickerPickerGrid.tile * CGFloat(StickerPickerGrid.columns) + 14, height: 300)
             Divider().overlay(Theme.separator)
-            HStack {
-                Text("Shift-click to place several")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.tertiaryText)
-                Spacer(minLength: 8)
+            HStack(spacing: 8) {
+                Button("Add from File…", action: addFromFile)
+                    .buttonStyle(ThemeButtonStyle())
+                    .themeTip("Add from File…", detail: "Keeps a picture, such as a logo or an avatar, in Yours, and places it.")
+                Spacer(minLength: 0)
                 if let showAllEmoji {
                     Button("All Emoji…", action: showAllEmoji)
                         .buttonStyle(ThemeButtonStyle())
                         .themeTip("All Emoji…", detail: "Opens the macOS Character Viewer. The emoji you pick there is placed as a sticker.")
                 }
             }
+            Text("Shift-click to place several")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.tertiaryText)
         }
         .padding(12)
         .onAppear { searching = true }
@@ -86,7 +94,21 @@ struct StickerPicker: View {
                     place(source, shift)
                 }
                 .equatable()
+                .contextMenu {
+                    if case let .mine(id) = source {
+                        Button("Remove") {
+                            highlighted = nil
+                            shelf.remove(id)
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    private func addFromFile() {
+        if let id = shelf.addFromFile() {
+            place(.mine(id), false)
         }
     }
 
