@@ -89,7 +89,7 @@ Keep a logo, an avatar or a product shot as a sticker, so it's one click away in
 
 Your stickers appear under **Yours** in the picker, newest first, once you've saved one. Shot trims see-through margins and keeps each one as a PNG in its own folder, `~/Library/Application Support/dev.lorcan.Shot/Stickers`. To take one out, right-click it in the picker and choose **Remove**. A screenshot that already uses it keeps showing it.
 
-
+## Hide private details (blur)
 
 To hide an email address, a name, a card number or anything else you don't want to share:
 
