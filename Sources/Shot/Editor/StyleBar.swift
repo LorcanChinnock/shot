@@ -65,6 +65,17 @@ protocol StyleBarEditing: AnyObject, Observable {
     var canResetToolOptions: Bool { get }
     func resetToolOptions()
     func setDraggingStyle(_ dragging: Bool)
+    var paletteSticker: StickerStyleState? { get }
+    func setStickerColor(_ color: RGBA)
+    func setStickerEdge(_ on: Bool)
+    func setStickerShadow(_ on: Bool)
+}
+
+extension StyleBarEditing {
+    var paletteSticker: StickerStyleState? { nil }
+    func setStickerColor(_ color: RGBA) {}
+    func setStickerEdge(_ on: Bool) {}
+    func setStickerShadow(_ on: Bool) {}
 }
 
 extension EditorModel: StyleBarEditing {}
@@ -82,6 +93,7 @@ struct StyleBar<Model: StyleBarEditing>: View {
             case .colorAndWidth: colorAndWidth
             case .redaction: redaction
             case .spotlight: spotlight
+            case .sticker: sticker
             }
         }
         .padding(.vertical, 5)
@@ -216,6 +228,26 @@ struct StyleBar<Model: StyleBarEditing>: View {
             StyleBarDivider()
             slider("Soft edge", value: spotlight.softEdge, range: 0...1, default: SpotlightStyle.defaultSoftEdge, set: model.setSpotlightSoftEdge)
                 .themeTip("Soft edge", detail: "Fades the spotlight into the dim.")
+        }
+    }
+
+    @ViewBuilder private var sticker: some View {
+        if let sticker = model.paletteSticker {
+            if sticker.takesTint {
+                HStack(spacing: 8) {
+                    ForEach(StyleBarSwatches.stickers, id: \.name) { preset in
+                        StyleBarSwatch(color: preset.color, name: preset.name, selected: sticker.shownColor == preset.color) {
+                            model.setStickerColor(preset.color)
+                        }
+                    }
+                }
+                .frame(height: 24)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("Fill"))
+                StyleBarDivider()
+            }
+            StyleBarChip(title: "Edge", detail: "A white edge that follows the sticker's shape.", isOn: sticker.edge, set: model.setStickerEdge)
+            StyleBarChip(title: "Shadow", detail: "A soft shadow under the sticker.", isOn: sticker.shadow, set: model.setStickerShadow)
         }
     }
 
@@ -481,6 +513,31 @@ private struct StyleBarGlyph: View {
 
     static func color(selected: Bool) -> ContrastAware {
         selected ? ContrastAware(standard: Theme.ink, increased: Theme.ink) : ContrastAware(standard: Theme.ink.opacity(0.85), increased: Theme.ink)
+    }
+}
+
+private struct StyleBarChip: View {
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
+    let isOn: Bool
+    let set: (Bool) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { isOn }, set: set)) {
+            Text(title)
+        }
+        .toggleStyle(GlyphToggleStyle { on in
+            ZStack {
+                Text(title).font(Theme.small).hidden()
+                Text(title)
+                    .font(on ? Theme.small : .scaled(12))
+                    .foregroundStyle(on ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink)))
+            }
+            .padding(.horizontal, 8)
+        })
+        .labelsHidden()
+        .frame(height: 24)
+        .themeTip(title, detail: detail)
     }
 }
 

@@ -40,10 +40,11 @@ public struct Sticker: Equatable, Hashable, Sendable, Codable {
     }
 
     public static func edgeStyle(side: CGFloat, scale: CGFloat) -> ObjectStyle {
-        ObjectStyle(
-            shadow: ShadowPreset.soft.shadow(scale: scale),
-            border: Border(kind: .outline, lineWidth: max(2, (side / 24).rounded()), color: RGBA(1, 1, 1))
-        )
+        ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: scale), border: edgeBorder(side: side))
+    }
+
+    public static func edgeBorder(side: CGFloat) -> Border {
+        Border(kind: .outline, lineWidth: max(2, (side / 24).rounded()), color: RGBA(1, 1, 1))
     }
 
     public static func fallbackSide(forPlaced side: CGFloat) -> Int {

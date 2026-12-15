@@ -8,6 +8,12 @@ public enum EditorToolbarLayout {
 
     public static var groupedTools: [EditorTool] { drawingTools + afterDivider }
 
+    public static let stickerKey: Character = "e"
+
+    public static func opensStickers(_ characters: String?) -> Bool {
+        characters?.lowercased() == String(stickerKey)
+    }
+
     public static func selectedButton(for tool: EditorTool) -> EditorTool? {
         groupedTools.contains(tool) ? tool : nil
     }

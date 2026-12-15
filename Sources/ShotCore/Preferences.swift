@@ -70,6 +70,7 @@ public enum PreferenceKey {
     public static let captureSubfolder = "captureSubfolder"
     public static let galleryShowsSidebar = "galleryShowsSidebar"
     public static let galleryFolderSidebarWidth = "galleryFolderSidebarWidth"
+    public static let editorRecentStickers = "editorRecentStickers"
     public static let appSidebarWidth = "appSidebarWidth"
     public static let textSize = "textSize"
     public static let appearance = "appearance"
@@ -164,6 +165,7 @@ public struct Preferences {
             PreferenceKey.captureSubfolder: "",
             PreferenceKey.galleryShowsSidebar: true,
             PreferenceKey.galleryFolderSidebarWidth: 220.0,
+            PreferenceKey.editorRecentStickers: "",
             PreferenceKey.appSidebarWidth: 228.0,
         ]
         for action in ShotAction.allCases {

@@ -5,8 +5,9 @@ public enum StyleBarContent: Equatable, Sendable {
     case colorAndWidth
     case redaction
     case spotlight
+    case sticker
 
-    public static func content(showsStyle: Bool, tool: EditorTool, showsRedaction: Bool, showsSpotlight: Bool) -> StyleBarContent? {
+    public static func content(showsStyle: Bool, tool: EditorTool, showsRedaction: Bool, showsSpotlight: Bool, showsSticker: Bool = false) -> StyleBarContent? {
         if tool == .crop {
             return nil
         }
@@ -18,6 +19,9 @@ public enum StyleBarContent: Equatable, Sendable {
         }
         if showsSpotlight {
             return .spotlight
+        }
+        if showsSticker {
+            return .sticker
         }
         return nil
     }

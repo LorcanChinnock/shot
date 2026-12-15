@@ -106,6 +106,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 | <kbd>⌘D</kbd> | Duplicate the selection. |
 | <kbd>⌥⌘C</kbd> / <kbd>⌥⌘V</kbd> | Copy / paste a style. |
 | <kbd>⇧⌘I</kbd> | Add an image: a recent capture or a file. |
+| <kbd>E</kbd> | Open the sticker picker. Type to search, then <kbd>Return</kbd> places the highlighted sticker. |
 | <kbd>⌘L</kbd> | Show or hide the layers. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> in the layers | Select the layer above or below, and pick its tool. The Frame row, at the top while the image has a crop, takes up the crop tool. |
 | <kbd>Return</kbd> in the layers | Rename the selected layer, or on the Frame row, hand the keys to the crop. |

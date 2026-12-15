@@ -52,8 +52,16 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     init(model: EditorModel) {
         self.model = model
         super.init(frame: .zero)
-        registerForDraggedTypes([NSPasteboard.PasteboardType.fileURL] + NSImage.imageTypes.map { NSPasteboard.PasteboardType($0) })
+        registerForDraggedTypes([NSPasteboard.PasteboardType.fileURL, .shotSticker] + NSImage.imageTypes.map { NSPasteboard.PasteboardType($0) })
         model.commitPendingText = { [weak self] in self?.commitText() }
+        model.visibleImageRect = { [weak self] in self?.visibleImageRect }
+        model.showCharacterPalette = { [weak self] in
+            guard let self else {
+                return
+            }
+            window?.makeFirstResponder(self)
+            NSApp.orderFrontCharacterPalette(self)
+        }
         observe()
     }
 
@@ -835,10 +843,33 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        Clipboard.hasImages(on: sender.draggingPasteboard) ? .copy : []
+        draggedSticker(sender) != nil || Clipboard.hasImages(on: sender.draggingPasteboard) ? .copy : []
+    }
+
+    private func draggedSticker(_ sender: NSDraggingInfo) -> Sticker.Source? {
+        let pasteboard = sender.draggingPasteboard
+        let token = pasteboard.string(forType: .shotSticker) ?? pasteboard.data(forType: .shotSticker).flatMap { String(data: $0, encoding: .utf8) }
+        return token.flatMap(Sticker.Source.init(token:))
+    }
+
+    private var visibleImageRect: CGRect? {
+        let top = styleBarTop, foot = model.tool == .crop ? 0 : model.canvasFootHeight
+        let shown = CGRect(x: 0, y: top, width: bounds.width, height: max(1, bounds.height - top - foot))
+        let viewport = viewport
+        let corner = viewport.imagePoint(shown.origin), far = viewport.imagePoint(CGPoint(x: shown.maxX, y: shown.maxY))
+        let visible = Geometry.normalized(from: corner, to: far).intersection(canvasRect)
+        return visible.isNull || visible.isEmpty ? nil : visible
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let sticker = draggedSticker(sender) {
+            if textField != nil {
+                commitText()
+            }
+            model.placeSticker(sticker, at: viewport.imagePoint(convert(sender.draggingLocation, from: nil)))
+            window?.makeFirstResponder(self)
+            return true
+        }
         let images = Clipboard.images(on: sender.draggingPasteboard)
         guard !images.isEmpty else {
             return false
@@ -903,6 +934,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option])
         if modifiers.isEmpty, model.selectedID != nil, let key = event.key, let direction = Self.nudgeDirections[key] {
             model.nudgeSelection(direction, large: event.modifierFlags.contains(.shift), repeated: event.isARepeat)
+            return
+        }
+        if modifiers.isEmpty, EditorToolbarLayout.opensStickers(event.charactersIgnoringModifiers) {
+            model.openStickerPicker()
             return
         }
         if modifiers.isEmpty, let tool = event.charactersIgnoringModifiers.flatMap(EditorTool.init(key:)) {
@@ -1295,6 +1330,40 @@ extension NSView {
         NSBezierPath(roundedRect: chip, xRadius: 4, yRadius: 4).fill()
         text.draw(at: CGPoint(x: chip.minX + 6, y: chip.minY + 3))
     }
+}
+
+extension NSPasteboard.PasteboardType {
+    static let shotSticker = NSPasteboard.PasteboardType("dev.lorcan.shot.sticker")
+}
+
+extension EditorCanvasView: @preconcurrency NSTextInputClient {
+    func insertText(_ string: Any, replacementRange: NSRange) {
+        let text = (string as? NSAttributedString)?.string ?? string as? String ?? ""
+        guard textField == nil, let sticker = Sticker.Source.emoji(typed: text) else {
+            return
+        }
+        model.placeSticker(sticker)
+    }
+
+    func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {}
+
+    func unmarkText() {}
+
+    func selectedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
+
+    func markedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
+
+    func hasMarkedText() -> Bool { false }
+
+    func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?) -> NSAttributedString? { nil }
+
+    func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+
+    func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+        window?.convertToScreen(convert(bounds, to: nil)) ?? .zero
+    }
+
+    func characterIndex(for point: NSPoint) -> Int { NSNotFound }
 }
 
 private final class AnnotationAccessibilityElement: NSAccessibilityElement {

@@ -44,6 +44,8 @@ Press a tool's key, or click it in the group of tools in the middle of the title
 
 After a divider, beside **Crop**, **Add an image** (<kbd>⇧⌘I</kbd>) places another picture beside your screenshot. See [Combine images](#combine-images).
 
+After **Add an image** comes **Sticker** (<kbd>E</kbd>), for emoji and Shot's own stickers. See [Add stickers and emoji](#add-stickers-and-emoji).
+
 The keys work whenever you aren't typing text. The editor remembers the last drawing tool, so a new window starts with it, or with the arrow.
 
 ## Draw
@@ -65,6 +67,18 @@ With the text tool:
 - <kbd>Return</kbd> starts a new line. To finish, press <kbd>Esc</kbd> or <kbd>⌘Return</kbd>, click the canvas or pick another tool.
 
 The hint at the bottom right of the canvas tells you what the tool does, or what you've selected, with the keys that change it. With an arrow selected it reads "Arrow selected · ⌫ delete · ⇧ snap 45°". It shows for a few seconds each time you pick a tool or select something, then fades so it doesn't cover the screenshot. It and the zoom control also fade while you drag. With VoiceOver on, the hint stays and is read out when it changes.
+
+## Add stickers and emoji
+
+Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows your recent stickers, Shot's own stickers (a tick, a cross, a question mark, labels such as **NEW** and **BUG**), and a set of emoji.
+
+- Type to search, for example *check*, *bug* or *heart*. Use the arrow keys to move through the results and <kbd>Return</kbd> to place one.
+- Click a sticker to place it in the middle of what you can see, already selected so you can drag it where you want it. Each new sticker lands a little below and to the right of the last one.
+- <kbd>Shift</kbd>-click to place several without the picker closing.
+- Drag a sticker from the picker onto the screenshot to put it exactly there.
+- **All Emoji…** opens the macOS Character Viewer. The emoji you pick there is placed as a sticker. With nothing selected, you can also type an emoji with <kbd>Fn</kbd>/<kbd>🌐</kbd>-<kbd>E</kbd> and it's placed the same way.
+
+A sticker is a picture, so it keeps its shape: corners stretch it evenly. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
 
 ## Hide private details (blur)
 

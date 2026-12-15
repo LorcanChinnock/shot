@@ -1033,7 +1033,13 @@
         }
       }
     },
+    "%@, Shot sticker" : {
+
+    },
     "%@, checked" : {
+
+    },
+    "%@, emoji" : {
 
     },
     "%@, update available" : {
@@ -1087,6 +1093,9 @@
           }
         }
       }
+    },
+    "%@, your sticker" : {
+
     },
     "%@.%@" : {
       "localizations" : {
@@ -3328,6 +3337,12 @@
         }
       }
     },
+    "A soft shadow under the sticker." : {
+
+    },
+    "A white edge that follows the sticker's shape." : {
+
+    },
     "A window recording has no camera bubble" : {
       "localizations" : {
         "de" : {
@@ -5049,6 +5064,9 @@
           }
         }
       }
+    },
+    "All Emoji…" : {
+
     },
     "Allowed" : {
       "localizations" : {
@@ -14228,6 +14246,9 @@
         }
       }
     },
+    "Couldn't place that sticker" : {
+
+    },
     "Couldn't read %@" : {
       "localizations" : {
         "de" : {
@@ -19567,6 +19588,9 @@
         }
       }
     },
+    "EMOJI" : {
+
+    },
     "Each one also has a key on the capture bar: M, C and I." : {
       "localizations" : {
         "de" : {
@@ -19878,6 +19902,9 @@
           }
         }
       }
+    },
+    "Edge" : {
+
     },
     "Edit" : {
       "localizations" : {
@@ -31510,6 +31537,9 @@
         }
       }
     },
+    "No stickers or emoji match" : {
+
+    },
     "None" : {
       "localizations" : {
         "de" : {
@@ -33850,6 +33880,9 @@
         }
       }
     },
+    "Opens the macOS Character Viewer. The emoji you pick there is placed as a sticker." : {
+
+    },
     "Option" : {
       "localizations" : {
         "de" : {
@@ -35616,6 +35649,9 @@
         }
       }
     },
+    "Place one of Shot's stickers or an emoji" : {
+
+    },
     "Placement" : {
       "localizations" : {
         "de" : {
@@ -37353,6 +37389,9 @@
         }
       }
     },
+    "RECENT" : {
+
+    },
     "RECENT CAPTURES" : {
       "localizations" : {
         "de" : {
@@ -37404,6 +37443,9 @@
           }
         }
       }
+    },
+    "RESULTS" : {
+
     },
     "Radius %lld" : {
       "localizations" : {
@@ -41209,6 +41251,9 @@
         }
       }
     },
+    "SHOT" : {
+
+    },
     "Sage" : {
       "localizations" : {
         "de" : {
@@ -44344,6 +44389,9 @@
         }
       }
     },
+    "Search stickers and emoji" : {
+
+    },
     "Section speed" : {
       "localizations" : {
         "de" : {
@@ -45594,6 +45642,9 @@
           }
         }
       }
+    },
+    "Shift-click to place several" : {
+
     },
     "Shortcut unavailable: %@. Another app may use it, so choose a different one in Settings › Shortcuts." : {
       "localizations" : {
