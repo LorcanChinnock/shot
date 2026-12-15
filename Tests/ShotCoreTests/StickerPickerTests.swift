@@ -113,7 +113,7 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
 
 @Test func edgeAndShadowTurnOnAndOffSeparately() throws {
     let sticker = try placedSticker(.emoji("👍"))
-    let noEdge = sticker.styleWithEdge(false)
+    let noEdge = sticker.styleWithEdge(false, scale: 2)
     #expect(noEdge.border == nil)
     #expect(noEdge.shadow == sticker.style.shadow)
     let noShadow = sticker.styleWithShadow(false, scale: 2)
@@ -121,7 +121,7 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
     #expect(noShadow.border == sticker.style.border)
     var bare = sticker
     bare.style = ObjectStyle()
-    #expect(bare.styleWithEdge(true).border == Sticker.edgeBorder(side: 96))
+    #expect(bare.styleWithEdge(true, scale: 2).border == Sticker.edgeBorder(side: 96))
     #expect(bare.styleWithShadow(true, scale: 2).shadow == ShadowPreset.soft.shadow(scale: 2))
 }
 

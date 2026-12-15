@@ -419,7 +419,7 @@ final class EditorModel {
         guard let selection, paletteSticker != nil else {
             return
         }
-        edit { $0.setStyle(selection.styleWithEdge(on), of: .annotation(selection.id), margin: canvasMargin) }
+        edit { $0.setStyle(selection.styleWithEdge(on, scale: scale), of: .annotation(selection.id), margin: canvasMargin) }
     }
 
     func setStickerShadow(_ on: Bool) {
@@ -547,6 +547,17 @@ final class EditorModel {
         styleTarget.map { document.hasTransparency(of: $0) } ?? false
     }
 
+    private var targetAnnotation: Annotation? {
+        guard case let .annotation(id)? = styleTarget else {
+            return nil
+        }
+        return document.annotations.first { $0.id == id }
+    }
+
+    private var targetSticker: Annotation? {
+        targetAnnotation.flatMap { $0.isSticker ? $0 : nil }
+    }
+
     var targetTakesCorners: Bool {
         guard case let .annotation(id)? = styleTarget else {
             return true
@@ -587,7 +598,7 @@ final class EditorModel {
             return
         }
         stylePreview = nil
-        let style = kind.editorDefaultStyle.scaled(by: scale)
+        let style = targetSticker?.editorDefaultStyle(scale: scale) ?? kind.editorDefaultStyle.scaled(by: scale)
         let radius = kind.defaultCornerRadius * scale
         let background = EditorDocument.defaultBackground(for: ImageFormat(fileExtension: fileURL.pathExtension))
         edit {
@@ -601,7 +612,7 @@ final class EditorModel {
                 $0.frame = .none
             }
         }
-        if kind != .capture {
+        if kind != .capture, targetAnnotation?.isSticker != true {
             objectStyles[kind] = nil
             rememberStyle { $0.objectStyles[kind] = nil }
         }
@@ -654,7 +665,7 @@ final class EditorModel {
         var style = document.style(of: styleTarget)
         change(&style)
         edit(coalescing: isDraggingStyle || !whileDragging ? key.map { "\(styleTarget)-\($0)" } : nil) { $0.setStyle(style, of: styleTarget, margin: canvasMargin) }
-        if kind != .capture {
+        if kind != .capture, targetAnnotation?.isSticker != true {
             let remembered = document.style(of: styleTarget).scaled(by: 1 / scale)
             objectStyles[kind] = remembered
             rememberStyle { $0.objectStyles[kind] = remembered }
@@ -1004,7 +1015,7 @@ final class EditorModel {
         guard let kind = targetStyleKind else {
             return true
         }
-        let style = kind.isEditorDefault(style: targetStyle, cornerRadius: targetCornerRadius, scale: scale)
+        let style = targetSticker?.hasEditorDefaultStyle(scale: scale) ?? kind.isEditorDefault(style: targetStyle, cornerRadius: targetCornerRadius, scale: scale)
         guard kind == .capture else {
             return style
         }

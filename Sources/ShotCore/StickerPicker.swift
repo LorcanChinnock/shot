@@ -139,6 +139,7 @@ public struct StickerStyleState: Equatable, Sendable {
     public var takesTint: Bool
     public var edge: Bool
     public var shadow: Bool
+    public var isSticker: Bool = true
 
     public var shownColor: RGBA { tint ?? StickerArt.accent }
 }
@@ -163,20 +164,50 @@ extension Sticker {
 
 extension Annotation {
     public var stickerStyle: StickerStyleState? {
-        guard let sticker else {
+        if let sticker {
+            return StickerStyleState(tint: sticker.tint, takesTint: sticker.takesTint, edge: hasEdge, shadow: style.shadow != nil)
+        }
+        guard offersEdge else {
             return nil
         }
-        return StickerStyleState(tint: sticker.tint, takesTint: sticker.takesTint, edge: hasEdge, shadow: style.shadow != nil)
+        return StickerStyleState(tint: nil, takesTint: false, edge: hasEdge, shadow: style.shadow != nil, isSticker: false)
+    }
+
+    public var offersEdge: Bool {
+        isSticker || (styleKind == .image && hasTransparency)
     }
 
     public var hasEdge: Bool {
         style.border?.kind == .outline
     }
 
-    public func styleWithEdge(_ on: Bool) -> ObjectStyle {
+    public func styleWithEdge(_ on: Bool, scale: CGFloat) -> ObjectStyle {
         var changed = style
-        changed.border = on ? Sticker.edgeBorder(side: min(bounds.width, bounds.height)) : nil
+        guard on else {
+            if hasEdge {
+                changed.border = nil
+            }
+            return changed
+        }
+        changed.border = Sticker.edgeBorder(side: min(bounds.width, bounds.height))
+        if !isSticker, changed.shadow == nil {
+            changed.shadow = ShadowPreset.soft.shadow(scale: scale)
+        }
         return changed
+    }
+
+    public func editorDefaultStyle(scale: CGFloat) -> ObjectStyle? {
+        if isSticker {
+            return Sticker.edgeStyle(side: min(bounds.width, bounds.height), scale: scale)
+        }
+        return styleKind?.editorDefaultStyle.scaled(by: scale)
+    }
+
+    public func hasEditorDefaultStyle(scale: CGFloat) -> Bool {
+        guard let defaults = editorDefaultStyle(scale: scale) else {
+            return true
+        }
+        return style == defaults && (!takesCornerRadius || (cornerRadius ?? 0) == 0)
     }
 
     public func styleWithShadow(_ on: Bool, scale: CGFloat) -> ObjectStyle {
