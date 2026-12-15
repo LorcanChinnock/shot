@@ -47,6 +47,9 @@ protocol StyleBarEditing: AnyObject, Observable {
     func setPenLine(_ penLine: PenLine)
     var paletteGlow: Bool? { get }
     func setGlow(_ on: Bool)
+    var paletteOffersCalloutOutline: Bool { get }
+    var paletteCalloutOutline: RGBA? { get }
+    func setCalloutOutline(_ outline: RGBA?)
     var paletteRedaction: Redaction? { get }
     func setRedaction(_ redaction: Redaction)
     var paletteRedactionAmount: CGFloat { get }
@@ -164,6 +167,10 @@ struct StyleBar<Model: StyleBarEditing>: View {
                     .labelsHidden()
                     .frame(height: 24)
                     .themeTip("Glow", detail: "Adds a soft glow in the mark's colour around it.")
+            }
+        case .calloutOutline:
+            if model.paletteOffersCalloutOutline {
+                CalloutOutlineMenu(outline: model.paletteCalloutOutline, choose: model.setCalloutOutline)
             }
         case .outline:
             if let shape = model.paletteShape {
@@ -371,8 +378,59 @@ extension StyleBarColorRow {
         case .line, .highlighter: String(localized: "Line")
         case .counter: String(localized: "Fill")
         case .text: String(localized: "Text")
-        case .paper: String(localized: "Background")
+        case .paper, .bubble: String(localized: "Background")
         }
+    }
+}
+
+private struct CalloutOutlineMenu: View {
+    let outline: RGBA?
+    let choose: (RGBA?) -> Void
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var entries: [ThemeMenuEntry] {
+        let none: [ThemeMenuEntry] = [.item("None", selected: outline == nil) { choose(nil) }, .divider]
+        return none + StyleBarSwatches.strong.map { preset -> ThemeMenuEntry in
+            .item(preset.name, selected: outline == preset.color) { choose(preset.color) }
+        }
+    }
+
+    var body: some View {
+        ThemeDropdown(title: "Outline", entries: entries) {
+            HStack(spacing: 5) {
+                ring
+                Text("Outline")
+                    .font(outline == nil ? .scaled(12) : Theme.small)
+                    .foregroundStyle(outline == nil ? AnyShapeStyle(ContrastAware(standard: Theme.secondaryText, increased: Theme.ink)) : AnyShapeStyle(Theme.ink))
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.scaled(8, weight: .bold))
+                    .foregroundStyle(StyleBarGlyph.color(selected: false))
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 6)
+            .frame(height: 24)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.halo(radius: 6))
+        .themeTip("Outline", detail: "Draws a line round the callout in the colour you pick.")
+    }
+
+    private var ring: some View {
+        let shape = RoundedRectangle(cornerRadius: 4, style: .circular)
+        return ZStack {
+            if let outline {
+                Color.clear.inkBorder(shape, width: 2, color: outline.swiftUIColor)
+                Color.clear.inkBorder(shape, width: 1, color: Theme.ink.opacity(contrast == .increased ? 0.5 : 0.2))
+            } else {
+                Color.clear.inkBorder(shape, width: 1.5, color: Theme.ink.opacity(contrast == .increased ? 1 : 0.85))
+                Path { path in
+                    path.move(to: CGPoint(x: 2, y: 12))
+                    path.addLine(to: CGPoint(x: 12, y: 2))
+                }
+                .stroke(StyleBarGlyph.color(selected: false), lineWidth: 1.5)
+            }
+        }
+        .frame(width: 14, height: 14)
     }
 }
 

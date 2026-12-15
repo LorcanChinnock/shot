@@ -37,7 +37,7 @@ public enum StyleBarSwatches {
         switch row {
         case .paper: papers
         case .highlighter: highlighters
-        case .line, .text, .counter: strong
+        case .line, .text, .counter, .bubble: strong
         }
     }
 
@@ -108,7 +108,12 @@ public enum StyleBarColorRow: Equatable, Sendable {
     case text
     case highlighter
     case paper
+    case bubble
     case counter
+
+    public static func row(for annotation: Annotation) -> StyleBarColorRow? {
+        annotation.isCallout ? .bubble : row(for: annotation.kind)
+    }
 
     public static func row(for kind: Annotation.Kind) -> StyleBarColorRow? {
         switch kind {
@@ -124,7 +129,8 @@ public enum StyleBarColorRow: Equatable, Sendable {
     public static func row(for tool: EditorTool) -> StyleBarColorRow? {
         switch tool {
         case .text: .text
-        case .note, .callout: .paper
+        case .note: .paper
+        case .callout: .bubble
         case .counter: .counter
         case .highlight: .highlighter
         case .arrow, .line, .shape, .pen: .line
@@ -132,7 +138,7 @@ public enum StyleBarColorRow: Equatable, Sendable {
         }
     }
 
-    public var offersTransparent: Bool { self == .paper }
+    public var offersTransparent: Bool { self == .paper || self == .bubble }
 
     public func shown(_ color: RGBA) -> RGBA { self == .paper ? color.noteFill : color }
 
@@ -148,6 +154,7 @@ public enum StyleBarControl: Hashable, Sendable {
     case verticalAlignment
     case penLine
     case glow
+    case calloutOutline
 }
 
 public enum SizeInput {

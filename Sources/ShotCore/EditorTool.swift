@@ -189,6 +189,7 @@ public struct EditorStyle: Equatable, Sendable {
     public var noteAlignment: TextAlign
     public var verticalAlignment: VerticalTextAlign
     public var penLine: PenLine
+    public var calloutOutline: RGBA?
     public var objectStyles: [StyleKind: ObjectStyle]
 
     public var glow: Bool {
@@ -210,7 +211,7 @@ public struct EditorStyle: Equatable, Sendable {
         shape: BoxShape = .rectangle, redaction: Redaction = .blur, redactionAmount: CGFloat = Redaction.defaultAmount,
         spotlight: SpotlightStyle = SpotlightStyle(),
         alignment: TextAlign = .left, noteAlignment: TextAlign = .center, verticalAlignment: VerticalTextAlign = .middle, penLine: PenLine = .smooth,
-        glow: Bool = false, objectStyles: [StyleKind: ObjectStyle] = [:]
+        glow: Bool = false, calloutOutline: RGBA? = nil, objectStyles: [StyleKind: ObjectStyle] = [:]
     ) {
         self.tool = tool
         self.color = color
@@ -228,6 +229,7 @@ public struct EditorStyle: Equatable, Sendable {
         self.noteAlignment = noteAlignment
         self.verticalAlignment = verticalAlignment
         self.penLine = penLine
+        self.calloutOutline = calloutOutline
         self.objectStyles = objectStyles
         if glow {
             self.glow = true

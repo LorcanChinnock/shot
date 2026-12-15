@@ -345,10 +345,10 @@ public enum AnnotationRenderer {
             ctx.addPath(outline)
             ctx.fillPath()
             ctx.restoreGState()
-            if let width = annotation.calloutOutlineWidth(layout) {
+            if let stroke = annotation.calloutStroke(layout) {
                 ctx.saveGState()
-                ctx.setStrokeColor(layout.ink.cgColor)
-                ctx.setLineWidth(width)
+                ctx.setStrokeColor(stroke.color.cgColor)
+                ctx.setLineWidth(stroke.width)
                 ctx.setLineJoin(.round)
                 ctx.addPath(outline)
                 ctx.strokePath()

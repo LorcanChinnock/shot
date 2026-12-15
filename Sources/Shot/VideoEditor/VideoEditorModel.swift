@@ -1362,7 +1362,7 @@ extension VideoEditorModel {
             color: nextColor, fill: style.fill, noteColor: style.noteColor, lineWidth: lineWidth, shape: style.shape,
             redaction: style.redaction, redactionAmount: style.redactionAmount, spotlight: nextSpotlightStyle, alignment: style.alignment, noteAlignment: style.noteAlignment,
             verticalAlignment: style.verticalAlignment, lineDash: style.lineDash, penLine: style.penLine,
-            glow: style.glow ? style.objectStyle(for: .mark, scale: styleScale).shadow : nil
+            glow: style.glow ? style.objectStyle(for: .mark, scale: styleScale).shadow : nil, calloutOutline: style.calloutOutline
         )
     }
 
@@ -1446,6 +1446,15 @@ extension VideoEditorModel {
     func setGlow(_ on: Bool) {
         var changed = palette
         changed.setGlow(on)
+        adopt(changed)
+    }
+
+    var paletteOffersCalloutOutline: Bool { palette.offersCalloutOutline }
+    var paletteCalloutOutline: RGBA? { palette.calloutOutline }
+
+    func setCalloutOutline(_ outline: RGBA?) {
+        var changed = palette
+        changed.setCalloutOutline(outline)
         adopt(changed)
     }
 

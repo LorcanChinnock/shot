@@ -63,6 +63,7 @@ public enum PreferenceKey {
     public static let editorNoteAlignment = "editorNoteAlignment"
     public static let editorVerticalAlignment = "editorNoteVerticalAlignment"
     public static let editorPenLine = "editorPenLine"
+    public static let editorCalloutOutline = "editorCalloutOutline"
     public static let editorObjectStyles = "editorObjectStyles"
     public static let editorCropAspect = "editorCropAspect"
     public static let newCaptureStyle = "newCaptureStyle"
@@ -159,6 +160,7 @@ public struct Preferences {
             PreferenceKey.editorNoteAlignment: EditorStyle().noteAlignment.rawValue,
             PreferenceKey.editorVerticalAlignment: EditorStyle().verticalAlignment.rawValue,
             PreferenceKey.editorPenLine: EditorStyle().penLine.rawValue,
+            PreferenceKey.editorCalloutOutline: Data(),
             PreferenceKey.editorObjectStyles: Data(),
             PreferenceKey.newCaptureStyle: Data(),
             PreferenceKey.galleryTileSize: Gallery.defaultTileSize,
@@ -315,6 +317,9 @@ public struct Preferences {
         if changed(\.penLine) {
             store.set(style.penLine.rawValue, forKey: PreferenceKey.editorPenLine)
         }
+        if changed(\.calloutOutline) {
+            store.set(style.calloutOutline.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: PreferenceKey.editorCalloutOutline)
+        }
         if changed(\.objectStyles) {
             store.set(try? JSONEncoder().encode(style.objectStyles), forKey: PreferenceKey.editorObjectStyles)
         }
@@ -444,6 +449,7 @@ public struct Preferences {
             noteAlignment: TextAlign(rawValue: store.string(forKey: PreferenceKey.editorNoteAlignment) ?? "") ?? defaults.noteAlignment,
             verticalAlignment: VerticalTextAlign(rawValue: store.string(forKey: PreferenceKey.editorVerticalAlignment) ?? "") ?? defaults.verticalAlignment,
             penLine: PenLine(rawValue: store.string(forKey: PreferenceKey.editorPenLine) ?? "") ?? defaults.penLine,
+            calloutOutline: store.data(forKey: PreferenceKey.editorCalloutOutline).flatMap { $0.isEmpty ? nil : decoded(PreferenceKey.editorCalloutOutline, as: RGBA.self) },
             objectStyles: decoded(PreferenceKey.editorObjectStyles) ?? defaults.objectStyles
         )
     }

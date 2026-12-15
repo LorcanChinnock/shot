@@ -101,7 +101,8 @@ The colours are on the left, with a rainbow swatch at the end that picks any col
 - **Highlight:** the colour and the width.
 - **Shape:** the colour, **Outline** or **Filled**, the width, the five shapes (a rectangle, ellipse, triangle, diamond or star) and **Glow**. Picking another with a shape selected changes that shape. A shape you saved with two colours in an earlier version keeps them until you click a colour, **Outline** or **Filled** on it.
 - **Text:** the colour, the text size, and left, centre or right alignment.
-- **Sticky note and Callout:** the colour of the paper. The text is black or white, whichever reads better on the paper. If you gave a note its own text colour in an earlier version, it keeps it until you change its paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
+- **Sticky note:** the colour of the paper. The text is black or white, whichever reads better on the paper. If you gave a note its own text colour in an earlier version, it keeps it until you change its paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
+- **Callout:** the colour of the bubble, in full strength so it stands out like an arrow. The text is black or white, whichever reads better. **Outline** adds a line round the bubble and its pointer in the colour you pick, which helps a bubble stand out on a busy screenshot. It starts at None. The text size and alignment are the same as a sticky note's.
 - **Counter:** the colour of the circle behind the number, its size, and the **Glow** button.
 - **Redact:** **Blur** or **Pixelate**, and how strong it is.
 - **Spotlight:** a rectangle or an ellipse, **Darken** or **Blur** for everything outside it, how strongly, and how soft its edge is. Every spotlight in the screenshot shares one dim, so the effect and strength apply to all of them.
