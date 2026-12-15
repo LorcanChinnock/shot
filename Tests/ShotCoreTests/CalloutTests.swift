@@ -202,7 +202,8 @@ private func rounded(_ rect: CGRect, radius: CGFloat = 10) -> CGPath {
 @Test func anOutlinedCalloutStrokesItsOutlineColour() throws {
     var outlined = callout(tip: CGPoint(x: 200, y: 320))
     outlined.calloutOutline = RGBA.presets[5]
-    let stroke = try #require(outlined.calloutStroke(try #require(outlined.noteLayout)))
+    let layout = try #require(outlined.noteLayout)
+    let stroke = try #require(outlined.calloutStroke(layout))
     #expect(stroke.color == RGBA.presets[5])
     #expect(stroke.width >= 1)
     outlined.calloutOutline = .clear
