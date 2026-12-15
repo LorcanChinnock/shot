@@ -418,3 +418,23 @@ private func drafted(from tip: CGPoint, to point: CGPoint, in canvas: CGRect? = 
         }
     }
 }
+
+@Test func clickingTheTextEditsItAndClickingTheRestSelects() throws {
+    var note = callout("Hi", tip: CGPoint(x: 200, y: 320))
+    note.alignment = .center
+    note.verticalAlignment = .middle
+    let layout = try #require(note.noteLayout)
+    let area = try #require(note.noteTextArea)
+    #expect(area.width < layout.frame.width / 2)
+    #expect(note.clickEditsText(at: CGPoint(x: area.midX, y: area.midY)))
+    #expect(!note.clickEditsText(at: CGPoint(x: layout.frame.minX + 2, y: layout.frame.midY)))
+    #expect(!note.clickEditsText(at: CGPoint(x: layout.frame.midX, y: layout.frame.minY + 2)))
+    #expect(!note.clickEditsText(at: CGPoint(x: 200, y: 300)))
+
+    let empty = callout("", tip: nil)
+    let emptyFrame = try frame(empty)
+    let emptyArea = try #require(empty.noteTextArea)
+    #expect(empty.clickEditsText(at: CGPoint(x: emptyArea.midX, y: emptyArea.midY)))
+    #expect(!empty.clickEditsText(at: CGPoint(x: emptyFrame.minX + 1, y: emptyArea.midY)))
+    #expect(emptyFrame.contains(emptyArea))
+}
