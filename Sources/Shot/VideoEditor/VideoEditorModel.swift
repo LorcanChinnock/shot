@@ -2131,14 +2131,14 @@ extension VideoEditorModel {
             return
         }
         commitPendingText?()
+        if isCropping {
+            applyCrop()
+        }
         guard let added = project.adding(sticker: Sticker(source), at: playhead, in: shownFrame, scale: styleScale) else {
             Toast.error("Couldn't place that sticker")
             return
         }
         storedRecentStickers = StickerRecents.adding(source, to: storedRecentStickers)
-        if isCropping {
-            applyCrop()
-        }
         if annotationTool != .select {
             setAnnotationTool(.select)
         }
