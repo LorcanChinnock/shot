@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WelcomeWindow.loadProgress()
         Preferences.keepEarlierSelectionAids(saved: saved)
         Preferences.registerDefaults()
+        StickerArt.library = StickerLibrary.app
         applyAppearance()
         SystemShortcuts.giveBackTextCaptureKeyIfNeeded()
         SystemShortcuts.giveBackFullScreenKeyIfNeeded()

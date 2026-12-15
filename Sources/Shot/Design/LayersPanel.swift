@@ -37,6 +37,8 @@ struct LayersPanel: View {
     let onDelete: (Set<UUID>) -> Void
     let onCropImage: (UUID) -> Void
     let onResetImageCrop: (UUID) -> Void
+    let onSaveAsSticker: (UUID) -> Void
+    let onLiftSubject: (UUID) -> Void
     let onSelectFrame: (Bool) -> Void
     let onHideFrame: (Bool) -> Void
     let onDeleteFrame: () -> Void
@@ -256,6 +258,8 @@ struct LayersPanel: View {
                 if chosen[0].isCropped {
                     Button("Reset Crop") { onResetImageCrop(chosen[0].id) }
                 }
+                Button("Save as Sticker") { onSaveAsSticker(chosen[0].id) }
+                Button("Lift Subject") { onLiftSubject(chosen[0].id) }
                 Divider()
             }
             Button("Duplicate") { onDuplicate(ids) }

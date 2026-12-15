@@ -107,6 +107,10 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 Shot shares its repository layout, tooling and release pipeline with [Warble](https://github.com/LorcanChinnock/warble), which shows what's playing in your Mac's notch, by the same author.
 
+## Lorcan was here
+
+Shot is one of Lorcan’s projects. They all live in a field of ash that keeps the footprints of everyone who walks it. [Come and walk it](https://lorcanwashere.com/#shot).
+
 ## Support
 
 Shot is free, with no ads. [Sponsoring](https://github.com/sponsors/LorcanChinnock) keeps it that way.

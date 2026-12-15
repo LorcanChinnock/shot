@@ -43,6 +43,8 @@ struct EditorRootView: View {
                             canvas.window?.makeFirstResponder(canvas)
                         },
                         onResetImageCrop: model.resetImageCrop,
+                        onSaveAsSticker: model.saveAsSticker,
+                        onLiftSubject: model.liftSubject,
                         onSelectFrame: { byArrowKey in
                             if model.frameRow?.isSelected != true {
                                 model.selectLayers([])
