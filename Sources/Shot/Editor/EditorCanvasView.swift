@@ -1234,6 +1234,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         var paper = Annotation(id: note.id, kind: .note("", rect: frame), color: note.color, lineWidth: note.lineWidth)
         paper.pointerTip = note.pointerTip
+        paper.calloutOutline = note.calloutOutline
         return paper
     }
 
