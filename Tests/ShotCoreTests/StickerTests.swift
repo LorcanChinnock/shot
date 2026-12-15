@@ -5,7 +5,8 @@ import Testing
 
 private func placedSticker(_ source: Sticker.Source = .shot(.check), side: CGFloat = 100) throws -> (doc: EditorDocument, id: UUID) {
     var doc = EditorDocument(base: solidImage(width: 400, height: 300))
-    let id = try #require(doc.addSticker(Sticker(source), side: side, centeredAt: CGPoint(x: 200, y: 150)))
+    let added = doc.addSticker(Sticker(source), side: side, centeredAt: CGPoint(x: 200, y: 150))
+    let id = try #require(added)
     return (doc, id)
 }
 
@@ -50,8 +51,8 @@ private func opaqueBox(of image: CGImage) throws -> (box: CGRect, coloured: Bool
     let (doc, _) = try placedSticker(.emoji("👍"))
     let object = try json(try #require(doc.annotations.last))
     let kind = try #require(object["kind"] as? [String: Any])
-    #expect(kind["image"] != nil)
-    #expect(object["sticker"] != nil)
+    #expect(kind.keys.contains("image"))
+    #expect(object.keys.contains("sticker"))
     let back = try decoded(object)
     #expect(back.sticker == Sticker(.emoji("👍")))
     #expect(back == doc.annotations.last)
@@ -86,12 +87,14 @@ private func opaqueBox(of image: CGImage) throws -> (box: CGRect, coloured: Bool
 
 @Test func theStickerKeyIsDroppedOnKindsThatArentImages() throws {
     let (doc, _) = try placedSticker()
-    let stickerValue = try #require(try json(doc.annotations[0])["sticker"])
+    let encoded = try json(doc.annotations[0])
+    let stickerValue = try #require(encoded["sticker"])
     var arrow = try json(Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 40, y: 40)), color: RGBA(1, 0, 0), lineWidth: 4))
     arrow["sticker"] = stickerValue
     let decodedArrow = try decoded(arrow)
     #expect(decodedArrow.sticker == nil)
-    #expect(try json(decodedArrow)["sticker"] == nil)
+    let reencoded = try json(decodedArrow)
+    #expect(!reencoded.keys.contains("sticker"))
 
     var note = Annotation(kind: .note("Hi", rect: CGRect(x: 0, y: 0, width: 80, height: 40)), color: RGBA(1, 0.8, 0), lineWidth: 4)
     note.sticker = Sticker(.emoji("👍"))
@@ -270,11 +273,13 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
 
 @Test func theRendererDrawsAStickerFromItsSourceAtTheSizeShown() throws {
     var doc = EditorDocument(base: solidImage(width: 600, height: 600))
-    let id = try #require(doc.addSticker(Sticker(.shot(.check)), side: 50, centeredAt: CGPoint(x: 300, y: 300)))
+    let added = doc.addSticker(Sticker(.shot(.check)), side: 50, centeredAt: CGPoint(x: 300, y: 300))
+    let id = try #require(added)
     let index = try #require(doc.annotations.firstIndex { $0.id == id })
     doc.annotations[index].style = ObjectStyle()
     doc.annotations[index].resize(.bottomRight, to: CGPoint(x: 575, y: 575))
     #expect(doc.annotations[index].bounds.width == 300)
-    let shown = try #require(AnnotationRenderer.stickerPicture(Sticker(.shot(.check)), in: doc.annotations[index].bounds, ctx: try #require(CGContext.bitmap(width: 1, height: 1, format: .sRGB))))
+    let ctx = try #require(CGContext.bitmap(width: 1, height: 1, format: .sRGB))
+    let shown = try #require(AnnotationRenderer.stickerPicture(Sticker(.shot(.check)), in: doc.annotations[index].bounds, ctx: ctx))
     #expect(shown.width >= 300)
 }
