@@ -112,3 +112,17 @@ private func near(_ a: CGPoint, _ b: CGPoint) -> Bool {
     let straightCorner = try pixelBytes(flat, 68, 68)
     #expect(straightCorner[2] < 200 || straightCorner[0] > 60)
 }
+
+@Test func aTurnedStickerAtTheEdgeGrowsTheCanvasToFitItsCorners() throws {
+    var doc = EditorDocument(base: solidImage(width: 400, height: 300))
+    let added = doc.addSticker(Sticker(.shot(.check)), side: 100, centeredAt: CGPoint(x: 349, y: 150))
+    let id = try #require(added)
+    let index = try #require(doc.annotations.firstIndex { $0.id == id })
+    doc.grow(toFit: doc.annotations[index], margin: 0)
+    #expect(doc.contentRect.maxX == 400)
+    doc.annotations[index].turn = .pi / 4
+    doc.grow(toFit: doc.annotations[index], margin: 0)
+    #expect(doc.contentRect.maxX >= doc.annotations[index].bounds.turnedBox(by: .pi / 4).maxX)
+    doc.shrinkPadding(margin: 0)
+    #expect(doc.contentRect.maxX >= doc.annotations[index].bounds.turnedBox(by: .pi / 4).maxX)
+}
