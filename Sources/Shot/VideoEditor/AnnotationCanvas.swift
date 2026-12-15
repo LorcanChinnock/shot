@@ -29,6 +29,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private var resizeHandle: AnnotationHandle?
     private var resizeStart: Annotation?
     private var pressedNote: Annotation?
+    private var turning = false
     private var pressedNoteText = false
     private var shownPaper: Annotation?
     private var field: RunsTextField?
@@ -87,6 +88,10 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         viewport.viewRect(rect)
     }
 
+    private func shown(_ clip: AnnotationClip) -> Annotation {
+        clip.shown(atTimeline: model.playhead)
+    }
+
     private var selected: AnnotationClip? {
         guard let clip = model.selectedAnnotation, clip.start <= model.playhead, model.playhead < clip.end else {
             return nil
@@ -111,7 +116,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             element.setAccessibilityRoleDescription(clip.annotation.accessibilityKind)
             element.setAccessibilityValue(Self.accessibilityText(of: clip.annotation))
             element.setAccessibilitySelected(model.selectedClipID == clip.id)
-            element.setAccessibilityFrame(NSAccessibility.screenRect(fromView: self, rect: viewRect(clip.annotation.paintedBounds)))
+            element.setAccessibilityFrame(NSAccessibility.screenRect(fromView: self, rect: viewRect(self.shown(clip).paintedBounds)))
             elements[clip.id] = element
         }
         return shown.compactMap { annotationElements[$0.id] }
@@ -133,8 +138,15 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         guard model.isAnnotating, let clip = selected, field == nil else {
             return
         }
-        let annotation = editing ?? clip.annotation
-        SelectionStyle.outline(viewRect(annotation.paintedBounds))
+        let annotation = editing ?? shown(clip)
+        if annotation.isTurned {
+            SelectionStyle.outline(through: annotation.turnedCorners.map(viewport.viewPoint))
+        } else {
+            SelectionStyle.outline(viewRect(annotation.paintedBounds))
+        }
+        if let stem = annotation.turnStem(tolerance: handleTolerance) {
+            SelectionStyle.stem(from: viewport.viewPoint(stem.from), to: viewport.viewPoint(stem.to))
+        }
         for (handle, point) in annotation.handles {
             SelectionStyle.handle(at: viewport.viewPoint(point), round: handle == .tip)
         }
@@ -166,14 +178,18 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         switch tool {
         case .select:
             let visible = model.project.annotationClips(at: model.playhead)
-            let hit = visible.last { $0.annotation.hitTest(point, tolerance: tolerance) }
+            let hit = visible.last { shown($0).hitTest(point, tolerance: tolerance) }
             if event.clickCount == 2, let hit, hit.annotation.isEditableText {
                 model.selectClip(hit.id)
                 beginField(for: hit.annotation, isNew: false)
                 dragStart = nil
-            } else if let clip = selected, let handle = clip.annotation.handle(at: point, tolerance: tolerance), handle != .turn {
+            } else if let clip = selected, let handle = shown(clip).handle(at: point, tolerance: tolerance) {
                 resizeHandle = handle
-                resizeStart = clip.annotation
+                resizeStart = shown(clip)
+                if handle == .turn {
+                    turning = true
+                    model.beginDrag()
+                }
             } else if let hit {
                 model.selectClip(hit.id)
             } else {
@@ -219,13 +235,14 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         defer { lastPoint = point }
+        let snaps = event.modifierFlags.contains(.shift)
         if resizeHandle != nil || pressedNote != nil {
-            dragSelection(to: point, from: last)
+            dragSelection(to: point, from: last, snaps: snaps)
             return
         }
         switch tool {
         case .select:
-            dragSelection(to: point, from: last)
+            dragSelection(to: point, from: last, snaps: snaps)
         case .crop, .hand, .counter, .text:
             return
         case .arrow, .line, .shape, .highlight, .redact, .spotlight, .pen, .note, .callout:
@@ -243,11 +260,20 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
 
     private static let dragThreshold: CGFloat = 4
 
-    private func dragSelection(to point: CGPoint, from last: CGPoint) {
+    private func dragSelection(to point: CGPoint, from last: CGPoint, snaps: Bool) {
         guard let clip = selected else {
             return
         }
-        var changed = editing ?? clip.annotation
+        if turning, let resizeStart, var values = model.project.values(ofClip: clip.id, at: model.playhead) {
+            var turned = resizeStart
+            turned.resize(.turn, to: point, constrain: snaps)
+            values.rotation = clip.rotation(for: turned)
+            model.setValues(values, of: clip.id)
+            model.previewAnnotation(clip.annotation, replacing: clip.id)
+            needsDisplay = true
+            return
+        }
+        var changed = editing ?? shown(clip)
         if let resizeHandle, let resizeStart {
             changed = resizeStart
             changed.resize(resizeHandle, to: point, tolerance: handleTolerance)
@@ -255,7 +281,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             changed.moveBubble(by: CGVector(dx: point.x - last.x, dy: point.y - last.y))
         }
         editing = changed
-        model.previewAnnotation(changed, replacing: clip.id)
+        model.previewAnnotation(clip.storing(changed), replacing: clip.id)
         needsDisplay = true
     }
 
@@ -267,11 +293,16 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             resizeHandle = nil
             resizeStart = nil
             pressedNote = nil
+            turning = false
             pressedNoteText = false
             needsDisplay = true
         }
+        if turning {
+            model.endDrag()
+            return
+        }
         if let editing, let clip = selected {
-            model.commitAnnotation(editing, id: clip.id)
+            model.commitAnnotation(clip.storing(editing), id: clip.id)
             return
         }
         if let pressedNote {
@@ -361,7 +392,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         shownPaper = paper
-        model.previewAnnotation(paper, replacing: fieldIsNew ? nil : note.id)
+        model.previewAnnotation(paper, replacing: fieldIsNew ? nil : note.id, keepingTransform: false)
     }
 
     private var editedField: Annotation? {

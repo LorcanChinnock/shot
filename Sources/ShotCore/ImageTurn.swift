@@ -92,3 +92,24 @@ extension Annotation {
         return CGRect(x: world.x - reach.x - resized.width / 2, y: world.y - reach.y - resized.height / 2, width: resized.width, height: resized.height)
     }
 }
+
+extension AnnotationClip {
+    public func shown(atTimeline time: Double) -> Annotation {
+        guard annotation.takesTurn else {
+            return annotation
+        }
+        var shown = annotation
+        shown.turn = annotation.turn + CGFloat(values(atTimeline: time).rotation)
+        return shown
+    }
+
+    public func storing(_ shown: Annotation) -> Annotation {
+        var stored = shown
+        stored.turn = annotation.turn
+        return stored
+    }
+
+    public func rotation(for shown: Annotation) -> Double {
+        Double(remainder(shown.turn - annotation.turn, 2 * .pi))
+    }
+}
