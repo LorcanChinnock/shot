@@ -37,7 +37,7 @@ public enum StickerArt {
         case let .emoji(emoji):
             return drawEmoji(emoji, in: square, ctx: ctx)
         case let .shot(shot):
-            drawShot(shot, fill: sticker.tint ?? accent, in: square, ctx: ctx)
+            drawShot(shot, label: sticker.label, fill: sticker.tint ?? accent, in: square, ctx: ctx)
             return true
         case let .mine(id):
             guard let image = library?.image(for: id) else {
@@ -179,7 +179,7 @@ public enum StickerArt {
         return true
     }
 
-    private static func drawShot(_ sticker: ShotSticker, fill: RGBA, in square: CGRect, ctx: CGContext) {
+    private static func drawShot(_ sticker: ShotSticker, label: String?, fill: RGBA, in square: CGRect, ctx: CGContext) {
         let unit = square.width / grid
         ctx.saveGState()
         defer { ctx.restoreGState() }
@@ -213,29 +213,64 @@ public enum StickerArt {
                 ctx.setLineWidth(width)
                 ctx.stroke(path)
             case .label:
-                drawLabel(sticker.name.localizedUppercase, color: palette.mark, unit: unit, ctx: ctx)
+                drawLabel(label ?? sticker.defaultLabel, room: ShotStickerArt.labelRoom(of: sticker), color: palette.mark, unit: unit, ctx: ctx)
             }
         }
     }
 
-    private static func drawLabel(_ text: String, color: RGBA, unit: CGFloat, ctx: CGContext) {
-        let roomWidth: CGFloat = 34
-        let wanted: CGFloat = 13
-        let measured = TextLayout(string: text, fontSize: wanted * unit, color: color)
-        guard let first = measured.lines.first, first.width > 0 else {
+    private static let labelWanted: CGFloat = 13
+    private static let labelCenter = CGPoint(x: 24, y: 24)
+
+    private static func fittedLabelSize(_ text: String, room: CGFloat, unit: CGFloat) -> CGFloat? {
+        let wanted = labelWanted * unit
+        guard let first = TextLayout(string: text, fontSize: wanted, color: ink).lines.first, first.width > 0 else {
+            return nil
+        }
+        return min(wanted, wanted * room * unit / first.width)
+    }
+
+    public static func label(of sticker: Sticker, showing typed: String? = nil, in rect: CGRect) -> StickerLabel? {
+        guard case let .shot(shot) = sticker.source, shot.hasLabel, let shown = typed.flatMap({ $0.isEmpty ? nil : $0 }) ?? sticker.label else {
+            return nil
+        }
+        let side = min(rect.width, rect.height)
+        let unit = side / grid
+        let room = ShotStickerArt.labelRoom(of: shot)
+        guard side > 0, let size = fittedLabelSize(shown, room: room, unit: unit) else {
+            return nil
+        }
+        let layout = TextLayout(string: shown, fontSize: size, color: ink)
+        guard let line = layout.lines.first else {
+            return nil
+        }
+        let center = CGPoint(x: rect.midX - side / 2 + labelCenter.x * unit, y: rect.midY - side / 2 + labelCenter.y * unit)
+        let box = CGRect(x: center.x - room * unit / 2, y: center.y - (line.ascent + line.descent) / 2, width: room * unit, height: layout.size.height)
+        let palette = StickerPalette(fill: sticker.tint ?? accent)
+        return StickerLabel(text: shown, fontSize: size, box: box, fill: palette.color(.main), ink: palette.mark)
+    }
+
+    private static func drawLabel(_ text: String, room: CGFloat, color: RGBA, unit: CGFloat, ctx: CGContext) {
+        guard let fitted = fittedLabelSize(text, room: room, unit: unit) else {
             return
         }
-        let fitted = min(wanted, wanted * roomWidth * unit / first.width)
-        let layout = TextLayout(string: text, fontSize: fitted * unit, color: color)
+        let layout = TextLayout(string: text, fontSize: fitted, color: color)
         guard let line = layout.lines.first else {
             return
         }
         ctx.saveGState()
         ctx.scaleBy(x: 1 / unit, y: 1 / unit)
-        let center = CGPoint(x: 24 * unit, y: 24 * unit)
+        let center = CGPoint(x: labelCenter.x * unit, y: labelCenter.y * unit)
         ctx.draw(line, at: CGPoint(x: center.x - line.width / 2, y: center.y + (line.ascent - line.descent) / 2), outlined: false)
         ctx.restoreGState()
     }
+}
+
+public struct StickerLabel: Equatable, Sendable {
+    public let text: String
+    public let fontSize: CGFloat
+    public let box: CGRect
+    public let fill: RGBA
+    public let ink: RGBA
 }
 
 struct StickerPalette {

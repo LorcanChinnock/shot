@@ -20,6 +20,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private var pressedText: Annotation?
     private var pressedTextWasSelected = false
     private var textField: RunsTextField?
+    private var stickerTextField: StickerTextField?
     private var editingText: Annotation? {
         get { model.editingText }
         set { model.editingText = newValue }
@@ -628,6 +629,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             } else if event.clickCount == 2, let hit, case let .text(_, origin, _) = hit.kind {
                 model.selectedID = nil
                 beginText(at: origin, editing: hit)
+            } else if event.clickCount == 2, let hit, hit.sticker?.takesText == true, !hit.isLocked {
+                beginStickerText(hit)
             } else if event.clickCount == 2, let hit, hit.isCroppableImage, !hit.isLocked {
                 dragStart = nil
                 model.cropImage(hit.id)
@@ -1288,6 +1291,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     var isEditingText: Bool { textField != nil }
 
     private func commitText() {
+        stickerTextField?.commitNow()
         guard let edited = editedText else {
             return
         }
@@ -1315,6 +1319,35 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         paper.pointerTip = note.pointerTip
         paper.calloutOutline = note.calloutOutline
         return paper
+    }
+
+    private func beginStickerText(_ annotation: Annotation) {
+        guard let sticker = annotation.sticker, case let .shot(shot) = sticker.source, let label = sticker.label else {
+            return
+        }
+        dragStart = nil
+        model.selectedID = annotation.id
+        let id = annotation.id
+        let field = StickerTextField(
+            text: label, placeholder: shot.defaultLabel,
+            place: { [weak self] typed in
+                guard let self, let shown = StickerArt.label(of: sticker, showing: typed, in: annotation.bounds) else {
+                    return nil
+                }
+                return (shown, self.viewRect(shown.box))
+            },
+            commit: { [weak self] typed in self?.model.setStickerText(typed, of: id) },
+            close: { [weak self] in self?.endStickerText() }
+        )
+        addSubview(field)
+        stickerTextField = field
+        field.begin(in: window)
+    }
+
+    private func endStickerText() {
+        stickerTextField?.removeFromSuperview()
+        stickerTextField = nil
+        window?.makeFirstResponder(self)
     }
 
     private func beginNote(_ note: Annotation, caretAt click: CGPoint? = nil) {

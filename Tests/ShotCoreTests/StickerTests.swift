@@ -327,3 +327,113 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     let sticker = try placedSticker().doc.annotations[0]
     #expect(ColorSlot(shown: sticker, tool: .select) == .stroke)
 }
+
+@Test func onlyTheNewAndFixedStickersTakeText() {
+    #expect(ShotSticker.allCases.filter { Sticker(.shot($0)).takesText } == [.new, .fixed])
+    #expect(!Sticker(.emoji("👍")).takesText)
+    #expect(Sticker(.shot(.new)).label == ShotSticker.new.defaultLabel)
+    #expect(Sticker(.shot(.new), text: "BETA").label == "BETA")
+    #expect(Sticker(.shot(.star), text: "BETA").label == nil)
+}
+
+@Test func typedStickerTextIsTrimmedCappedAndEmptyMeansTheDefault() {
+    #expect(Sticker.storedText(for: "  Beta \n") == "Beta")
+    #expect(Sticker.storedText(for: "   ") == nil)
+    #expect(Sticker.storedText(for: String(repeating: "x", count: 40))?.count == Sticker.maxTextLength)
+}
+
+@Test func changingAStickersTextRedrawsItsSavedPictureAndKeepsItsTint() throws {
+    var (doc, id) = try placedSticker(.shot(.new))
+    doc.setStickerTint(RGBA.presets[4], of: id)
+    let before = doc.annotations[0].kind
+    doc.setStickerText("DONE", of: id)
+    #expect(doc.annotations[0].sticker == Sticker(.shot(.new), tint: RGBA.presets[4], text: "DONE"))
+    #expect(doc.annotations[0].kind != before)
+    #expect(doc.annotations[0].bounds == CGRect(x: 150, y: 100, width: 100, height: 100))
+    doc.setStickerText(nil, of: id)
+    #expect(doc.annotations[0].sticker?.text == nil)
+
+    var (star, starID) = try placedSticker(.shot(.star))
+    let unchanged = star.annotations[0]
+    star.setStickerText("DONE", of: starID)
+    #expect(star.annotations[0] == unchanged)
+}
+
+@Test func theTextChangesWhatTheStickerDraws() throws {
+    let plain = try #require(StickerArt.image(of: Sticker(.shot(.new)), side: 128))
+    let typed = try #require(StickerArt.image(of: Sticker(.shot(.new), text: "WOW"), side: 128))
+    let plainBitmap = try #require(Bitmap(plain))
+    let typedBitmap = try #require(Bitmap(typed))
+    #expect(plainBitmap != typedBitmap)
+}
+
+@Test func aStickerWithItsOwnTextSavesAndOpensAgain() throws {
+    var (doc, id) = try placedSticker(.shot(.fixed))
+    doc.setStickerText("SHIPPED", of: id)
+    let object = try json(doc.annotations[0])
+    let sticker = try #require(object["sticker"] as? [String: Any])
+    #expect(sticker["source"] == nil)
+    #expect(sticker["sourceWithText"] != nil)
+    #expect(sticker["text"] as? String == "SHIPPED")
+    #expect(try decoded(object) == doc.annotations[0])
+
+    let plain = try json(try placedSticker(.shot(.fixed)).doc.annotations[0])
+    let plainSticker = try #require(plain["sticker"] as? [String: Any])
+    #expect(plainSticker["source"] != nil && plainSticker["sourceWithText"] == nil && plainSticker["text"] == nil)
+}
+
+@Test func anOlderVersionOpensAStickerWithItsOwnTextAsItsSavedPicture() throws {
+    struct OlderSticker: Decodable {
+        let source: Sticker.Source
+        let tint: RGBA?
+    }
+    var (doc, id) = try placedSticker(.shot(.new))
+    doc.setStickerText("BETA", of: id)
+    let encoded = try JSONEncoder().encode(doc.annotations[0])
+    let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    let stickerData = try JSONSerialization.data(withJSONObject: try #require(object["sticker"]))
+    #expect((try? JSONDecoder().decode(OlderSticker.self, from: stickerData)) == nil)
+    guard case let .image(image, _) = doc.annotations[0].kind else {
+        Issue.record("Not a picture")
+        return
+    }
+    let saved = try #require(Bitmap(image.image))
+    let drawnImage = try #require(StickerArt.image(of: Sticker(.shot(.new), text: "BETA"), side: image.image.width))
+    let drawn = try #require(Bitmap(drawnImage))
+    #expect(saved == drawn)
+}
+
+@Test func theLabelSitsInTheMiddleOfTheStickerInItsColours() throws {
+    let rect = CGRect(x: 100, y: 200, width: 96, height: 96)
+    let plain = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: rect))
+    #expect(plain.text == ShotSticker.new.defaultLabel)
+    #expect(abs(plain.box.midX - rect.midX) < 0.001)
+    #expect(plain.box.width == 68)
+    #expect(plain.fill == StickerArt.accent && plain.ink == StickerArt.ink)
+
+    let dark = try #require(StickerArt.label(of: Sticker(.shot(.fixed), tint: RGBA(hex: 0x1F3A93)), showing: "SHIPPED IT", in: rect))
+    #expect(dark.text == "SHIPPED IT")
+    #expect(dark.fontSize < plain.fontSize)
+    #expect(dark.box.width == 60)
+    #expect(dark.ink == RGBA(1, 1, 1))
+    #expect(StickerArt.label(of: Sticker(.shot(.new)), showing: "", in: rect)?.text == ShotSticker.new.defaultLabel)
+    #expect(StickerArt.label(of: Sticker(.shot(.star)), in: rect) == nil)
+}
+
+@Test func theLabelScalesWithTheSticker() throws {
+    let small = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 48, height: 48)))
+    let large = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 96, height: 96)))
+    #expect(abs(large.fontSize - small.fontSize * 2) < 0.01)
+}
+
+@Test func confirmingTheDefaultLabelLeavesTheStickerUntouched() throws {
+    var (doc, id) = try placedSticker(.shot(.new))
+    let untouched = doc.annotations[0]
+    doc.setStickerText(ShotSticker.new.defaultLabel, of: id)
+    #expect(doc.annotations[0] == untouched)
+    doc.setStickerText("BETA", of: id)
+    doc.setStickerText(ShotSticker.new.defaultLabel, of: id)
+    #expect(doc.annotations[0].sticker?.text == nil)
+    let object = try json(doc.annotations[0])
+    #expect((object["sticker"] as? [String: Any])?["source"] != nil)
+}
