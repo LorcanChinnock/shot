@@ -12,10 +12,18 @@ final class StickerShelf {
     static let shared = StickerShelf()
 
     private(set) var yours: [UUID]
+    private(set) var animated: Set<UUID>
     @ObservationIgnored @Setting(PreferenceKey.editorRecentStickers) private var storedRecentStickers: String
 
     private init() {
+        let ids = StickerLibrary.app.ids()
+        yours = ids
+        animated = Set(ids.filter(StickerLibrary.app.isAnimated))
+    }
+
+    private func reload() {
         yours = StickerLibrary.app.ids()
+        animated = Set(yours.filter(StickerLibrary.app.isAnimated))
     }
 
     var yourSources: [Sticker.Source] { yours.map(Sticker.Source.mine) }
@@ -25,7 +33,7 @@ final class StickerShelf {
             Toast.error("Couldn't save that as a sticker")
             return nil
         }
-        yours = StickerLibrary.app.ids()
+        reload()
         Toast.show("Saved to your stickers")
         return id
     }
@@ -57,14 +65,17 @@ final class StickerShelf {
             Toast.error("Can't use \(url.lastPathComponent) as a sticker: it isn't an image Shot can read")
             return nil
         }
-        yours = StickerLibrary.app.ids()
+        if let data = try? Data(contentsOf: url), AnimatedPicture.isTooBig(data) {
+            Toast.error("\(url.lastPathComponent) is over 20 MB, so only its first frame shows")
+        }
+        reload()
         return id
     }
 
     func remove(_ id: UUID) {
         StickerLibrary.app.remove(id)
         storedRecentStickers = StickerRecents.removing(.mine(id), from: storedRecentStickers)
-        yours = StickerLibrary.app.ids()
+        reload()
     }
 
     func shown(_ recents: [Sticker.Source]) -> [Sticker.Source] {

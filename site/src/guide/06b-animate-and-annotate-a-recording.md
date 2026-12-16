@@ -30,6 +30,7 @@ The Inspector and the Export panel share the space beside the video, so opening 
 
 Drop a GIF file from Finder onto the video editor, or choose it with the image button in the draw tools. It lands in the middle of the frame at the playhead, plays on a loop for as long as it's on screen, and plays in the MP4 and GIF you export. Move, resize, turn and animate it like any other picture.
 
+- To reuse one, choose **Add from File…** in the sticker picker. It's kept under **Yours**, with a **GIF** badge, and placed like any sticker.
 - It only moves while the video plays.
 - The image editor shows a GIF's first frame, since a screenshot is a still picture.
 - A GIF over 20 MB shows its first frame only. A very long one is scaled down a little to save memory.
