@@ -37,6 +37,28 @@ public final class AnimatedPicture: Sendable {
         data.count > maxFileBytes && isAnimatedGIF(data)
     }
 
+    static func squareFraming(of data: Data) -> CGRect? {
+        guard let source = animatedSource(data) else {
+            return nil
+        }
+        var seen = CGRect.null
+        for index in 0..<CGImageSourceGetCount(source) {
+            guard let image = CGImageSourceCreateImageAtIndex(source, index, nil),
+                  let canvas = CGContext.bitmap(width: image.width, height: image.height, format: .sRGB) else {
+                return nil
+            }
+            canvas.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            if let visible = canvas.makeBitmap()?.visibleBounds {
+                seen = seen.union(visible)
+            }
+        }
+        guard !seen.isNull else {
+            return nil
+        }
+        let side = max(seen.width, seen.height)
+        return CGRect(x: (seen.midX - side / 2).rounded(), y: (seen.midY - side / 2).rounded(), width: side, height: side)
+    }
+
     private static func animatedSource(_ data: Data) -> CGImageSource? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetType(source) as String? == UTType.gif.identifier, CGImageSourceGetCount(source) > 1 else {

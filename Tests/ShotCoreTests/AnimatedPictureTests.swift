@@ -77,6 +77,34 @@ private func color(of image: CGImage, x: Double = 0.5, y: Double = 0.5) -> Color
     #expect(color(of: first).isNear(.red, tolerance: 30))
 }
 
+private func block(atLeft left: CGFloat) throws -> CGImage {
+    let context = try #require(CGContext.bitmap(width: 100, height: 60, format: .sRGB))
+    context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+    context.fill(CGRect(x: left, y: 20, width: 20, height: 20))
+    return try #require(context.makeImage())
+}
+
+@Test func aGIFOfYourOwnKeepsRoomForEveryFrameAndAStillForOlderVersions() throws {
+    let folder = try temporaryFolder().appendingPathComponent("Stickers", isDirectory: true)
+    let library = StickerLibrary(folder: folder)
+    let file = temp("moving.gif")
+    defer { try? FileManager.default.removeItem(at: file) }
+    try animatedGIF([block(atLeft: 10), block(atLeft: 70)]).write(to: file)
+
+    let id = try library.add(fileAt: file)
+    #expect(library.ids() == [id])
+    #expect(library.isAnimated(id))
+    let still = try #require(library.image(for: id))
+    #expect(still.width == 80 && still.height == 80, "square around both places the block visits")
+    #expect(color(of: still, x: 0.12, y: 0.5).isNear(.red, tolerance: 30))
+    let animation = try #require(library.animation(for: id))
+    let second = try #require(animation.frame(at: 0.5)?.image)
+    #expect(color(of: second, x: 0.88, y: 0.5).isNear(.red, tolerance: 30))
+
+    library.remove(id)
+    #expect(library.ids().isEmpty && !library.isAnimated(id))
+}
+
 extension CompositingMediaTests {
     @Test func aGIFPlaysTheSameInPreviewMP4AndGIFFromWhenItAppears() async throws {
         let base = temp("base.mp4"), output = temp("out.mp4"), gif = temp("out.gif")
