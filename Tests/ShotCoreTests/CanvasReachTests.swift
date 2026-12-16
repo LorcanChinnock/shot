@@ -107,3 +107,10 @@ private let marginedPicture = picture(width: 100, height: 100, opaque: CGRect(x:
     doc.fitToContent(margin: 16)
     #expect(doc.contentRect.maxX == 436)
 }
+
+@Test(arguments: [Border.Kind.solid, .hairline])
+func aFrameBorderIsMeasuredAroundTheWholePicture(kind: Border.Kind) {
+    let style = ObjectStyle(border: Border(kind: kind, lineWidth: 4, color: RGBA(1, 1, 1)))
+    let annotation = placed(marginedPicture, at: CGRect(x: 310, y: 100, width: 100, height: 100), style: style)
+    #expect(annotation.canvasReach(visiblePixelsOnly: true) == CanvasReach(shape: annotation.shapeBounds, painted: annotation.paintedBounds))
+}

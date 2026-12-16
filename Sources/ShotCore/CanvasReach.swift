@@ -25,8 +25,12 @@ extension Annotation {
         )
     }
 
+    private var bordersFollowTheArt: Bool {
+        style.border.map { $0.kind == .outline } ?? true
+    }
+
     public func canvasReach(visiblePixelsOnly: Bool) -> CanvasReach {
-        guard visiblePixelsOnly, let visible = visibleImageRect else {
+        guard visiblePixelsOnly, bordersFollowTheArt, let visible = visibleImageRect else {
             return CanvasReach(shape: shapeBounds, painted: paintedBounds)
         }
         let pivot = bounds.centre
