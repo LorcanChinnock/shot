@@ -32,6 +32,6 @@ extension StickerArt {
         return image
     }
 
-    private static let maxTiles = 64
+    private static let maxTiles = 96
     private static let tiles = Mutex<[(sticker: Sticker, side: Int, image: CGImage)]>([])
 }

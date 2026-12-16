@@ -77,8 +77,8 @@ public enum StickerRecents {
 }
 
 public enum StickerPickerGrid {
-    public static let columns = 8
-    public static let tile: CGFloat = 32
+    public static let columns = 6
+    public static let tile: CGFloat = 42
 
     public enum Move: Sendable {
         case left, right, up, down

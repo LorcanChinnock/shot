@@ -135,27 +135,37 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
 
 @Test func everyCuratedEmojiHasANameAndKeywords() {
     let curated = EmojiSticker.curated
-    #expect((36...44).contains(curated.count))
+    #expect(curated.count == 19)
     #expect(Set(curated.map(\.emoji)).count == curated.count)
     for emoji in curated {
         #expect(!emoji.name.isEmpty)
         #expect(!emoji.keywords.isEmpty)
     }
-    #expect(Sticker(.emoji("👍")).name == EmojiSticker.named("👍")?.name)
+    #expect(Sticker(.emoji("👏")).name == EmojiSticker.named("👏")?.name)
     #expect(Sticker(.emoji("🦩")).name == "🦩")
     #expect(Sticker(.shot(.lightbulb)).name == ShotSticker.lightbulb.name)
 }
 
+@Test func shotStickersComeInFourSetsOfTwelve() {
+    #expect(ShotStickerSet.allCases.map(\.stickers.count) == [12, 12, 12, 12])
+    #expect(ShotStickerSet.allCases.flatMap(\.stickers) == ShotSticker.allCases)
+    #expect(ShotSticker.allCases.allSatisfy { !$0.keywords.isEmpty })
+}
+
+@Test func theCuratedEmojiDontRepeatAShotSticker() {
+    let repeated = ["👍", "👎", "✅", "❌", "⚠️", "❓", "👀", "🔥", "🎉", "💡", "⭐", "❤️", "😀", "😢", "😬", "🚀", "🐛", "📌", "🔒", "⏰", "🛑"]
+    #expect(EmojiSticker.curated.allSatisfy { !repeated.contains($0.emoji) })
+}
+
 @Test func searchFindsStickersAndEmojiByNameAndKeyword() {
     let thumbs = StickerSearch.results(for: "thumbs")
-    #expect(thumbs.contains(.shot(.thumbsUp)))
-    #expect(thumbs.contains(.emoji("👍")))
-    #expect(thumbs.first == .shot(.thumbsUp))
-    #expect(StickerSearch.results(for: "  THUMBS up ").contains(.emoji("👍")))
-    #expect(!StickerSearch.results(for: "thumbs up").contains(.emoji("👎")))
-    #expect(StickerSearch.results(for: "thumbsUp").contains(.shot(.thumbsUp)))
-    #expect(StickerSearch.results(for: "approve").contains(.emoji("👍")))
-    #expect(StickerSearch.results(for: "🐛") == [.emoji("🐛")])
+    #expect(thumbs == [.shot(.thumbsUp), .shot(.thumbsDown)])
+    #expect(StickerSearch.results(for: "  THUMBS up ") == [.shot(.thumbsUp)])
+    #expect(StickerSearch.results(for: "thumbsUp") == [.shot(.thumbsUp)])
+    #expect(StickerSearch.results(for: "approve").contains(.shot(.thumbsUp)))
+    #expect(StickerSearch.results(for: "clapping") == [.emoji("👏")])
+    #expect(StickerSearch.results(for: "🎯") == [.emoji("🎯")])
+    #expect(StickerSearch.results(for: "keyboard").count == 6)
     #expect(StickerSearch.results(for: "zzzz").isEmpty)
     #expect(StickerSearch.results(for: "").count == ShotSticker.allCases.count + EmojiSticker.curated.count)
 }
@@ -329,7 +339,7 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
 }
 
 @Test func onlyTheNewAndFixedStickersTakeText() {
-    #expect(ShotSticker.allCases.filter { Sticker(.shot($0)).takesText } == [.new, .fixed])
+    #expect(ShotSticker.allCases.filter { Sticker(.shot($0)).takesText } == ShotStickerSet.labels.stickers)
     #expect(!Sticker(.emoji("👍")).takesText)
     #expect(Sticker(.shot(.new)).label == ShotSticker.new.defaultLabel)
     #expect(Sticker(.shot(.new), text: "BETA").label == "BETA")
