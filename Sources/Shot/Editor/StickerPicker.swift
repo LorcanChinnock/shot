@@ -178,7 +178,7 @@ private struct StickerTile: View, Equatable {
         case let .emoji(emoji):
             Text(verbatim: emoji).font(.system(size: 20))
         case .shot, .mine:
-            if let image = StickerArt.image(of: Sticker(source), side: Int((StickerPickerGrid.tile * displayScale).rounded())) {
+            if let image = StickerArt.tileImage(of: Sticker(source), side: Int((StickerPickerGrid.tile * displayScale).rounded())) {
                 Image(decorative: image, scale: displayScale)
                     .resizable()
                     .interpolation(.high)
