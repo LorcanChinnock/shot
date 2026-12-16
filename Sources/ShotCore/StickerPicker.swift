@@ -147,6 +147,7 @@ public struct StickerStyleState: Equatable, Sendable {
     public var isSticker: Bool = true
 
     public var shownColor: RGBA { tint ?? StickerArt.accent }
+    public var hasCustomTint: Bool { !StyleBarSwatches.stickers.contains { $0.color == shownColor } }
 }
 
 extension StyleBarSwatches {

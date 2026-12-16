@@ -415,10 +415,24 @@ final class EditorModel {
     }
 
     func setStickerColor(_ color: RGBA) {
+        tintSticker(color)
+    }
+
+    func pickStickerCustom(_ color: RGBA) {
         guard let id = selection?.id, paletteSticker?.takesTint == true else {
             return
         }
-        edit { $0.setStickerTint(Sticker.storedTint(for: color), of: id) }
+        tintSticker(color, coalescing: "\(id)-custom")
+        let slot = palette.customSlot
+        customColors[slot] = color
+        rememberStyle { $0.customColors[slot] = color }
+    }
+
+    private func tintSticker(_ color: RGBA, coalescing key: String? = nil) {
+        guard let id = selection?.id, paletteSticker?.takesTint == true else {
+            return
+        }
+        edit(coalescing: key) { $0.setStickerTint(Sticker.storedTint(for: color), of: id) }
     }
 
     func setStickerEdge(_ on: Bool) {
