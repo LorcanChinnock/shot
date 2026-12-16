@@ -123,14 +123,19 @@ public enum StickerPickerGrid {
 
     public static let stagger: CGFloat = 16
 
-    public static func center(after last: CGPoint?, visible: CGRect, documentScale: CGFloat, staggers: Bool) -> CGPoint {
+    public static func center(after last: CGPoint?, visible: CGRect, documentScale: CGFloat, staggers: Bool, taken: [CGPoint] = []) -> CGPoint {
         let middle = CGPoint(x: visible.midX.rounded(), y: visible.midY.rounded())
-        guard staggers, let last else {
-            return middle
-        }
         let step = stagger * max(documentScale, 0.01)
-        let next = CGPoint(x: last.x + step, y: last.y + step)
-        return visible.contains(next) ? next : middle
+        func stepped(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + step, y: point.y + step) }
+        var center = middle
+        if staggers, let last, visible.contains(stepped(last)) {
+            center = stepped(last)
+        }
+        func isTaken(_ point: CGPoint) -> Bool { taken.contains { hypot($0.x - point.x, $0.y - point.y) < 1 } }
+        while isTaken(center), visible.contains(stepped(center)) {
+            center = stepped(center)
+        }
+        return center
     }
 }
 

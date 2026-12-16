@@ -1180,7 +1180,10 @@ final class EditorModel {
         commitPendingText?()
         let visible = visibleImageRect?() ?? document.canvasRect
         let side = Sticker.placementSide(visible: visible.size, documentScale: scale)
-        let center = point ?? StickerPickerGrid.center(after: lastStickerCenter, visible: visible, documentScale: scale, staggers: keepsPickerOpen)
+        let taken = document.annotations.filter(\.isSticker).map { CGPoint(x: $0.bounds.midX, y: $0.bounds.midY) }
+        let center = point ?? StickerPickerGrid.center(
+            after: lastStickerCenter, visible: visible, documentScale: scale, staggers: keepsPickerOpen, taken: taken
+        )
         var added: UUID?
         edit { added = $0.addSticker(Sticker(source), side: side, centeredAt: center, scale: scale, margin: canvasMargin) }
         guard let added else {

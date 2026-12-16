@@ -145,3 +145,17 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
 @Test func recentStickersStartEmpty() {
     #expect(Preferences.defaults[PreferenceKey.editorRecentStickers] as? String == "")
 }
+
+@Test func aClickedStickerStepsPastStickersAlreadyCentredThere() {
+    let visible = CGRect(x: 0, y: 0, width: 800, height: 600)
+    let middle = CGPoint(x: 400, y: 300)
+    #expect(StickerPickerGrid.center(after: middle, visible: visible, documentScale: 2, staggers: false, taken: [middle]) == CGPoint(x: 432, y: 332))
+    #expect(StickerPickerGrid.center(after: nil, visible: visible, documentScale: 2, staggers: false, taken: [middle, CGPoint(x: 432, y: 332)]) == CGPoint(x: 464, y: 364))
+    #expect(StickerPickerGrid.center(after: nil, visible: visible, documentScale: 2, staggers: false, taken: [CGPoint(x: 10, y: 10)]) == middle)
+}
+
+@Test func aStepThatWouldLeaveTheViewStaysOnTheLastFreeSpot() {
+    let visible = CGRect(x: 0, y: 0, width: 40, height: 40)
+    let taken = [CGPoint(x: 20, y: 20), CGPoint(x: 36, y: 36)]
+    #expect(StickerPickerGrid.center(after: nil, visible: visible, documentScale: 1, staggers: false, taken: taken) == CGPoint(x: 36, y: 36))
+}
