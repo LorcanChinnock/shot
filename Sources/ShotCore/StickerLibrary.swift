@@ -9,8 +9,16 @@ public struct StickerLibrary: Sendable {
         case couldNotWrite
     }
 
+    public enum Format: String, CaseIterable, Sendable {
+        case png, pdf
+    }
+
+    enum Picture: Sendable {
+        case bitmap(CGImage)
+        case vector(Data)
+    }
+
     public static let maxSide = 512
-    public static let fileExtension = "png"
 
     public let folder: URL
 
@@ -22,18 +30,18 @@ public struct StickerLibrary: Sendable {
         self.init(folder: AppSupport.folder(bundleID: bundleID).appendingPathComponent("Stickers", isDirectory: true))
     }
 
-    public func url(for id: UUID) -> URL {
-        folder.appendingPathComponent(Self.fileName(for: id))
+    public func url(for id: UUID, format: Format = .png) -> URL {
+        folder.appendingPathComponent(Self.fileName(for: id, format: format))
     }
 
-    public static func fileName(for id: UUID) -> String {
-        id.uuidString + "." + fileExtension
+    public static func fileName(for id: UUID, format: Format = .png) -> String {
+        id.uuidString + "." + format.rawValue
     }
 
     public static func id(ofFileNamed name: String) -> UUID? {
         let url = URL(fileURLWithPath: name)
-        guard url.pathExtension.lowercased() == fileExtension, let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
-              fileName(for: id) == url.lastPathComponent else {
+        guard let format = Format(rawValue: url.pathExtension), let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
+              fileName(for: id, format: format) == url.lastPathComponent else {
             return nil
         }
         return id
@@ -54,7 +62,7 @@ public struct StickerLibrary: Sendable {
     }
 
     public func contains(_ id: UUID) -> Bool {
-        FileManager.default.fileExists(atPath: url(for: id).path)
+        Format.allCases.contains { FileManager.default.fileExists(atPath: url(for: id, format: $0).path) }
     }
 
     @discardableResult
@@ -62,9 +70,38 @@ public struct StickerLibrary: Sendable {
         guard let square = Self.prepared(image), let data = ImageCodec.data(from: square, scale: 1, format: .png) else {
             throw LibraryError.empty
         }
+        return try write(data, id: id, format: .png)
+    }
+
+    @discardableResult
+    public func add(pdf data: Data, id: UUID = UUID()) throws -> UUID {
+        guard VectorSticker.page(of: data) != nil else {
+            throw LibraryError.notAnImage
+        }
+        guard let square = VectorSticker.prepared(data) else {
+            throw LibraryError.empty
+        }
+        return try write(square, id: id, format: .pdf)
+    }
+
+    @discardableResult
+    public func add(fileAt file: URL) throws -> UUID {
+        guard let data = try? Data(contentsOf: file) else {
+            throw LibraryError.notAnImage
+        }
+        if VectorSticker.isPDF(data) {
+            return try add(pdf: data)
+        }
+        guard let image = ImageCodec.image(from: data) else {
+            throw LibraryError.notAnImage
+        }
+        return try add(image)
+    }
+
+    private func write(_ data: Data, id: UUID, format: Format) throws -> UUID {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: url(for: id), options: .atomic)
+            try data.write(to: url(for: id, format: format), options: .atomic)
         } catch {
             throw LibraryError.couldNotWrite
         }
@@ -72,36 +109,39 @@ public struct StickerLibrary: Sendable {
         return id
     }
 
-    @discardableResult
-    public func add(fileAt file: URL) throws -> UUID {
-        guard let data = try? Data(contentsOf: file), let image = ImageCodec.image(from: data) else {
-            throw LibraryError.notAnImage
-        }
-        return try add(image)
-    }
-
     public func remove(_ id: UUID) {
-        let file = url(for: id)
-        try? FileManager.default.removeItem(at: file)
-        Self.loaded.withLock { $0[file] = nil }
+        for format in Format.allCases {
+            try? FileManager.default.removeItem(at: url(for: id, format: format))
+        }
+        Self.loaded.withLock { $0[url(for: id)] = nil }
         StickerArt.forget(.mine(id))
     }
 
-    public func image(for id: UUID) -> CGImage? {
-        let file = url(for: id)
-        if let known = Self.loaded.withLock({ $0[file] }) {
+    func picture(for id: UUID) -> Picture? {
+        let key = url(for: id)
+        if let known = Self.loaded.withLock({ $0[key] }) {
             return known
         }
-        guard let data = try? Data(contentsOf: file), let image = ImageCodec.image(from: data) else {
+        guard let picture = read(id) else {
             return nil
         }
         Self.loaded.withLock { cache in
             if cache.count >= Self.maxLoaded {
                 cache.removeAll()
             }
-            cache[file] = image
+            cache[key] = picture
         }
-        return image
+        return picture
+    }
+
+    private func read(_ id: UUID) -> Picture? {
+        if let data = try? Data(contentsOf: url(for: id, format: .pdf)) {
+            return VectorSticker.page(of: data) == nil ? nil : .vector(data)
+        }
+        guard let data = try? Data(contentsOf: url(for: id)), let image = ImageCodec.image(from: data) else {
+            return nil
+        }
+        return .bitmap(image)
     }
 
     public static func prepared(_ image: CGImage) -> CGImage? {
@@ -125,5 +165,5 @@ public struct StickerLibrary: Sendable {
     }
 
     private static let maxLoaded = 32
-    private static let loaded = Mutex<[URL: CGImage]>([:])
+    private static let loaded = Mutex<[URL: Picture]>([:])
 }

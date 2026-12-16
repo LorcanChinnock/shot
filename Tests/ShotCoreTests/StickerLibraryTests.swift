@@ -23,11 +23,40 @@ private func emptyLibrary() throws -> StickerLibrary {
     StickerLibrary(folder: try temporaryFolder().appendingPathComponent("Stickers", isDirectory: true))
 }
 
+private func bitmap(_ library: StickerLibrary, _ id: UUID) -> CGImage? {
+    guard case let .bitmap(image) = library.picture(for: id) else {
+        return nil
+    }
+    return image
+}
+
+private func logoPDF(page: CGSize, draw: (CGContext) -> Void) throws -> Data {
+    let data = NSMutableData()
+    var box = CGRect(origin: .zero, size: page)
+    let consumer = try #require(CGDataConsumer(data: data))
+    let ctx = try #require(CGContext(consumer: consumer, mediaBox: &box, nil))
+    ctx.beginPDFPage(nil)
+    draw(ctx)
+    ctx.endPDFPage()
+    ctx.closePDF()
+    return data as Data
+}
+
+private func twoBandPDF() throws -> Data {
+    try logoPDF(page: CGSize(width: 100, height: 100)) { ctx in
+        ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
+        ctx.fill(CGRect(x: 30, y: 40, width: 20, height: 5))
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        ctx.fill(CGRect(x: 30, y: 45, width: 20, height: 5))
+    }
+}
+
 @Test func yourStickersAreNamedByTheirID() {
     let id = UUID()
     #expect(StickerLibrary.fileName(for: id) == id.uuidString + ".png")
     #expect(StickerLibrary.id(ofFileNamed: id.uuidString + ".png") == id)
-    for junk in ["logo.png", id.uuidString + ".jpg", id.uuidString, ".DS_Store", id.uuidString.lowercased() + ".png.tmp"] {
+    #expect(StickerLibrary.id(ofFileNamed: id.uuidString + ".pdf") == id)
+    for junk in ["logo.png", id.uuidString + ".svg", id.uuidString + ".jpg", id.uuidString, ".DS_Store", id.uuidString.lowercased() + ".png.tmp"] {
         #expect(StickerLibrary.id(ofFileNamed: junk) == nil)
     }
 }
@@ -35,7 +64,7 @@ private func emptyLibrary() throws -> StickerLibrary {
 @Test func anEmptyOrMissingFolderListsNoStickers() throws {
     let library = try emptyLibrary()
     #expect(library.ids().isEmpty)
-    #expect(library.image(for: UUID()) == nil)
+    #expect(library.picture(for: UUID()) == nil)
 }
 
 @Test func addingAPictureKeepsItAsASquarePNG() throws {
@@ -46,7 +75,7 @@ private func emptyLibrary() throws -> StickerLibrary {
     #expect(library.url(for: id).lastPathComponent == StickerLibrary.fileName(for: id))
     let data = try Data(contentsOf: library.url(for: id))
     #expect(data.starts(with: [0x89, 0x50, 0x4E, 0x47]))
-    let stored = try #require(library.image(for: id))
+    let stored = try #require(bitmap(library, id))
     #expect(stored.width == 80 && stored.height == 80)
 }
 
@@ -84,7 +113,7 @@ private func emptyLibrary() throws -> StickerLibrary {
     library.remove(first)
     #expect(!library.contains(first))
     #expect(library.ids() == [second])
-    #expect(library.image(for: first) == nil)
+    #expect(library.picture(for: first) == nil)
     library.remove(UUID())
     #expect(library.ids() == [second])
 }
@@ -116,4 +145,59 @@ private func emptyLibrary() throws -> StickerLibrary {
     doc.annotations = [placed]
     let flat = try #require(AnnotationRenderer.flatten(doc))
     #expect(try pixel(flat, 100, 124) == [0, 0, 1, 1])
+}
+
+@Test func aPDFStaysVectorTrimmedAndSquare() throws {
+    let library = try emptyLibrary()
+    let folder = try temporaryFolder()
+    let file = folder.appendingPathComponent("logo.pdf")
+    try twoBandPDF().write(to: file)
+    let id = try library.add(fileAt: file)
+    #expect(library.ids() == [id])
+    #expect(library.contains(id))
+    let stored = library.url(for: id, format: .pdf)
+    let data = try Data(contentsOf: stored)
+    #expect(VectorSticker.isPDF(data))
+    #expect(!String(decoding: data, as: UTF8.self).contains("/Subtype /Image"))
+    #expect(!FileManager.default.fileExists(atPath: library.url(for: id).path))
+    #expect(VectorSticker.page(of: data)?.getBoxRect(.mediaBox) == CGRect(x: 0, y: 0, width: 512, height: 512))
+    library.remove(id)
+    #expect(library.ids().isEmpty)
+    #expect(!FileManager.default.fileExists(atPath: stored.path))
+}
+
+@Test func aPDFStickerIsSharpAtAnySizeAndUpright() throws {
+    let library = try emptyLibrary()
+    StickerArt.library = library
+    let id = try library.add(pdf: twoBandPDF())
+    let drawn = try #require(StickerArt.image(of: Sticker(.mine(id)), side: 2000))
+    #expect(try pixel(drawn, 1000, 490)[3] == 0)
+    #expect(try pixel(drawn, 1000, 504) == [1, 0, 0, 1])
+    #expect(try pixel(drawn, 1000, 996) == [1, 0, 0, 1])
+    #expect(try pixel(drawn, 1000, 1004) == [0, 0, 1, 1])
+    #expect(try pixel(drawn, 1000, 1495) == [0, 0, 1, 1])
+    #expect(try pixel(drawn, 1000, 1510)[3] == 0)
+    library.remove(id)
+    #expect(StickerArt.image(of: Sticker(.mine(id)), side: 2000) == nil)
+}
+
+@Test func aRotatedPDFPageIsKeptAsItShows() throws {
+    let library = try emptyLibrary()
+    let upright = try logoPDF(page: CGSize(width: 200, height: 100)) { ctx in
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
+    }
+    let turned = try #require(String(data: upright, encoding: .isoLatin1)?.replacingOccurrences(of: "/Type /Page ", with: "/Type /Page /Rotate 90 "))
+    StickerArt.library = library
+    let id = try library.add(pdf: try #require(turned.data(using: .isoLatin1)))
+    let drawn = try #require(StickerArt.image(of: Sticker(.mine(id)), side: 100))
+    #expect(try pixel(drawn, 50, 5) == [1, 0, 0, 1])
+    #expect(try pixel(drawn, 5, 50)[3] == 0)
+}
+
+@Test func aBlankOrBrokenPDFIsntAdded() throws {
+    let library = try emptyLibrary()
+    #expect(throws: StickerLibrary.LibraryError.empty) { try library.add(pdf: logoPDF(page: CGSize(width: 40, height: 40)) { _ in }) }
+    #expect(throws: StickerLibrary.LibraryError.notAnImage) { try library.add(pdf: Data("%PDF-1.7 nonsense".utf8)) }
+    #expect(library.ids().isEmpty)
 }

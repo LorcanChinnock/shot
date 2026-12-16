@@ -13,7 +13,7 @@ public enum StickerArt {
         switch sticker.source {
         case let .emoji(emoji): emojiBounds(of: emoji) != nil
         case .shot: true
-        case let .mine(id): library?.image(for: id) != nil
+        case let .mine(id): library?.picture(for: id) != nil
         }
     }
 
@@ -40,10 +40,11 @@ public enum StickerArt {
             drawShot(shot, label: sticker.label, fill: sticker.tint ?? accent, in: square, ctx: ctx)
             return true
         case let .mine(id):
-            guard let image = library?.image(for: id) else {
-                return false
+            switch library?.picture(for: id) {
+            case let .bitmap(image): drawPicture(image, in: square, ctx: ctx)
+            case let .vector(data): return VectorSticker.draw(data, in: square, ctx: ctx)
+            case nil: return false
             }
-            drawPicture(image, in: square, ctx: ctx)
             return true
         }
     }

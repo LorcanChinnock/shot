@@ -48,17 +48,43 @@ final class StickerShelf {
 
     func addFromFile() -> UUID? {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
+        panel.allowedContentTypes = [.image, .pdf]
         panel.message = String(localized: "Choose a picture to keep as a sticker")
         guard panel.runModal() == .OK, let url = panel.url else {
             return nil
         }
-        guard let id = try? StickerLibrary.app.add(fileAt: url) else {
+        guard let id = Self.keep(fileAt: url) else {
             Toast.error("Can't use \(url.lastPathComponent) as a sticker: it isn't an image Shot can read")
             return nil
         }
         yours = StickerLibrary.app.ids()
         return id
+    }
+
+    private static func keep(fileAt url: URL) -> UUID? {
+        guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .svg) == true else {
+            return try? StickerLibrary.app.add(fileAt: url)
+        }
+        return vectorData(of: url).flatMap { try? StickerLibrary.app.add(pdf: $0) }
+    }
+
+    private static func vectorData(of url: URL) -> Data? {
+        guard let image = NSImage(contentsOf: url), image.size.width > 0, image.size.height > 0 else {
+            return nil
+        }
+        let data = NSMutableData()
+        var box = CGRect(origin: .zero, size: image.size)
+        guard let consumer = CGDataConsumer(data: data), let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) else {
+            return nil
+        }
+        ctx.beginPDFPage(nil)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        image.draw(in: box)
+        NSGraphicsContext.restoreGraphicsState()
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return data as Data
     }
 
     func remove(_ id: UUID) {
