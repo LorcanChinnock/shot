@@ -105,6 +105,12 @@ log stream --predicate 'subsystem == "dev.lorcan.Shot.dev"'   # ShotDev; a relea
 
 The `shot://` [URL scheme](https://shot.lorcanwashere.com/docs/automation-reference/#url-scheme) drives every action without a keyboard, which helps when you reproduce a bug.
 
+A release's crash report has no symbols, since the app ships stripped. Each release attaches `Shot-<tag>-dSYMs.zip` with the debug symbols for that build. Unzip it and pass the binary's load address from the report to `atos`:
+
+```bash
+atos -arch arm64 -o dSYMs/Shot.app.dSYM/Contents/Resources/DWARF/Shot -l <load address> <frame address>
+```
+
 ## Sending a change
 
 - Keep each pull request focused on one change, and match the style of the surrounding code.

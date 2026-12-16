@@ -48,7 +48,8 @@ demo:
 dist: export SHOT_RELEASE = 1
 dist: bundle
 	ditto -c -k --keepParent build/Shot.app build/Shot.zip
-	@echo "Wrote build/Shot.zip"
+	ditto -c -k --norsrc --noextattr --keepParent build/Shot.xcarchive/dSYMs build/Shot-dSYMs.zip
+	@echo "Wrote build/Shot.zip and build/Shot-dSYMs.zip"
 
 reset-tcc:
 	tccutil reset ScreenCapture dev.lorcan.Shot.dev
