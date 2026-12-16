@@ -7,14 +7,16 @@ public final class AnnotationImage: Equatable, Codable, Sendable {
 
     public let id: UUID
     public let image: CGImage
+    public let animation: AnimatedPicture?
     private let transparency = Mutex<Bool?>(nil)
     private let lastCrop = Mutex<(crop: ImageCrop, image: CGImage)?>(nil)
     private let visibleArea = Mutex<CGRect??>(nil)
     static let visibleAreaSampleSide = 256
 
-    public init(_ image: CGImage, id: UUID = UUID()) {
+    public init(_ image: CGImage, id: UUID = UUID(), animation: AnimatedPicture? = nil) {
         self.id = id
         self.image = image
+        self.animation = animation
     }
 
     public var hasTransparency: Bool {
@@ -84,7 +86,7 @@ public final class AnnotationImage: Equatable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, png
+        case id, png, gif, gifFraming
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -94,6 +96,8 @@ public final class AnnotationImage: Equatable, Codable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(png, forKey: .png)
+        try container.encodeIfPresent(animation?.data, forKey: .gif)
+        try container.encodeIfPresent(animation?.framing, forKey: .gifFraming)
     }
 
     public init(from decoder: Decoder) throws {
@@ -104,5 +108,7 @@ public final class AnnotationImage: Equatable, Codable, Sendable {
             throw DecodingError.dataCorruptedError(forKey: .png, in: container, debugDescription: "The image data could not be read")
         }
         self.image = image
+        let framing = try container.decodeIfPresent(CGRect.self, forKey: .gifFraming)
+        animation = try container.decodeIfPresent(Data.self, forKey: .gif).flatMap { AnimatedPicture(data: $0, framing: framing) }
     }
 }

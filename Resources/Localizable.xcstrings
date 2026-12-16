@@ -377,6 +377,58 @@
         }
       }
     },
+    "%@ is over 20 MB, so only its first frame shows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist größer als 20 MB, daher wird nur das erste Bild angezeigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ supera los 20 MB, así que solo se muestra el primer fotograma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dépasse 20 Mo, seule la première image s’affiche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ supera i 20 MB, quindi si vede solo il primo fotogramma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は20 MBを超えているため、最初のフレームだけが表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 20MB를 넘어 첫 프레임만 표시됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tem mais de 20 MB, então só o primeiro quadro aparece"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 超过 20 MB，因此只显示第一帧"
+          }
+        }
+      }
+    },
     "%@ is reserved by macOS" : {
       "localizations" : {
         "de" : {
