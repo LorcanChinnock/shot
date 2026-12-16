@@ -3,6 +3,7 @@ import AVFoundation
 import Observation
 import os
 import ShotCore
+import UniformTypeIdentifiers
 
 private let log = Logger.shot("video-editor")
 
@@ -443,6 +444,17 @@ final class VideoEditorModel {
         replaceProject(with: cut)
         seekTimeline(to: min(joinedAt, project.duration))
         return true
+    }
+
+    func addDropped(_ urls: [URL]) {
+        let gifs = urls.filter { $0.isFileURL && UTType(filenameExtension: $0.pathExtension)?.conforms(to: .gif) == true }
+        for url in gifs where !isExporting {
+            addImage(from: url)
+        }
+        let others = urls.filter { !gifs.contains($0) }
+        if !others.isEmpty {
+            importMedia(others)
+        }
     }
 
     func importMedia(_ urls: [URL], appendToMain: Bool = false) {
@@ -1671,15 +1683,19 @@ extension VideoEditorModel {
     }
 
     func addImage(from url: URL) {
-        guard let data = try? Data(contentsOf: url), let image = ImageCodec.image(from: data) else {
+        guard let data = try? Data(contentsOf: url), let picture = AnnotationImage(fileData: data) else {
             Toast.error("Can't open \(url.lastPathComponent): it isn't an image Shot can read")
             return
         }
+        if AnimatedPicture.isTooBig(data) {
+            Toast.error("\(url.lastPathComponent) is over 20 MB, so only its first frame shows")
+        }
+        let image = picture.image
         let frame = shownFrame
         let scale = min(1, frame.width / 2 / CGFloat(image.width), frame.height / 2 / CGFloat(image.height))
         let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
         let rect = CGRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2, width: size.width, height: size.height)
-        addAnnotation(Annotation(kind: .image(AnnotationImage(image), rect: rect), color: annotationStyle.color, lineWidth: lineWidth))
+        addAnnotation(Annotation(kind: .image(picture, rect: rect), color: annotationStyle.color, lineWidth: lineWidth))
     }
 }
 
@@ -1903,6 +1919,20 @@ extension VideoEditorModel {
         if !dragging, let id = selectedClipID, before?.edgeAnimation(edge, ofClip: id) != project.edgeAnimation(edge, ofClip: id) {
             previewEdge(edge, ofClip: id)
         }
+    }
+
+    func dragEdge(_ edge: AnimationEdge, ofClip id: UUID, toTimeline time: Double) {
+        if let changed = dragOrigin?.draggingEdge(edge, ofClip: id, toTimeline: time) {
+            project = changed
+        }
+    }
+
+    func nudgeEdge(_ edge: AnimationEdge, ofClip id: UUID, by seconds: Double) {
+        guard var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.length += seconds
+        setEdge(animation, on: edge, ofClip: id)
     }
 
     private func setEdge(_ animation: EdgeAnimation?, on edge: AnimationEdge, ofClip id: UUID) {

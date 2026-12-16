@@ -26,6 +26,15 @@ Click the **Inspector** button, the one with sliders beside **Draw** in the titl
 
 The Inspector and the Export panel share the space beside the video, so opening one closes the other. Both start closed each time you open a recording.
 
+## Add a GIF
+
+Drop a GIF file from Finder onto the video editor, or choose it with the image button in the draw tools. It lands in the middle of the frame at the playhead, plays on a loop for as long as it's on screen, and plays in the MP4 and GIF you export. Move, resize, turn and animate it like any other picture.
+
+- To reuse one, choose **Add from File…** in the sticker picker. It's kept under **Yours**, with a **GIF** badge, and placed like any sticker.
+- It only moves while the video plays.
+- The image editor shows a GIF's first frame, since a screenshot is a still picture.
+- A GIF over 20 MB shows its first frame only. A very long one is scaled down a little to save memory.
+
 ## Animate in and out
 
 Make a clip or an annotation appear and leave with a bit of motion. Select it, open the **Inspector**, and under **Animation** choose an animation for **In**, **Out** or both. Nothing moves until you do.
@@ -42,6 +51,7 @@ Make a clip or an annotation appear and leave with a bit of motion. Select it, o
 Choosing one plays that part of the video once so you can see it. With Reduce Motion on, the playhead just moves to where the object is fully there.
 
 - **In length** and **Out length** set how long each takes, from 0.1 to 3 seconds. New ones take half a second.
+- On the timeline, a shaded wedge shows how much of the clip each one takes. Select the clip and drag the round handle at the top of a wedge to change it, one frame at a time.
 - **Slide** and **Wipe** have a **From** side for **In** and a **To** side for **Out**.
 - If you trim a clip shorter than its two animations, both speed up to fit. Splitting keeps **In** on the first part and **Out** on the last.
 - They play the same in the MP4 and the GIF, on top of any keyframes. Sound clips have none.

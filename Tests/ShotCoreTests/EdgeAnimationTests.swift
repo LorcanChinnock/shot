@@ -97,6 +97,39 @@ func aSlideStartsOffToItsSideAndLeavesTowardsIt(side: EdgeAnimation.Side, away: 
     #expect(animated.edgePreview(.exit, ofClip: id) == EdgePreview(plays: 3.2..<4, rest: 3.5))
 }
 
+@Test func theTimelineShowsAWedgeForEachAnimatedEnd() throws {
+    let (base, id) = project(with: box(), lasting: 4)
+    #expect(base.edgeWedges(ofClip: id, pointsPerSecond: 100).isEmpty)
+    let animated = try #require(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .fade, length: 1), on: .exit, ofClip: id))
+    let wedges = animated.edgeWedges(ofClip: id, pointsPerSecond: 100)
+    #expect(wedges == [
+        EdgeWedge(edge: .entrance, length: 0.5, outerX: 0, handleX: 50),
+        EdgeWedge(edge: .exit, length: 1, outerX: 400, handleX: 300),
+    ])
+    #expect(EdgeWedge.grabbed(among: wedges, at: 55, belowTop: 2) == .entrance)
+    #expect(EdgeWedge.grabbed(among: wedges, at: 295, belowTop: -6) == .exit)
+    #expect(EdgeWedge.grabbed(among: wedges, at: 55, belowTop: 18) == nil, "the keyframes and the clip below stay grabbable")
+    #expect(EdgeWedge.grabbed(among: wedges, at: 150, belowTop: 2) == nil)
+}
+
+@Test func handlesThatMeetAreToldApartByTheSideYouPressOn() {
+    let met = [EdgeWedge(edge: .entrance, length: 1, outerX: 0, handleX: 100), EdgeWedge(edge: .exit, length: 1, outerX: 200, handleX: 100)]
+    #expect(EdgeWedge.grabbed(among: met, at: 97, belowTop: 0) == .entrance)
+    #expect(EdgeWedge.grabbed(among: met, at: 103, belowTop: 0) == .exit)
+}
+
+@Test func draggingAHandleSetsTheLengthInFramesAndStopsAtTheOtherOne() throws {
+    let (base, id) = project(with: box(), lasting: 2)
+    let animated = try #require(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .fade), on: .exit, ofClip: id))
+    func length(_ edge: AnimationEdge, at time: Double) -> Double? {
+        animated.draggingEdge(edge, ofClip: id, toTimeline: time)?.edgeAnimation(edge, ofClip: id)?.length
+    }
+    #expect(abs((length(.entrance, at: 0.71) ?? 0) - 21.0 / 30) < 1e-9)
+    #expect(length(.entrance, at: 1.9) == 1.5)
+    #expect(length(.entrance, at: -1) == EdgeAnimation.lengths.lowerBound)
+    #expect(abs((length(.exit, at: 1) ?? 0) - 1) < 1e-9)
+}
+
 @Test func splittingKeepsTheInOnTheFirstPieceAndTheOutOnTheLast() throws {
     let (base, id) = project(with: box())
     let animated = try #require(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .pop), on: .exit, ofClip: id))
