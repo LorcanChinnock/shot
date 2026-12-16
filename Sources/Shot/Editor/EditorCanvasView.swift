@@ -261,14 +261,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
 
         for other in model.document.annotations where model.selectedIDs.count > 1 && model.selectedIDs.contains(other.id) {
-            SelectionStyle.outline(viewRect(other.bounds.insetBy(dx: -other.lineWidth, dy: -other.lineWidth).union(other.paintedBounds)))
+            outlineSelection(of: other)
         }
         if selectionShowsHandles(hoveredAt: hoverPoint), let selected = model.selection, selected.id != editingText?.id {
-            if selected.isTurned {
-                SelectionStyle.outline(through: selected.turnedCorners.map { viewRect(CGRect(origin: $0, size: .zero)).origin })
-            } else {
-                SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
-            }
+            outlineSelection(of: selected)
             if editingText == nil, !selected.isLocked {
                 if let stem = selected.turnStem(tolerance: handleTolerance) {
                     SelectionStyle.stem(
@@ -292,6 +288,14 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         if model.tool == .crop, let cropDraft = model.cropDraft {
             drawCrop(viewRect(cropDraft), over: viewRect(cropBounds), in: ctx)
+        }
+    }
+
+    private func outlineSelection(of annotation: Annotation) {
+        if annotation.isTurned {
+            SelectionStyle.outline(through: annotation.turnedCorners.map { viewRect(CGRect(origin: $0, size: .zero)).origin })
+        } else {
+            SelectionStyle.outline(viewRect(annotation.selectionBounds))
         }
     }
 
