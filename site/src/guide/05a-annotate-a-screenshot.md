@@ -73,7 +73,7 @@ The hint at the bottom right of the canvas tells you what the tool does, or what
 Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows your recent stickers, Shot's own stickers (a tick, a cross, a question mark, labels such as **NEW** and **BUG**), and a set of emoji.
 
 - Type to search, for example *check*, *bug* or *heart*. Use the arrow keys to move through the results and <kbd>Return</kbd> to place one.
-- Click a sticker to place it in the middle of what you can see, already selected so you can drag it where you want it. Each new sticker lands a little below and to the right of the last one.
+- Click a sticker to place it in the middle of what you can see, already selected so you can drag it where you want it. If a sticker is already there, the new one lands a little below and to the right of it, so it never hides one you placed.
 - <kbd>Shift</kbd>-click to place several without the picker closing.
 - Drag a sticker from the picker onto the screenshot to put it exactly there.
 - **All Emoji…** opens the macOS Character Viewer. The emoji you pick there is placed as a sticker. With nothing selected, you can also type an emoji with <kbd>Fn</kbd>/<kbd>🌐</kbd>-<kbd>E</kbd> and it's placed the same way.
