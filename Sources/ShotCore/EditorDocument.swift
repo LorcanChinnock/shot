@@ -16,7 +16,6 @@ public struct EditorDocument: @unchecked Sendable {
     public var frame = CanvasFrame.none
     public var captureCornerRadius: CGFloat = 0
     public var captureStyle = ObjectStyle()
-    public var growsForVisiblePixelsOnly = false
     public var hasWindowShadow = false {
         didSet { findWindowBody() }
     }
@@ -116,7 +115,7 @@ public struct EditorDocument: @unchecked Sendable {
         if case .spotlight = annotation.kind {
             return
         }
-        let reach = annotation.canvasReach(visiblePixelsOnly: growsForVisiblePixelsOnly)
+        let reach = annotation.canvasReach
         let shape = reach.shape
         let painted = reach.painted.insetBy(dx: -margin, dy: -margin)
         var minX = contentRect.minX, minY = contentRect.minY, maxX = contentRect.maxX, maxY = contentRect.maxY
@@ -135,7 +134,7 @@ public struct EditorDocument: @unchecked Sendable {
         let shapes = annotations.filter { annotation in
             if case .spotlight = annotation.kind { return false }
             return true
-        }.map { $0.canvasReach(visiblePixelsOnly: growsForVisiblePixelsOnly) }
+        }.map { $0.canvasReach }
         let capture = capturePaintedBounds
         func edge(_ current: CGFloat, image imageEdge: CGFloat, reaches: ((CGRect) -> Bool), painted paintedEdge: ((CGRect) -> CGFloat), outward: CGFloat) -> CGFloat {
             guard (current - imageEdge) * outward > 0 else {
@@ -159,7 +158,7 @@ public struct EditorDocument: @unchecked Sendable {
             if case .spotlight = annotation.kind {
                 return canvas
             }
-            return canvas.union(annotation.canvasReach(visiblePixelsOnly: growsForVisiblePixelsOnly).painted.insetBy(dx: -margin, dy: -margin))
+            return canvas.union(annotation.canvasReach.painted.insetBy(dx: -margin, dy: -margin))
         }.integral
         clampCrop()
     }
