@@ -30,6 +30,44 @@ public struct EdgeAnimation: Codable, Equatable, Sendable {
 
 public enum AnimationEdge: CaseIterable, Sendable {
     case entrance, exit
+
+    public var title: String {
+        switch self {
+        case .entrance: String(localized: "In", comment: "Video editor Inspector: the heading for how a clip or annotation appears.")
+        case .exit: String(localized: "Out", comment: "Video editor Inspector: the heading for how a clip or annotation leaves.")
+        }
+    }
+}
+
+extension EdgeAnimation.Preset {
+    public var title: String {
+        switch self {
+        case .fade: String(localized: "Fade", comment: "Video editor: an in or out animation that fades the object.")
+        case .pop: String(localized: "Pop", comment: "Video editor: an in or out animation where the object grows with a little bounce.")
+        case .slide: String(localized: "Slide", comment: "Video editor: an in or out animation where the object moves in from a side.")
+        case .zoom: String(localized: "Zoom")
+        case .wipe: String(localized: "Wipe", comment: "Video editor: an in or out animation that uncovers the object from one side.")
+        case .drawOn: String(localized: "Draw On")
+        }
+    }
+}
+
+extension EdgeAnimation.Side {
+    public var title: String {
+        switch self {
+        case .left: String(localized: "Left", comment: "Video editor: the side an in or out animation comes from or goes to.")
+        case .right: String(localized: "Right", comment: "Video editor: the side an in or out animation comes from or goes to.")
+        case .top: String(localized: "Top", comment: "Video editor: the side an in or out animation comes from or goes to.")
+        case .bottom: String(localized: "Bottom", comment: "Video editor: the side an in or out animation comes from or goes to.")
+        }
+    }
+}
+
+public struct EdgePreview: Equatable, Sendable {
+    static let leadBeforeLeaving = 0.3
+
+    public var plays: Range<Double>
+    public var rest: Double
 }
 
 public struct EdgeState: Equatable, Sendable {
@@ -195,6 +233,24 @@ extension Project {
             return replacing(clip: changed(clip))
         }
         return annotationClip(id).map { replacing(annotationClip: changed($0)) }
+    }
+
+    public func edgePreview(_ edge: AnimationEdge, ofClip id: UUID) -> EdgePreview? {
+        func preview<Item: EdgeAnimated>(_ item: Item) -> EdgePreview? {
+            guard item[edge: edge] != nil else {
+                return nil
+            }
+            let lengths = item.shownEdgeLengths
+            switch edge {
+            case .entrance:
+                let landed = item.start + lengths.entrance
+                return EdgePreview(plays: item.start..<landed, rest: landed)
+            case .exit:
+                let leaving = item.end - lengths.exit
+                return EdgePreview(plays: max(item.start, leaving - EdgePreview.leadBeforeLeaving)..<item.end, rest: leaving)
+            }
+        }
+        return clip(id).flatMap { preview($0) } ?? annotationClip(id).flatMap { preview($0) }
     }
 
     func keepingEdges(of before: Project, onTracks indices: [Int], movedBy moved: (Double) -> Double) -> Project {
