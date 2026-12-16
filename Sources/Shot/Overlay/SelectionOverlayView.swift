@@ -575,7 +575,7 @@ final class SelectionOverlayView: NSView {
         ])
         let sizeLine = details.shadow ? String(localized: "\(details.size) · with shadow") : details.size
         let size = NSAttributedString(string: sizeLine, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: textSize.points(11.5), weight: .medium),
+            .font: MonospacedFont.system(ofSize: textSize.points(11.5), weight: .medium),
             .foregroundColor: NSColor.white.withAlphaComponent(increased ? 1 : 0.75),
         ])
         let hintLine = controller.windowMode
@@ -707,7 +707,7 @@ final class SelectionOverlayView: NSView {
             ctx.stroke(centre.insetBy(dx: inkRing / 2, dy: inkRing / 2))
 
             let position = NSAttributedString(string: "\(pixel.x), \(pixel.y)", attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10), weight: .medium), .foregroundColor: NSColor.white,
+                .font: MonospacedFont.system(ofSize: textSize.points(10), weight: .medium), .foregroundColor: NSColor.white,
             ])
             let size = position.size()
             let chip = CGRect(
@@ -758,7 +758,7 @@ final class SelectionOverlayView: NSView {
         var texts: [NSAttributedString] = []
         if showSizeLabel {
             texts.append(NSAttributedString(string: sizeText(of: area), attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(12), weight: .bold), .foregroundColor: NSColor.white,
+                .font: MonospacedFont.system(ofSize: textSize.points(12), weight: .bold), .foregroundColor: NSColor.white,
             ]))
         }
         let ratioText = switch shape.ratio {
@@ -1256,7 +1256,7 @@ final class SelectionOverlayView: NSView {
         ])
         let key = button.key.map {
             NSAttributedString(string: $0, attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10.5), weight: .bold), .foregroundColor: NSColor.white,
+                .font: MonospacedFont.system(ofSize: textSize.points(10.5), weight: .bold), .foregroundColor: NSColor.white,
             ])
         }
         let nameSize = name.size()

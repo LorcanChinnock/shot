@@ -226,7 +226,7 @@ final class ColorPickerView: NSView {
         let outset = 3 + inkRing
 
         let hex = NSAttributedString(string: color.hex, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: textSize.points(12.5), weight: .bold), .foregroundColor: NSColor.white,
+            .font: MonospacedFont.system(ofSize: textSize.points(12.5), weight: .bold), .foregroundColor: NSColor.white,
         ])
         let hexSize = hex.size()
         let swatch = textSize.points(16)
