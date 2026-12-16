@@ -6540,7 +6540,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit den Pfeiltasten bewegst du den Beschnitt, mit Wahltaste-Pfeiltasten änderst du seine Größe. Return wendet ihn an."
+            "value" : "Mit den Pfeiltasten bewegst du den Zuschnitt, mit Wahltaste-Pfeiltasten änderst du seine Größe. Return wendet ihn an."
           }
         },
         "es" : {
@@ -6564,7 +6564,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "矢印キーでトリミング範囲を移動し、Option＋矢印キーでサイズを変更します。Returnで適用します。"
+            "value" : "矢印キーで切り取り範囲を移動し、Option＋矢印キーでサイズを変更します。Returnで適用します。"
           }
         },
         "ko" : {
