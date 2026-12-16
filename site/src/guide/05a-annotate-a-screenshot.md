@@ -80,6 +80,8 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 
 A sticker is a picture, so it keeps its shape: corners stretch it evenly. To tilt one, drag the round handle above it; hold <kbd>Shift</kbd> to turn in 15° steps. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
 
+To change the words on a label sticker such as **NEW** or **FIXED**, double-click it and type, then press <kbd>Return</kbd>. Clear the text to go back to the label it came with, or press <kbd>Esc</kbd> to leave it as it was.
+
 ### Your own stickers
 
 Keep a logo, an avatar or a product shot as a sticker, so it's one click away in every screenshot:
