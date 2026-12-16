@@ -31,6 +31,10 @@ final class StickerTextField: NSTextField, NSTextFieldDelegate {
         nil
     }
 
+    func commitNow() {
+        finish(keeping: true)
+    }
+
     func begin(in window: NSWindow?) {
         window?.makeFirstResponder(self)
         currentEditor()?.selectAll(nil)

@@ -490,6 +490,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func commitField() {
+        stickerTextField?.commitNow()
         guard let field, let annotation = editedField else {
             return
         }

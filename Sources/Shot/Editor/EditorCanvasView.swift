@@ -1291,6 +1291,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     var isEditingText: Bool { textField != nil }
 
     private func commitText() {
+        stickerTextField?.commitNow()
         guard let edited = editedText else {
             return
         }

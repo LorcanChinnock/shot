@@ -408,3 +408,15 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     let large = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 96, height: 96)))
     #expect(abs(large.fontSize - small.fontSize * 2) < 0.01)
 }
+
+@Test func confirmingTheDefaultLabelLeavesTheStickerUntouched() throws {
+    var (doc, id) = try placedSticker(.shot(.new))
+    let untouched = doc.annotations[0]
+    doc.setStickerText(ShotSticker.new.defaultLabel, of: id)
+    #expect(doc.annotations[0] == untouched)
+    doc.setStickerText("BETA", of: id)
+    doc.setStickerText(ShotSticker.new.defaultLabel, of: id)
+    #expect(doc.annotations[0].sticker?.text == nil)
+    let object = try json(doc.annotations[0])
+    #expect((object["sticker"] as? [String: Any])?["source"] != nil)
+}

@@ -250,8 +250,12 @@ extension Annotation {
         return redrawn(as: sticker)
     }
 
-    public func relabelingSticker(_ text: String?) -> Annotation? {
-        guard var sticker, sticker.takesText, sticker.text != text else {
+    public func relabelingSticker(_ typed: String?) -> Annotation? {
+        guard var sticker, sticker.takesText, case let .shot(shot) = sticker.source else {
+            return nil
+        }
+        let text = typed == shot.defaultLabel ? nil : typed
+        guard sticker.text != text else {
             return nil
         }
         sticker.text = text
