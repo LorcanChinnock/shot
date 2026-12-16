@@ -188,23 +188,32 @@ public enum StickerArt {
         ctx.setLineJoin(.round)
         ctx.setLineCap(.round)
         let palette = StickerPalette(fill: fill)
-        for part in StickerShapes.parts(of: sticker) {
+        for part in ShotStickerArt.parts(of: sticker) {
             switch part {
-            case let .shape(path, paint):
+            case let .shape(data, paint):
+                guard let path = try? SVGPath.path(data) else {
+                    continue
+                }
                 ctx.setFillColor(palette.color(paint).cgColor)
                 ctx.fill(path)
                 ctx.setStrokeColor(ink.cgColor)
                 ctx.setLineWidth(outlineWidth)
                 ctx.stroke(path)
-            case let .fill(path, paint):
+            case let .fill(data, paint):
+                guard let path = try? SVGPath.path(data) else {
+                    continue
+                }
                 ctx.setFillColor(palette.color(paint).cgColor)
                 ctx.fill(path)
-            case let .stroke(path, paint, width):
+            case let .stroke(data, paint, width):
+                guard let path = try? SVGPath.path(data) else {
+                    continue
+                }
                 ctx.setStrokeColor(palette.color(paint).cgColor)
                 ctx.setLineWidth(width)
                 ctx.stroke(path)
-            case let .label(text):
-                drawLabel(text, color: palette.mark, unit: unit, ctx: ctx)
+            case .label:
+                drawLabel(sticker.name.localizedUppercase, color: palette.mark, unit: unit, ctx: ctx)
             }
         }
     }
@@ -246,127 +255,5 @@ struct StickerPalette {
         case .ink: StickerArt.ink
         case .shine: RGBA(1, 1, 1, 0.7)
         }
-    }
-}
-
-enum StickerShapes {
-    enum Part {
-        case shape(CGPath, StickerPalette.Paint)
-        case fill(CGPath, StickerPalette.Paint)
-        case stroke(CGPath, StickerPalette.Paint, width: CGFloat)
-        case label(String)
-    }
-
-    static func parts(of sticker: ShotSticker) -> [Part] {
-        let thick: CGFloat = 4.5
-        let ink = StickerArt.outlineWidth
-        switch sticker {
-        case .check:
-            return [.shape(circle(24, 24, 19), .main), .stroke(polyline([(15, 24.5), (21, 30.5), (33, 17.5)]), .mark, width: thick)]
-        case .cross:
-            return [.shape(circle(24, 24, 19), .main), .stroke(lines([((17, 17), (31, 31)), ((31, 17), (17, 31))]), .mark, width: thick)]
-        case .question:
-            let hook = CGMutablePath()
-            hook.move(to: CGPoint(x: 18.5, y: 19))
-            hook.addArc(center: CGPoint(x: 24, y: 18.9), radius: 5.5, startAngle: .pi, endAngle: 2 * .pi + 1.1, clockwise: false)
-            hook.addCurve(to: CGPoint(x: 24, y: 27.8), control1: CGPoint(x: 24.7, y: 24.8), control2: CGPoint(x: 24, y: 25.8))
-            return [.shape(circle(24, 24, 19), .main), .stroke(hook, .mark, width: 4), .fill(circle(24, 34, 2.6), .mark)]
-        case .warning:
-            return [
-                .shape(polygon([(24, 6), (44, 41), (4, 41)]), .main),
-                .stroke(polyline([(24, 18), (24, 29)]), .mark, width: thick), .fill(circle(24, 35, 2.6), .mark),
-            ]
-        case .info:
-            return [.shape(circle(24, 24, 19), .main), .stroke(polyline([(24, 22), (24, 33)]), .mark, width: thick), .fill(circle(24, 15.5, 2.8), .mark)]
-        case .star:
-            return [.shape(polygon([(24, 5), (29.6, 17), (42.6, 18.4), (32.9, 27.2), (35.7, 40), (24, 33.4), (12.3, 40), (15.1, 27.2), (5.4, 18.4), (18.4, 17)]), .main)]
-        case .heart:
-            let heart = CGMutablePath()
-            heart.move(to: CGPoint(x: 24, y: 41))
-            heart.addCurve(to: CGPoint(x: 6, y: 18), control1: CGPoint(x: 24, y: 41), control2: CGPoint(x: 6, y: 30))
-            heart.addArc(center: CGPoint(x: 15, y: 17), radius: 9.06, startAngle: atan2(1, -9), endAngle: atan2(-1, 9) + 2 * .pi, clockwise: false)
-            heart.addArc(center: CGPoint(x: 33, y: 17), radius: 9.06, startAngle: atan2(-1, -9) + 2 * .pi, endAngle: atan2(1, 9) + 2 * .pi, clockwise: false)
-            heart.addCurve(to: CGPoint(x: 24, y: 41), control1: CGPoint(x: 42, y: 30), control2: CGPoint(x: 24, y: 41))
-            heart.closeSubpath()
-            return [.shape(heart, .main)]
-        case .thumbsUp:
-            return thumb(flipped: false)
-        case .thumbsDown:
-            return thumb(flipped: true)
-        case .pointer:
-            return [.shape(polygon([(4, 24), (24, 10), (24, 18), (42, 18), (42, 30), (24, 30), (24, 38)]), .main)]
-        case .click:
-            return [
-                .shape(polygon([(19, 17), (39, 26), (30.5, 28.5), (36, 37), (32, 40), (26.5, 31.4), (21, 37)]), .main),
-                .stroke(lines([((13, 9), (16, 13)), ((9, 17), (14, 17)), ((20, 5), (20, 10)), ((28, 8), (25.5, 12))]), .ink, width: ink),
-            ]
-        case .bug:
-            let legs = lines([
-                ((24, 15), (24, 40)), ((13, 24), (6, 24)), ((42, 24), (35, 24)), ((14, 33), (8, 37)),
-                ((34, 33), (40, 37)), ((15, 17), (10, 13)), ((33, 17), (38, 13)),
-            ])
-            return [.shape(CGPath(ellipseIn: CGRect(x: 13, y: 14, width: 22, height: 26), transform: nil), .main), .stroke(legs, .ink, width: ink), .shape(circle(24, 12, 6), .main)]
-        case .pin:
-            return [.stroke(polyline([(24, 44), (24, 30)]), .ink, width: ink), .shape(circle(24, 17, 12), .main), .fill(circle(20, 13, 3.5), .shine)]
-        case .lightbulb:
-            let bulb = CGMutablePath()
-            bulb.move(to: CGPoint(x: 17, y: 31))
-            bulb.addCurve(to: CGPoint(x: 11, y: 20), control1: CGPoint(x: 13, y: 28), control2: CGPoint(x: 11, y: 24))
-            bulb.addArc(center: CGPoint(x: 24, y: 20), radius: 13, startAngle: .pi, endAngle: 2 * .pi, clockwise: false)
-            bulb.addCurve(to: CGPoint(x: 31, y: 31), control1: CGPoint(x: 37, y: 24), control2: CGPoint(x: 35, y: 28))
-            bulb.addLine(to: CGPoint(x: 31, y: 35))
-            bulb.addLine(to: CGPoint(x: 17, y: 35))
-            bulb.closeSubpath()
-            return [.shape(bulb, .main), .stroke(lines([((18, 40), (30, 40)), ((20, 44), (28, 44))]), .ink, width: ink)]
-        case .new, .fixed:
-            let pill = CGPath(roundedRect: CGRect(x: 3, y: 13, width: 42, height: 22), cornerWidth: 11, cornerHeight: 11, transform: nil)
-            return [.shape(pill, .main), .label(sticker.name.localizedUppercase)]
-        }
-    }
-
-    private static func thumb(flipped: Bool) -> [Part] {
-        let hand = CGMutablePath()
-        hand.move(to: CGPoint(x: 15, y: 22))
-        hand.addLine(to: CGPoint(x: 22, y: 8))
-        hand.addCurve(to: CGPoint(x: 26.5, y: 13), control1: CGPoint(x: 25, y: 8), control2: CGPoint(x: 27, y: 10))
-        hand.addLine(to: CGPoint(x: 25, y: 20))
-        hand.addLine(to: CGPoint(x: 36, y: 20))
-        hand.addQuadCurve(to: CGPoint(x: 40, y: 24.6), control: CGPoint(x: 40, y: 20))
-        hand.addLine(to: CGPoint(x: 38, y: 36.6))
-        hand.addQuadCurve(to: CGPoint(x: 33, y: 41), control: CGPoint(x: 37.5, y: 41))
-        hand.addLine(to: CGPoint(x: 15, y: 41))
-        hand.closeSubpath()
-        let cuff = CGPath(rect: CGRect(x: 8, y: 21, width: 7, height: 20), transform: nil)
-        guard flipped else {
-            return [.shape(cuff, .paper), .shape(hand, .main)]
-        }
-        var turn = CGAffineTransform(translationX: 48, y: 48).rotated(by: .pi)
-        return [.shape(cuff.copy(using: &turn) ?? cuff, .paper), .shape(hand.copy(using: &turn) ?? hand, .main)]
-    }
-
-    private static func circle(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> CGPath {
-        CGPath(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2), transform: nil)
-    }
-
-    private static func polygon(_ points: [(CGFloat, CGFloat)]) -> CGPath {
-        let path = CGMutablePath()
-        path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
-        path.closeSubpath()
-        return path
-    }
-
-    private static func polyline(_ points: [(CGFloat, CGFloat)]) -> CGPath {
-        let path = CGMutablePath()
-        path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
-        return path
-    }
-
-    private static func lines(_ segments: [((CGFloat, CGFloat), (CGFloat, CGFloat))]) -> CGPath {
-        let path = CGMutablePath()
-        for (from, to) in segments {
-            path.move(to: CGPoint(x: from.0, y: from.1))
-            path.addLine(to: CGPoint(x: to.0, y: to.1))
-        }
-        return path
     }
 }
