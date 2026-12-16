@@ -467,6 +467,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         return style.paintedRect(around: plainPaintedBounds(), turn: turn)
     }
 
+    public var selectionBounds: CGRect {
+        bounds.insetBy(dx: -lineWidth, dy: -lineWidth).union(plainPaintedBounds())
+    }
+
     static let textBoxPadding = (horizontal: 0.4, vertical: 0.2)
 
     public var textBox: CGRect? {

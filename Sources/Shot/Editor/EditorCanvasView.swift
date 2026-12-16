@@ -261,13 +261,13 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
 
         for other in model.document.annotations where model.selectedIDs.count > 1 && model.selectedIDs.contains(other.id) {
-            SelectionStyle.outline(viewRect(other.bounds.insetBy(dx: -other.lineWidth, dy: -other.lineWidth).union(other.paintedBounds)))
+            SelectionStyle.outline(viewRect(other.selectionBounds))
         }
         if selectionShowsHandles(hoveredAt: hoverPoint), let selected = model.selection, selected.id != editingText?.id {
             if selected.isTurned {
                 SelectionStyle.outline(through: selected.turnedCorners.map { viewRect(CGRect(origin: $0, size: .zero)).origin })
             } else {
-                SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
+                SelectionStyle.outline(viewRect(selected.selectionBounds))
             }
             if editingText == nil, !selected.isLocked {
                 if let stem = selected.turnStem(tolerance: handleTolerance) {

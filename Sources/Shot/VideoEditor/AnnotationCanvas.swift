@@ -142,7 +142,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         if annotation.isTurned {
             SelectionStyle.outline(through: annotation.turnedCorners.map(viewport.viewPoint))
         } else {
-            SelectionStyle.outline(viewRect(annotation.paintedBounds))
+            SelectionStyle.outline(viewRect(annotation.selectionBounds))
         }
         if let stem = annotation.turnStem(tolerance: handleTolerance) {
             SelectionStyle.stem(from: viewport.viewPoint(stem.from), to: viewport.viewPoint(stem.to))
