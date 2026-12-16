@@ -536,4 +536,12 @@ extension EditorDocument {
         }
         annotations[index] = tinted
     }
+
+    public mutating func setStickerText(_ text: String?, of id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }), !annotations[index].isLocked,
+              let relabeled = annotations[index].relabelingSticker(text) else {
+            return
+        }
+        annotations[index] = relabeled
+    }
 }

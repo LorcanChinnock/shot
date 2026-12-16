@@ -33,6 +33,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private var pressedNoteText = false
     private var shownPaper: Annotation?
     private var field: RunsTextField?
+    private var stickerTextField: StickerTextField?
     private var fieldIsNew = false
     private var fieldAnnotation: Annotation? {
         get { model.editingText }
@@ -182,6 +183,10 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             if event.clickCount == 2, let hit, hit.annotation.isEditableText {
                 model.selectClip(hit.id)
                 beginField(for: hit.annotation, isNew: false)
+                dragStart = nil
+            } else if event.clickCount == 2, let hit, shown(hit).sticker?.takesText == true {
+                model.selectClip(hit.id)
+                beginStickerText(shown(hit), id: hit.id)
                 dragStart = nil
             } else if let clip = selected, let handle = shown(clip).handle(at: point, tolerance: tolerance) {
                 resizeHandle = handle
@@ -340,6 +345,26 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         } else {
             model.previewAnnotation(nil)
         }
+    }
+
+    private func beginStickerText(_ annotation: Annotation, id: UUID) {
+        guard let sticker = annotation.sticker, case let .shot(shot) = sticker.source, let label = sticker.label else {
+            return
+        }
+        let field = StickerTextField(
+            text: label, placeholder: shot.defaultLabel, over: viewRect(StickerArt.labelRect(in: annotation.bounds)),
+            commit: { [weak self] typed in self?.model.setStickerText(typed, of: id) },
+            close: { [weak self] in self?.endStickerText() }
+        )
+        addSubview(field)
+        stickerTextField = field
+        field.begin(in: window)
+    }
+
+    private func endStickerText() {
+        stickerTextField?.removeFromSuperview()
+        stickerTextField = nil
+        window?.makeFirstResponder(self)
     }
 
     private func beginField(for annotation: Annotation, isNew: Bool, caretAt click: CGPoint? = nil) {

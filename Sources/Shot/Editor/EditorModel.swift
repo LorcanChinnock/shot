@@ -421,6 +421,10 @@ final class EditorModel {
         edit { $0.setStickerTint(Sticker.storedTint(for: color), of: id) }
     }
 
+    func setStickerText(_ typed: String, of id: UUID) {
+        edit { $0.setStickerText(Sticker.storedText(for: typed), of: id) }
+    }
+
     func setStickerEdge(_ on: Bool) {
         guard let selection, paletteSticker != nil else {
             return

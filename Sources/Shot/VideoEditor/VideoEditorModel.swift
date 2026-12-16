@@ -2178,6 +2178,14 @@ extension VideoEditorModel {
         refreshFrame()
     }
 
+    func setStickerText(_ typed: String, of id: UUID) {
+        guard let annotation = project.annotationClip(id)?.annotation, let relabeled = annotation.relabelingSticker(Sticker.storedText(for: typed)) else {
+            return
+        }
+        commitAnnotation(relabeled, id: id)
+        refreshFrame()
+    }
+
     func setStickerEdge(_ on: Bool) {
         guard let note = selectedAnnotation, paletteSticker != nil else {
             return

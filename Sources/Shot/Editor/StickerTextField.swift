@@ -1,0 +1,70 @@
+import AppKit
+import ShotCore
+
+final class StickerTextField: NSTextField, NSTextFieldDelegate {
+    private let commit: (String) -> Void
+    private let close: () -> Void
+    private var finished = false
+
+    init(text: String, placeholder: String, over pill: CGRect, commit: @escaping (String) -> Void, close: @escaping () -> Void) {
+        self.commit = commit
+        self.close = close
+        super.init(frame: pill)
+        stringValue = text
+        placeholderString = placeholder
+        alignment = .center
+        isBordered = false
+        focusRingType = .none
+        drawsBackground = true
+        backgroundColor = NSColor.white.withAlphaComponent(0.9)
+        textColor = .black
+        font = .systemFont(ofSize: max(11, pill.height * 0.5), weight: .bold)
+        usesSingleLineMode = true
+        cell?.isScrollable = true
+        setAccessibilityLabel(String(localized: "Sticker text"))
+        delegate = self
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    func begin(in window: NSWindow?) {
+        window?.makeFirstResponder(self)
+        currentEditor()?.selectAll(nil)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        switch commandSelector {
+        case #selector(NSResponder.insertNewline(_:)):
+            finish(keeping: true)
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            finish(keeping: false)
+            return true
+        default:
+            return false
+        }
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        if stringValue.count > Sticker.maxTextLength {
+            stringValue = String(stringValue.prefix(Sticker.maxTextLength))
+        }
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        finish(keeping: true)
+    }
+
+    private func finish(keeping: Bool) {
+        guard !finished else {
+            return
+        }
+        finished = true
+        if keeping {
+            commit(stringValue)
+        }
+        close()
+    }
+}

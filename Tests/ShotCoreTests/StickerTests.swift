@@ -310,3 +310,83 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     let shown = try #require(AnnotationRenderer.stickerPicture(Sticker(.shot(.check)), in: doc.annotations[index].bounds, ctx: ctx))
     #expect(shown.width >= 300)
 }
+
+@Test func onlyTheNewAndFixedStickersTakeText() {
+    #expect(ShotSticker.allCases.filter { Sticker(.shot($0)).takesText } == [.new, .fixed])
+    #expect(!Sticker(.emoji("👍")).takesText)
+    #expect(Sticker(.shot(.new)).label == ShotSticker.new.defaultLabel)
+    #expect(Sticker(.shot(.new), text: "BETA").label == "BETA")
+    #expect(Sticker(.shot(.star), text: "BETA").label == nil)
+}
+
+@Test func typedStickerTextIsTrimmedCappedAndEmptyMeansTheDefault() {
+    #expect(Sticker.storedText(for: "  Beta \n") == "Beta")
+    #expect(Sticker.storedText(for: "   ") == nil)
+    #expect(Sticker.storedText(for: String(repeating: "x", count: 40))?.count == Sticker.maxTextLength)
+}
+
+@Test func changingAStickersTextRedrawsItsSavedPictureAndKeepsItsTint() throws {
+    var (doc, id) = try placedSticker(.shot(.new))
+    doc.setStickerTint(RGBA.presets[4], of: id)
+    let before = doc.annotations[0].kind
+    doc.setStickerText("DONE", of: id)
+    #expect(doc.annotations[0].sticker == Sticker(.shot(.new), tint: RGBA.presets[4], text: "DONE"))
+    #expect(doc.annotations[0].kind != before)
+    #expect(doc.annotations[0].bounds == CGRect(x: 150, y: 100, width: 100, height: 100))
+    doc.setStickerText(nil, of: id)
+    #expect(doc.annotations[0].sticker?.text == nil)
+
+    var (star, starID) = try placedSticker(.shot(.star))
+    let unchanged = star.annotations[0]
+    star.setStickerText("DONE", of: starID)
+    #expect(star.annotations[0] == unchanged)
+}
+
+@Test func theTextChangesWhatTheStickerDraws() throws {
+    let plain = try #require(StickerArt.image(of: Sticker(.shot(.new)), side: 128))
+    let typed = try #require(StickerArt.image(of: Sticker(.shot(.new), text: "WOW"), side: 128))
+    let plainBitmap = try #require(Bitmap(plain))
+    let typedBitmap = try #require(Bitmap(typed))
+    #expect(plainBitmap != typedBitmap)
+}
+
+@Test func aStickerWithItsOwnTextSavesAndOpensAgain() throws {
+    var (doc, id) = try placedSticker(.shot(.fixed))
+    doc.setStickerText("SHIPPED", of: id)
+    let object = try json(doc.annotations[0])
+    let sticker = try #require(object["sticker"] as? [String: Any])
+    #expect(sticker["source"] == nil)
+    #expect(sticker["sourceWithText"] != nil)
+    #expect(sticker["text"] as? String == "SHIPPED")
+    #expect(try decoded(object) == doc.annotations[0])
+
+    let plain = try json(try placedSticker(.shot(.fixed)).doc.annotations[0])
+    let plainSticker = try #require(plain["sticker"] as? [String: Any])
+    #expect(plainSticker["source"] != nil && plainSticker["sourceWithText"] == nil && plainSticker["text"] == nil)
+}
+
+@Test func anOlderVersionOpensAStickerWithItsOwnTextAsItsSavedPicture() throws {
+    struct OlderSticker: Decodable {
+        let source: Sticker.Source
+        let tint: RGBA?
+    }
+    var (doc, id) = try placedSticker(.shot(.new))
+    doc.setStickerText("BETA", of: id)
+    let encoded = try JSONEncoder().encode(doc.annotations[0])
+    let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    let stickerData = try JSONSerialization.data(withJSONObject: try #require(object["sticker"]))
+    #expect((try? JSONDecoder().decode(OlderSticker.self, from: stickerData)) == nil)
+    guard case let .image(image, _) = doc.annotations[0].kind else {
+        Issue.record("Not a picture")
+        return
+    }
+    let saved = try #require(Bitmap(image.image))
+    let drawnImage = try #require(StickerArt.image(of: Sticker(.shot(.new), text: "BETA"), side: image.image.width))
+    let drawn = try #require(Bitmap(drawnImage))
+    #expect(saved == drawn)
+}
+
+@Test func theLabelRectCoversThePillOfTheSticker() {
+    #expect(StickerArt.labelRect(in: CGRect(x: 100, y: 200, width: 96, height: 96)) == CGRect(x: 106, y: 226, width: 84, height: 44))
+    #expect(StickerArt.labelRect(in: CGRect(x: 0, y: 0, width: 96, height: 48)) == CGRect(x: 27, y: 13, width: 42, height: 22))
+}

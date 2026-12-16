@@ -10,10 +10,53 @@ public struct Sticker: Equatable, Hashable, Sendable, Codable {
 
     public var source: Source
     public var tint: RGBA?
+    public var text: String?
 
-    public init(_ source: Source, tint: RGBA? = nil) {
+    public init(_ source: Source, tint: RGBA? = nil, text: String? = nil) {
         self.source = source
         self.tint = tint
+        self.text = text
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case source, tint, text
+        case sourceWithText
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        tint = try container.decodeIfPresent(RGBA.self, forKey: .tint)
+        text = try container.decodeIfPresent(String.self, forKey: .text)
+        if let withText = try container.decodeIfPresent(Source.self, forKey: .sourceWithText) {
+            source = withText
+        } else {
+            source = try container.decode(Source.self, forKey: .source)
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(source, forKey: text == nil ? .source : .sourceWithText)
+        try container.encodeIfPresent(tint, forKey: .tint)
+        try container.encodeIfPresent(text, forKey: .text)
+    }
+
+    public static let maxTextLength = 16
+
+    public var takesText: Bool {
+        if case let .shot(shot) = source { shot.hasLabel } else { false }
+    }
+
+    public var label: String? {
+        guard case let .shot(shot) = source, shot.hasLabel else {
+            return nil
+        }
+        return text ?? shot.defaultLabel
+    }
+
+    public static func storedText(for typed: String) -> String? {
+        let trimmed = String(typed.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxTextLength))
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     public var takesTint: Bool {
@@ -54,6 +97,9 @@ public struct Sticker: Equatable, Hashable, Sendable, Codable {
 
 public enum ShotSticker: String, CaseIterable, Sendable, Codable {
     case check, cross, question, warning, info, star, heart, thumbsUp, thumbsDown, pointer, click, bug, pin, lightbulb, new, fixed
+
+    public var hasLabel: Bool { self == .new || self == .fixed }
+    public var defaultLabel: String { name.localizedUppercase }
 
     public var name: String {
         switch self {
@@ -197,16 +243,28 @@ extension Annotation {
     }
 
     public func tintingSticker(_ tint: RGBA?) -> Annotation? {
-        guard var sticker, sticker.takesTint, sticker.tint != tint, case let .image(_, rect) = kind else {
+        guard var sticker, sticker.takesTint, sticker.tint != tint else {
             return nil
         }
         sticker.tint = tint
-        guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: max(rect.width, rect.height))) else {
+        return redrawn(as: sticker)
+    }
+
+    public func relabelingSticker(_ text: String?) -> Annotation? {
+        guard var sticker, sticker.takesText, sticker.text != text else {
             return nil
         }
-        var tinted = self
-        tinted.kind = .image(AnnotationImage(fallback), rect: rect)
-        tinted.sticker = sticker
-        return tinted
+        sticker.text = text
+        return redrawn(as: sticker)
+    }
+
+    private func redrawn(as sticker: Sticker) -> Annotation? {
+        guard case let .image(_, rect) = kind, let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: max(rect.width, rect.height))) else {
+            return nil
+        }
+        var changed = self
+        changed.kind = .image(AnnotationImage(fallback), rect: rect)
+        changed.sticker = sticker
+        return changed
     }
 }

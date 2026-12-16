@@ -7,6 +7,16 @@ public enum StickerArt {
     public static let accent = RGBA(hex: 0xFFD43B)
     public static let ink = RGBA(hex: 0x16161A)
     static let grid: CGFloat = 48
+    private static let labelPill = CGRect(x: 3, y: 13, width: 42, height: 22)
+
+    public static func labelRect(in rect: CGRect) -> CGRect {
+        let side = min(rect.width, rect.height)
+        let unit = side / grid
+        return CGRect(
+            x: rect.midX - side / 2 + labelPill.minX * unit, y: rect.midY - side / 2 + labelPill.minY * unit,
+            width: labelPill.width * unit, height: labelPill.height * unit
+        )
+    }
     static let outlineWidth: CGFloat = 3
 
     public static func canDraw(_ sticker: Sticker) -> Bool {
@@ -37,7 +47,7 @@ public enum StickerArt {
         case let .emoji(emoji):
             return drawEmoji(emoji, in: square, ctx: ctx)
         case let .shot(shot):
-            drawShot(shot, fill: sticker.tint ?? accent, in: square, ctx: ctx)
+            drawShot(shot, label: sticker.label, fill: sticker.tint ?? accent, in: square, ctx: ctx)
             return true
         case let .mine(id):
             guard let image = library?.image(for: id) else {
@@ -179,7 +189,7 @@ public enum StickerArt {
         return true
     }
 
-    private static func drawShot(_ sticker: ShotSticker, fill: RGBA, in square: CGRect, ctx: CGContext) {
+    private static func drawShot(_ sticker: ShotSticker, label: String?, fill: RGBA, in square: CGRect, ctx: CGContext) {
         let unit = square.width / grid
         ctx.saveGState()
         defer { ctx.restoreGState() }
@@ -213,7 +223,7 @@ public enum StickerArt {
                 ctx.setLineWidth(width)
                 ctx.stroke(path)
             case .label:
-                drawLabel(sticker.name.localizedUppercase, color: palette.mark, unit: unit, ctx: ctx)
+                drawLabel(label ?? sticker.defaultLabel, color: palette.mark, unit: unit, ctx: ctx)
             }
         }
     }
