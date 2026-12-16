@@ -185,6 +185,7 @@ final class EditorModel {
         self.version = layers == nil ? nil : version
         var document = EditorDocument(base: image, background: EditorDocument.defaultBackground(for: ImageFormat(fileExtension: fileURL.pathExtension)))
         document.hasWindowShadow = windowShadow
+        document.growsForVisiblePixelsOnly = Preferences().canvasGrowsForVisiblePixelsOnly
         if let layers {
             document.restore(layers)
         }

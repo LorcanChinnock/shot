@@ -5,6 +5,7 @@ private let log = Logger.shot("preferences")
 
 public enum PreferenceKey {
     public static let playSound = "playSound"
+    public static let canvasGrowsForVisiblePixelsOnly = "canvasGrowsForVisiblePixelsOnly"
     public static let saveFolder = "saveFolder"
     public static let filePrefix = "filePrefix"
     public static let imageFormat = "imageFormat"
@@ -332,6 +333,7 @@ public struct Preferences {
     }
 
     public var playSound: Bool { store.bool(forKey: PreferenceKey.playSound) }
+    public var canvasGrowsForVisiblePixelsOnly: Bool { store.bool(forKey: PreferenceKey.canvasGrowsForVisiblePixelsOnly) }
     public var saveFolder: URL { URL(fileURLWithPath: store.string(forKey: PreferenceKey.saveFolder) ?? Self.defaultSaveFolder) }
 
     public var filePrefix: String { Self.sanitizedPrefix(store.string(forKey: PreferenceKey.filePrefix) ?? "") }
