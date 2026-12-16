@@ -20,14 +20,12 @@ private let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
     #expect(abs(clip.annotation.bounds.midX - frame.midX) <= 1 && abs(clip.annotation.bounds.midY - frame.midY) <= 1)
 }
 
-@Test func aStickerPopsInByDefault() throws {
-    #expect(AnimationPreset.stickerDefault == .pop)
+@Test func aStickerHasNoAnimationUntilOneIsChosen() throws {
     let added = project().adding(sticker: Sticker(.emoji("🎉")), at: 0, in: frame, scale: 2)
     let (placed, id) = try #require(added)
     let clip = try #require(placed.annotationClip(id))
-    let popped = ClipAnimation().applying(.pop, length: clip.duration, base: clip.propertyValues, canvas: placed.canvasSize)
-    #expect(clip.animation == popped)
-    #expect(!clip.animation.scale.isEmpty)
+    #expect(clip.animation.isEmpty)
+    #expect(placed.values(ofClip: id, at: 0) == clip.propertyValues)
 }
 
 @Test func aStickerNearTheEndStopsWhereTheRecordingDoes() throws {
@@ -66,18 +64,4 @@ private let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
     #expect(sticker.tintingSticker(nil) == nil)
     let emoji = try #require(Annotation.placing(Sticker(.emoji("👍")), side: 96, centeredAt: .zero))
     #expect(emoji.tintingSticker(RGBA.presets[0]) == nil)
-}
-
-@Test func aPlacedStickerHasFinishedPoppingInAtItsEntranceEnd() throws {
-    let added = project().adding(sticker: Sticker(.shot(.check)), at: 2, in: frame, scale: 2)
-    let (placed, id) = try #require(added)
-    let clip = try #require(placed.annotationClip(id))
-    let end = clip.animation.entranceEnd
-    #expect(end > 0 && end <= clip.duration)
-    #expect(clip.animation.values(at: 0, base: clip.propertyValues).opacity == 0)
-    #expect(clip.animation.values(at: end, base: clip.propertyValues) == clip.propertyValues)
-}
-
-@Test func aClipWithNoEntranceIsShownFromItsStart() {
-    #expect(ClipAnimation().entranceEnd == 0)
 }
