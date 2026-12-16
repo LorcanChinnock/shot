@@ -52,7 +52,7 @@ enum BrandMark {
 
     static func timerImage(seconds: Int, paused: Bool, pulse: Double? = nil) -> NSImage {
         let text = RecordingClock.label(seconds)
-        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
+        let font = MonospacedFont.system(ofSize: 12, weight: .bold)
         let ink: NSColor = paused ? .black : .white
         let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: ink])
         let textWidth = ceil(string.size().width)
