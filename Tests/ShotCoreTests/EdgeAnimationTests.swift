@@ -89,6 +89,14 @@ func aSlideStartsOffToItsSideAndLeavesTowardsIt(side: EdgeAnimation.Side, away: 
     #expect(lined.edgePresets(forClip: lineID) == EdgeAnimation.Preset.allCases)
 }
 
+@Test func aPreviewPlaysTheAnimationAndComesToRestWhereTheObjectIsFullyThere() throws {
+    let (base, id) = project(with: box(), lasting: 4)
+    #expect(base.edgePreview(.entrance, ofClip: id) == nil)
+    let animated = try #require(base.setting(EdgeAnimation(preset: .fade, length: 1), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .fade), on: .exit, ofClip: id))
+    #expect(animated.edgePreview(.entrance, ofClip: id) == EdgePreview(plays: 0..<1, rest: 1))
+    #expect(animated.edgePreview(.exit, ofClip: id) == EdgePreview(plays: 3.2..<4, rest: 3.5))
+}
+
 @Test func splittingKeepsTheInOnTheFirstPieceAndTheOutOnTheLast() throws {
     let (base, id) = project(with: box())
     let animated = try #require(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .pop), on: .exit, ofClip: id))

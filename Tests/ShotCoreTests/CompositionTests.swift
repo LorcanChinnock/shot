@@ -262,7 +262,12 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: top, color: .blue, size: canvas, seconds: 3)
         let (imported, id) = try #require(Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false)
             .importing(ImportedMedia(source: top, duration: 3, size: canvas, hasAudio: false), at: 0))
-        let faded = try #require(imported.applying(.fadeIn, toClip: id))
+        var faded = imported
+        for track in faded.tracks.indices {
+            for index in faded.tracks[track].clips.indices where faded.tracks[track].clips[index].id == id {
+                faded.tracks[track].clips[index].animation.opacity = [Keyframe(time: 0, value: 0, easing: .easeOut), Keyframe(time: 0.5, value: 1)]
+            }
+        }
         try await ProjectExporter.export(faded, to: output)
         let start = try await pixel(in: output, at: 0.02, x: 0.5, y: 0.5)
         #expect(start.isNear(.red, tolerance: 70), "starts as the recording, got \(start)")
@@ -389,7 +394,7 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: base, color: gray, size: canvas, seconds: 3)
         let line = Annotation(kind: .line(from: CGPoint(x: 40, y: 180), to: CGPoint(x: 600, y: 180)), color: RGBA(1, 0, 0), lineWidth: 20)
         var (project, id) = Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false).adding(annotation: line, at: 0, duration: 3)
-        project = try #require(project.applying(.drawOn, toClip: id))
+        project = try #require(project.setting(EdgeAnimation(preset: .drawOn, length: 1.8), on: .entrance, ofClip: id))
         try await ProjectExporter.export(project, to: output)
 
         #expect(try await pixel(in: output, at: 0, x: 0.5, y: 0.5).isNear(gray), "nothing at first")
