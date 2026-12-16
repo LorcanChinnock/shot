@@ -755,8 +755,17 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             let local = unturned(point)
             let resized = Self.resizedImageRect(rect, handle: handle, to: local, free: constrain && !isSticker, fromCenter: fromCenter)
             let shaped = isSticker ? Self.squared(resized, handle: handle, fromCenter: fromCenter) : resized
-            kind = .image(image, rect: reanchored(shaped, from: rect, handle: handle, fromCenter: fromCenter))
+            let placed = reanchored(shaped, from: rect, handle: handle, fromCenter: fromCenter)
+            kind = .image(image, rect: placed)
+            keepEdgeInProportion(from: rect.size, to: placed.size)
         }
+    }
+
+    private mutating func keepEdgeInProportion(from old: CGSize, to new: CGSize) {
+        guard style.border == Sticker.edgeBorder(side: min(old.width, old.height)) else {
+            return
+        }
+        style.border = Sticker.edgeBorder(side: min(new.width, new.height))
     }
 
     private static func boxCorners(of rect: CGRect, handle: AnnotationHandle, to point: CGPoint, constrain: Bool, fromCenter: Bool) -> (min: CGPoint, max: CGPoint) {
