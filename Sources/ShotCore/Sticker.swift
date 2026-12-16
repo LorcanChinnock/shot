@@ -96,29 +96,64 @@ public struct Sticker: Equatable, Hashable, Sendable, Codable {
 }
 
 public enum ShotSticker: String, CaseIterable, Sendable, Codable {
-    case check, cross, question, warning, info, star, heart, thumbsUp, thumbsDown, pointer, click, bug, pin, lightbulb, new, fixed
+    case check, cross, warning, info, question, done, blocked, inProgress, waiting, lock, bug, pin
+    case pointer, click, doubleClick, drag, scroll, tap, command, shift, option, control, returnKey, escape
+    case new, fixed, beta, pro, before, after, soon, sale, example, tip, updated, draft
+    case thumbsUp, thumbsDown, heart, star, fire, eyes, oops, party, smile, sad, rocket, lightbulb
 
-    public var hasLabel: Bool { self == .new || self == .fixed }
+    public var hasLabel: Bool { ShotStickerSet.labels.stickers.contains(self) }
     public var defaultLabel: String { name.localizedUppercase }
 
     public var name: String {
         switch self {
         case .check: String(localized: "Check")
         case .cross: String(localized: "Cross")
-        case .question: String(localized: "Question")
         case .warning: String(localized: "Warning")
         case .info: String(localized: "Info")
-        case .star: String(localized: "Star")
-        case .heart: String(localized: "Heart")
-        case .thumbsUp: String(localized: "Thumbs up")
-        case .thumbsDown: String(localized: "Thumbs down")
-        case .pointer: String(localized: "Pointer")
-        case .click: String(localized: "Click")
+        case .question: String(localized: "Question")
+        case .done: String(localized: "Done")
+        case .blocked: String(localized: "Blocked")
+        case .inProgress: String(localized: "In progress")
+        case .waiting: String(localized: "Waiting")
+        case .lock: String(localized: "Padlock")
         case .bug: String(localized: "Bug")
         case .pin: String(localized: "Pin")
-        case .lightbulb: String(localized: "Idea")
+        case .pointer: String(localized: "Pointer")
+        case .click: String(localized: "Click")
+        case .doubleClick: String(localized: "Double-click")
+        case .drag: String(localized: "Drag")
+        case .scroll: String(localized: "Scroll")
+        case .tap: String(localized: "Tap")
+        case .command: String(localized: "Command key")
+        case .shift: String(localized: "Shift key")
+        case .option: String(localized: "Option key")
+        case .control: String(localized: "Control key")
+        case .returnKey: String(localized: "Return key")
+        case .escape: String(localized: "Escape key")
         case .new: String(localized: "New")
         case .fixed: String(localized: "Fixed")
+        case .beta: String(localized: "Beta")
+        case .pro: String(localized: "Pro")
+        case .before: String(localized: "Before")
+        case .after: String(localized: "After")
+        case .soon: String(localized: "Soon")
+        case .sale: String(localized: "Sale")
+        case .example: String(localized: "Example")
+        case .tip: String(localized: "Tip")
+        case .updated: String(localized: "Updated")
+        case .draft: String(localized: "Draft")
+        case .thumbsUp: String(localized: "Thumbs up")
+        case .thumbsDown: String(localized: "Thumbs down")
+        case .heart: String(localized: "Heart")
+        case .star: String(localized: "Star")
+        case .fire: String(localized: "Fire")
+        case .eyes: String(localized: "Eyes")
+        case .oops: String(localized: "Oops")
+        case .party: String(localized: "Party")
+        case .smile: String(localized: "Smile")
+        case .sad: String(localized: "Sad")
+        case .rocket: String(localized: "Rocket")
+        case .lightbulb: String(localized: "Idea")
         }
     }
 
@@ -126,22 +161,67 @@ public enum ShotSticker: String, CaseIterable, Sendable, Codable {
         let list = switch self {
         case .check: String(localized: "tick, yes, done, correct, ok")
         case .cross: String(localized: "no, wrong, remove, error")
-        case .question: String(localized: "help, ask, unsure, why")
         case .warning: String(localized: "caution, alert, careful, danger")
         case .info: String(localized: "information, note, about, tip")
-        case .star: String(localized: "favourite, best, rating")
-        case .heart: String(localized: "love, like, favourite")
-        case .thumbsUp: String(localized: "like, good, yes, approve")
-        case .thumbsDown: String(localized: "dislike, bad, no")
-        case .pointer: String(localized: "arrow, here, this, look")
-        case .click: String(localized: "cursor, mouse, tap, press")
+        case .question: String(localized: "help, ask, unsure, why")
+        case .done: String(localized: "complete, finished, checkbox, tick")
+        case .blocked: String(localized: "stop, no entry, forbidden, halt")
+        case .inProgress: String(localized: "working, ongoing, loading, refresh")
+        case .waiting: String(localized: "hourglass, time, pending, later")
+        case .lock: String(localized: "private, secure, password, locked")
         case .bug: String(localized: "issue, defect, broken")
         case .pin: String(localized: "location, mark, here")
-        case .lightbulb: String(localized: "lightbulb, tip, hint, suggestion")
+        case .pointer: String(localized: "arrow, here, this, look")
+        case .click: String(localized: "cursor, mouse, tap, press")
+        case .doubleClick: String(localized: "cursor, mouse, twice, open")
+        case .drag: String(localized: "move, pull, drop, arrows")
+        case .scroll: String(localized: "mouse, wheel, swipe, down, up")
+        case .tap: String(localized: "finger, hand, touch, press")
+        case .command: String(localized: "cmd, keyboard, shortcut, keycap")
+        case .shift: String(localized: "keyboard, shortcut, keycap, capital")
+        case .option: String(localized: "alt, keyboard, shortcut, keycap")
+        case .control: String(localized: "ctrl, keyboard, shortcut, keycap")
+        case .returnKey: String(localized: "enter, keyboard, shortcut, keycap")
+        case .escape: String(localized: "esc, cancel, keyboard, keycap")
         case .new: String(localized: "badge, label, fresh, added")
         case .fixed: String(localized: "badge, label, done, solved, resolved")
+        case .beta: String(localized: "badge, label, preview, test")
+        case .pro: String(localized: "badge, label, paid, premium")
+        case .before: String(localized: "badge, label, old, compare")
+        case .after: String(localized: "badge, label, result, compare")
+        case .soon: String(localized: "badge, label, coming, later")
+        case .sale: String(localized: "badge, label, discount, offer")
+        case .example: String(localized: "badge, label, sample, demo")
+        case .tip: String(localized: "badge, label, hint, advice")
+        case .updated: String(localized: "badge, label, changed, new")
+        case .draft: String(localized: "badge, label, unfinished, work in progress")
+        case .thumbsUp: String(localized: "like, good, yes, approve")
+        case .thumbsDown: String(localized: "dislike, bad, no")
+        case .heart: String(localized: "love, like, favourite")
+        case .star: String(localized: "favourite, best, rating")
+        case .fire: String(localized: "hot, urgent, great, flame")
+        case .eyes: String(localized: "look, see, watch, notice")
+        case .oops: String(localized: "awkward, yikes, grimace, mistake")
+        case .party: String(localized: "celebrate, congratulations, launch, confetti")
+        case .smile: String(localized: "happy, glad, face, good")
+        case .sad: String(localized: "unhappy, sorry, upset, face")
+        case .rocket: String(localized: "launch, ship, fast, release")
+        case .lightbulb: String(localized: "lightbulb, tip, hint, suggestion")
         }
         return StickerSearch.words(in: list)
+    }
+}
+
+public enum ShotStickerSet: CaseIterable, Sendable {
+    case status, pointAndDo, labels, reactions
+
+    public var stickers: [ShotSticker] {
+        switch self {
+        case .status: [.check, .cross, .warning, .info, .question, .done, .blocked, .inProgress, .waiting, .lock, .bug, .pin]
+        case .pointAndDo: [.pointer, .click, .doubleClick, .drag, .scroll, .tap, .command, .shift, .option, .control, .returnKey, .escape]
+        case .labels: [.new, .fixed, .beta, .pro, .before, .after, .soon, .sale, .example, .tip, .updated, .draft]
+        case .reactions: [.thumbsUp, .thumbsDown, .heart, .star, .fire, .eyes, .oops, .party, .smile, .sad, .rocket, .lightbulb]
+        }
     }
 }
 
@@ -162,45 +242,24 @@ public struct EmojiSticker: Equatable, Hashable, Sendable {
 
     public static var curated: [EmojiSticker] {
         [
-            EmojiSticker("👍", String(localized: "Thumbs up"), String(localized: "like, good, yes, approve")),
-            EmojiSticker("👎", String(localized: "Thumbs down"), String(localized: "dislike, bad, no")),
-            EmojiSticker("✅", String(localized: "Check mark"), String(localized: "tick, yes, done, correct, ok")),
-            EmojiSticker("❌", String(localized: "Cross mark"), String(localized: "no, wrong, remove, error")),
-            EmojiSticker("⚠️", String(localized: "Warning"), String(localized: "caution, alert, careful, danger")),
-            EmojiSticker("❓", String(localized: "Question mark"), String(localized: "help, ask, unsure, why")),
             EmojiSticker("❗", String(localized: "Exclamation mark"), String(localized: "important, attention, alert")),
-            EmojiSticker("👀", String(localized: "Eyes"), String(localized: "look, see, watch, notice")),
             EmojiSticker("👉", String(localized: "Pointing right"), String(localized: "this, here, point, next")),
             EmojiSticker("👈", String(localized: "Pointing left"), String(localized: "this, here, point, back")),
             EmojiSticker("👆", String(localized: "Pointing up"), String(localized: "this, here, point, above")),
             EmojiSticker("👇", String(localized: "Pointing down"), String(localized: "this, here, point, below")),
-            EmojiSticker("🔥", String(localized: "Fire"), String(localized: "hot, urgent, great")),
-            EmojiSticker("🎉", String(localized: "Party"), String(localized: "celebrate, congratulations, launch, done")),
-            EmojiSticker("💡", String(localized: "Light bulb"), String(localized: "idea, tip, hint, suggestion")),
-            EmojiSticker("⭐", String(localized: "Star"), String(localized: "favourite, best, rating")),
-            EmojiSticker("❤️", String(localized: "Red heart"), String(localized: "love, like, favourite")),
-            EmojiSticker("😀", String(localized: "Grinning face"), String(localized: "smile, happy, glad")),
             EmojiSticker("😂", String(localized: "Tears of joy"), String(localized: "laugh, funny, lol")),
             EmojiSticker("🤔", String(localized: "Thinking face"), String(localized: "think, hmm, unsure, wonder")),
-            EmojiSticker("😬", String(localized: "Grimacing face"), String(localized: "awkward, oops, yikes")),
             EmojiSticker("🙏", String(localized: "Folded hands"), String(localized: "please, thanks, hope")),
-            EmojiSticker("🚀", String(localized: "Rocket"), String(localized: "launch, ship, fast, release")),
-            EmojiSticker("🐛", String(localized: "Bug"), String(localized: "issue, defect, broken")),
-            EmojiSticker("📌", String(localized: "Pushpin"), String(localized: "pin, location, mark, here")),
-            EmojiSticker("🔒", String(localized: "Locked"), String(localized: "lock, private, secure, password")),
-            EmojiSticker("⏰", String(localized: "Alarm clock"), String(localized: "time, deadline, late, reminder")),
             EmojiSticker("💬", String(localized: "Speech balloon"), String(localized: "comment, chat, message, say")),
             EmojiSticker("👏", String(localized: "Clapping hands"), String(localized: "applause, well done, bravo")),
             EmojiSticker("💯", String(localized: "Hundred points"), String(localized: "perfect, score, agree")),
             EmojiSticker("🙌", String(localized: "Raising hands"), String(localized: "hooray, celebrate, yes")),
             EmojiSticker("😍", String(localized: "Heart eyes"), String(localized: "love, beautiful, wow")),
-            EmojiSticker("😢", String(localized: "Crying face"), String(localized: "sad, sorry, upset")),
             EmojiSticker("😮", String(localized: "Surprised face"), String(localized: "wow, surprise, shock")),
             EmojiSticker("🤯", String(localized: "Exploding head"), String(localized: "mind blown, shock, wow")),
             EmojiSticker("👋", String(localized: "Waving hand"), String(localized: "hello, hi, bye, wave")),
             EmojiSticker("✨", String(localized: "Sparkles"), String(localized: "new, shiny, magic, clean")),
             EmojiSticker("🎯", String(localized: "Bullseye"), String(localized: "target, goal, aim")),
-            EmojiSticker("🛑", String(localized: "Stop sign"), String(localized: "stop, halt, block")),
             EmojiSticker("🔍", String(localized: "Magnifying glass"), String(localized: "search, find, zoom, look")),
         ]
     }

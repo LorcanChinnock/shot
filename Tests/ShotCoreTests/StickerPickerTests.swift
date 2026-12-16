@@ -49,7 +49,7 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
 }
 
 @Test func voiceOverReadsATileByItsNameAndWhatItIs() {
-    #expect(Sticker.Source.emoji("👍").accessibilityLabel.hasPrefix(EmojiSticker.named("👍")!.name))
+    #expect(Sticker.Source.emoji("👏").accessibilityLabel.hasPrefix(EmojiSticker.named("👏")!.name))
     #expect(Sticker.Source.emoji("👍").accessibilityLabel.contains("emoji"))
     #expect(Sticker.Source.shot(.check).accessibilityLabel.hasPrefix(ShotSticker.check.name))
 }
@@ -76,8 +76,9 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
     #expect(StickerPickerGrid.moved(3, .up, sections: sections) == 0)
     #expect(StickerPickerGrid.moved(7, .up, sections: sections) == 2)
     #expect(StickerPickerGrid.moved(1, .up, sections: sections) == 1)
-    #expect(StickerPickerGrid.moved(11 + 3, .down, sections: sections) == 19 + 3)
-    #expect(StickerPickerGrid.moved(19, .up, sections: sections) == 11)
+    #expect(StickerPickerGrid.moved(14, .down, sections: sections) == 18)
+    #expect(StickerPickerGrid.moved(15, .down, sections: sections) == 19)
+    #expect(StickerPickerGrid.moved(19, .up, sections: sections) == 15)
     #expect(StickerPickerGrid.moved(2, .right, sections: sections) == 3)
     #expect(StickerPickerGrid.moved(3, .left, sections: sections) == 2)
     #expect(StickerPickerGrid.moved(nil, .down, sections: [0, 0]) == nil)
@@ -131,7 +132,7 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
     #expect(sticker.layerName == ShotSticker.thumbsUp.name)
     #expect(sticker.layerSymbol == "face.smiling")
     #expect(sticker.accessibilityKind == "sticker")
-    #expect(try placedSticker(.emoji("👍")).layerName == EmojiSticker.named("👍")?.name)
+    #expect(try placedSticker(.emoji("👏")).layerName == EmojiSticker.named("👏")?.name)
 }
 
 @Test func eOpensTheStickerPickerAndNoToolUsesIt() {

@@ -12,7 +12,6 @@ struct StickerPicker: View {
     @State private var highlighted: Int?
     @FocusState private var searching: Bool
 
-    private static let shot = ShotSticker.allCases.map(Sticker.Source.shot)
     private static let emoji = EmojiSticker.curated.map { Sticker.Source.emoji($0.emoji) }
 
     private var sections: [StickerSection] {
@@ -27,7 +26,7 @@ struct StickerPicker: View {
         if !shelf.yours.isEmpty {
             sections.append(StickerSection(title: "YOURS", sources: shelf.yourSources))
         }
-        sections.append(StickerSection(title: "SHOT", sources: Self.shot))
+        sections += ShotStickerSet.allCases.map { StickerSection(title: $0.title, sources: $0.stickers.map(Sticker.Source.shot)) }
         sections.append(StickerSection(title: "EMOJI", sources: Self.emoji))
         return sections
     }
@@ -65,17 +64,17 @@ struct StickerPicker: View {
                     }
                 }
             }
-            .frame(width: StickerPickerGrid.tile * CGFloat(StickerPickerGrid.columns) + 14, height: 300)
+            .frame(width: StickerPickerGrid.tile * CGFloat(StickerPickerGrid.columns) + 14, height: 344)
             Divider().overlay(Theme.separator)
-            HStack(spacing: 8) {
-                Button("Add from File…", action: addFromFile)
-                    .buttonStyle(ThemeButtonStyle())
-                    .themeTip("Add from File…", detail: "Keeps a picture or GIF, such as a logo or an avatar, in Yours, and places it.")
-                Spacer(minLength: 0)
-                if let showAllEmoji {
-                    Button("All Emoji…", action: showAllEmoji)
-                        .buttonStyle(ThemeButtonStyle())
-                        .themeTip("All Emoji…", detail: "Opens the macOS Character Viewer. The emoji you pick there is placed as a sticker.")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    addFileButton
+                    Spacer(minLength: 0)
+                    allEmojiButton
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    addFileButton
+                    allEmojiButton
                 }
             }
             Text("Shift-click to place several")
@@ -84,6 +83,20 @@ struct StickerPicker: View {
         }
         .padding(12)
         .onAppear { searching = true }
+    }
+
+    private var addFileButton: some View {
+        Button("Add from File…", action: addFromFile)
+            .buttonStyle(ThemeButtonStyle())
+            .themeTip("Add from File…", detail: "Keeps a picture or GIF, such as a logo or an avatar, in Yours, and places it.")
+    }
+
+    @ViewBuilder private var allEmojiButton: some View {
+        if let showAllEmoji {
+            Button("All Emoji…", action: showAllEmoji)
+                .buttonStyle(ThemeButtonStyle())
+                .themeTip("All Emoji…", detail: "Opens the macOS Character Viewer. The emoji you pick there is placed as a sticker.")
+        }
     }
 
     private func grid(_ sources: [Sticker.Source], startingAt start: Int) -> some View {
@@ -133,6 +146,17 @@ struct StickerPicker: View {
         }
         let index = highlighted.map { min(max($0, 0), all.count - 1) } ?? 0
         place(all[index], NSEvent.modifierFlags.contains(.shift))
+    }
+}
+
+private extension ShotStickerSet {
+    var title: LocalizedStringResource {
+        switch self {
+        case .status: "STATUS"
+        case .pointAndDo: "POINT & DO"
+        case .labels: "LABELS"
+        case .reactions: "REACTIONS"
+        }
     }
 }
 
@@ -190,7 +214,7 @@ private struct StickerTile: View, Equatable {
     @ViewBuilder private var art: some View {
         switch source {
         case let .emoji(emoji):
-            Text(verbatim: emoji).font(.system(size: 20))
+            Text(verbatim: emoji).font(.system(size: 26))
         case .shot, .mine:
             if let image = StickerArt.tileImage(of: Sticker(source), side: Int((StickerPickerGrid.tile * displayScale).rounded())) {
                 Image(decorative: image, scale: displayScale)
