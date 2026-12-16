@@ -205,6 +205,33 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(sticker.bounds.midX == 200 && sticker.bounds.midY == 150)
 }
 
+@Test func theEdgeKeepsInProportionWhenAStickerOrSeeThroughImageIsResized() throws {
+    var sticker = try placedSticker(side: 100).doc.annotations[0]
+    #expect(sticker.style.border == Sticker.edgeBorder(side: 100))
+    sticker.resize(.bottomRight, to: CGPoint(x: 450, y: 400))
+    let side = sticker.bounds.width
+    #expect(side > 200)
+    #expect(sticker.style.border == Sticker.edgeBorder(side: side))
+    var toggled = sticker
+    toggled.style = sticker.styleWithEdge(false, scale: 1)
+    #expect(toggled.styleWithEdge(true, scale: 1) == sticker.style)
+
+    let clear = try #require(CGContext.bitmap(width: 40, height: 20, format: .sRGB))
+    var image = Annotation(kind: .image(AnnotationImage(try #require(clear.makeImage())), rect: CGRect(x: 0, y: 0, width: 80, height: 40)), color: RGBA(0, 0, 0), lineWidth: 0)
+    image.style = image.styleWithEdge(true, scale: 1)
+    image.resize(.bottomRight, to: CGPoint(x: 240, y: 120))
+    #expect(image.style.border == Sticker.edgeBorder(side: min(image.bounds.width, image.bounds.height)))
+    #expect(image.style.border != Sticker.edgeBorder(side: 40))
+}
+
+@Test func aWidthSetByHandSurvivesAResize() throws {
+    var sticker = try placedSticker(side: 100).doc.annotations[0]
+    let chosen = Border(kind: .outline, lineWidth: 1, color: RGBA(1, 0, 0))
+    sticker.style.border = chosen
+    sticker.resize(.bottomRight, to: CGPoint(x: 450, y: 400))
+    #expect(sticker.style.border == chosen)
+}
+
 @Test func aStickerHasNoCropBadgeOrCorners() throws {
     var sticker = try placedSticker().doc.annotations[0]
     sticker.imageCrop = ImageCrop(left: 0.25, top: 0, right: 0, bottom: 0)
