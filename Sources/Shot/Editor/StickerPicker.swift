@@ -88,7 +88,7 @@ struct StickerPicker: View {
     private var addFileButton: some View {
         Button("Add from File…", action: addFromFile)
             .buttonStyle(ThemeButtonStyle())
-            .themeTip("Add from File…", detail: "Keeps a picture, such as a logo or an avatar, in Yours, and places it.")
+            .themeTip("Add from File…", detail: "Keeps a picture or GIF, such as a logo or an avatar, in Yours, and places it.")
     }
 
     @ViewBuilder private var allEmojiButton: some View {
@@ -102,7 +102,7 @@ struct StickerPicker: View {
     private func grid(_ sources: [Sticker.Source], startingAt start: Int) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(StickerPickerGrid.tile), spacing: 0), count: StickerPickerGrid.columns), spacing: 0) {
             ForEach(Array(sources.enumerated()), id: \.offset) { index, source in
-                StickerTile(source: source, highlighted: highlighted == start + index) {
+                StickerTile(source: source, moves: moves(source), highlighted: highlighted == start + index) {
                     let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
                     place(source, shift)
                 }
@@ -117,6 +117,10 @@ struct StickerPicker: View {
                 }
             }
         }
+    }
+
+    private func moves(_ source: Sticker.Source) -> Bool {
+        if case let .mine(id) = source { shelf.animated.contains(id) } else { false }
     }
 
     private func addFromFile() {
@@ -163,14 +167,17 @@ private struct StickerSection {
 
 private struct StickerTile: View, Equatable {
     let source: Sticker.Source
+    let moves: Bool
     let highlighted: Bool
     let action: () -> Void
+
+    private static let gifBadge = "GIF"
 
     @State private var hovered = false
     @Environment(\.displayScale) private var displayScale
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.source == b.source && a.highlighted == b.highlighted
+        a.source == b.source && a.moves == b.moves && a.highlighted == b.highlighted
     }
 
     var body: some View {
@@ -178,6 +185,12 @@ private struct StickerTile: View, Equatable {
         Button(action: action) {
             art
                 .frame(width: StickerPickerGrid.tile - 6, height: StickerPickerGrid.tile - 6)
+                .overlay(alignment: .bottomTrailing) {
+                    if moves {
+                        ThemeBadge(text: Self.gifBadge, style: .strong)
+                            .fixedSize()
+                    }
+                }
                 .frame(width: StickerPickerGrid.tile, height: StickerPickerGrid.tile)
                 .background(hovered || highlighted ? Theme.fieldFill : Color.clear, in: shape)
                 .overlay {
@@ -194,6 +207,7 @@ private struct StickerTile: View, Equatable {
         }
         .themeTip(source.name, detail: hint)
         .accessibilityLabel(Text(verbatim: source.accessibilityLabel))
+        .accessibilityValue(Text(verbatim: moves ? Self.gifBadge : ""))
         .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 

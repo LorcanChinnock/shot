@@ -63,6 +63,30 @@ extension EdgeAnimation.Side {
     }
 }
 
+public struct EdgeWedge: Equatable, Sendable {
+    public static let handleReach: CGFloat = 8
+    public static let handleDepth: CGFloat = 10
+
+    public var edge: AnimationEdge
+    public var length: Double
+    public var outerX: CGFloat
+    public var handleX: CGFloat
+
+    public static func grabbed(among wedges: [EdgeWedge], at x: CGFloat, belowTop depth: CGFloat) -> AnimationEdge? {
+        guard depth >= -handleDepth, depth <= handleDepth else {
+            return nil
+        }
+        let near = wedges.filter { abs($0.handleX - x) <= handleReach }
+        guard near.count > 1 else {
+            return near.first?.edge
+        }
+        if abs(near[0].handleX - near[1].handleX) < 1 {
+            return x < near[0].handleX ? .entrance : .exit
+        }
+        return near.min { abs($0.handleX - x) < abs($1.handleX - x) }?.edge
+    }
+}
+
 public struct EdgePreview: Equatable, Sendable {
     static let leadBeforeLeaving = 0.3
 
@@ -233,6 +257,45 @@ extension Project {
             return replacing(clip: changed(clip))
         }
         return annotationClip(id).map { replacing(annotationClip: changed($0)) }
+    }
+
+    public static let edgeLengthStep = 1.0 / 30
+
+    public func edgeWedges(ofClip id: UUID, pointsPerSecond: CGFloat) -> [EdgeWedge] {
+        func wedges<Item: EdgeAnimated>(_ item: Item) -> [EdgeWedge] {
+            let shown = item.shownEdgeLengths
+            var result: [EdgeWedge] = []
+            if item.entrance != nil {
+                result.append(EdgeWedge(edge: .entrance, length: shown.entrance, outerX: CGFloat(item.start) * pointsPerSecond, handleX: CGFloat(item.start + shown.entrance) * pointsPerSecond))
+            }
+            if item.exit != nil {
+                result.append(EdgeWedge(edge: .exit, length: shown.exit, outerX: CGFloat(item.end) * pointsPerSecond, handleX: CGFloat(item.end - shown.exit) * pointsPerSecond))
+            }
+            return result
+        }
+        return clip(id).map { wedges($0) } ?? annotationClip(id).map { wedges($0) } ?? []
+    }
+
+    public func draggingEdge(_ edge: AnimationEdge, ofClip id: UUID, toTimeline time: Double) -> Project? {
+        func dragged<Item: EdgeAnimated>(_ item: Item) -> (fitted: Item, animation: EdgeAnimation)? {
+            guard var animation = item[edge: edge] else {
+                return nil
+            }
+            let shown = item.shownEdgeLengths
+            var fitted = item
+            fitted.entrance?.length = shown.entrance
+            fitted.exit?.length = shown.exit
+            let reach = edge == .entrance ? time - item.start : item.end - time
+            animation.length = (reach / Self.edgeLengthStep).rounded() * Self.edgeLengthStep
+            return (fitted, animation)
+        }
+        if let clip = clip(id), let change = dragged(clip) {
+            return replacing(clip: change.fitted).setting(change.animation, on: edge, ofClip: id)
+        }
+        if let note = annotationClip(id), let change = dragged(note) {
+            return replacing(annotationClip: change.fitted).setting(change.animation, on: edge, ofClip: id)
+        }
+        return nil
     }
 
     public func edgePreview(_ edge: AnimationEdge, ofClip id: UUID) -> EdgePreview? {

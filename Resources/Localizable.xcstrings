@@ -377,6 +377,58 @@
         }
       }
     },
+    "%@ is over 20 MB, so only its first frame shows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist größer als 20 MB, daher wird nur das erste Bild angezeigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ supera los 20 MB, así que solo se muestra el primer fotograma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dépasse 20 Mo, seule la première image s’affiche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ supera i 20 MB, quindi si vede solo il primo fotogramma"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は20 MBを超えているため、最初のフレームだけが表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 20MB를 넘어 첫 프레임만 표시됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tem mais de 20 MB, então só o primeiro quadro aparece"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 超过 20 MB，因此只显示第一帧"
+          }
+        }
+      }
+    },
     "%@ is reserved by macOS" : {
       "localizations" : {
         "de" : {
@@ -30492,54 +30544,54 @@
         }
       }
     },
-    "Keeps a picture, such as a logo or an avatar, in Yours, and places it." : {
+    "Keeps a picture or GIF, such as a logo or an avatar, in Yours, and places it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Behält ein Bild, etwa ein Logo oder einen Avatar, unter „Deine“ und platziert es."
+            "value" : "Behält ein Bild oder GIF, etwa ein Logo oder einen Avatar, unter „Deine“ und platziert es."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarda una imagen, como un logotipo o un avatar, en Tuyas y la coloca."
+            "value" : "Guarda una imagen o un GIF, como un logotipo o un avatar, en Tuyas y lo coloca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garde une image, comme un logo ou un avatar, dans Les vôtres, et la place."
+            "value" : "Garde une image ou un GIF, comme un logo ou un avatar, dans Les vôtres, et le place."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salva un’immagine, come un logo o un avatar, in I tuoi e la posiziona."
+            "value" : "Salva un’immagine o una GIF, come un logo o un avatar, in I tuoi e la posiziona."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ロゴやアバターなどの画像を「マイステッカー」に保存して配置します。"
+            "value" : "ロゴやアバターなどの画像やGIFを「マイステッカー」に保存して配置します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "로고나 아바타 같은 그림을 ‘내 스티커’에 보관하고 배치합니다."
+            "value" : "로고나 아바타 같은 그림이나 GIF를 ‘내 스티커’에 보관하고 배치합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarda uma imagem, como um logotipo ou um avatar, em Seus e a posiciona."
+            "value" : "Guarda uma imagem ou GIF, como um logotipo ou um avatar, em Seus e o posiciona."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将徽标或头像等图片保存到“我的”中，并放置它。"
+            "value" : "将徽标或头像等图片或 GIF 保存到“我的”中，并放置它。"
           }
         }
       }

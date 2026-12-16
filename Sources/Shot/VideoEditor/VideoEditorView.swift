@@ -42,7 +42,7 @@ struct VideoEditorRootView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
         .dropDestination(for: URL.self) { urls, _ in
-            model.importMedia(urls)
+            model.addDropped(urls)
             return !urls.isEmpty
         }
     }
