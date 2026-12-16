@@ -67,3 +67,17 @@ private let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
     let emoji = try #require(Annotation.placing(Sticker(.emoji("👍")), side: 96, centeredAt: .zero))
     #expect(emoji.tintingSticker(RGBA.presets[0]) == nil)
 }
+
+@Test func aPlacedStickerHasFinishedPoppingInAtItsEntranceEnd() throws {
+    let added = project().adding(sticker: Sticker(.shot(.check)), at: 2, in: frame, scale: 2)
+    let (placed, id) = try #require(added)
+    let clip = try #require(placed.annotationClip(id))
+    let end = clip.animation.entranceEnd
+    #expect(end > 0 && end <= clip.duration)
+    #expect(clip.animation.values(at: 0, base: clip.propertyValues).opacity == 0)
+    #expect(clip.animation.values(at: end, base: clip.propertyValues) == clip.propertyValues)
+}
+
+@Test func aClipWithNoEntranceIsShownFromItsStart() {
+    #expect(ClipAnimation().entranceEnd == 0)
+}

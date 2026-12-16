@@ -10,6 +10,11 @@ extension ClipAnimation {
         return 1 + rise
     }
 
+    public var entranceEnd: Double {
+        let times = position.map(\.time) + scale.map(\.time) + rotation.map(\.time) + opacity.map(\.time) + reveal.map(\.time)
+        return times.filter { $0 <= Self.presetDuration + Keyframes.tolerance }.max() ?? 0
+    }
+
     private static func entranceEnd<Value>(_ keyframes: [Keyframe<Value>]) -> Double? {
         guard keyframes.count >= 2, keyframes[0].time <= Keyframes.tolerance, keyframes[1].value != keyframes[0].value,
               keyframes[1].time <= presetDuration + Keyframes.tolerance else {

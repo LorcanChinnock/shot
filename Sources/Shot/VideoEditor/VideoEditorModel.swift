@@ -2157,6 +2157,9 @@ extension VideoEditorModel {
         }
         replaceProject(with: added.project)
         selectedClipID = added.clip
+        if !keepsPickerOpen, let entrance = added.project.annotationClip(added.clip)?.animation.entranceEnd, entrance > 0 {
+            seekTimeline(to: playhead + entrance)
+        }
         refreshFrame()
         if !keepsPickerOpen {
             showsStickerPicker = false
