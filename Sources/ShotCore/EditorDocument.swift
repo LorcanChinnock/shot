@@ -16,6 +16,7 @@ public struct EditorDocument: @unchecked Sendable {
     public var frame = CanvasFrame.none
     public var captureCornerRadius: CGFloat = 0
     public var captureStyle = ObjectStyle()
+    public var growsForVisiblePixelsOnly = false
     public var hasWindowShadow = false {
         didSet { findWindowBody() }
     }
@@ -115,8 +116,9 @@ public struct EditorDocument: @unchecked Sendable {
         if case .spotlight = annotation.kind {
             return
         }
-        let shape = annotation.shapeBounds
-        let painted = annotation.paintedBounds.insetBy(dx: -margin, dy: -margin)
+        let reach = annotation.canvasReach(visiblePixelsOnly: growsForVisiblePixelsOnly)
+        let shape = reach.shape
+        let painted = reach.painted.insetBy(dx: -margin, dy: -margin)
         var minX = contentRect.minX, minY = contentRect.minY, maxX = contentRect.maxX, maxY = contentRect.maxY
         if shape.minX < minX { minX = painted.minX }
         if shape.minY < minY { minY = painted.minY }
@@ -133,14 +135,14 @@ public struct EditorDocument: @unchecked Sendable {
         let shapes = annotations.filter { annotation in
             if case .spotlight = annotation.kind { return false }
             return true
-        }.map { (annotation: $0, bounds: $0.shapeBounds) }
+        }.map { $0.canvasReach(visiblePixelsOnly: growsForVisiblePixelsOnly) }
         let capture = capturePaintedBounds
         func edge(_ current: CGFloat, image imageEdge: CGFloat, reaches: ((CGRect) -> Bool), painted paintedEdge: ((CGRect) -> CGFloat), outward: CGFloat) -> CGFloat {
             guard (current - imageEdge) * outward > 0 else {
                 return current
             }
-            let needed = shapes.filter { reaches($0.bounds) }
-                .map { paintedEdge($0.annotation.paintedBounds.insetBy(dx: -margin, dy: -margin)) }
+            let needed = shapes.filter { reaches($0.shape) }
+                .map { paintedEdge($0.painted.insetBy(dx: -margin, dy: -margin)) }
                 .reduce(paintedEdge(capture)) { outward > 0 ? max($0, $1) : min($0, $1) }
             return outward > 0 ? min(current, needed) : max(current, needed)
         }
@@ -157,7 +159,7 @@ public struct EditorDocument: @unchecked Sendable {
             if case .spotlight = annotation.kind {
                 return canvas
             }
-            return canvas.union(annotation.paintedBounds.insetBy(dx: -margin, dy: -margin))
+            return canvas.union(annotation.canvasReach(visiblePixelsOnly: growsForVisiblePixelsOnly).painted.insetBy(dx: -margin, dy: -margin))
         }.integral
         clampCrop()
     }

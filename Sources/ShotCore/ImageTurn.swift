@@ -15,11 +15,15 @@ extension CGRect {
     var centre: CGPoint { CGPoint(x: midX, y: midY) }
 
     func turnedBox(by angle: CGFloat) -> CGRect {
+        turnedBox(by: angle, around: centre)
+    }
+
+    func turnedBox(by angle: CGFloat, around pivot: CGPoint) -> CGRect {
         guard angle != 0, !isNull else {
             return self
         }
         let corners = [CGPoint(x: minX, y: minY), CGPoint(x: maxX, y: minY), CGPoint(x: maxX, y: maxY), CGPoint(x: minX, y: maxY)]
-            .map { $0.turned(around: centre, by: angle) }
+            .map { $0.turned(around: pivot, by: angle) }
         let xs = corners.map(\.x), ys = corners.map(\.y)
         return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }
@@ -27,13 +31,17 @@ extension CGRect {
 
 extension ObjectStyle {
     public func paintedRect(around rect: CGRect, turn: CGFloat) -> CGRect {
+        paintedRect(around: rect, turn: turn, pivot: rect.centre)
+    }
+
+    func paintedRect(around rect: CGRect, turn: CGFloat, pivot: CGPoint) -> CGRect {
         guard turn != 0 else {
             return paintedRect(around: rect)
         }
         let outset = border.map { rect.insetBy(dx: -$0.width, dy: -$0.width) } ?? rect
         var unbordered = self
         unbordered.border = nil
-        return unbordered.paintedRect(around: outset.turnedBox(by: turn))
+        return unbordered.paintedRect(around: outset.turnedBox(by: turn, around: pivot))
     }
 }
 
