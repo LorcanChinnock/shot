@@ -29,6 +29,8 @@ public struct Clip: Equatable, Codable, Sendable, Identifiable {
     public var transform: ClipTransform
     public var volume: Double
     public var animation: ClipAnimation
+    public var entrance: EdgeAnimation?
+    public var exit: EdgeAnimation?
     public var speed: Double {
         get { rate ?? 1 }
         set { rate = newValue == 1 ? nil : newValue }
@@ -101,6 +103,8 @@ public struct AnnotationClip: Equatable, Codable, Sendable, Identifiable {
     public var transform: ClipTransform
     public var reveal: Double
     public var animation: ClipAnimation
+    public var entrance: EdgeAnimation?
+    public var exit: EdgeAnimation?
 
     public init(id: UUID = UUID(), annotation: Annotation, start: Double, duration: Double, transform: ClipTransform = .identity, reveal: Double = 1, animation: ClipAnimation = ClipAnimation()) {
         self.id = id
@@ -252,7 +256,7 @@ public struct Project: Equatable, Codable, Sendable {
 
     public var trimEdit: TrimEdit? {
         guard frameCrop == nil, let first = main.clips.first,
-              main.clips.allSatisfy({ $0.source == first.source && $0.speed == 1 && $0.transform == .identity && $0.animation.isEmpty && !$0.isStyled && $0.crop == nil }),
+              main.clips.allSatisfy({ $0.source == first.source && $0.speed == 1 && $0.transform == .identity && $0.animation.isEmpty && !$0.animatesAtItsEnds && !$0.isStyled && $0.crop == nil }),
               tracks.allSatisfy({ !$0.isHidden && !$0.isMuted && $0.annotations.isEmpty }) else {
             return nil
         }
@@ -366,6 +370,8 @@ public struct Project: Equatable, Codable, Sendable {
                 var left = clip, right = clip
                 right.id = UUID()
                 left.duration = time - clip.start
+                left.exit = nil
+                right.entrance = nil
                 right.start = time
                 right.duration = clip.end - time
                 (left.animation, right.animation) = clip.animation.splitting(at: time - clip.start)
@@ -383,6 +389,8 @@ public struct Project: Equatable, Codable, Sendable {
                 right.id = UUID()
                 rightHalves[clip.id] = right.id
                 left.sourceEnd = clip.sourceTime(atTimeline: time)
+                left.exit = nil
+                right.entrance = nil
                 right.sourceStart = left.sourceEnd
                 right.start = time
                 (left.animation, right.animation) = clip.animation.splitting(at: time - clip.start)

@@ -64,7 +64,7 @@ struct InspectorPanel: View {
         } else if selection == .sound {
             "Puts the volume back and clears its keyframes."
         } else {
-            "Puts the position, scale, turn and opacity back and clears the keyframes. The crop and style stay."
+            "Puts the position, scale, turn and opacity back and clears the keyframes and animations. The crop and style stay."
         }
     }
 
@@ -83,7 +83,7 @@ struct InspectorPanel: View {
         if let id = model.selectedClipID, let values = model.selectedValues, let animation = model.selectedAnimation, let selection {
             let sections = VideoInspectorPanel.sections(
                 selection: selection, hasKeyframes: !animation.isEmpty,
-                animates: AnimationPreset.allCases.contains { model.project.supports($0, forClip: id) },
+                animates: !model.project.edgePresets(forClip: id).isEmpty,
                 canStyle: model.targetStyleKind != nil
             )
             groupTitle(Self.title(of: selection))
@@ -94,7 +94,7 @@ struct InspectorPanel: View {
                         control(property, values, animation)
                     }
                 case .keyframes: keyframes(animation)
-                case .animations: animations(id, isNote: selection == .annotation)
+                case .animations: animations(id)
                 case .style: style
                 case .crop: crop(id)
                 case .frame: EmptyView()
@@ -287,30 +287,52 @@ struct InspectorPanel: View {
         }
     }
 
-    private func animations(_ id: UUID, isNote: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Animations").panelHeading()
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
-                ForEach(AnimationPreset.allCases.filter { model.project.supports($0, forClip: id) }, id: \.self) { preset in
-                    Button { model.applyPreset(preset) } label: {
-                        Text(verbatim: preset.title)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(ThemeButtonStyle())
-                    .themeTip(preset.title, detail: Self.presetDetail(preset, isNote: isNote))
+    private func animations(_ id: UUID) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Animation").panelHeading()
+            ForEach(AnimationEdge.allCases, id: \.self) { edge in
+                animation(edge, ofClip: id)
+            }
+        }
+    }
+
+    private func animation(_ edge: AnimationEdge, ofClip id: UUID) -> some View {
+        let current = model.project.edgeAnimation(edge, ofClip: id)
+        let none = String(localized: "None")
+        return VStack(alignment: .leading, spacing: 8) {
+            popUpRow(edge.title, title: edge == .entrance ? "In animation" : "Out animation", value: current?.preset.title ?? none, entries:
+                [.item(none, selected: current == nil) { model.setEdgePreset(nil, on: edge) }]
+                + model.project.edgePresets(forClip: id).map { preset in
+                    .item(preset.title, selected: current?.preset == preset) { model.setEdgePreset(preset, on: edge) }
+                })
+            if let current {
+                PanelSliderRow(
+                    name: edge == .entrance ? "In length" : "Out length", value: current.length, range: EdgeAnimation.lengths,
+                    defaultValue: EdgeAnimation.defaultLength, shown: VideoInspectorPanel.lengthLabel(current.length), width: Self.inner,
+                    set: { model.setEdgeLength($0, on: edge) },
+                    editing: { model.setDraggingEdgeLength($0, on: edge) }
+                )
+                if current.preset.takesSide {
+                    let label = edge == .entrance
+                        ? String(localized: "From", comment: "Video editor Inspector: the side an in animation comes from.")
+                        : String(localized: "To", comment: "Video editor Inspector: the side an out animation goes to.")
+                    popUpRow(label, title: edge == .entrance ? "Comes in from" : "Leaves towards", value: current.side.title, entries:
+                        EdgeAnimation.Side.allCases.map { side in
+                            .item(side.title, selected: current.side == side) { model.setEdgeSide(side, on: edge) }
+                        })
                 }
             }
         }
     }
 
-    private static func presetDetail(_ preset: AnimationPreset, isNote: Bool) -> String {
-        switch (preset.playsAtEnd, isNote) {
-        case (true, true): String(localized: "Adds its keyframes at the end of the annotation.")
-        case (true, false): String(localized: "Adds its keyframes at the end of the clip.")
-        case (false, true): String(localized: "Adds its keyframes at the start of the annotation.")
-        case (false, false): String(localized: "Adds its keyframes at the start of the clip.")
+    private func popUpRow(_ label: String, title: LocalizedStringResource, value: String, entries: [ThemeMenuEntry]) -> some View {
+        HStack(spacing: 10) {
+            Text(verbatim: label)
+                .font(.scaled(12, weight: .semibold))
+                .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
+                .accessibilityHidden(true)
+            Spacer(minLength: 8)
+            ThemePopUp(title: title, entries: entries, value: value)
         }
     }
 

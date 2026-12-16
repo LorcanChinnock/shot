@@ -20,6 +20,7 @@ struct TracksView: View {
         case move(UUID, grab: Double)
         case trim(UUID, TrimHandle)
         case keyframe(UUID, time: Double)
+        case edgeLength(UUID, AnimationEdge)
         case ignored
     }
 
@@ -146,6 +147,13 @@ struct TracksView: View {
                         .opacity(model.laneDrop?.clip == clip.id ? 0.4 : 1)
                 }
             }
+            ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
+                ForEach(animatedItems(on: project.tracks[lane.track]), id: \.self) { id in
+                    ForEach(project.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), id: \.edge) { wedge in
+                        edgeWedge(wedge, ofClip: id, in: lane)
+                    }
+                }
+            }
             if let take = model.liveTake, let index = project.voiceoverTrackIndex, let lane = layout.lane(ofTrack: index) {
                 LiveTakeBand(model: model, take: take, height: lane.height, pointsPerSecond: pointsPerSecond)
                     .offset(x: CGFloat(take.start) * pointsPerSecond + Self.clipGap, y: lane.y)
@@ -206,6 +214,37 @@ struct TracksView: View {
                 .accessibilitySortPriority(1)
         }
     }
+
+    private func animatedItems(on track: Track) -> [UUID] {
+        track.clips.filter(\.animatesAtItsEnds).map(\.id) + track.annotations.filter(\.animatesAtItsEnds).map(\.id)
+    }
+
+    private func edgeWedge(_ wedge: EdgeWedge, ofClip id: UUID, in lane: LaneLayout.Lane) -> some View {
+        let width = max(1, abs(wedge.handleX - wedge.outerX))
+        let entrance = wedge.edge == .entrance
+        let ramp = EdgeRamp(rising: entrance)
+        return ramp.fill(Color.black.opacity(0.3))
+            .overlay { ramp.slope.stroke(Color.white.opacity(0.85), lineWidth: 1) }
+            .frame(width: width, height: lane.height)
+            .offset(x: min(wedge.outerX, wedge.handleX), y: lane.y)
+            .allowsHitTesting(false)
+            .overlay(alignment: .topLeading) {
+                if model.selectedClipID == id {
+                    Circle().fill(Theme.selection)
+                        .inkBorder(Circle(), width: 1.5, color: .white)
+                        .frame(width: Self.edgeHandleSize, height: Self.edgeHandleSize)
+                        .offset(x: wedge.handleX - Self.edgeHandleSize / 2, y: lane.y - Self.edgeHandleSize / 2 + 2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(entrance ? Text("In animation") : Text("Out animation"))
+            .accessibilityValue(Text(verbatim: VideoInspectorPanel.lengthLabel(wedge.length)))
+            .accessibilityAdjustableAction { model.nudgeEdge(wedge.edge, ofClip: id, by: $0 == .increment ? Self.edgeNudge : -Self.edgeNudge) }
+    }
+
+    private static let edgeHandleSize: CGFloat = 10
+    private static let edgeNudge = 0.1
 
     private func pauseMarker(_ index: Int, _ pause: Range<Double>, preview: PausePreview, timeline: TrimTimeline, layout: LaneLayout) -> some View {
         let from = timeline.x(for: pause.lowerBound), to = timeline.x(for: pause.upperBound)
@@ -560,6 +599,8 @@ struct TracksView: View {
                     model.trimClip(id, handle, toTimeline: time, snapThreshold: reach)
                 case .keyframe(let id, let original):
                     model.moveKeyframe(id, from: original, toTimeline: time)
+                case .edgeLength(let id, let edge):
+                    model.dragEdge(edge, ofClip: id, toTimeline: time)
                 case .ignored:
                     break
                 }
@@ -568,6 +609,10 @@ struct TracksView: View {
                 switch gesture?.kind {
                 case .select, .ignored:
                     gesture = nil
+                    return
+                case .edgeLength(_, let edge):
+                    gesture = nil
+                    model.setDraggingEdgeLength(false, on: edge)
                     return
                 default:
                     break
@@ -592,6 +637,10 @@ struct TracksView: View {
         }
         model.beginDrag()
         model.clearSelection()
+        if let id = model.selectedClipID, let selected = layout.lane(ofTrack: trackIndex(of: id)),
+           let edge = EdgeWedge.grabbed(among: project.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), at: point.x, belowTop: point.y - selected.y) {
+            return .edgeLength(id, edge)
+        }
         if let id = model.selectedClipID, let animation = model.selectedAnimation, let start = project.clipStart(id), let keyed = layout.lane(ofTrack: trackIndex(of: id)) {
             for time in animation.times where abs(point.x - timeline.x(for: start + time)) <= 8 && abs(point.y - (keyed.y + keyed.height)) <= 9 {
                 model.selectKeyframe(time)
@@ -646,6 +695,30 @@ struct TracksView: View {
             return .trim(id, .end)
         }
         return .move(id, grab: time - start)
+    }
+}
+
+private struct EdgeRamp: Shape {
+    let rising: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = slope.path(in: rect)
+        path.addLine(to: CGPoint(x: rising ? rect.minX : rect.maxX, y: rect.minY))
+        path.closeSubpath()
+        return path
+    }
+
+    var slope: EdgeSlope { EdgeSlope(rising: rising) }
+}
+
+private struct EdgeSlope: Shape {
+    let rising: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rising ? rect.minX : rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rising ? rect.maxX : rect.minX, y: rect.minY))
+        return path
     }
 }
 

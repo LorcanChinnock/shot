@@ -19,6 +19,7 @@ public struct StickerLibrary: Sendable {
     }
 
     public static let maxSide = 512
+    public static let animationExtension = "gif"
 
     public let folder: URL
 
@@ -32,6 +33,21 @@ public struct StickerLibrary: Sendable {
 
     public func url(for id: UUID, format: Format = .png) -> URL {
         folder.appendingPathComponent(Self.fileName(for: id, format: format))
+    }
+
+    public func animationURL(for id: UUID) -> URL {
+        folder.appendingPathComponent(id.uuidString + "." + Self.animationExtension)
+    }
+
+    public func isAnimated(_ id: UUID) -> Bool {
+        FileManager.default.fileExists(atPath: animationURL(for: id).path)
+    }
+
+    func animation(for id: UUID) -> AnimatedPicture? {
+        guard let data = try? Data(contentsOf: animationURL(for: id)), let framing = AnimatedPicture.squareFraming(of: data) else {
+            return nil
+        }
+        return AnimatedPicture(data: data, framing: framing)
     }
 
     public static func fileName(for id: UUID, format: Format = .png) -> String {
@@ -95,7 +111,11 @@ public struct StickerLibrary: Sendable {
         guard let image = ImageCodec.image(from: data) else {
             throw LibraryError.notAnImage
         }
-        return try add(image)
+        guard data.count <= AnimatedPicture.maxFileBytes, let framing = AnimatedPicture.squareFraming(of: data),
+              let first = AnimatedPicture(data: data, framing: framing)?.frame(at: 0)?.image else {
+            return try add(image)
+        }
+        return try add(animated: data, showingFirst: first)
     }
 
     private func write(_ data: Data, id: UUID, format: Format) throws -> UUID {
@@ -109,10 +129,32 @@ public struct StickerLibrary: Sendable {
         return id
     }
 
+    private func add(animated data: Data, showingFirst first: CGImage, id: UUID = UUID()) throws -> UUID {
+        let side = min(first.width, Self.maxSide)
+        guard let canvas = CGContext.bitmap(width: side, height: side, format: .sRGB) else {
+            throw LibraryError.couldNotWrite
+        }
+        canvas.interpolationQuality = .high
+        canvas.draw(first, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let still = canvas.makeImage(), let png = ImageCodec.data(from: still, scale: 1, format: .png) else {
+            throw LibraryError.couldNotWrite
+        }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: animationURL(for: id), options: .atomic)
+            try png.write(to: url(for: id), options: .atomic)
+        } catch {
+            try? FileManager.default.removeItem(at: animationURL(for: id))
+            throw LibraryError.couldNotWrite
+        }
+        return id
+    }
+
     public func remove(_ id: UUID) {
         for format in Format.allCases {
             try? FileManager.default.removeItem(at: url(for: id, format: format))
         }
+        try? FileManager.default.removeItem(at: animationURL(for: id))
         Self.loaded.withLock { $0[url(for: id)] = nil }
         StickerArt.forget(.mine(id))
     }

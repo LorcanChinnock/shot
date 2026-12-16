@@ -22,6 +22,13 @@ public enum StickerArt {
         set { activeLibrary.withLock { $0 = newValue } }
     }
 
+    static func animation(of sticker: Sticker) -> AnimatedPicture? {
+        guard case let .mine(id) = sticker.source else {
+            return nil
+        }
+        return library?.animation(for: id)
+    }
+
     static func forget(_ source: Sticker.Source) {
         rendered.withLock { entries in entries.removeAll { $0.sticker.source == source } }
     }

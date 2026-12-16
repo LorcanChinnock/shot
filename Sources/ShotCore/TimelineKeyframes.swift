@@ -17,62 +17,6 @@ extension ClipAnimation {
         }
         return keyframes[1].time
     }
-
-    public func applying(_ preset: AnimationPreset, length: Double, base: PropertyValues, canvas: CGSize) -> ClipAnimation {
-        var result = self
-        let fade = min(Self.presetDuration, length / 2)
-        func set(_ property: AnimatedProperty, _ time: Double, _ values: PropertyValues, easing: Easing = .linear) {
-            result.set(property, at: time, to: values)
-            result = result.settingEasing(easing, at: time, property: property)
-        }
-        func keep(_ property: AnimatedProperty, from values: PropertyValues, at time: Double) -> PropertyValues {
-            hasKeyframes(property) ? self.values(at: time, base: values) : values
-        }
-        switch preset {
-        case .fadeIn:
-            var hidden = base
-            hidden.opacity = 0
-            set(.opacity, 0, hidden, easing: .easeOut)
-            set(.opacity, fade, keep(.opacity, from: base, at: fade))
-        case .fadeOut:
-            var hidden = base
-            hidden.opacity = 0
-            set(.opacity, max(0, length - fade), keep(.opacity, from: base, at: length - fade), easing: .easeIn)
-            set(.opacity, length, hidden)
-        case .pop:
-            var small = base
-            small.scale = base.scale * 0.2
-            var hidden = base
-            hidden.opacity = 0
-            set(.scale, 0, small, easing: .spring)
-            set(.scale, min(0.45, length), base)
-            set(.opacity, 0, hidden, easing: .easeOut)
-            set(.opacity, min(0.15, length), base)
-        case .slideIn:
-            var away = base
-            away.position = CGSize(width: base.position.width - canvas.width * 0.35, height: base.position.height)
-            var hidden = base
-            hidden.opacity = 0
-            set(.position, 0, away, easing: .easeOut)
-            set(.position, min(0.5, length), base)
-            set(.opacity, 0, hidden, easing: .easeOut)
-            set(.opacity, min(0.3, length), base)
-        case .drawOn:
-            var none = base
-            none.reveal = 0
-            var all = base
-            all.reveal = 1
-            set(.reveal, 0, none, easing: .easeInOut)
-            set(.reveal, min(max(length * 0.6, TrimRange.minimumLength), length), all)
-        }
-        return result
-    }
-
-    func settingEasing(_ easing: Easing, at time: Double, property: AnimatedProperty) -> ClipAnimation {
-        var only = ClipAnimation()
-        only = only.replacing(property, with: self)
-        return replacing(property, with: only.settingEasing(easing, at: time))
-    }
 }
 
 extension Project {
@@ -152,7 +96,8 @@ extension Project {
         guard let animation = animation(ofClip: id), let base = clip(id)?.propertyValues ?? annotationClip(id)?.propertyValues else {
             return false
         }
-        return animation.isEmpty && base.isDefault
+        let atRest = !(clip(id)?.animatesAtItsEnds ?? annotationClip(id)?.animatesAtItsEnds ?? false)
+        return animation.isEmpty && atRest && base.isDefault
     }
 
     public func resetting(clip id: UUID) -> Project? {
@@ -160,12 +105,16 @@ extension Project {
             changed.animation = ClipAnimation()
             changed.transform = .identity
             changed.volume = PropertyValues().volume
+            changed.entrance = nil
+            changed.exit = nil
             return replacing(clip: changed)
         }
         if var changed = annotationClip(id) {
             changed.animation = ClipAnimation()
             changed.transform = .identity
             changed.reveal = PropertyValues().reveal
+            changed.entrance = nil
+            changed.exit = nil
             return replacing(annotationClip: changed)
         }
         return nil
@@ -183,15 +132,6 @@ extension Project {
         return replacing(animation: animation.movingKeyframes(from: time, to: min(max(new, 0), length)), ofClip: id)
     }
 
-    public func applying(_ preset: AnimationPreset, toClip id: UUID) -> Project? {
-        guard let animation = animation(ofClip: id) else {
-            return nil
-        }
-        let length = clip(id)?.length ?? annotationClip(id)?.duration ?? 0
-        let base = clip(id)?.propertyValues ?? annotationClip(id)?.propertyValues ?? PropertyValues()
-        return replacing(animation: animation.applying(preset, length: length, base: base, canvas: canvasSize), ofClip: id)
-    }
-
     public func keyableProperties(ofClip id: UUID) -> [AnimatedProperty] {
         if let clip = clip(id) {
             let isSound = tracks.contains { $0.kind == .audio && $0.clips.contains { $0.id == clip.id } }
@@ -203,21 +143,11 @@ extension Project {
         return [.position, .scale, .rotation, .opacity] + (note.annotation.canReveal ? [.reveal] : [])
     }
 
-    public func supports(_ preset: AnimationPreset, forClip id: UUID) -> Bool {
-        if clip(id) != nil {
-            return !preset.needsStroke
-        }
-        guard let note = annotationClip(id) else {
-            return false
-        }
-        return !preset.needsStroke || note.annotation.canReveal
-    }
-
     private static func differs(_ property: AnimatedProperty, _ a: PropertyValues, _ b: PropertyValues) -> Bool {
         a[property].differs(from: b[property])
     }
 
-    private func replacing(clip changed: Clip) -> Project {
+    func replacing(clip changed: Clip) -> Project {
         var result = self
         for track in result.tracks.indices {
             for index in result.tracks[track].clips.indices where result.tracks[track].clips[index].id == changed.id {
@@ -227,7 +157,7 @@ extension Project {
         return result
     }
 
-    private func replacing(annotationClip changed: AnnotationClip) -> Project {
+    func replacing(annotationClip changed: AnnotationClip) -> Project {
         var result = self
         for track in result.tracks.indices {
             for index in result.tracks[track].annotations.indices where result.tracks[track].annotations[index].id == changed.id {

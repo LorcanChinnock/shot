@@ -117,60 +117,6 @@ private func box() -> Annotation {
     #expect(trimmed.annotationClip(id)?.animation.opacity.map(\.time) == [1])
 }
 
-@Test func presetsFillInKeyframesForTheClipsLength() throws {
-    let (imported, id) = try withOverlay()
-    let faded = try #require(imported.applying(.fadeIn, toClip: id))
-    #expect(faded.clip(id)?.animation.opacity.map(\.time) == [0, 0.5] && faded.clip(id)?.animation.opacity.map(\.value) == [0, 1])
-    let both = try #require(faded.applying(.fadeOut, toClip: id))
-    #expect(both.clip(id)?.animation.opacity.map(\.time) == [0, 0.5, 3.5, 4])
-    #expect(both.clip(id)?.animation.opacity.map(\.value) == [0, 1, 1, 0])
-    #expect(both.values(ofClip: id, at: 4)?.opacity == 1, "2 s into the clip")
-    #expect(both.values(ofClip: id, at: 2)?.opacity == 0 && both.values(ofClip: id, at: 6)?.opacity == 0)
-}
-
-@Test func popAndSlideInAnimateScaleAndPosition() throws {
-    let (imported, id) = try withOverlay()
-    let popped = try #require(imported.applying(.pop, toClip: id))
-    let scale = try #require(popped.clip(id)?.animation.scale)
-    #expect(scale.count == 2 && abs(scale[0].value - 0.2) < 1e-9 && scale[1].value == 1 && scale[0].easing == .spring)
-    let slid = try #require(imported.applying(.slideIn, toClip: id))
-    let start = try #require(slid.values(ofClip: id, at: 2)?.position)
-    #expect(start.width < -100 && slid.values(ofClip: id, at: 3)?.position == .zero)
-}
-
-@Test func presetsOnAShortClipFitInsideIt() throws {
-    var short = overlay
-    short.duration = 0.4
-    let (imported, id) = try #require(project().importing(short, at: 0))
-    let faded = try #require(imported.applying(.fadeIn, toClip: id))
-    #expect(faded.clip(id)?.animation.opacity.map(\.time) == [0, 0.2])
-}
-
-@Test func aPresetKeepsWhatWasSetByHand() throws {
-    var (imported, id) = try withOverlay()
-    imported = try #require(imported.togglingKeyframe(.opacity, ofClip: id, at: 3))
-    var values = try #require(imported.values(ofClip: id, at: 3))
-    values.opacity = 0.6
-    imported = try #require(imported.setting(values: values, ofClip: id, at: 3))
-    let faded = try #require(imported.applying(.fadeIn, toClip: id))
-    #expect(faded.clip(id)?.animation.opacity.map(\.time) == [0, 0.5, 1])
-    #expect(faded.clip(id)?.animation.opacity.last?.value == 0.6, "the hand-set keyframe stays")
-    #expect(faded.clip(id)?.animation.opacity[1].value == 0.6, "it fades up to what's there")
-}
-
-@Test func drawOnNeedsAnArrowLineOrPenStroke() throws {
-    let (imported, id) = try withOverlay()
-    #expect(!imported.supports(.drawOn, forClip: id))
-    #expect(imported.supports(.pop, forClip: id))
-    let (withBox, boxID) = project().adding(annotation: box(), at: 1)
-    #expect(!withBox.supports(.drawOn, forClip: boxID) && withBox.supports(.fadeIn, forClip: boxID))
-    let arrow = Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 100, y: 0)), color: RGBA.presets[0], lineWidth: 4)
-    let (withArrow, arrowID) = project().adding(annotation: arrow, at: 1)
-    #expect(withArrow.supports(.drawOn, forClip: arrowID))
-    let drawn = try #require(withArrow.applying(.drawOn, toClip: arrowID))
-    #expect(drawn.annotationClip(arrowID)?.animation.reveal.map(\.value) == [0, 1])
-}
-
 @Test func revealingDrawsPartOfAnArrowLineOrStroke() {
     let arrow = Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 100, y: 0)), color: RGBA.presets[0], lineWidth: 4)
     guard case let .arrow(_, end) = arrow.revealed(0.25).kind else {
@@ -205,7 +151,7 @@ private func box() -> Annotation {
 
 @Test func animatedProjectsRoundTripThroughJSON() throws {
     var (imported, id) = try withOverlay()
-    imported = try #require(imported.applying(.pop, toClip: id))
+    imported = try #require(imported.togglingKeyframe(.scale, ofClip: id, at: 3))
     let decoded = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(imported))
     #expect(decoded == imported)
 }

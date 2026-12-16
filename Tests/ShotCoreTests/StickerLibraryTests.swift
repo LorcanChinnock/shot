@@ -1,6 +1,8 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 @testable import ShotCore
 
 private func twoTone(width: Int, height: Int) throws -> CGImage {
@@ -129,6 +131,15 @@ private func twoBandPDF() throws -> Data {
     let library = try emptyLibrary()
     StickerArt.library = library
     let id = try library.add(twoTone(width: 40, height: 40))
+    let gif = library.folder.deletingLastPathComponent().appendingPathComponent("two.gif")
+    try twoFrameGIF().write(to: gif)
+    let moving = try library.add(fileAt: gif)
+    let gifSticker = try #require(Annotation.placing(Sticker(.mine(moving)), side: 64, centeredAt: .zero))
+    guard case let .image(picture, _) = gifSticker.kind else {
+        Issue.record("expected a picture")
+        return
+    }
+    #expect(picture.animation?.delays.count == 2)
     let sticker = Sticker(.mine(id))
     #expect(StickerArt.canDraw(sticker))
     #expect(!sticker.takesTint)
@@ -200,4 +211,14 @@ private func twoBandPDF() throws -> Data {
     #expect(throws: StickerLibrary.LibraryError.empty) { try library.add(pdf: logoPDF(page: CGSize(width: 40, height: 40)) { _ in }) }
     #expect(throws: StickerLibrary.LibraryError.notAnImage) { try library.add(pdf: Data("%PDF-1.7 nonsense".utf8)) }
     #expect(library.ids().isEmpty)
+}
+
+private func twoFrameGIF() throws -> Data {
+    let data = NSMutableData()
+    let destination = try #require(CGImageDestinationCreateWithData(data, UTType.gif.identifier as CFString, 2, nil))
+    for image in [try twoTone(width: 40, height: 40), try twoTone(width: 40, height: 20)] {
+        CGImageDestinationAddImage(destination, image, nil)
+    }
+    #expect(CGImageDestinationFinalize(destination))
+    return data as Data
 }

@@ -236,7 +236,8 @@ extension Annotation {
             return nil
         }
         let rect = CGRect(x: (point.x - side / 2).rounded(), y: (point.y - side / 2).rounded(), width: side, height: side)
-        var annotation = Annotation(kind: .image(AnnotationImage(fallback), rect: rect), color: RGBA(0, 0, 0), lineWidth: 0)
+        let picture = AnnotationImage(fallback, animation: StickerArt.animation(of: sticker))
+        var annotation = Annotation(kind: .image(picture, rect: rect), color: RGBA(0, 0, 0), lineWidth: 0)
         annotation.sticker = sticker
         annotation.style = Sticker.edgeStyle(side: side, scale: scale)
         return annotation
