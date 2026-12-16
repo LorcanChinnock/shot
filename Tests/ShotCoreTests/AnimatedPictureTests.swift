@@ -94,7 +94,10 @@ private func block(atLeft left: CGFloat) throws -> CGImage {
     let id = try library.add(fileAt: file)
     #expect(library.ids() == [id])
     #expect(library.isAnimated(id))
-    let still = try #require(library.image(for: id))
+    guard case let .bitmap(still) = library.picture(for: id) else {
+        Issue.record("an animated sticker keeps a still PNG")
+        return
+    }
     #expect(still.width == 80 && still.height == 80, "square around both places the block visits")
     #expect(color(of: still, x: 0.12, y: 0.5).isNear(.red, tolerance: 30))
     let animation = try #require(library.animation(for: id))
