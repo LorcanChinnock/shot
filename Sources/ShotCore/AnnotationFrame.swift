@@ -102,7 +102,7 @@ extension AnnotationFrame {
     private static func applySpecial(_ item: Item, to image: CIImage, canvas: CGRect, context: CIContext, cache: OverlayCache?) -> CIImage {
         if needsPicture(item.annotation) {
             let with = apply([item.annotation], to: image, canvas: canvas, context: context)
-            return fade(with, to: item.opacity).composited(over: image)
+            return wiped(fade(with, to: item.opacity), by: item, canvas: canvas).composited(over: image)
         }
         var overlay = apply([item.annotation], to: CIImage(color: .clear).cropped(to: canvas), canvas: canvas, context: context, cache: cache)
         if abs(item.rotation) > 1e-6 {
@@ -113,7 +113,18 @@ extension AnnotationFrame {
                 .concatenating(CGAffineTransform(translationX: center.x, y: center.y))
             overlay = overlay.transformed(by: turn)
         }
-        return fade(overlay, to: item.opacity).composited(over: image)
+        return wiped(fade(overlay, to: item.opacity), by: item, canvas: canvas).composited(over: image)
+    }
+
+    private static func wiped(_ layer: CIImage, by item: Item, canvas: CGRect) -> CIImage {
+        guard let wipe = item.wipe else {
+            return layer
+        }
+        let resting = item.annotation.bounds
+        let turn = CGAffineTransform(translationX: resting.midX, y: resting.midY)
+            .rotated(by: item.rotation)
+            .translatedBy(x: -resting.midX, y: -resting.midY)
+        return wipe.crop(layer, showing: item.annotation.paintedBounds.applying(turn), canvasHeight: canvas.height)
     }
 
     static func apply(_ annotations: [Annotation], to image: CIImage, canvas: CGRect, context: CIContext, cache: OverlayCache? = nil) -> CIImage {
@@ -144,5 +155,12 @@ extension AnnotationFrame {
         }
         AnnotationRenderer.cache.sweep()
         return target.makeImage().map { CIImage(cgImage: $0) }
+    }
+}
+
+extension EdgeState.Wipe {
+    func crop(_ layer: CIImage, showing bounds: CGRect, canvasHeight: CGFloat) -> CIImage {
+        let kept = region(of: bounds)
+        return layer.cropped(to: CGRect(x: kept.minX, y: canvasHeight - kept.maxY, width: kept.width, height: kept.height))
     }
 }

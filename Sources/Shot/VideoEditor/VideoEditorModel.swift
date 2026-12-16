@@ -1582,10 +1582,12 @@ extension VideoEditorModel {
         }
         let existing = id.flatMap(project.annotationClip)
         let kept = keepingTransform ? existing : nil
-        let clip = AnnotationClip(
+        var clip = AnnotationClip(
             id: id ?? UUID(), annotation: annotation, start: existing?.start ?? playhead, duration: existing?.duration ?? AnnotationClip.defaultDuration,
             transform: kept?.transform ?? .identity, reveal: kept?.reveal ?? 1, animation: kept?.animation ?? ClipAnimation()
         )
+        clip.entrance = kept?.entrance
+        clip.exit = kept?.exit
         liveState = (id.map { [$0] } ?? [], [clip])
         compositeLive?.set(hidden: liveState.hidden, drawn: liveState.drawn)
         refreshFrame()

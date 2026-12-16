@@ -14,7 +14,7 @@ private func picture(_ name: String) -> FrameLayers.Source<String> {
 private func names(_ layers: [FrameLayers.Layer<String>]) -> [String] {
     layers.map { layer in
         switch layer {
-        case let .picture(picture, _): picture
+        case let .picture(picture, _, _): picture
         case let .annotations(items): items.map(\.annotation).map(name).joined(separator: " ")
         }
     }
@@ -30,7 +30,7 @@ private func name(_ annotation: Annotation) -> String {
 private func layers(
     _ stack: [FrameLayers.Source<String>], at time: Double = 1, hidden: Set<UUID> = [], drawn: [AnnotationClip] = [], clipStyles: [UUID: ObjectStyle] = [:]
 ) -> [FrameLayers.Layer<String>] {
-    FrameLayers.layers(of: stack, at: time, hidden: hidden, drawn: drawn, clipStyles: clipStyles)
+    FrameLayers.layers(of: stack, at: time, canvas: CGSize(width: 1920, height: 1080), hidden: hidden, drawn: drawn, clipStyles: clipStyles)
 }
 
 @Test func annotationsBetweenPicturesDrawTogetherInRuns() {
@@ -44,7 +44,7 @@ private func layers(
     clip.animation.opacity = [Keyframe(time: 0, value: 1), Keyframe(time: 2, value: 0)]
     let style = ObjectStyle(border: Border(kind: .solid, lineWidth: 4))
 
-    guard case let .picture(_, placed)? = layers([.picture("clip", clip)], at: 2).first else {
+    guard case let .picture(_, placed, _)? = layers([.picture("clip", clip)], at: 2).first else {
         Issue.record("expected the picture")
         return
     }
@@ -52,7 +52,7 @@ private func layers(
     #expect(placed.transform.opacity < 1)
     #expect(placed.style.isEmpty)
 
-    guard case let .picture(_, styled)? = layers([.picture("clip", clip)], at: 2, clipStyles: [clip.id: style]).first else {
+    guard case let .picture(_, styled, _)? = layers([.picture("clip", clip)], at: 2, clipStyles: [clip.id: style]).first else {
         Issue.record("expected the picture")
         return
     }
