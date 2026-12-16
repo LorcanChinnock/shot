@@ -16,10 +16,8 @@ private func placed(_ image: CGImage, at rect: CGRect, style: ObjectStyle = Obje
     return annotation
 }
 
-private func document(visiblePixelsOnly: Bool) -> EditorDocument {
-    var doc = EditorDocument(base: solidImage(width: 400, height: 300))
-    doc.growsForVisiblePixelsOnly = visiblePixelsOnly
-    return doc
+private func document() -> EditorDocument {
+    EditorDocument(base: solidImage(width: 400, height: 300))
 }
 
 private let marginedPicture = picture(width: 100, height: 100, opaque: CGRect(x: 20, y: 10, width: 60, height: 70))
@@ -52,36 +50,29 @@ private let marginedPicture = picture(width: 100, height: 100, opaque: CGRect(x:
 
 @Test func anOpaquePictureReachesAsFarAsItsBox() {
     let annotation = placed(solidImage(width: 50, height: 50), at: CGRect(x: 10, y: 10, width: 50, height: 50), style: ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 1)))
-    #expect(annotation.canvasReach(visiblePixelsOnly: true) == CanvasReach(shape: annotation.shapeBounds, painted: annotation.paintedBounds))
-}
-
-@Test func withTheSettingOffTheSeeThroughMarginStillGrowsTheCanvas() {
-    var doc = document(visiblePixelsOnly: false)
-    doc.annotations.append(placed(marginedPicture, at: CGRect(x: 310, y: 100, width: 100, height: 100)))
-    doc.grow(toFit: doc.annotations[0], margin: 0)
-    #expect(doc.contentRect.maxX == 410)
+    #expect(annotation.canvasReach == CanvasReach(shape: annotation.shapeBounds, painted: annotation.paintedBounds))
 }
 
 @Test func theSeeThroughMarginOfAPictureDoesNotGrowTheCanvas() {
-    var doc = document(visiblePixelsOnly: true)
+    var doc = document()
     doc.annotations.append(placed(marginedPicture, at: CGRect(x: 310, y: 100, width: 100, height: 100)))
     doc.grow(toFit: doc.annotations[0], margin: 16)
     #expect(doc.contentRect == doc.fullRect)
 }
 
 @Test func theCanvasGrowsOnlyAsFarAsThePicturesVisiblePixels() {
-    var doc = document(visiblePixelsOnly: true)
+    var doc = document()
     doc.annotations.append(placed(marginedPicture, at: CGRect(x: 340, y: 100, width: 100, height: 100)))
     doc.grow(toFit: doc.annotations[0], margin: 16)
     #expect(doc.contentRect.maxX == 436)
 }
 
 @Test func aStickersEdgeAndShadowAreMeasuredFromItsArtNotItsSquare() throws {
-    var doc = document(visiblePixelsOnly: true)
+    var doc = document()
     let added = doc.addSticker(Sticker(.shot(.new)), side: 120, centeredAt: CGPoint(x: 200, y: 265))
     let id = try #require(added)
     let sticker = try #require(doc.annotations.first { $0.id == id })
-    let reach = sticker.canvasReach(visiblePixelsOnly: true)
+    let reach = sticker.canvasReach
     #expect(reach.shape.minY > sticker.shapeBounds.minY)
     #expect(reach.shape.maxY < sticker.shapeBounds.maxY)
     #expect(reach.painted.maxY < sticker.paintedBounds.maxY)
@@ -91,7 +82,7 @@ private let marginedPicture = picture(width: 100, height: 100, opaque: CGRect(x:
 @Test func aTurnedPictureTurnsItsVisiblePixelsAroundThePicturesCentre() throws {
     var annotation = placed(picture(width: 100, height: 100, opaque: CGRect(x: 0, y: 0, width: 50, height: 50)), at: CGRect(x: 0, y: 0, width: 100, height: 100))
     annotation.turn = .pi / 2
-    let shape = annotation.canvasReach(visiblePixelsOnly: true).shape
+    let shape = annotation.canvasReach.shape
     #expect(abs(shape.minX - 50) < 0.001)
     #expect(abs(shape.minY - 0) < 0.001)
     #expect(abs(shape.width - 50) < 0.001)
@@ -99,7 +90,7 @@ private let marginedPicture = picture(width: 100, height: 100, opaque: CGRect(x:
 }
 
 @Test func shrinkingAndFittingTheCanvasIgnoreTheSeeThroughMarginToo() {
-    var doc = document(visiblePixelsOnly: true)
+    var doc = document()
     doc.annotations.append(placed(marginedPicture, at: CGRect(x: 340, y: 100, width: 100, height: 100)))
     doc.contentRect = CGRect(x: 0, y: 0, width: 500, height: 300)
     doc.shrinkPadding(margin: 16)
@@ -112,5 +103,5 @@ private let marginedPicture = picture(width: 100, height: 100, opaque: CGRect(x:
 func aFrameBorderIsMeasuredAroundTheWholePicture(kind: Border.Kind) {
     let style = ObjectStyle(border: Border(kind: kind, lineWidth: 4, color: RGBA(1, 1, 1)))
     let annotation = placed(marginedPicture, at: CGRect(x: 310, y: 100, width: 100, height: 100), style: style)
-    #expect(annotation.canvasReach(visiblePixelsOnly: true) == CanvasReach(shape: annotation.shapeBounds, painted: annotation.paintedBounds))
+    #expect(annotation.canvasReach == CanvasReach(shape: annotation.shapeBounds, painted: annotation.paintedBounds))
 }
