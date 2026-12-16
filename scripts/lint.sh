@@ -30,6 +30,13 @@ if [ -n "$hits" ]; then
     exit 1
 fi
 
+hits=$(grep -rnE 'monospacedSystemFont' Sources | grep -v 'Sources/Shot/Design/MonospacedFont.swift' || true)
+if [ -n "$hits" ]; then
+    echo "Use MonospacedFont.system(ofSize:weight:) instead; macOS throws while drawing with this font once it has been released and is made again (#1639):"
+    echo "$hits"
+    exit 1
+fi
+
 hits=$(grep -rnE '^(@_exported |@testable )?import (AppKit|SwiftUI|Cocoa)$' Sources/ShotCore || true)
 if [ -n "$hits" ]; then
     echo "ShotCore has no UI, so its logic can be tested without a window: AppKit and SwiftUI code goes in Sources/Shot:"
