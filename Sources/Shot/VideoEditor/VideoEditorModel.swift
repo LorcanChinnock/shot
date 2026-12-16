@@ -1905,6 +1905,20 @@ extension VideoEditorModel {
         }
     }
 
+    func dragEdge(_ edge: AnimationEdge, ofClip id: UUID, toTimeline time: Double) {
+        if let changed = dragOrigin?.draggingEdge(edge, ofClip: id, toTimeline: time) {
+            project = changed
+        }
+    }
+
+    func nudgeEdge(_ edge: AnimationEdge, ofClip id: UUID, by seconds: Double) {
+        guard var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.length += seconds
+        setEdge(animation, on: edge, ofClip: id)
+    }
+
     private func setEdge(_ animation: EdgeAnimation?, on edge: AnimationEdge, ofClip id: UUID) {
         guard !isExporting, let changed = project.setting(animation, on: edge, ofClip: id), replaceProject(with: changed) else {
             return
