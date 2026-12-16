@@ -95,15 +95,18 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
     #expect(shadows.count == 6, "a new scale blurs again")
 }
 
-@Test func popAndSlideInLiftAShadowWhileTheyPlay() {
-    let canvas = CGSize(width: 1920, height: 1080)
-    let pop = ClipAnimation().applying(.pop, length: 3, base: PropertyValues(), canvas: canvas)
+private func popKeyframes(from small: Double = 0.2) -> ClipAnimation {
+    var pop = ClipAnimation()
+    pop.scale = [Keyframe(time: 0, value: small, easing: .spring), Keyframe(time: 0.45, value: 1)]
+    return pop
+}
+
+@Test func keyframedEntrancesFromOlderVersionsStillLiftAShadow() {
+    let pop = popKeyframes()
     #expect(pop.lift(at: 0) == 1)
     #expect(pop.lift(at: 0.225) > 1.9, "highest halfway in")
     #expect(pop.lift(at: 0.45) == 1, "settled once it lands")
     #expect(pop.lift(at: 2) == 1)
-    #expect(ClipAnimation().applying(.slideIn, length: 3, base: PropertyValues(), canvas: canvas).lift(at: 0.25) > 1.9)
-    #expect(ClipAnimation().applying(.fadeIn, length: 3, base: PropertyValues(), canvas: canvas).lift(at: 0.25) == 1, "a fade doesn't move")
 
     var slow = ClipAnimation()
     slow.set(.position, at: 0, to: PropertyValues())
@@ -118,11 +121,15 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
     let clip = AnnotationClip(annotation: styled, start: 0, duration: 3, transform: ClipTransform(scale: 2))
     #expect(clip.rendered(atTimeline: 1).annotation.style.shadow?.elevation == float.elevation * 2)
 
+    var keyed = clip
+    keyed.animation = popKeyframes(from: 0.4)
     var popped = clip
-    popped.animation = ClipAnimation().applying(.pop, length: 3, base: clip.propertyValues, canvas: CGSize(width: 1920, height: 1080))
-    let rising = try #require(popped.rendered(atTimeline: 0.225).annotation.style.shadow)
-    let scale = popped.values(atTimeline: 0.225).scale
-    #expect(rising.elevation > float.elevation * scale * 1.9)
+    popped.entrance = EdgeAnimation(preset: .pop)
+    for (rising, time) in [(keyed, 0.225), (popped, 0.25)] {
+        let shadow = try #require(rising.rendered(atTimeline: time).annotation.style.shadow)
+        let scale = rising.values(atTimeline: time).scale * rising.edgeState(atTimeline: time, canvas: .zero).scale
+        #expect(shadow.elevation > float.elevation * scale * 1.9)
+    }
 }
 
 @Test func aClipsHairlineAndGlowTakeTheirColourFromTheFramesEdge() {

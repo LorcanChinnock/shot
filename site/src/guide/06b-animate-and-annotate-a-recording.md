@@ -10,7 +10,7 @@ group: Edit a recording
 2. Pick a tool and draw, as in the [annotation editor](#annotate-a-screenshot): arrows, shapes, text, blur and more. Text and notes can [mix sizes](#choose-colours-and-options) there too. The hand tool isn't here, and the tools have no letter keys, since the video editor uses those for splitting and playback.
 3. To add a picture, click the image button near the bottom of the column. To crop, click **Crop video** at the bottom, or press <kbd>C</kbd>; when you apply or cancel the crop, you're back on the tool you were using. See [Crop the video](#crop-the-video).
 
-To show a ✅ or a **FIXED** badge at the right moment, click **Sticker**, just below the image button. It opens the same picker as in the [annotation editor](#add-stickers-and-emoji): search, click to place, or <kbd>Shift</kbd>-click to place several. A sticker lands in the middle of the frame at the playhead, with no animation. To tilt it, drag the round handle above it, or hold <kbd>Shift</kbd> to turn in 15° steps; this sets its **Turn** in the Inspector. To make it pop or fade in, pick an animation in the Inspector. Change its fill, **Edge** and **Shadow** in the bar at the top. The Character Viewer's **All Emoji…** is only in the annotation editor.
+To show a ✅ or a **FIXED** badge at the right moment, click **Sticker**, just below the image button. It opens the same picker as in the [annotation editor](#add-stickers-and-emoji): search, click to place, or <kbd>Shift</kbd>-click to place several. A sticker lands in the middle of the frame at the playhead, with no animation. To tilt it, drag the round handle above it, or hold <kbd>Shift</kbd> to turn in 15° steps; this sets its **Turn** in the Inspector. To make it pop or fade in, choose an **In** animation in the Inspector. Change its fill, **Edge** and **Shadow** in the bar at the top. The Character Viewer's **All Emoji…** is only in the annotation editor.
 
 Each annotation starts at the playhead and shows for 3 seconds. It goes on the first annotation lane that's free at that time and not locked, or else on a new lane. The lanes are under the video, named **Draw**, or **Text** when a lane holds only text. Drag an annotation along its lane to change when it shows, or drag its ends to change how long.
 
@@ -22,9 +22,30 @@ Click the **Inspector** button, the one with sliders beside **Draw** in the titl
 - **Volume** for a clip on a sound lane, from 0 to 200%.
 - **Drawn**: how much of an arrow, line or pen stroke is drawn.
 
-**Reset** at the top of the panel puts all of these back to how a new clip starts and clears its keyframes, in one undo step. It stays greyed out while the clip is untouched, and leaves the crop and style alone. With nothing selected, the panel shows the video's size under **Frame**, with **Crop**.
+**Reset** at the top of the panel puts all of these back to how a new clip starts and clears its keyframes and animations, in one undo step. It stays greyed out while the clip is untouched, and leaves the crop and style alone. With nothing selected, the panel shows the video's size under **Frame**, with **Crop**.
 
 The Inspector and the Export panel share the space beside the video, so opening one closes the other. Both start closed each time you open a recording.
+
+## Animate in and out
+
+Make a clip or an annotation appear and leave with a bit of motion. Select it, open the **Inspector**, and under **Animation** choose an animation for **In**, **Out** or both. Nothing moves until you do.
+
+| Animation | What it does |
+| --- | --- |
+| **Fade** | Fades up, or away. |
+| **Pop** | Grows from small with a little bounce. |
+| **Slide** | Comes in from a side, or leaves towards it. |
+| **Zoom** | Settles down into place from larger. |
+| **Wipe** | Uncovers from one side, and covers back up. |
+| **Draw On** | Draws the stroke. Arrows, lines and pen strokes only. |
+
+Choosing one plays that part of the video once so you can see it. With Reduce Motion on, the playhead just moves to where the object is fully there.
+
+- **In length** and **Out length** set how long each takes, from 0.1 to 3 seconds. New ones take half a second.
+- **Slide** and **Wipe** have a **From** side for **In** and a **To** side for **Out**.
+- If you trim a clip shorter than its two animations, both speed up to fit. Splitting keeps **In** on the first part and **Out** on the last.
+- They play the same in the MP4 and the GIF, on top of any keyframes. Sound clips have none.
+- To remove one, choose **None**, or **Reset** to clear everything.
 
 ## Animate with keyframes
 
@@ -40,8 +61,7 @@ Keyframes show as diamonds on the lane:
 - Click one to go to it. It turns blue, and the Inspector's **Keyframes** section lets you choose its **Easing**: Linear, Ease in, Ease out, Ease in-out or Spring.
 - Drag it to move it, or press <kbd>Delete</kbd> to take it away.
 
-> [!TIP]
-> For the common animations, use the ready-made ones under **Animations** in the Inspector: **Fade In**, **Fade Out**, **Pop**, **Slide In** and **Draw On** add their keyframes at the start or end, and **Clear Keyframes** removes them all.
+**Clear Keyframes** in the Inspector removes them all.
 
 ## Zoom in on your clicks
 
@@ -69,7 +89,7 @@ The annotation and picture lanes above the main track are the layers, topmost fi
 Select a clip or an annotation and open the **Inspector**. Its **Style** section has the same shadows, borders and corners as when you [style a screenshot](#style-a-screenshot), with its own **Reset**.
 
 - A clip can have rounded corners, a shadow, and a Hairline or Solid border. So can the recording itself, which makes the video drawn rather than only trimmed.
-- The corners, shadow and border grow and shrink with the clip's scale, and **Pop** and **Slide In** lift the shadow briefly as the clip comes in.
+- The corners, shadow and border grow and shrink with the clip's scale, and **Pop** and **Slide** lift the shadow briefly as the clip comes in.
 - On a clip, Glow takes the colour of the frame's edge, and a Hairline is light on a dark frame and dark on a light one. The edge is read once a second.
 - Pointing at a preset previews it. A recording you've only trimmed shows a clip's new style a moment after you click instead.
 

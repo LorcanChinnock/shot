@@ -40,7 +40,13 @@ extension Project {
         for track in free {
             result.tracks[track].annotations = tracks[track].annotations.compactMap { $0.closing(gaps: gaps) }
         }
-        return result.droppingLanesEmptied(from: self)
+        return result
+            .keepingEdges(of: self, onTracks: free) { Self.time($0, closing: gaps) }
+            .droppingLanesEmptied(from: self)
+    }
+
+    static func time(_ time: Double, closing gaps: [Range<Double>]) -> Double {
+        time - gaps.reduce(0) { $0 + max(0, min(time, $1.upperBound) - $1.lowerBound) }
     }
 
     mutating func shiftLanesAfterMain(by delta: Double) {
@@ -80,12 +86,9 @@ extension Project {
 
 extension AnnotationClip {
     fileprivate func closing(gaps: [Range<Double>]) -> AnnotationClip? {
-        func moved(_ time: Double) -> Double {
-            time - gaps.reduce(0) { $0 + max(0, min(time, $1.upperBound) - $1.lowerBound) }
-        }
         var result = self
-        result.start = moved(start)
-        result.duration = moved(end) - result.start
+        result.start = Project.time(start, closing: gaps)
+        result.duration = Project.time(end, closing: gaps) - result.start
         if result.duration < duration, result.duration < Project.shortestClip {
             return nil
         }

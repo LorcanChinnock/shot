@@ -126,6 +126,9 @@ final class VideoEditorModel {
     private(set) var lastBorderColor: RGBA?
 
     @ObservationIgnored private var dragOrigin: Project?
+    @ObservationIgnored private var pendingEdgePreview: EdgePreview?
+    @ObservationIgnored private var edgePreview: EdgePreview?
+    private static let edgePreviewStopSlack = 1.0 / 30
     private(set) var laneDrop: LaneDropPreview?
     @ObservationIgnored private var rebuildTask: Task<Void, Never>?
     @ObservationIgnored private var importTask: Task<Void, Never>?
@@ -143,6 +146,7 @@ final class VideoEditorModel {
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
                 self?.currentTime = time.seconds
+                self?.endEdgePreview(reaching: time.seconds)
             }
         }
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
@@ -742,6 +746,7 @@ final class VideoEditorModel {
                 seekTimeline(to: min(resume, built.duration))
                 liveState = ([], [])
                 compositeLive = built.live
+                playPendingEdgePreview()
             } catch {
                 log.error("Could not build the composite: \(error.localizedDescription, privacy: .public)")
                 Toast.error("Couldn't show the edit: \(error.localizedDescription)")
@@ -797,6 +802,7 @@ final class VideoEditorModel {
             toggleVoiceover()
             return
         }
+        edgePreview = nil
         if isPlaying {
             player.pause()
             return
@@ -1001,6 +1007,7 @@ final class VideoEditorModel {
     }
 
     func seekTimeline(to time: Double) {
+        edgePreview = nil
         seek(to: itemIsComposite ? time : project.sourceTime(atTimeline: time))
     }
 
@@ -1582,10 +1589,12 @@ extension VideoEditorModel {
         }
         let existing = id.flatMap(project.annotationClip)
         let kept = keepingTransform ? existing : nil
-        let clip = AnnotationClip(
+        var clip = AnnotationClip(
             id: id ?? UUID(), annotation: annotation, start: existing?.start ?? playhead, duration: existing?.duration ?? AnnotationClip.defaultDuration,
             transform: kept?.transform ?? .identity, reveal: kept?.reveal ?? 1, animation: kept?.animation ?? ClipAnimation()
         )
+        clip.entrance = kept?.entrance
+        clip.exit = kept?.exit
         liveState = (id.map { [$0] } ?? [], [clip])
         compositeLive?.set(hidden: liveState.hidden, drawn: liveState.drawn)
         refreshFrame()
@@ -1856,11 +1865,80 @@ extension VideoEditorModel {
         }
     }
 
-    func applyPreset(_ preset: AnimationPreset) {
-        guard !isExporting, let id = selectedClipID, let changed = project.applying(preset, toClip: id), changed != project else {
+    func setEdgePreset(_ preset: EdgeAnimation.Preset?, on edge: AnimationEdge) {
+        guard let id = selectedClipID else {
             return
         }
-        replaceProject(with: changed)
+        let current = project.edgeAnimation(edge, ofClip: id)
+        var animation = current
+        if let preset {
+            animation = EdgeAnimation(preset: preset, length: current?.length ?? EdgeAnimation.defaultLength, side: current?.side ?? .left)
+        } else {
+            animation = nil
+        }
+        setEdge(animation, on: edge, ofClip: id)
+    }
+
+    func setEdgeSide(_ side: EdgeAnimation.Side, on edge: AnimationEdge) {
+        guard let id = selectedClipID, var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.side = side
+        setEdge(animation, on: edge, ofClip: id)
+    }
+
+    func setEdgeLength(_ length: Double, on edge: AnimationEdge) {
+        guard let id = selectedClipID, var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.length = length
+        if let changed = project.setting(animation, on: edge, ofClip: id) {
+            replaceProject(with: changed, coalescing: "edgeLength-\(edge)-\(id)")
+        }
+    }
+
+    func setDraggingEdgeLength(_ dragging: Bool, on edge: AnimationEdge) {
+        let before = dragOrigin
+        setDraggingStyle(dragging)
+        if !dragging, let id = selectedClipID, before?.edgeAnimation(edge, ofClip: id) != project.edgeAnimation(edge, ofClip: id) {
+            previewEdge(edge, ofClip: id)
+        }
+    }
+
+    private func setEdge(_ animation: EdgeAnimation?, on edge: AnimationEdge, ofClip id: UUID) {
+        guard !isExporting, let changed = project.setting(animation, on: edge, ofClip: id), replaceProject(with: changed) else {
+            return
+        }
+        previewEdge(edge, ofClip: id)
+    }
+
+    private func previewEdge(_ edge: AnimationEdge, ofClip id: UUID) {
+        player.pause()
+        edgePreview = nil
+        pendingEdgePreview = project.edgePreview(edge, ofClip: id)
+    }
+
+    private func playPendingEdgePreview() {
+        guard let preview = pendingEdgePreview else {
+            return
+        }
+        pendingEdgePreview = nil
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            seekTimeline(to: preview.rest)
+            return
+        }
+        edgePreview = preview
+        seek(to: preview.plays.lowerBound)
+        player.play()
+    }
+
+    private func endEdgePreview(reaching time: Double) {
+        guard let preview = edgePreview, time >= preview.plays.upperBound - Self.edgePreviewStopSlack else {
+            return
+        }
+        edgePreview = nil
+        player.pause()
+        seek(to: preview.rest)
     }
 
     func selectKeyframe(_ time: Double?) {

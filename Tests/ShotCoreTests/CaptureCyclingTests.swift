@@ -44,10 +44,10 @@ struct CaptureCyclingTests {
         #expect(CaptureDelay.label(5) == "5 s")
     }
 
-    @Test func onlyDrawOnNeedsAStrokeAndOnlyFadeOutPlaysAtTheEnd() {
-        #expect(AnimationPreset.allCases.filter(\.needsStroke) == [.drawOn])
-        #expect(AnimationPreset.allCases.filter(\.playsAtEnd) == [.fadeOut])
-        #expect(AnimationPreset.allCases.allSatisfy { !$0.title.isEmpty })
+    @Test func onlyDrawOnNeedsAStrokeAndOnlySlideAndWipeTakeASide() {
+        #expect(EdgeAnimation.Preset.allCases.filter(\.needsStroke) == [.drawOn])
+        #expect(EdgeAnimation.Preset.allCases.filter(\.takesSide) == [.slide, .wipe])
+        #expect(EdgeAnimation.Preset.allCases.allSatisfy { !$0.title.isEmpty })
     }
 
     @Test func imageMetadataDefaultsToNothingExtra() {

@@ -16,7 +16,7 @@ private func box() -> Annotation {
 
 @Test func annotationsAreAnimatedLikeClips() throws {
     var (annotated, id) = project().adding(annotation: box(), at: 2)
-    annotated = try #require(annotated.applying(.fadeIn, toClip: id))
+    annotated = try #require(annotated.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id))
     let state = try #require(annotated.annotationClip(id)).rendered(atTimeline: 2.25)
     #expect(abs(state.opacity - 0.75) < 1e-9 && state.rotation == 0)
     var values = try #require(annotated.values(ofClip: id, at: 3))
