@@ -32,11 +32,15 @@ private func reference(_ snapshot: StickerSnapshot) throws -> Bitmap {
 }
 
 private func shareOfPixelsThatDiffer(_ first: Bitmap, _ second: Bitmap, by threshold: Int) -> Double {
+    let left = [UInt8](first.pixels), right = [UInt8](second.pixels)
     let pixels = first.width * first.height
     var differing = 0
-    for index in 0..<pixels {
-        let offset = index * 4
-        let gap = (0..<4).map { abs(Int(first.pixels[first.pixels.startIndex + offset + $0]) - Int(second.pixels[second.pixels.startIndex + offset + $0])) }.max() ?? 0
+    for pixel in 0..<pixels {
+        var gap = 0
+        for channel in 0..<4 {
+            let index = pixel * 4 + channel
+            gap = max(gap, abs(Int(left[index]) - Int(right[index])))
+        }
         if gap > threshold {
             differing += 1
         }
