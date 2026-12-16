@@ -2180,6 +2180,7 @@ extension VideoEditorModel {
         }
         tintSticker(color, coalescing: "\(note.id)-custom")
         let slot = palette.customSlot
+        annotationStyle.customColors[slot] = color
         Preferences.changeEditorStyle { $0.customColors[slot] = color }
     }
 
