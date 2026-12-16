@@ -152,7 +152,8 @@ extension Project {
         guard let animation = animation(ofClip: id), let base = clip(id)?.propertyValues ?? annotationClip(id)?.propertyValues else {
             return false
         }
-        return animation.isEmpty && base.isDefault
+        let atRest = !(clip(id)?.animatesAtItsEnds ?? annotationClip(id)?.animatesAtItsEnds ?? false)
+        return animation.isEmpty && atRest && base.isDefault
     }
 
     public func resetting(clip id: UUID) -> Project? {
@@ -160,12 +161,16 @@ extension Project {
             changed.animation = ClipAnimation()
             changed.transform = .identity
             changed.volume = PropertyValues().volume
+            changed.entrance = nil
+            changed.exit = nil
             return replacing(clip: changed)
         }
         if var changed = annotationClip(id) {
             changed.animation = ClipAnimation()
             changed.transform = .identity
             changed.reveal = PropertyValues().reveal
+            changed.entrance = nil
+            changed.exit = nil
             return replacing(annotationClip: changed)
         }
         return nil
@@ -217,7 +222,7 @@ extension Project {
         a[property].differs(from: b[property])
     }
 
-    private func replacing(clip changed: Clip) -> Project {
+    func replacing(clip changed: Clip) -> Project {
         var result = self
         for track in result.tracks.indices {
             for index in result.tracks[track].clips.indices where result.tracks[track].clips[index].id == changed.id {
@@ -227,7 +232,7 @@ extension Project {
         return result
     }
 
-    private func replacing(annotationClip changed: AnnotationClip) -> Project {
+    func replacing(annotationClip changed: AnnotationClip) -> Project {
         var result = self
         for track in result.tracks.indices {
             for index in result.tracks[track].annotations.indices where result.tracks[track].annotations[index].id == changed.id {

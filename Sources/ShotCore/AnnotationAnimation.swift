@@ -103,13 +103,15 @@ extension Annotation {
 }
 
 extension AnnotationClip {
-    public func rendered(atTimeline time: Double) -> (annotation: Annotation, rotation: Double, opacity: Double) {
+    public func rendered(atTimeline time: Double, canvas: CGSize = .zero) -> (annotation: Annotation, rotation: Double, opacity: Double, wipe: EdgeState.Wipe?) {
         let values = values(atTimeline: time)
-        var drawn = annotation.revealed(values.reveal).scaled(by: values.scale).moved(by: values.position)
-        let lift = animation.lift(at: time - start)
+        let edge = edgeState(atTimeline: time, canvas: canvas)
+        let position = CGSize(width: values.position.width + edge.offset.width, height: values.position.height + edge.offset.height)
+        var drawn = annotation.revealed(values.reveal * edge.reveal).scaled(by: values.scale * edge.scale).moved(by: position)
+        let lift = max(animation.lift(at: time - start), edge.lift)
         if lift > 1 {
             drawn.style.shadow?.elevation *= lift
         }
-        return (drawn, values.rotation, values.opacity)
+        return (drawn, values.rotation, values.opacity * edge.opacity, edge.wipe)
     }
 }

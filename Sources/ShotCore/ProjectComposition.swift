@@ -249,7 +249,7 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
                 case let .picture(layer): request.sourceFrame(byTrackID: layer.trackID).map { .picture((layer, $0), layer.clip) }
                 }
             }
-            let layers = FrameLayers.layers(of: stack, at: time, hidden: hidden, drawn: drawn, clipStyles: clipStyles)
+            let layers = FrameLayers.layers(of: stack, at: time, canvas: instruction.canvas, hidden: hidden, drawn: drawn, clipStyles: clipStyles)
             for layer in layers {
                 if cancelled() {
                     return
@@ -257,41 +257,17 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
                 switch layer {
                 case let .annotations(items):
                     image = AnnotationFrame.apply(items, to: image, canvas: canvas, context: self.context, cache: self.overlays)
-                case let .picture((layer, frame), clip):
+                case let .picture((layer, frame), clip, edge):
                     firstFrame = firstFrame ?? frame
-                    let source = CIImage(cvPixelBuffer: frame)
-                    var picture = source
-                    var placed = clip
-                    let fit = placed.size.width > 0 && placed.size.height > 0 ? min(layer.canvas.width / placed.size.width, layer.canvas.height / placed.size.height) : 0
-                    var geometry = LayerGeometry.transform(for: placed, canvas: layer.canvas)
-                    let sourceHeight = CGFloat(CVPixelBufferGetHeight(frame))
-                    if placed.crop != nil, placed.size.width > 0, placed.size.height > 0 {
-                        let kept = LayerGeometry.keptRect(of: placed)
-                        let flipSource = CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: sourceHeight))
-                        let flipUpright = CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: placed.size.height))
-                        let cut = CGRect(x: kept.minX, y: placed.size.height - kept.maxY, width: kept.width, height: kept.height)
-                        picture = picture.transformed(by: flipSource.concatenating(layer.orientation).concatenating(flipUpright))
-                            .cropped(to: cut)
-                            .transformed(by: CGAffineTransform(translationX: -cut.minX, y: -cut.minY))
-                        geometry = LayerGeometry.keptTransform(for: placed, canvas: layer.canvas)
-                        placed.size = kept.size
-                        picture = picture.transformed(by: LayerGeometry.imageTransform(orientation: .identity, geometry: geometry, sourceHeight: kept.height, canvasHeight: canvas.height))
+                    let under = edge.wipe == nil ? image : CIImage.empty()
+                    let drawnClip = self.draw(layer, frame: frame, as: clip, edge: edge, at: time, over: under, canvasHeight: canvas.height)
+                    if let wipe = edge.wipe {
+                        let extent = drawnClip.extent
+                        let bounds = CGRect(x: extent.minX, y: canvas.height - extent.maxY, width: extent.width, height: extent.height)
+                        image = wipe.crop(drawnClip, showing: bounds, canvasHeight: canvas.height).composited(over: image)
                     } else {
-                        picture = picture.transformed(by: LayerGeometry.imageTransform(orientation: layer.orientation, geometry: geometry, sourceHeight: sourceHeight, canvasHeight: canvas.height))
+                        image = drawnClip
                     }
-                    if placed.isStyled, placed.size.width > 0, placed.size.height > 0 {
-                        let placement = LayerGeometry.imageTransform(orientation: .identity, geometry: geometry, sourceHeight: placed.size.height, canvasHeight: canvas.height)
-                        let lift = placed.animation.lift(at: time - placed.start)
-                        image = ClipStyler.composite(
-                            picture, of: placed, frame: source, time: time - placed.start, placement: placement, fit: fit, lift: lift,
-                            over: image, shadows: self.shadows, edges: self.edges, context: self.context
-                        )
-                        continue
-                    }
-                    if placed.transform.opacity < 1 {
-                        picture = picture.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(0, placed.transform.opacity)))])
-                    }
-                    image = picture.composited(over: image)
                 }
             }
             if cancelled() {
@@ -306,6 +282,43 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
             request.finish(withComposedVideoFrame: output)
             self.requests.record(.finished(time))
         }
+    }
+
+    private func draw(
+        _ layer: ClipLayer, frame: CVPixelBuffer, as clip: Clip, edge: EdgeState, at time: Double, over image: CIImage, canvasHeight: CGFloat
+    ) -> CIImage {
+        let source = CIImage(cvPixelBuffer: frame)
+        var picture = source
+        var placed = clip
+        let fit = placed.size.width > 0 && placed.size.height > 0 ? min(layer.canvas.width / placed.size.width, layer.canvas.height / placed.size.height) : 0
+        var geometry = LayerGeometry.transform(for: placed, canvas: layer.canvas)
+        let sourceHeight = CGFloat(CVPixelBufferGetHeight(frame))
+        if placed.crop != nil, placed.size.width > 0, placed.size.height > 0 {
+            let kept = LayerGeometry.keptRect(of: placed)
+            let flipSource = CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: sourceHeight))
+            let flipUpright = CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: placed.size.height))
+            let cut = CGRect(x: kept.minX, y: placed.size.height - kept.maxY, width: kept.width, height: kept.height)
+            picture = picture.transformed(by: flipSource.concatenating(layer.orientation).concatenating(flipUpright))
+                .cropped(to: cut)
+                .transformed(by: CGAffineTransform(translationX: -cut.minX, y: -cut.minY))
+            geometry = LayerGeometry.keptTransform(for: placed, canvas: layer.canvas)
+            placed.size = kept.size
+            picture = picture.transformed(by: LayerGeometry.imageTransform(orientation: .identity, geometry: geometry, sourceHeight: kept.height, canvasHeight: canvasHeight))
+        } else {
+            picture = picture.transformed(by: LayerGeometry.imageTransform(orientation: layer.orientation, geometry: geometry, sourceHeight: sourceHeight, canvasHeight: canvasHeight))
+        }
+        if placed.isStyled, placed.size.width > 0, placed.size.height > 0 {
+            let placement = LayerGeometry.imageTransform(orientation: .identity, geometry: geometry, sourceHeight: placed.size.height, canvasHeight: canvasHeight)
+            let lift = max(placed.animation.lift(at: time - placed.start), edge.lift)
+            return ClipStyler.composite(
+                picture, of: placed, frame: source, time: time - placed.start, placement: placement, fit: fit, lift: lift,
+                over: image, shadows: shadows, edges: edges, context: context
+            )
+        }
+        if placed.transform.opacity < 1 {
+            picture = picture.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(0, placed.transform.opacity)))])
+        }
+        return picture.composited(over: image)
     }
 
     func cancelAllPendingVideoCompositionRequests() {

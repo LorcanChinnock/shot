@@ -38,7 +38,7 @@ private let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
     let added = project().adding(sticker: Sticker(.emoji("👍")), at: 0, in: frame, scale: 2)
     let (placed, id) = try #require(added)
     let clip = try #require(placed.annotationClip(id))
-    let shown = FrameLayers.layers(of: [FrameLayers.Source<String>.annotation(clip)], at: 1, hidden: [], drawn: [], clipStyles: [:])
+    let shown = FrameLayers.layers(of: [FrameLayers.Source<String>.annotation(clip)], at: 1, canvas: CGSize(width: 640, height: 360), hidden: [], drawn: [], clipStyles: [:])
     guard case let .annotations(items)? = shown.first, let item = items.first else {
         Issue.record("expected the sticker")
         return
