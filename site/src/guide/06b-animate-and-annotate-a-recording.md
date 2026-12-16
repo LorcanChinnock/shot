@@ -42,6 +42,7 @@ Make a clip or an annotation appear and leave with a bit of motion. Select it, o
 Choosing one plays that part of the video once so you can see it. With Reduce Motion on, the playhead just moves to where the object is fully there.
 
 - **In length** and **Out length** set how long each takes, from 0.1 to 3 seconds. New ones take half a second.
+- On the timeline, a shaded wedge shows how much of the clip each one takes. Select the clip and drag the round handle at the top of a wedge to change it, one frame at a time.
 - **Slide** and **Wipe** have a **From** side for **In** and a **To** side for **Out**.
 - If you trim a clip shorter than its two animations, both speed up to fit. Splitting keeps **In** on the first part and **Out** on the last.
 - They play the same in the MP4 and the GIF, on top of any keyframes. Sound clips have none.
