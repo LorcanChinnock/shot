@@ -311,6 +311,23 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(shown.width >= 300)
 }
 
+@Test func aStickerTintOutsideThePresetsCountsAsCustom() throws {
+    var doc = try placedSticker().doc
+    let id = doc.annotations[0].id
+    #expect(doc.annotations[0].stickerStyle?.hasCustomTint == false)
+    doc.setStickerTint(RGBA.presets[4], of: id)
+    #expect(doc.annotations[0].stickerStyle?.hasCustomTint == false)
+    let teal = RGBA(0.1, 0.6, 0.6)
+    doc.setStickerTint(teal, of: id)
+    #expect(doc.annotations[0].stickerStyle?.hasCustomTint == true)
+    #expect(doc.annotations[0].stickerStyle?.shownColor == teal)
+}
+
+@Test func aSelectedStickerRemembersItsCustomColourInTheStrokeSlot() throws {
+    let sticker = try placedSticker().doc.annotations[0]
+    #expect(ColorSlot(shown: sticker, tool: .select) == .stroke)
+}
+
 @Test func onlyTheNewAndFixedStickersTakeText() {
     #expect(ShotSticker.allCases.filter { Sticker(.shot($0)).takesText } == [.new, .fixed])
     #expect(!Sticker(.emoji("👍")).takesText)

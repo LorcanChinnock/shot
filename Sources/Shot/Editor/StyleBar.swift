@@ -70,6 +70,7 @@ protocol StyleBarEditing: AnyObject, Observable {
     func setDraggingStyle(_ dragging: Bool)
     var paletteSticker: StickerStyleState? { get }
     func setStickerColor(_ color: RGBA)
+    func pickStickerCustom(_ color: RGBA)
     func setStickerEdge(_ on: Bool)
     func setStickerShadow(_ on: Bool)
 }
@@ -240,6 +241,16 @@ struct StyleBar<Model: StyleBarEditing>: View {
                             model.setStickerColor(preset.color)
                         }
                     }
+                    CustomColorButton(
+                        custom: sticker.hasCustomTint ? sticker.shownColor : nil,
+                        lastCustom: model.lastCustom,
+                        fallback: sticker.shownColor,
+                        help: String(localized: "Custom colour"),
+                        pick: model.pickStickerCustom,
+                        beginPicking: model.beginColorPick,
+                        editorShown: { _ in },
+                        compact: true
+                    )
                 }
                 .frame(height: 24)
                 .accessibilityElement(children: .contain)
