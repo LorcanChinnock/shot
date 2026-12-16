@@ -2171,10 +2171,23 @@ extension VideoEditorModel {
     }
 
     func setStickerColor(_ color: RGBA) {
+        tintSticker(color)
+    }
+
+    func pickStickerCustom(_ color: RGBA) {
+        guard let note = selectedAnnotation, paletteSticker?.takesTint == true else {
+            return
+        }
+        tintSticker(color, coalescing: "\(note.id)-custom")
+        let slot = palette.customSlot
+        Preferences.changeEditorStyle { $0.customColors[slot] = color }
+    }
+
+    private func tintSticker(_ color: RGBA, coalescing key: String? = nil) {
         guard let note = selectedAnnotation, paletteSticker?.takesTint == true, let tinted = note.annotation.tintingSticker(Sticker.storedTint(for: color)) else {
             return
         }
-        commitAnnotation(tinted, id: note.id)
+        commitAnnotation(tinted, id: note.id, coalescing: key)
         refreshFrame()
     }
 
