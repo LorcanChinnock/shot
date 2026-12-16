@@ -192,9 +192,13 @@ private struct StickerTile: View, Equatable {
         .onDrag {
             NSItemProvider(item: Data(source.token.utf8) as NSData, typeIdentifier: NSPasteboard.PasteboardType.shotSticker.rawValue)
         }
-        .themeTip(source.name)
+        .themeTip(source.name, detail: hint)
         .accessibilityLabel(Text(verbatim: source.accessibilityLabel))
         .accessibilityAddTraits(highlighted ? .isSelected : [])
+    }
+
+    private var hint: String? {
+        source == .shot(.yourText) ? String(localized: "Place it, then double-click it to type your own word.") : nil
     }
 
     @ViewBuilder private var art: some View {

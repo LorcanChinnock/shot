@@ -98,7 +98,7 @@ public struct Sticker: Equatable, Hashable, Sendable, Codable {
 public enum ShotSticker: String, CaseIterable, Sendable, Codable {
     case check, cross, warning, info, question, done, blocked, inProgress, waiting, lock, bug, pin
     case pointer, click, doubleClick, drag, scroll, tap, command, shift, option, control, returnKey, escape
-    case new, fixed, beta, pro, before, after, soon, sale, example, tip, updated, draft
+    case new, fixed, beta, pro, before, after, soon, sale, example, tip, draft, yourText
     case thumbsUp, thumbsDown, heart, star, fire, eyes, oops, party, smile, sad, rocket, lightbulb
 
     public var hasLabel: Bool { ShotStickerSet.labels.stickers.contains(self) }
@@ -140,8 +140,8 @@ public enum ShotSticker: String, CaseIterable, Sendable, Codable {
         case .sale: String(localized: "Sale")
         case .example: String(localized: "Example")
         case .tip: String(localized: "Tip")
-        case .updated: String(localized: "Updated")
         case .draft: String(localized: "Draft")
+        case .yourText: String(localized: "Your text")
         case .thumbsUp: String(localized: "Thumbs up")
         case .thumbsDown: String(localized: "Thumbs down")
         case .heart: String(localized: "Heart")
@@ -193,8 +193,8 @@ public enum ShotSticker: String, CaseIterable, Sendable, Codable {
         case .sale: String(localized: "badge, label, discount, offer")
         case .example: String(localized: "badge, label, sample, demo")
         case .tip: String(localized: "badge, label, hint, advice")
-        case .updated: String(localized: "badge, label, changed, new")
         case .draft: String(localized: "badge, label, unfinished, work in progress")
+        case .yourText: String(localized: "badge, label, custom, own word, type")
         case .thumbsUp: String(localized: "like, good, yes, approve")
         case .thumbsDown: String(localized: "dislike, bad, no")
         case .heart: String(localized: "love, like, favourite")
@@ -219,7 +219,7 @@ public enum ShotStickerSet: CaseIterable, Sendable {
         switch self {
         case .status: [.check, .cross, .warning, .info, .question, .done, .blocked, .inProgress, .waiting, .lock, .bug, .pin]
         case .pointAndDo: [.pointer, .click, .doubleClick, .drag, .scroll, .tap, .command, .shift, .option, .control, .returnKey, .escape]
-        case .labels: [.new, .fixed, .beta, .pro, .before, .after, .soon, .sale, .example, .tip, .updated, .draft]
+        case .labels: [.new, .fixed, .beta, .pro, .before, .after, .soon, .sale, .example, .tip, .draft, .yourText]
         case .reactions: [.thumbsUp, .thumbsDown, .heart, .star, .fire, .eyes, .oops, .party, .smile, .sad, .rocket, .lightbulb]
         }
     }

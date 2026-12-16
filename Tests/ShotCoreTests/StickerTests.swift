@@ -346,6 +346,18 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(Sticker(.shot(.star), text: "BETA").label == nil)
 }
 
+@Test func theYourTextStickerTakesYourWordAndKeepsIt() throws {
+    var (doc, id) = try placedSticker(.shot(.yourText))
+    let blank = try #require(doc.annotations.first { $0.id == id })
+    #expect(blank.sticker?.label == ShotSticker.yourText.defaultLabel)
+    doc.setStickerText("WIP", of: id)
+    let typed = try #require(doc.annotations.first { $0.id == id })
+    #expect(typed.sticker?.label == "WIP")
+    #expect(typed.kind != blank.kind)
+    let back = try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(typed))
+    #expect(back.sticker == Sticker(.shot(.yourText), text: "WIP"))
+}
+
 @Test func typedStickerTextIsTrimmedCappedAndEmptyMeansTheDefault() {
     #expect(Sticker.storedText(for: "  Beta \n") == "Beta")
     #expect(Sticker.storedText(for: "   ") == nil)

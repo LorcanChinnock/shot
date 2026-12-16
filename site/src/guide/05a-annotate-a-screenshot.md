@@ -76,7 +76,7 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 | --- | --- |
 | **Status** | Tick, cross, warning, info, question, done, blocked, in progress, waiting, padlock, bug and pin |
 | **Point & do** | Pointer, click, double-click, drag, scroll, tap and the keys <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>⌃</kbd> <kbd>↩</kbd> <kbd>Esc</kbd> |
-| **Labels** | New, Fixed, Beta, Pro, Before, After, Soon, Sale, Example, Tip, Updated and Draft |
+| **Labels** | New, Fixed, Beta, Pro, Before, After, Soon, Sale, Example, Tip, Draft, and one for your own word |
 | **Reactions** | Thumbs up and down, heart, star, fire, eyes, oops, party, smile, sad, rocket and idea |
 
 - Type to search, for example *check*, *scroll*, *keyboard* or *heart*. Use the arrow keys to move through the results and <kbd>Return</kbd> to place one.
@@ -87,7 +87,7 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 
 A sticker is a picture, so it keeps its shape: corners stretch it evenly. To tilt one, drag the round handle above it; hold <kbd>Shift</kbd> to turn in 15° steps. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers, or any colour from the custom colour button at the end of the row (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
 
-To change the words on a label sticker such as **NEW** or **FIXED**, double-click it and type, then press <kbd>Return</kbd>. Clear the text to go back to the label it came with, or press <kbd>Esc</kbd> to leave it as it was.
+For a word Shot doesn't have, such as **WIP** or **READY**, place the **YOUR TEXT** label, double-click it and type. The other labels, such as **NEW** or **FIXED**, change the same way: double-click, type, then press <kbd>Return</kbd>. Clear the text to go back to the label it came with, or press <kbd>Esc</kbd> to leave it as it was.
 
 ### Your own stickers
 
