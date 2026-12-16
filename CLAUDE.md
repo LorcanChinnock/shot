@@ -96,6 +96,7 @@ Read the note in `docs/architecture/` before changing the area it covers:
 - Use `inkBorder(_:width:color:)` rather than `strokeBorder` with any `Theme` colour (a ternary included). It snaps the width to whole device pixels, so 1.5 pt ink is crisp on 1x and Retina. `ThemeStyle.swift`, which defines `inkBorder`, is exempt.
 - Use `style: .circular`, never `.continuous`, for rounded corners; continuous corners leave steps under ink borders.
 - ShotCore imports no AppKit, SwiftUI or Cocoa, so its logic is tested without a window.
+- Use `MonospacedFont.system(ofSize:weight:)`, never `NSFont.monospacedSystemFont`; on macOS 27 the system font crashes text drawing once it has been released and is made again (#1639).
 - Never pair `onTapGesture(count: 2)` with a single tap; every single click waits out the double-click interval. Use one `onTapGesture` and read `NSApp.currentEvent?.clickCount`.
 - Put a `# macOS: <reason>` comment above each macOS `runs-on` in `.github/workflows/`, saying why the job can't run on Linux, since macOS jobs queue.
 - On the site, no card has one thick coloured edge: `border-top-color` and its kin, or a colour on a one-edge border, are rejected (`site/DESIGN.md`). `HeroStage.astro` is exempt.
