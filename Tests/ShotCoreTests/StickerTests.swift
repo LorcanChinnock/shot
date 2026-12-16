@@ -386,7 +386,25 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(saved == drawn)
 }
 
-@Test func theLabelRectCoversThePillOfTheSticker() {
-    #expect(StickerArt.labelRect(in: CGRect(x: 100, y: 200, width: 96, height: 96)) == CGRect(x: 106, y: 226, width: 84, height: 44))
-    #expect(StickerArt.labelRect(in: CGRect(x: 0, y: 0, width: 96, height: 48)) == CGRect(x: 27, y: 13, width: 42, height: 22))
+@Test func theLabelSitsInTheMiddleOfTheStickerInItsColours() throws {
+    let rect = CGRect(x: 100, y: 200, width: 96, height: 96)
+    let plain = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: rect))
+    #expect(plain.text == ShotSticker.new.defaultLabel)
+    #expect(abs(plain.box.midX - rect.midX) < 0.001)
+    #expect(plain.box.width == 68)
+    #expect(plain.fill == StickerArt.accent && plain.ink == StickerArt.ink)
+
+    let dark = try #require(StickerArt.label(of: Sticker(.shot(.fixed), tint: RGBA(hex: 0x1F3A93)), showing: "SHIPPED IT", in: rect))
+    #expect(dark.text == "SHIPPED IT")
+    #expect(dark.fontSize < plain.fontSize)
+    #expect(dark.box.width == 60)
+    #expect(dark.ink == RGBA(1, 1, 1))
+    #expect(StickerArt.label(of: Sticker(.shot(.new)), showing: "", in: rect)?.text == ShotSticker.new.defaultLabel)
+    #expect(StickerArt.label(of: Sticker(.shot(.star)), in: rect) == nil)
+}
+
+@Test func theLabelScalesWithTheSticker() throws {
+    let small = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 48, height: 48)))
+    let large = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 96, height: 96)))
+    #expect(abs(large.fontSize - small.fontSize * 2) < 0.01)
 }

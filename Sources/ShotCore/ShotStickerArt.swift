@@ -73,10 +73,18 @@ enum ShotStickerArt {
                 .shape("M17 31 C13 28 11 24 11 20 A13 13 0 0 1 37 20 C37 24 35 28 31 31 V35 H17 Z", .main),
                 .stroke("M18 40 H30 M20 44 H28", .ink, width: hairline),
             ]
-        case .new, .fixed:
+        case .new:
             [.shape("M14 13 H34 A11 11 0 0 1 34 35 H14 A11 11 0 0 1 14 13 Z", .main), .label]
+        case .fixed:
+            [.shape(starburst, .main), .label]
         }
     }
+
+    static func labelRoom(of sticker: ShotSticker) -> CGFloat {
+        sticker == .fixed ? 30 : 34
+    }
+
+    private static let starburst = "M24 2.5 L28.05 6.26 L33.33 4.63 L35.35 9.77 L40.81 10.59 L40.4 16.1 L44.96 19.22 L42.2 24 L44.96 28.78 L40.4 31.9 L40.81 37.41 L35.35 38.23 L33.33 43.37 L28.05 41.74 L24 45.5 L19.95 41.74 L14.67 43.37 L12.65 38.23 L7.19 37.41 L7.6 31.9 L3.04 28.78 L5.8 24 L3.04 19.22 L7.6 16.1 L7.19 10.59 L12.65 9.77 L14.67 4.63 L19.95 6.26 Z"
 
     private static let ring = "M43 24 A19 19 0 0 1 5 24 A19 19 0 0 1 43 24 Z"
 }

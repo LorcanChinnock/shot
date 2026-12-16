@@ -2,27 +2,29 @@ import AppKit
 import ShotCore
 
 final class StickerTextField: NSTextField, NSTextFieldDelegate {
+    typealias Placement = (label: StickerLabel, frame: CGRect)
+
+    private let place: (String) -> Placement?
     private let commit: (String) -> Void
     private let close: () -> Void
     private var finished = false
 
-    init(text: String, placeholder: String, over pill: CGRect, commit: @escaping (String) -> Void, close: @escaping () -> Void) {
+    init(text: String, placeholder: String, place: @escaping (String) -> Placement?, commit: @escaping (String) -> Void, close: @escaping () -> Void) {
+        self.place = place
         self.commit = commit
         self.close = close
-        super.init(frame: pill)
+        super.init(frame: .zero)
         stringValue = text
         placeholderString = placeholder
         alignment = .center
         isBordered = false
         focusRingType = .none
         drawsBackground = true
-        backgroundColor = NSColor.white.withAlphaComponent(0.9)
-        textColor = .black
-        font = .systemFont(ofSize: max(11, pill.height * 0.5), weight: .bold)
         usesSingleLineMode = true
         cell?.isScrollable = true
         setAccessibilityLabel(String(localized: "Sticker text"))
         delegate = self
+        fit()
     }
 
     required init?(coder: NSCoder) {
@@ -32,6 +34,18 @@ final class StickerTextField: NSTextField, NSTextFieldDelegate {
     func begin(in window: NSWindow?) {
         window?.makeFirstResponder(self)
         currentEditor()?.selectAll(nil)
+    }
+
+    private func fit() {
+        guard let placement = place(stringValue) else {
+            return
+        }
+        let shown = TextLayout.borderlessFieldFrame(around: placement.frame)
+        let scale = placement.label.box.height > 0 ? placement.frame.height / placement.label.box.height : 1
+        frame = shown
+        font = .boldSystemFont(ofSize: placement.label.fontSize * scale)
+        textColor = NSColor(cgColor: placement.label.ink.cgColor)
+        backgroundColor = NSColor(cgColor: placement.label.fill.cgColor)
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
@@ -51,6 +65,7 @@ final class StickerTextField: NSTextField, NSTextFieldDelegate {
         if stringValue.count > Sticker.maxTextLength {
             stringValue = String(stringValue.prefix(Sticker.maxTextLength))
         }
+        fit()
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {

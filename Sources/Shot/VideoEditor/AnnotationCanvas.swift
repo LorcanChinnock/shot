@@ -352,7 +352,13 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         let field = StickerTextField(
-            text: label, placeholder: shot.defaultLabel, over: viewRect(StickerArt.labelRect(in: annotation.bounds)),
+            text: label, placeholder: shot.defaultLabel,
+            place: { [weak self] typed in
+                guard let self, let shown = StickerArt.label(of: sticker, showing: typed, in: annotation.bounds) else {
+                    return nil
+                }
+                return (shown, self.viewRect(shown.box))
+            },
             commit: { [weak self] typed in self?.model.setStickerText(typed, of: id) },
             close: { [weak self] in self?.endStickerText() }
         )
