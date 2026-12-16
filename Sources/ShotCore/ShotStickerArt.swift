@@ -73,7 +73,7 @@ enum ShotStickerArt {
                 .shape("M17 31 C13 28 11 24 11 20 A13 13 0 0 1 37 20 C37 24 35 28 31 31 V35 H17 Z", .main),
                 .stroke("M18 40 H30 M20 44 H28", .ink, width: hairline),
             ]
-        case .new, .beta, .pro, .before, .after, .soon, .sale, .example, .tip, .updated, .draft:
+        case .new, .beta, .pro, .before, .after, .soon, .sale, .example, .tip, .draft, .yourText:
             [.shape(pill, .main), .label]
         case .fixed:
             [.shape(starburst, .main), .label]
