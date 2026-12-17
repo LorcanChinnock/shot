@@ -22,7 +22,7 @@ const windowStyle = unscope(between(source('../src/components/Window.astro'), '<
 const media = (file) => url(`../../docs/media/${file}`);
 const shot = (file, size, [x, y, w, h]) => `<div class="sc-crop" style="aspect-ratio: ${w} / ${h}"><img src="${media(file)}" style="width: ${(size[0] / w) * 100}%; left: ${(-x / w) * 100}%; top: ${(-y / h) * 100}%"></div>`;
 const wide = [1600, 1000];
-const editorWindow = [220, 39, 1160, 883];
+const editorWindow = [254, 107, 1092, 750];
 const strip = (file) => `<div class="sc-strip"><img src="${media(file)}"></div>`;
 const kbd = (keys) => keys.map((k) => `<kbd class="key">${k}</kbd>`).join('');
 const code = (lines) => `<div class="sc-code">${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
@@ -45,7 +45,7 @@ const scenes = {
   'find-your-captures': shot('gallery.png', wide, [400, 71, 900, 360]),
   'keyboard-shortcuts': `<div class="sc-keys">${shortcuts.map(([k, l], i) => `<p style="--fill: var(--${['accent', 'og-pink', 'og-mint'][i % 3]})">${kbd([k])}<span>${l}</span></p>`).join('')}</div>`,
   'automation-reference': code(['<b>open</b> "shot://capture-area"', '<b>open</b> "shot://capture-timer?seconds=5"', '<b>open</b> "shot://capture-window"', '<b>open</b> "shot://gallery"']),
-  settings: shot('settings.png', wide, [170, 71, 760, 475]),
+  settings: shot('settings.png', wide, [188, 100, 760, 475]),
   languages: `<div class="sc-langs">${languages.map((l, i) => `<span style="--fill: var(--${['accent', 'og-pink', 'og-sky', 'og-mint', 'og-violet', 'og-orange'][i % 6]})">${l}</span>`).join('')}</div>`,
   updates: `<div class="sc-list"><p><span>Check for updates</span><i class="on"></i></p><p><span>Ask me before going online</span><i class="on"></i></p><p class="btn"><b>Check Now</b></p></div>`,
   privacy: `<div class="sc-list"><p class="no"><b>✕</b><span>No account</span></p><p class="no"><b>✕</b><span>No cloud</span></p><p class="no"><b>✕</b><span>No analytics</span></p><p class="fine">Goes online only to check for updates.</p></div>`,
