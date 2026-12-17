@@ -52,7 +52,7 @@ struct StickerPicker: View {
                         if sections.allSatisfy(\.sources.isEmpty) {
                             Text("No stickers or emoji match")
                                 .font(Theme.caption)
-                                .foregroundStyle(Theme.tertiaryText)
+                                .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
                                 .frame(maxWidth: .infinity, minHeight: 60)
                         }
                         ForEach(Array(sections.enumerated()), id: \.offset) { offset, section in
@@ -87,9 +87,10 @@ struct StickerPicker: View {
             }
             Text("Shift-click to place several")
                 .font(Theme.caption)
-                .foregroundStyle(Theme.tertiaryText)
+                .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
         }
         .padding(12)
+        .solidOverCapture()
         .onAppear { searching = true }
     }
 
