@@ -10,7 +10,7 @@ for (const host of document.querySelectorAll<HTMLElement>('.reel')) {
   let held = false;
 
   const load = () => {
-    const file = `/media/chat/${host.dataset.name}${tall.matches ? '-tall' : ''}`;
+    const file = `/media/chat/${encodeURIComponent(host.dataset.name!)}${tall.matches ? '-tall' : ''}`;
     video.poster = `${file}.webp`;
     video.src = `${file}.mp4`;
   };
