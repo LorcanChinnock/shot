@@ -72,6 +72,8 @@ The hint at the bottom right of the canvas tells you what the tool does, or what
 
 Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows your recent stickers first, then Shot's own 48 in four sets, then a set of emoji.
 
+![The sticker picker open over a support ticket with a click pointer, a NEW label and a tick placed on it, the NEW label selected with Edge and Shadow in the bar above it](../../../docs/media/editor-stickers.png)
+
 | Set | What's in it |
 | --- | --- |
 | **Status** | Tick, cross, warning, info, question, done, blocked, in progress, waiting, padlock, bug and pin |
