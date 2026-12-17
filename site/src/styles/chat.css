@@ -1,0 +1,60 @@
+.sheet.chat { display: flex; flex-direction: column; }
+html:has(.composer) { scroll-padding-bottom: 96px; }
+
+.thread { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 28px 28px 40px; }
+.msg { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
+.msg.me { justify-content: flex-end; }
+.msg.first { order: -1; }
+.person { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.who { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font: 800 16px var(--display); color: #16161a; background: var(--who, #bfe3f5); border-radius: 50%; }
+.bubble { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; border-radius: 22px; box-shadow: 0 10px 24px -14px rgb(22 22 26 / 0.35); }
+.bubble p { margin: 0; }
+.them .bubble { max-width: min(82%, 600px); color: var(--them-text); background: var(--them); border-bottom-left-radius: 6px; }
+.me .bubble { --focus: var(--me-text); --ink: var(--me-text); max-width: min(92%, 720px); color: var(--me-text); background: var(--me); border-bottom-right-radius: 6px; }
+.me .bubble.wide { width: 100%; }
+.me .bubble a { color: inherit; font-weight: 700; }
+.me .bubble a:hover { text-decoration-color: currentColor; }
+.bubble :is(ul, ol) { margin: 0; padding-left: 20px; }
+.bubble li { margin: 6px 0; }
+.bubble kbd { font-size: 0.85em; font-weight: 700; padding: 0 5px; border: 1px solid currentColor; border-radius: 5px; white-space: nowrap; }
+.said { font: 800 24px/1.15 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.fine { font-size: 14px; opacity: 0.8; }
+
+.ask { margin-top: 64px; }
+.ask .said { font-size: clamp(22px, 2.3vw, 30px); }
+.them.ask .bubble { max-width: min(90%, 640px); padding: 14px 20px; border-radius: 24px 24px 24px 8px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-chip { min-height: 44px; padding: 8px 16px; font: 600 15px/1.3 var(--font); text-align: left; color: var(--ink); background: transparent; border: 1.5px solid var(--edge); border-radius: 22px; cursor: pointer; transition: transform 350ms var(--spring), border-color 150ms; }
+.ask-chip:hover { border-color: var(--focus, var(--ink)); }
+
+.typing { display: inline-flex; gap: 5px; padding: 6px 0; }
+.typing i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: 0.35; }
+
+@media (max-width: 620px) {
+  .thread { padding: 20px 12px 32px; }
+  .who { width: 28px; height: 28px; font-size: 13px; }
+  .them .bubble, .me .bubble, .them.ask .bubble { max-width: 100%; }
+  .me .bubble { padding: 14px; }
+  .said { font-size: 20px; }
+  .ask { margin-top: 36px; }
+  .them.ask .bubble { padding: 12px 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ask-chip:hover { transform: scale(1.04) rotate(-1.5deg); }
+  .ask-chip:active { transform: scale(0.96); }
+  .msg.arrive { animation: sent 650ms var(--spring) both; transform-origin: 0 100%; }
+  .msg.me.arrive { transform-origin: 100% 100%; }
+  .typing i { animation: dot 900ms ease-in-out infinite; }
+  .typing i:nth-child(2) { animation-delay: 150ms; }
+  .typing i:nth-child(3) { animation-delay: 300ms; }
+  .word { display: inline-block; animation: word 350ms var(--spring) both; animation-delay: calc(var(--i) * 70ms); }
+}
+
+@keyframes sent { from { opacity: 0; transform: translateY(34px) scale(0.82); } }
+@keyframes dot { 35% { transform: translateY(-6px); opacity: 1; } }
+@keyframes word { from { opacity: 0; transform: translateY(8px); } }
+
+.confetti { position: fixed; z-index: 40; pointer-events: none; }
+.confetti svg { overflow: visible; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 8px rgb(0 0 0 / 0.25)); }

@@ -1,0 +1,13 @@
+wait 1400
+mark box
+move 1167 175 800
+click
+wait 700
+mark type
+type 190 SPRING20
+wait 1600
+mark found
+move 690 330 900
+wait 900
+move 890 330 800
+wait 900

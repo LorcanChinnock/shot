@@ -1,0 +1,51 @@
+move 640 900 100
+wait 1500
+mark bar
+key cmd+shift+4
+wait 1400
+move 736 474 700
+mark drag
+drag 1221 751 1100
+mark shot
+wait 2200
+move 150 1110 800
+wait 500
+move 288 1072 500
+mark open
+click
+wait 1600
+mark editor
+move 957 245 700
+click
+wait 900
+move 776 388 500
+drag 918 406 600
+mark blurred
+wait 900
+move 896 245 600
+click
+wait 900
+move 734 568 500
+drag 864 568 700
+mark marked
+wait 900
+move 679 245 600
+click
+wait 900
+move 1030 596 500
+drag 872 570 700
+mark arrowed
+wait 1200
+move 1463 245 700
+click
+mark copied
+wait 1300
+move 1400 909 800
+click
+wait 700
+key cmd+v
+wait 900
+mark pasted
+key return
+mark sent
+wait 2800

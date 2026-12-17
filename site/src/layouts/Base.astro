@@ -10,6 +10,8 @@ interface Props {
   image?: string;
   imageAlt?: string;
   noindex?: boolean;
+  home?: boolean;
+  chat?: boolean;
 }
 
 const {
@@ -18,8 +20,10 @@ const {
   guide = false,
   description = 'A screenshot, annotation and screen recording app for the Mac menu bar. Free and open source.',
   image = '/og.png',
-  imageAlt = "Shot's menu bar app: a better ⇧⌘4. Shot's editor with a support ticket, its discount line highlighted and an arrow pointing at it, the capture bar, the Quick Access card and a Copied message. Free and open source, for Mac.",
+  imageAlt = 'Shot: a better ⇧⌘4. Beside the headline, a support ticket with an order to capture. Free screenshots and screen recording for Mac.',
   noindex = false,
+  home = false,
+  chat = false,
 } = Astro.props;
 const fullTitle = title ? `${title} · Shot` : 'Shot: screenshots and screen recording for macOS';
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -32,44 +36,20 @@ const current = (href: string) => {
   return path === base ? 'page' : undefined;
 };
 const nav = [
-  { label: 'Features', href: '/#features' },
   { label: 'Guide', href: '/docs/get-started/' },
-  { label: 'Changelog', href: '/changelog/' },
-  { label: 'FAQ', href: '/#faq' },
+  { label: 'What’s new', href: '/changelog/' },
+  { label: 'Compare', href: '/screenshot-apps/' },
   { label: 'GitHub', href: 'https://github.com/LorcanChinnock/shot' },
 ];
-const footer: { title: string; links: [string, string][] }[] = [
-  {
-    title: 'Product',
-    links: [
-      ['Capture', '/docs/take-a-screenshot/'],
-      ['Mark up', '/docs/annotate-a-screenshot/'],
-      ['Record', '/docs/record-your-screen/'],
-      ['Install', '/#install'],
-      ['Other screenshot apps', '/screenshot-apps/'],
-    ],
-  },
-  {
-    title: 'Help',
-    links: [
-      ['Guide', '/docs/get-started/'],
-      ['Keyboard shortcuts', '/docs/keyboard-shortcuts/'],
-      ['Troubleshooting', '/docs/troubleshooting/'],
-      ['Removing Shot', '/docs/removing-shot/'],
-      ['Report a bug', 'https://github.com/LorcanChinnock/shot/issues'],
-    ],
-  },
-  {
-    title: 'Project',
-    links: [
-      ['Changelog', '/changelog/'],
-      ['GitHub', 'https://github.com/LorcanChinnock/shot'],
-      ['Privacy', '/privacy/'],
-      ['Sponsor', '/sponsor'],
-      ['Press kit', '/press/'],
-      ['Warble, by the same maker', 'https://warble.lorcanwashere.com'],
-    ],
-  },
+const footer = [
+  { label: 'Privacy', href: '/privacy/' },
+  { label: 'Press kit', href: '/press/' },
+  { label: 'Troubleshooting', href: '/docs/troubleshooting/' },
+  { label: 'Removing Shot', href: '/docs/removing-shot/' },
+  { label: 'Report a bug', href: 'https://github.com/LorcanChinnock/shot/issues' },
+  { label: 'Sponsor', href: '/sponsor' },
+  { label: 'Licence', href: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE' },
+  { label: 'Warble, by the same maker', href: 'https://warble.lorcanwashere.com' },
 ];
 ---
 
@@ -83,8 +63,9 @@ const footer: { title: string; links: [string, string][] }[] = [
     {!noindex && <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1c1c1f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffd43b" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href="/fonts/gabarito-800-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Shot" />
     <meta property="og:title" content={fullTitle} />
@@ -106,80 +87,37 @@ const footer: { title: string; links: [string, string][] }[] = [
     <link rel="sitemap" href="/sitemap.xml" />
     <slot name="head" />
   </head>
-  <body class={wide ? 'wide' : undefined}>
+  <body class:list={[{ wide, home }]}>
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="site-header">
-      <div class="bar wrap">
+      <div class="bar">
         <a class="brand" href="/">
-          <img src="/icon-256.png" alt="" width="36" height="36" />
+          <img src="/icon-64.png" srcset="/icon-64.png 1x, /icon-256.png 3x" alt="" width="34" height="34" />
           <span>Shot</span>
           {guide && <span class="brand-guide">guide</span>}
-          <span class="badge quiet">beta</span>
         </a>
         <slot name="header" />
         <nav class="links" aria-label="Main">
           {nav.map((l) => <a href={l.href} aria-current={current(l.href)}>{l.label}</a>)}
         </nav>
-        <details class="menu">
-          <summary>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-            Menu
-          </summary>
-          <nav aria-label="Pages">
-            {nav.map((l) => <a href={l.href} aria-current={current(l.href)}>{l.label}</a>)}
-          </nav>
-        </details>
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" class:list={['sheet', { chat }]}>
       <slot />
+      <slot name="composer" />
     </main>
 
     <footer class="site-footer">
-      <div class="wrap">
-        <div class="cols">
-          <div class="about">
-            <a class="brand" href="/">
-              <img src="/icon-256.png" alt="" width="28" height="28" />
-              <span>Shot</span>
-            </a>
-            <p>Screenshots, recordings and GIFs for Mac. Free and open source under the <a href="https://github.com/LorcanChinnock/shot/blob/main/LICENSE">GPL-3.0 license</a>.</p>
-            <p>Like Shot? A star on <a href="https://github.com/LorcanChinnock/shot">GitHub</a> helps other people find it.</p>
-          </div>
-          {footer.map((col) => (
-            <nav aria-labelledby={`footer-${col.title.toLowerCase()}`}>
-              <h2 id={`footer-${col.title.toLowerCase()}`}>{col.title}</h2>
-              {col.links.map(([label, href]) => <a href={href}>{label}</a>)}
-            </nav>
-          ))}
-        </div>
-        <p class="credit">
-          <span class="mark"><b aria-hidden="true">LC<i>_</i></b><span>Made by Lorcan</span></span>
-          <span>Not affiliated with Apple.</span>
-        </p>
-      </div>
+      <p>
+        <span class="mark"><b aria-hidden="true">LC<i>_</i></b><span>Made by Lorcan</span></span>
+        <span>Shot is a free menu bar app for Mac. Not affiliated with Apple.</span>
+      </p>
+      <nav aria-label="More">
+        {footer.map((l) => <a href={l.href}>{l.label}</a>)}
+      </nav>
     </footer>
-
-    <script>
-      import '../scripts/motion.ts';
-    </script>
-
-    <script>
-      const menu = document.querySelector<HTMLDetailsElement>('.site-header .menu');
-      if (menu) {
-        menu.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape' && menu.open) {
-            menu.open = false;
-            menu.querySelector('summary')?.focus();
-          }
-        });
-        menu.addEventListener('click', (event) => {
-          if ((event.target as Element).closest('nav a')) menu.open = false;
-        });
-      }
-    </script>
 
     <script>
       const named: Record<string, string[]> = {
@@ -190,7 +128,7 @@ const footer: { title: string; links: [string, string][] }[] = [
         PageUp: ['PAGE UP'], PageDown: ['PAGE DOWN'], Home: ['HOME'], End: ['END'],
       };
       const words = new Set(Object.values(named).flat().filter((name) => name.length > 1));
-      const caps = [...document.querySelectorAll<HTMLElement>('kbd.key, .prose kbd')].map((el) => {
+      const caps = [...document.querySelectorAll<HTMLElement>('kbd.key, .prose kbd, kbd.cap')].map((el) => {
         const label = (el.textContent ?? '').trim().toUpperCase();
         return { el, keys: words.has(label) ? [label] : Array.from(label).filter((c) => c.trim()) };
       }).filter((cap) => cap.keys.length);
