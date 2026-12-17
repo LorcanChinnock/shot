@@ -52,7 +52,7 @@ struct StickerPicker: View {
                         if sections.allSatisfy(\.sources.isEmpty) {
                             Text("No stickers or emoji match")
                                 .font(Theme.caption)
-                                .foregroundStyle(Theme.tertiaryText)
+                                .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
                                 .frame(maxWidth: .infinity, minHeight: 60)
                         }
                         ForEach(Array(sections.enumerated()), id: \.offset) { offset, section in
@@ -87,9 +87,10 @@ struct StickerPicker: View {
             }
             Text("Shift-click to place several")
                 .font(Theme.caption)
-                .foregroundStyle(Theme.tertiaryText)
+                .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
         }
         .padding(12)
+        .solidOverCapture()
         .onAppear { searching = true }
     }
 
@@ -111,7 +112,7 @@ struct StickerPicker: View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(StickerPickerGrid.tile), spacing: 0), count: StickerPickerGrid.columns), spacing: 0) {
             ForEach(sources.indices.map { TileID(index: start + $0) }, id: \.self) { id in
                 let source = sources[id.index - start]
-                StickerTile(source: source, moves: moves(source), highlighted: highlighted == id.index) {
+                StickerTile(source: source, name: source.name(among: shelf.yours), label: source.accessibilityLabel(among: shelf.yours), moves: moves(source), highlighted: highlighted == id.index) {
                     let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
                     place(source, shift)
                 }
@@ -155,7 +156,7 @@ struct StickerPicker: View {
             return
         }
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: all[highlighted].accessibilityLabel,
+            .announcement: all[highlighted].accessibilityLabel(among: shelf.yours),
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
     }
@@ -192,6 +193,8 @@ private struct StickerSection {
 
 private struct StickerTile: View, Equatable {
     let source: Sticker.Source
+    let name: String
+    let label: String
     let moves: Bool
     let highlighted: Bool
     let action: () -> Void
@@ -202,7 +205,7 @@ private struct StickerTile: View, Equatable {
     @Environment(\.displayScale) private var displayScale
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.source == b.source && a.moves == b.moves && a.highlighted == b.highlighted
+        a.source == b.source && a.name == b.name && a.moves == b.moves && a.highlighted == b.highlighted
     }
 
     var body: some View {
@@ -230,14 +233,17 @@ private struct StickerTile: View, Equatable {
         .onDrag {
             NSItemProvider(item: Data(source.token.utf8) as NSData, typeIdentifier: NSPasteboard.PasteboardType.shotSticker.rawValue)
         }
-        .themeTip(source.name, detail: hint)
-        .accessibilityLabel(Text(verbatim: source.accessibilityLabel))
+        .themeTip(name, detail: hint)
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: moves ? Self.gifBadge : ""))
         .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 
     private var hint: String? {
-        source == .shot(.yourText) ? String(localized: "Place it, then double-click it or press Return to type your own word.") : nil
+        if case .mine = source {
+            return String(localized: "Right-click to remove it. It goes to the Trash.")
+        }
+        return source == .shot(.yourText) ? String(localized: "Place it, then double-click it or press Return to type your own word.") : nil
     }
 
     @ViewBuilder private var art: some View {

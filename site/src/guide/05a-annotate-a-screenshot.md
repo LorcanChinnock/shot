@@ -99,7 +99,7 @@ Keep a logo, an avatar or a product shot as a sticker, so it's one click away in
 - To keep just the person, pet or product in a photo, right-click it and choose **Lift Subject**. Shot cuts the subject out on your Mac, with no internet connection and no permission to give, and saves it to your stickers. If it can't find a subject, it tells you and changes nothing.
 - Or click **Add from File…** in the picker and pick a picture or a GIF. It's kept and placed. PDF and SVG files stay sharp at any size. An animated GIF has a **GIF** badge and [plays on a video](#add-a-gif); on a screenshot it shows its first frame.
 
-Your stickers appear under **Yours** in the picker, newest first, once you've saved one. Shot trims see-through margins and keeps each one in its own folder, as a PNG, or as a PDF if you added a PDF or SVG (only a PDF's first page is used). An animated GIF is kept beside its PNG. The folder is `~/Library/Application Support/dev.lorcan.Shot/Stickers`. To take one out, right-click it in the picker and choose **Remove**. A screenshot that already uses it keeps showing it.
+Your stickers appear under **Yours** in the picker, newest first, once you've saved one. Shot trims see-through margins and keeps each one in its own folder, as a PNG, or as a PDF if you added a PDF or SVG (only a PDF's first page is used). An animated GIF is kept beside its PNG. The folder is `~/Library/Application Support/dev.lorcan.Shot/Stickers`. They're called Sticker 1, Sticker 2 and so on, in the order you added them. To take one out, right-click it in the picker and choose **Remove**. It goes to the Trash, so you can put it back. A screenshot that already uses it keeps showing it.
 
 ## Hide private details (blur)
 

@@ -18,3 +18,4 @@ Read this before changing shared UI components, window chrome or a view in a laz
 - One interaction must cost the same however big the library is.
 - Use a single `onTapGesture` and read `NSApp.currentEvent?.clickCount`. `onTapGesture(count: 2)` delays every single click (lint rejects it).
 - UI and model types are `@MainActor`. Heavy work runs in `Task.detached`, and CG types cross actors through `@unchecked Sendable` wrappers (`SendableImage`, `EditorDocument`).
+- A popover that holds text and opens over a capture or a recording uses `.solidOverCapture()`: the see-through popover takes its colour from what is behind it, and small text stops being readable.

@@ -99,7 +99,12 @@ final class StickerShelf {
     }
 
     func remove(_ id: UUID) {
-        StickerLibrary.app.remove(id)
+        StickerLibrary.app.remove(id) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+        guard !StickerLibrary.app.contains(id) else {
+            Toast.error("Couldn't move that sticker to the Trash")
+            return
+        }
+        Toast.show("Sticker moved to the Trash")
         storedRecentStickers = StickerRecents.removing(.mine(id), from: storedRecentStickers)
         reload()
     }

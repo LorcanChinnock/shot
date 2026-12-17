@@ -150,11 +150,10 @@ public struct StickerLibrary: Sendable {
         return id
     }
 
-    public func remove(_ id: UUID) {
-        for format in Format.allCases {
-            try? FileManager.default.removeItem(at: url(for: id, format: format))
+    public func remove(_ id: UUID, discard: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }) {
+        for file in Format.allCases.map({ url(for: id, format: $0) }) + [animationURL(for: id)] where FileManager.default.fileExists(atPath: file.path) {
+            try? discard(file)
         }
-        try? FileManager.default.removeItem(at: animationURL(for: id))
         Self.loaded.withLock { $0[url(for: id)] = nil }
         StickerArt.forget(.mine(id))
     }
