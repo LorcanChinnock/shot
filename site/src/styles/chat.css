@@ -25,8 +25,8 @@ html:has(.composer.ask) { scroll-padding-bottom: 128px; }
 .said { font: 800 24px/1.15 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
 .fine { font-size: 14px; opacity: 0.8; }
 
-.ask { margin-top: 64px; }
-.ask .said { font-size: clamp(22px, 2.3vw, 30px); }
+.them.ask { margin-top: 64px; }
+.them.ask .said { font-size: clamp(22px, 2.3vw, 30px); }
 .them.ask .bubble { max-width: min(90%, 640px); padding: 14px 20px; border-radius: 24px 24px 24px 8px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -67,7 +67,7 @@ a.ask-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .them .bubble, .me .bubble, .them.ask .bubble { max-width: 100%; }
   .me .bubble { padding: 14px; }
   .said { font-size: 20px; }
-  .ask { margin-top: 36px; }
+  .them.ask { margin-top: 36px; }
   .them.ask .bubble { padding: 12px 16px; }
 }
 

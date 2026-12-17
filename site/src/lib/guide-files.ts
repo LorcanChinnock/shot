@@ -24,10 +24,10 @@ export function readGuide(siteDir = process.cwd()): GuideFile[] {
     .map((name) => {
       const { frontmatter, content } = parseFrontmatter(readFileSync(resolve(dir, name), 'utf8'));
       const { title, summary, group, aliases = [] } = frontmatter as Partial<GuideFile>;
-      if (!title || !summary || !groups.includes(group)) {
+      if (!title || !summary || !group || !groups.includes(group)) {
         throw new Error(`src/guide/${name} needs a title, a summary and one of these groups: ${groups.join(', ')}`);
       }
-      return { file: name, slug: slugOf(title), title, summary, group: group!, aliases, markdown: content };
+      return { file: name, slug: slugOf(title), title, summary, group, aliases, markdown: content };
     });
   const owners = new Map(pages.map((page) => [page.slug, page.file]));
   for (const page of pages) {
