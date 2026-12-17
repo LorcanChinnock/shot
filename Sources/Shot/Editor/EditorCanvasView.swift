@@ -56,6 +56,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         super.init(frame: .zero)
         registerForDraggedTypes([NSPasteboard.PasteboardType.fileURL, .shotSticker] + NSImage.imageTypes.map { NSPasteboard.PasteboardType($0) })
         model.commitPendingText = { [weak self] in self?.commitText() }
+        model.editTextOnCanvas = { [weak self] in self?.editText(of: $0) }
         model.visibleImageRect = { [weak self] in self?.visibleImageRect }
         model.showCharacterPalette = { [weak self] in
             guard let self else {
@@ -839,64 +840,50 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard model.tool != .crop, textField == nil else {
+        guard model.tool != .crop, textField == nil, stickerTextField == nil else {
             return nil
         }
+        window?.makeFirstResponder(self)
         let point = imagePoint(event)
-        guard let index = model.document.annotations.topmostIndex(at: point, tolerance: 6 / viewScale) else {
-            return nil
+        let annotations = model.document.annotations
+        let hit = annotations.topmostIndex(at: point, tolerance: 6 / viewScale, includingLocked: true).map { annotations[$0].id }
+        if let hit, !model.selectedIDs.contains(hit) {
+            model.selectLayers([hit])
+        } else if hit == nil {
+            model.selectedID = nil
         }
-        let hit = model.document.annotations[index]
-        guard hit.isCroppableImage, !hit.isLocked else {
-            return nil
-        }
-        model.selectedIDs = [hit.id]
-        let menu = NSMenu()
-        let crop = NSMenuItem(title: String(localized: "Crop Image"), action: #selector(cropImageFromMenu(_:)), keyEquivalent: "")
-        crop.target = self
-        crop.representedObject = hit.id
-        menu.addItem(crop)
-        if hit.imageCrop != nil {
-            let reset = NSMenuItem(title: String(localized: "Reset Crop"), action: #selector(resetImageCropFromMenu(_:)), keyEquivalent: "")
-            reset.target = self
-            reset.representedObject = hit.id
-            menu.addItem(reset)
-        }
-        menu.addItem(.separator())
-        let save = NSMenuItem(title: String(localized: "Save as Sticker"), action: #selector(saveAsStickerFromMenu(_:)), keyEquivalent: "")
-        save.target = self
-        save.representedObject = hit.id
-        menu.addItem(save)
-        let lift = NSMenuItem(title: String(localized: "Lift Subject"), action: #selector(liftSubjectFromMenu(_:)), keyEquivalent: "")
-        lift.target = self
-        lift.representedObject = hit.id
-        menu.addItem(lift)
-        return menu
-    }
-
-    @objc private func liftSubjectFromMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? UUID {
-            model.liftSubject(id)
+        let ids = hit == nil ? [] : model.selectedIDs
+        let groups = hit == nil
+            ? EditorMenu.canvas(hasMarks: !model.selectableIDs.isEmpty, canPaste: Clipboard.canPaste, isZoomed: zoomedViewport != nil)
+            : model.menuGroups(for: ids, on: .canvas)
+        return .editor(groups) { [weak self] command in
+            guard let self else {
+                return
+            }
+            guard command != .zoomToFit else {
+                zoomToFit()
+                return
+            }
+            model.perform(command, on: ids, at: point)
+            if command == .cropImage {
+                window?.makeFirstResponder(self)
+            }
         }
     }
 
-    @objc private func saveAsStickerFromMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? UUID {
-            model.saveAsSticker(id)
-        }
-    }
-
-    @objc private func cropImageFromMenu(_ item: NSMenuItem) {
-        guard let id = item.representedObject as? UUID else {
+    private func editText(of id: UUID) {
+        guard textField == nil, let annotation = model.document.annotations.first(where: { $0.id == id }) else {
             return
         }
-        model.cropImage(id)
-        window?.makeFirstResponder(self)
-    }
-
-    @objc private func resetImageCropFromMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? UUID {
-            model.resetImageCrop(id)
+        switch annotation.kind {
+        case .note:
+            model.selectedID = nil
+            beginNote(annotation)
+        case let .text(_, origin, _):
+            model.selectedID = nil
+            beginText(at: origin, editing: annotation)
+        case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .counter, .freehand, .marker, .image:
+            _ = editStickerText(of: id)
         }
     }
 

@@ -163,6 +163,10 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
             }
         case "v":
             return model.paste()
+        case "x":
+            return model.cutAnnotation()
+        case "a":
+            return model.selectAllMarks()
         case "d":
             return model.duplicateSelection()
         case "=", "+":
@@ -189,6 +193,30 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
             return false
         }
         return true
+    }
+
+    @objc func cut(_ sender: Any?) {
+        _ = model.cutAnnotation()
+    }
+
+    @objc func selectAll(_ sender: Any?) {
+        _ = model.selectAllMarks()
+    }
+
+    @objc func bringToFront(_ sender: Any?) {
+        model.moveSelectedLayers(.toFront)
+    }
+
+    @objc func bringForward(_ sender: Any?) {
+        model.moveSelectedLayers(.forward)
+    }
+
+    @objc func sendBackward(_ sender: Any?) {
+        model.moveSelectedLayers(.backward)
+    }
+
+    @objc func sendToBack(_ sender: Any?) {
+        model.moveSelectedLayers(.toBack)
     }
 
     @objc func copyStyle(_ sender: Any?) {
@@ -274,6 +302,10 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(copyStyle(_:)): model.styleTarget != nil
+        case #selector(cut(_:)): model.selection?.isLocked == false
+        case #selector(selectAll(_:)): !model.selectableIDs.isEmpty
+        case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
+            !model.selectedIDs.isEmpty && model.editingText == nil
         case #selector(pasteStyle(_:)), #selector(applyStyleToAllImages(_:)): model.canPasteStyle && model.editingText == nil
         case #selector(resetStyle(_:)): model.styleBarContent != nil && model.canResetToolOptions
         case #selector(flatten(_:)): model.version != nil

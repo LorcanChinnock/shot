@@ -40,7 +40,6 @@ struct TracksView: View {
     @State private var pinchStart: Double?
     @State private var hoveredTrack: Int?
     @FocusState private var focusedSwitch: LaneSwitch?
-    @State private var hoveredAnnotation: UUID?
     @State private var renaming: UUID?
     @Environment(\.textSize) private var textSize
 
@@ -67,16 +66,17 @@ struct TracksView: View {
                         if case .active(let point) = phase {
                             let track = layout.lane(at: point.y)?.track
                             hoveredTrack = track
-                            let time = Double((point.x - originX) / pointsPerSecond)
-                            let tracks = model.timelineProject.tracks
-                            hoveredAnnotation = track.flatMap { tracks.indices.contains($0) ? tracks[$0].annotations.first { time >= $0.start && time <= $0.end }?.id : nil }
                         } else {
                             hoveredTrack = nil
-                            hoveredAnnotation = nil
                         }
                     }
                     .gesture(drag(timeline, layout: layout, originX: originX))
-                    .contextMenu { laneMenu }
+                    .overlay {
+                        RightClickMenu { point in
+                            menu(at: point, layout: layout, originX: originX, pointsPerSecond: pointsPerSecond)
+                        }
+                        .accessibilityHidden(true)
+                    }
                     .task(id: thumbnailRequests(width: width)) {
                         try? await Task.sleep(for: VideoEditorPacing.thumbnailRequestsSettle)
                         guard !Task.isCancelled else {
@@ -311,37 +311,36 @@ struct TracksView: View {
         }
     }
 
-    @ViewBuilder
-    private var laneMenu: some View {
-        let hovered = hoveredTrack.flatMap { model.timelineProject.tracks.indices.contains($0) ? model.timelineProject.tracks[$0] : nil }
-        if let id = hoveredAnnotation, model.timelineProject.annotationClip(id) != nil {
-            if hovered?.isCaptions == true {
-                Button("Edit Caption") {
-                    model.selectClip(id)
-                    renaming = id
-                }
-            } else {
-                Button("Rename") {
-                    model.selectClip(id)
-                    renaming = id
-                }
-            }
-            Divider()
+    private func menu(at point: CGPoint, layout: LaneLayout, originX: CGFloat, pointsPerSecond: CGFloat) -> NSMenu? {
+        let project = model.timelineProject
+        guard let index = layout.lane(at: point.y)?.track, project.tracks.indices.contains(index) else {
+            return nil
         }
-        if let index = hoveredTrack, model.timelineProject.tracks.indices.contains(index) {
-            let track = model.timelineProject.tracks[index]
-            if track.isCaptions {
-                Button("Save Caption File…") { model.saveCaptionFile() }
-                Divider()
-            }
-            ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
-                Button(control.menuTitle(isOn: track[keyPath: control.flag])) { model.toggle(control.flag, ofTrack: index) }
-            }
-            if track.kind == .overlay {
-                Divider()
-                Button("Delete Track") { model.deleteTrack(index) }
-            }
+        let track = project.tracks[index]
+        let time = Double((point.x - originX) / pointsPerSecond)
+        let onNames = point.x - scrollX < LaneLayout.labelWidth
+        let note = onNames ? nil : track.annotations.first { time >= $0.start && time <= $0.end }?.id
+        let id = note ?? (onNames ? nil : track.clips.first { time >= $0.start && time <= $0.end }?.id)
+        if let id {
+            model.selectClip(id)
         }
+        let menu = NSMenu.editor(onNames ? [] : model.timelineMenuGroups(for: id, at: time)) { command in
+            guard command == .rename || command == .editCaption else {
+                model.perform(command, on: id, at: time)
+                return
+            }
+            renaming = id
+        }
+        if track.isCaptions {
+            menu.addGroup([ClosureMenuItem(String(localized: "Save Caption File…")) { model.saveCaptionFile() }])
+        }
+        menu.addGroup(LaneControl.allCases.filter { $0.applies(to: track.kind) }.map { control in
+            ClosureMenuItem(String(localized: control.menuTitle(isOn: track[keyPath: control.flag]))) { model.toggle(control.flag, ofTrack: index) }
+        })
+        if track.kind == .overlay {
+            menu.addGroup([ClosureMenuItem(String(localized: "Delete Track")) { model.deleteTrack(index) }])
+        }
+        return menu
     }
 
     private func laneNames(_ layout: LaneLayout) -> some View {

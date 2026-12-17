@@ -34,7 +34,6 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private var shownPaper: Annotation?
     private var field: RunsTextField?
     private var stickerTextField: StickerTextField?
-    private var fieldIsNew = false
     private var fieldAnnotation: Annotation? {
         get { model.editingText }
         set { model.editingText = newValue }
@@ -57,7 +56,50 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        model.isAnnotating ? super.hitTest(point) : nil
+        if model.isAnnotating || field != nil {
+            return super.hitTest(point)
+        }
+        guard NSApp.currentEvent?.isContextClick == true, clip(at: convert(point, from: superview)) != nil else {
+            return nil
+        }
+        return self
+    }
+
+    private func clip(at viewPoint: CGPoint) -> AnnotationClip? {
+        let point = viewport.imagePoint(viewPoint)
+        return model.project.annotationClips(at: model.playhead).last { shown($0).hitTest(point, tolerance: handleTolerance) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard field == nil, !model.isCropping, !model.isExporting, let hit = clip(at: convert(event.locationInWindow, from: nil)) else {
+            return nil
+        }
+        model.pauseForEditing()
+        model.selectClip(hit.id)
+        needsDisplay = true
+        return .editor(model.previewMenuGroups(for: hit.id)) { [weak self] command in
+            guard let self else {
+                return
+            }
+            guard command == .editText else {
+                model.perform(command, on: hit.id)
+                needsDisplay = true
+                return
+            }
+            editText(of: hit.id)
+        }
+    }
+
+    private func editText(of id: UUID) {
+        guard field == nil, let clip = model.project.annotationClip(id) else {
+            return
+        }
+        window?.makeFirstResponder(self)
+        if clip.annotation.isEditableText {
+            beginField(for: clip.annotation, clip: clip.id)
+        } else if shown(clip).takesStickerText {
+            beginStickerText(shown(clip), id: clip.id)
+        }
     }
 
     override func resetCursorRects() {
@@ -186,7 +228,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             let hit = visible.last { shown($0).hitTest(point, tolerance: tolerance) }
             if event.clickCount == 2, let hit, hit.annotation.isEditableText {
                 model.selectClip(hit.id)
-                beginField(for: hit.annotation, isNew: false)
+                beginField(for: hit.annotation, clip: hit.id)
                 dragStart = nil
             } else if event.clickCount == 2, let hit, shown(hit).takesStickerText {
                 model.selectClip(hit.id)
@@ -210,7 +252,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         case .text:
             var text = Annotation(kind: .text("", origin: point, fontSize: model.fontSize), color: model.nextColor, lineWidth: model.lineWidth)
             text.alignment = model.annotationStyle.alignment
-            beginField(for: text, isNew: true)
+            beginField(for: text)
             dragStart = nil
         case .note, .callout:
             if let clip = selected, case .note = clip.annotation.kind, let handle = clip.annotation.handle(at: point, tolerance: tolerance) {
@@ -316,7 +358,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         }
         if let pressedNote {
             if pressedNoteText {
-                beginField(for: pressedNote, isNew: false, caretAt: event.locationInWindow)
+                beginField(for: pressedNote, clip: model.selectedClipID, caretAt: event.locationInWindow)
             }
             return
         }
@@ -328,8 +370,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 for: AnnotationDraft.callout(
                     id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: draft == nil ? start : canvasPoint(event),
                     clickPlacesIn: CGRect(origin: .zero, size: model.project.canvasSize), style: model.draftStyle
-                ),
-                isNew: true
+                )
             )
             return
         }
@@ -337,7 +378,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         if case .note = draft.kind {
-            beginField(for: draft, isNew: true)
+            beginField(for: draft)
             return
         }
         if case .spotlight = draft.kind, draft.bounds.isEmpty {
@@ -394,7 +435,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(self)
     }
 
-    private func beginField(for annotation: Annotation, isNew: Bool, caretAt click: CGPoint? = nil) {
+    private func beginField(for annotation: Annotation, clip: UUID? = nil, caretAt click: CGPoint? = nil) {
         let field = RunsTextField(annotation: annotation)
         field.isBordered = false
         field.focusRingType = .none
@@ -420,16 +461,16 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         addSubview(field)
         self.field = field
         fieldAnnotation = annotation
-        fieldIsNew = isNew
+        model.editingClipID = clip
         layoutField()
         window?.makeFirstResponder(field)
         if let click {
             field.placeCaret(at: click)
         }
         syncField()
-        if !isNew {
+        if let clip {
             model.previewAnnotation(nil)
-            model.hideAnnotation(annotation.id)
+            model.hideAnnotation(clip)
         }
         showPaper()
     }
@@ -444,7 +485,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         shownPaper = paper
-        model.previewAnnotation(paper, replacing: fieldIsNew ? nil : note.id, keepingTransform: false)
+        model.previewAnnotation(paper, replacing: model.editingClipID, keepingTransform: false)
     }
 
     private var editedField: Annotation? {
@@ -516,20 +557,20 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
             return
         }
         let string = field.text
-        let isNew = fieldIsNew
+        let clipID = model.editingClipID
         closeField()
-        if isNew {
+        guard let clipID else {
             if string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 model.previewAnnotation(nil)
             } else {
                 model.addAnnotation(annotation)
             }
-        } else {
-            let unchanged = model.project.annotationClip(annotation.id)?.annotation == annotation
-            model.commitAnnotation(annotation, id: annotation.id)
-            if unchanged {
-                model.previewAnnotation(nil)
-            }
+            return
+        }
+        let unchanged = model.project.annotationClip(clipID)?.annotation == annotation
+        model.commitAnnotation(annotation, id: clipID)
+        if unchanged {
+            model.previewAnnotation(nil)
         }
     }
 
@@ -537,6 +578,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         let old = field
         field = nil
         fieldAnnotation = nil
+        model.editingClipID = nil
         shownPaper = nil
         model.editingSelection = nil
         old?.delegate = nil

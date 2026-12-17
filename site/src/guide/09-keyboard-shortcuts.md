@@ -102,7 +102,9 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Nudge the selection 1 pixel (10 with <kbd>⇧</kbd>). |
 | <kbd>↑</kbd> <kbd>↓</kbd> on a slider or colour field | Step it by 1% (10% with <kbd>⇧</kbd>), stopping at the slider's notch on the way past. A held key is one undo step. <kbd>Tab</kbd> reaches sliders when Keyboard navigation is on in **System Settings › Keyboard**. |
 | <kbd>⌘C</kbd> | Copy the selected annotation, or the whole image. |
+| <kbd>⌘X</kbd> | Cut the selected annotation. |
 | <kbd>⌘V</kbd> | Paste an annotation or an image. |
+| <kbd>⌘A</kbd> | Select every mark that isn't hidden or locked. |
 | <kbd>⌘D</kbd> | Duplicate the selection. |
 | <kbd>⌥⌘C</kbd> / <kbd>⌥⌘V</kbd> | Copy / paste a style. |
 | <kbd>⇧⌘I</kbd> | Add an image: a recent capture or a file. |

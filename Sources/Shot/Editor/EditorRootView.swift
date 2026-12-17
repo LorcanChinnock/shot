@@ -36,15 +36,18 @@ struct EditorRootView: View {
                         onHide: { model.setHidden($1, $0) },
                         onLock: { model.setLocked($1, $0) },
                         onRename: model.renameLayer,
-                        onDuplicate: model.duplicateLayers,
+                        menuGroups: { model.menuGroups(for: $0, on: .layers) },
+                        onMenu: { command, ids in
+                            model.perform(command, on: ids)
+                            if command == .cropImage {
+                                canvas.window?.makeFirstResponder(canvas)
+                            }
+                        },
                         onDelete: model.deleteLayers,
                         onCropImage: { id in
                             model.cropImage(id)
                             canvas.window?.makeFirstResponder(canvas)
                         },
-                        onResetImageCrop: model.resetImageCrop,
-                        onSaveAsSticker: model.saveAsSticker,
-                        onLiftSubject: model.liftSubject,
                         onSelectFrame: { byArrowKey in
                             if model.frameRow?.isSelected != true {
                                 model.selectLayers([])

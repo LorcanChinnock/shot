@@ -445,6 +445,13 @@ extension EditorDocument {
 
 extension EditorDocument {
     @discardableResult
+    public mutating func paste(_ annotation: Annotation, centeredAt point: CGPoint, margin: CGFloat) -> UUID {
+        var moved = annotation
+        moved.offset(by: CGVector(dx: point.x - annotation.bounds.midX, dy: point.y - annotation.bounds.midY))
+        return paste(moved, step: 0, margin: margin)
+    }
+
+    @discardableResult
     public mutating func paste(_ annotation: Annotation, step: CGFloat, margin: CGFloat) -> UUID {
         var copy = annotation.withNewID()
         copy.isHidden = false
