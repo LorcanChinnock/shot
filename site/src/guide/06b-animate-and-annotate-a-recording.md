@@ -55,6 +55,7 @@ Choosing one plays that part of the video once so you can see it. With Reduce Mo
 - **Slide** and **Wipe** have a **From** side for **In** and a **To** side for **Out**.
 - If you trim a clip shorter than its two animations, both speed up to fit. Splitting keeps **In** on the first part and **Out** on the last.
 - They play the same in the MP4 and the GIF, on top of any keyframes. Sound clips have none.
+- **Blur** and **Pixelate** have none either, so they cover what they hide from the first frame to the last.
 - To remove one, choose **None**, or **Reset** to clear everything.
 
 ## Animate with keyframes

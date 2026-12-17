@@ -130,6 +130,30 @@ func aSlideStartsOffToItsSideAndLeavesTowardsIt(side: EdgeAnimation.Side, away: 
     #expect(abs((length(.exit, at: 1) ?? 0) - 1) < 1e-9)
 }
 
+@Test(arguments: [
+    Annotation.Kind.pixelate(CGRect(x: 220, y: 130, width: 200, height: 100)), .blur(CGRect(x: 220, y: 130, width: 200, height: 100)),
+])
+func aRedactionNeverAnimatesEvenIfOneWasSaved(kind: Annotation.Kind) throws {
+    let redaction = Annotation(kind: kind, color: RGBA(0, 0, 0), lineWidth: 2)
+    let (base, id) = project(with: redaction)
+    #expect(base.edgePresets(forClip: id).isEmpty)
+    #expect(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id) == nil)
+
+    var stored = try #require(base.annotationClip(id))
+    for preset in EdgeAnimation.Preset.allCases {
+        stored.entrance = EdgeAnimation(preset: preset)
+        stored.exit = EdgeAnimation(preset: preset)
+        for time in [0.0, 0.1, 2, 3.9, 3.999] {
+            let drawn = stored.rendered(atTimeline: time, canvas: canvas)
+            #expect(drawn.opacity == 1 && drawn.wipe == nil && drawn.annotation == redaction)
+        }
+    }
+    let saved = base.changingAnnotations([id]) { $0 = stored }
+    #expect(saved.edgeWedges(ofClip: id, pointsPerSecond: 100).isEmpty)
+    #expect(saved.edgePreview(.entrance, ofClip: id) == nil)
+    #expect(saved.isAtDefaults(clip: id))
+}
+
 @Test func splittingKeepsTheInOnTheFirstPieceAndTheOutOnTheLast() throws {
     let (base, id) = project(with: box())
     let animated = try #require(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .pop), on: .exit, ofClip: id))
