@@ -76,6 +76,31 @@ function entry(line: string, kind: Kind): Entry {
   };
 }
 
+const counted: Record<Kind, [one: string, many: string]> = {
+  new: ['new feature', 'new features'],
+  fixed: ['fix', 'fixes'],
+  faster: ['speed-up', 'speed-ups'],
+  changed: ['change', 'changes'],
+};
+
+const areaNames: Record<NonNullable<Entry['area']>, string> = {
+  capture: 'capturing',
+  editor: 'the editors',
+  gallery: 'the library',
+  release: 'updates and installing',
+};
+
+const together = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
+export function summarise(entries: Entry[]) {
+  const kinds = (Object.keys(counted) as Kind[]).flatMap((kind) => {
+    const count = entries.filter((e) => e.kind === kind).length;
+    return count ? [`${count} ${counted[kind][count === 1 ? 0 : 1]}`] : [];
+  });
+  const main = (Object.keys(areaNames) as NonNullable<Entry['area']>[]).find((area) => entries.filter((e) => e.area === area).length * 2 > entries.length);
+  return `${together.format(kinds)}${main ? `, mostly in ${areaNames[main]}` : ''}.`;
+}
+
 export function parseChangelog(markdown: string): Release[] {
   return markdown
     .split(/^## /m)

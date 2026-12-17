@@ -6,7 +6,7 @@ import Film from '../components/chat/Film.astro';
 import Reel from '../components/chat/Reel.astro';
 import InstallSteps from '../components/chat/InstallSteps.astro';
 import InstallBar from '../components/chat/InstallBar.astro';
-import SendToMac from '../components/chat/SendToMac.astro';
+import PhoneSend from '../components/chat/PhoneSend.astro';
 import Copy from '../components/Copy.astro';
 import { install } from '../lib/install';
 import { latestRelease } from '../lib/release';
@@ -16,7 +16,7 @@ const release = await latestRelease();
 const marked = '/media/chat/marked.webp';
 
 const faq = [
-  { id: 'free', question: 'Is it really free?', answer: '<p>Yes. It’s free and open source under the GPL-3.0 license, with no ads and no paid tier. If it saves you time, you can <a href="/sponsor">sponsor it</a>.</p>' },
+  { id: 'free', question: 'Is it really free?', answer: '<p>Yes. It’s free and open source under the GPL-3.0 license, with no ads and no paid tier. If it saves you time, you can <a href="https://github.com/sponsors/LorcanChinnock">sponsor it</a>.</p>' },
   { id: 'keys', question: 'Does it replace my Mac’s screenshot keys?', answer: '<p>While Shot runs, <kbd>⇧⌘4</kbd> and <kbd>⇧⌘5</kbd> open Shot, and macOS gets them back when Shot quits. You can turn that off in Settings › Shortcuts.</p>' },
   { id: 'upload', question: 'Does anything get uploaded?', answer: '<p>No. Shot has no account and no analytics, and your captures stay in a folder on your Mac. It goes online only to check for updates, and it asks first. The <a href="/privacy/">privacy page</a> has the details.</p>' },
   { id: 'need', question: 'What do I need?', answer: '<p>A Mac with macOS 15 or later, on Apple Silicon or Intel.</p>' },
@@ -92,23 +92,22 @@ const software = {
       <p class="fine">An example reply</p>
     </Them>
 
-    <Them who="J" colour="#ffd43b"><h2 class="said">What’s the catch?</h2></Them>
+    <Them who="J" colour="#ffd43b" ask><h2 class="said">What’s the catch?</h2></Them>
     <Me>
       <p>No account, no cloud, no analytics, no paid tier. The <a href="https://github.com/LorcanChinnock/shot">code is public</a>.</p>
       <p>One honest catch: Apple hasn’t notarized Shot, so install it with the command below. A copy downloaded in a browser makes macOS warn you.</p>
     </Me>
 
-    <Them who="P" colour="#f9c6ce" id="install"><h2 class="said">Alright. How do I get it?</h2></Them>
+    <Them who="P" colour="#f9c6ce" ask id="install"><h2 class="said">Alright. How do I get it?</h2></Them>
     <Me wide>
       <InstallSteps />
       <Copy command={install} />
       <p>It downloads Shot, checks nobody has changed it on the way and copies it into Applications.</p>
-      <div class="phone-only">
-        <p>On your phone? Send this page to your Mac.</p>
-        <SendToMac />
-      </div>
+      <PhoneSend />
       <p class="fine">Free · macOS 15 or later · Apple Silicon and Intel · <a href="/docs/troubleshooting/">Stuck?</a></p>
     </Me>
+
+    <div class="copy-reply" aria-live="polite"></div>
 
     <div class="faq" id="faq" aria-live="polite">
       {faq.map(({ id, question, answer }) => (
@@ -124,6 +123,10 @@ const software = {
         </div>
       </div>
     </div>
+
+    <div class="signoff">
+      <p class="said">Press <span class="combo"><span class="visually-hidden">Shift Command 4</span><span class="caps" aria-hidden="true"><kbd class="cap">⇧</kbd><kbd class="cap">⌘</kbd><kbd class="cap">4</kbd></span></span></p>
+    </div>
   </div>
 
   <InstallBar slot="composer" />
@@ -136,13 +139,8 @@ const software = {
   :global(.me .bubble:has(.cinema)) { width: min(100%, calc((100svh - 330px) * 1.6 + 24px)); max-width: 100%; padding: 12px 12px 14px; box-shadow: 0 34px 60px -30px rgb(22 22 26 / 0.6); }
   :global(.me .bubble:has(.narrow-cinema)) { width: min(100%, 560px); }
   .marked { display: block; width: 100%; height: auto; border-radius: 14px; }
-  .phone-only { display: none; }
-  .phone-only p { margin-bottom: 14px; }
   .faq, .faq-pair { display: flex; flex-direction: column; gap: 16px; }
   .faq [hidden] { display: none; }
-  @media (pointer: coarse), (max-width: 620px) {
-    .phone-only { display: flex; flex-direction: column; }
-  }
   @media (max-width: 620px) {
     :global(.me .bubble:has(.cinema)) { width: 100%; padding: 8px 8px 10px; }
     .cinema > p { font-size: 17px; }

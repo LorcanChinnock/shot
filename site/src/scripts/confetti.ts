@@ -1,4 +1,4 @@
-const art = [
+export const art = [
   '<path d="M32 4l8 18 20 2-15 14 4 20-17-10-17 10 4-20L4 24l20-2z" fill="#ffd43b"/>',
   '<circle cx="32" cy="32" r="27" fill="#2fbf71"/><path d="M19 33l9 9 18-20" fill="none" stroke="#fff" stroke-width="8"/>',
   '<path d="M8 50L40 22l-9-4 27-9-6 28-5-9-31 29z" fill="#e5352b"/>',
@@ -9,8 +9,8 @@ const art = [
 const pieces = 18;
 const reach = 220;
 
-export function burst(x: number, y: number) {
-  for (let i = 0; i < pieces; i++) {
+export function burst(x: number, y: number, count = pieces, spread = reach) {
+  for (let i = 0; i < count; i++) {
     const size = 22 + (i % 3) * 9;
     const bit = document.createElement('span');
     bit.className = 'confetti';
@@ -18,8 +18,8 @@ export function burst(x: number, y: number) {
     bit.style.left = `${x}px`;
     bit.style.top = `${y}px`;
     document.body.append(bit);
-    const angle = (i / pieces) * Math.PI * 2 + Math.random() * 0.5;
-    const distance = reach * (0.55 + Math.random() * 0.6);
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+    const distance = spread * (0.55 + Math.random() * 0.6);
     const spin = (Math.random() - 0.5) * 320;
     const flyTo = (dx: number, dy: number) => `translate(calc(-50% + ${Math.cos(angle) * distance * dx}px), calc(-50% + ${Math.sin(angle) * distance * dx + dy}px))`;
     bit.animate([

@@ -5,7 +5,6 @@ import { latestRelease } from '../lib/release';
 interface Props {
   title?: string;
   description?: string;
-  wide?: boolean;
   guide?: boolean;
   image?: string;
   imageAlt?: string;
@@ -16,7 +15,6 @@ interface Props {
 
 const {
   title,
-  wide = false,
   guide = false,
   description = 'A screenshot, annotation and screen recording app for the Mac menu bar. Free and open source.',
   image = '/og.png',
@@ -47,7 +45,7 @@ const footer = [
   { label: 'Troubleshooting', href: '/docs/troubleshooting/' },
   { label: 'Removing Shot', href: '/docs/removing-shot/' },
   { label: 'Report a bug', href: 'https://github.com/LorcanChinnock/shot/issues' },
-  { label: 'Sponsor', href: '/sponsor' },
+  { label: 'Sponsor', href: 'https://github.com/sponsors/LorcanChinnock' },
   { label: 'Licence', href: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE' },
   { label: 'Warble, by the same maker', href: 'https://warble.lorcanwashere.com' },
 ];
@@ -87,7 +85,7 @@ const footer = [
     <link rel="sitemap" href="/sitemap.xml" />
     <slot name="head" />
   </head>
-  <body class:list={[{ wide, home }]}>
+  <body class:list={[{ home, guide, talk: chat && !home }]}>
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -95,9 +93,7 @@ const footer = [
         <a class="brand" href="/">
           <img src="/icon-64.png" srcset="/icon-64.png 1x, /icon-256.png 3x" alt="" width="34" height="34" />
           <span>Shot</span>
-          {guide && <span class="brand-guide">guide</span>}
         </a>
-        <slot name="header" />
         <nav class="links" aria-label="Main">
           {nav.map((l) => <a href={l.href} aria-current={current(l.href)}>{l.label}</a>)}
         </nav>
@@ -128,7 +124,7 @@ const footer = [
         PageUp: ['PAGE UP'], PageDown: ['PAGE DOWN'], Home: ['HOME'], End: ['END'],
       };
       const words = new Set(Object.values(named).flat().filter((name) => name.length > 1));
-      const caps = [...document.querySelectorAll<HTMLElement>('kbd.key, .prose kbd, kbd.cap')].map((el) => {
+      const caps = [...document.querySelectorAll<HTMLElement>('.prose kbd, kbd.cap')].map((el) => {
         const label = (el.textContent ?? '').trim().toUpperCase();
         return { el, keys: words.has(label) ? [label] : Array.from(label).filter((c) => c.trim()) };
       }).filter((cap) => cap.keys.length);

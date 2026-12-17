@@ -1,5 +1,5 @@
 ---
-import { prURL, releaseURL, type Release } from '../lib/changelog';
+import { prURL, releaseURL, summarise, type Release } from '../lib/changelog';
 
 interface Props {
   release: Release;
@@ -7,37 +7,62 @@ interface Props {
   highlight?: string;
 }
 const { release, latest = false, highlight } = Astro.props;
-const { version, date, entries, summary } = release;
+const { version, date, entries } = release;
 const labels = { new: 'New', fixed: 'Fixed', faster: 'Faster', changed: 'Changed' };
 const group = (kind: keyof typeof labels) => (kind === 'new' || kind === 'changed' ? 'is-new' : 'is-fix');
 const day = new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortEnough = 3;
+const lead = highlight ?? release.summary ?? (entries.length > shortEnough ? summarise(entries) : undefined);
+const folded = entries.length > shortEnough;
 ---
 
-<li class:list={['changelog-release', 'reveal', { latest }]} id={`v${version}`}>
-  <div class="release-meta">
-    <span class="release-dot" aria-hidden="true"></span>
-    <h2><a href={releaseURL(version)}>{version}</a></h2>
-    <time datetime={date}>{day}</time>
-    {latest && <span class="badge">Latest</span>}
+<div class="release" id={`v${version}`}>
+  <p class="stamp"><time datetime={date}>{day}</time></p>
+  <div class="msg me">
+    <div class="bubble wide">
+      <h2 class="version"><a href={releaseURL(version)}>{version}</a>{latest && <span class="latest">Latest</span>}</h2>
+      {lead && <p class="lead-line">{lead}</p>}
+      {entries.length > 0 && (folded ? (
+        <details>
+          <summary><span class="every">All {entries.length} changes</span><span class="filtered">Changes</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg></summary>
+          <ul class="entries">
+            {entries.map((e) => (
+              <li class:list={['entry', group(e.kind)]}>
+                <span class:list={['kind', e.kind]}>{labels[e.kind]}</span>
+                <span><Fragment set:html={e.html} />{e.scope && <> <span class="scope">{e.scope}</span></>}{e.pr && <> <a class="pr" href={prURL(e.pr)} aria-label={`Pull request ${e.pr}`}>#{e.pr}</a></>}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <ul class="entries">
+          {entries.map((e) => (
+            <li class:list={['entry', group(e.kind)]}>
+              <span class:list={['kind', e.kind]}>{labels[e.kind]}</span>
+              <span><Fragment set:html={e.html} />{e.scope && <> <span class="scope">{e.scope}</span></>}{e.pr && <> <a class="pr" href={prURL(e.pr)} aria-label={`Pull request ${e.pr}`}>#{e.pr}</a></>}</span>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
   </div>
-  <div class:list={['release-card', latest ? 'ink-card' : 'card']}>
-    {highlight && (
-      <p class="big-one"><span class="big-one-label">Big one</span><span>{highlight}</span></p>
-    )}
-    {summary && <p class="summary">{summary}</p>}
-    {entries.length > 0 && (
-      <ul class="entries">
-        {entries.map((e) => (
-          <li class:list={['entry', group(e.kind)]}>
-            <span class:list={['kind', e.kind]}>{labels[e.kind]}</span>
-            <span class="change">
-              <Fragment set:html={e.html} />
-              {e.scope && <> <span class:list={['tag', e.area]}>{e.scope}</span></>}
-            </span>
-            {e.pr && <a class="pr" href={prURL(e.pr)} aria-label={`Pull request ${e.pr}`}>#{e.pr}</a>}
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-</li>
+</div>
+
+<style>
+  .release { display: flex; flex-direction: column; gap: 14px; }
+  .version { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; font-size: 22px; }
+  .version a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -8px; font-weight: 800; text-decoration: none; }
+  .version a:hover { text-decoration: underline; }
+  .latest { padding: 2px 10px; font: 700 12px/1.5 var(--font); color: #16161a; background: #ffd43b; border-radius: 999px; }
+  @media (prefers-color-scheme: dark) { .latest { color: #f2cc4a; background: #16161a; } }
+  summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary svg { rotate: 90deg; }
+  .filtered { display: none; }
+  .entries { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .entries .entry { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 10px; align-items: baseline; margin: 0; font-size: 15px; line-height: 1.5; }
+  .kind { padding: 0 6px; font-size: 12px; font-weight: 700; text-align: center; border-radius: 999px; box-shadow: inset 0 0 0 1px currentColor; }
+  .kind.new { color: var(--me); background: var(--me-text); box-shadow: none; }
+  .scope { padding: 0 7px; font-size: 12px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, currentColor 14%, transparent); border-radius: 6px; }
+  .pr { font: 500 12.5px/1.6 var(--mono); opacity: 0.8; }
+</style>

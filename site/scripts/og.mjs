@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { groups, readGuide } from '../src/lib/guide-files.ts';
+import { readGuide } from '../src/lib/guide-files.ts';
 
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const url = (path) => new URL(path, import.meta.url).href;
@@ -11,7 +11,6 @@ const between = (text, start, end) => text.slice(text.indexOf(start) + start.len
 
 const unscope = (css) => css.replace(/:global\(([^)]*)\)/g, '$1');
 const stage = `<figure class="hero-shot"><img src="${url('../public/media/chat/hero-rest.webp')}"></figure>`;
-const windowStyle = `.shot-panel { margin: 0; padding: clamp(14px, 3vw, 28px); } .shot-frame { overflow: hidden; border-radius: 14px; }`;
 
 const media = (file) => url(`../../docs/media/${file}`);
 const shot = (file, size, [x, y, w, h]) => `<div class="sc-crop" style="aspect-ratio: ${w} / ${h}"><img src="${media(file)}" style="width: ${(size[0] / w) * 100}%; left: ${(-x / w) * 100}%; top: ${(-y / h) * 100}%"></div>`;
@@ -48,28 +47,26 @@ const scenes = {
   'share-a-capture-with-an-ai-assistant': `<div class="sc-chat"><div class="msg">${shot('editor.png', [3200, 2000], [1564, 934, 920, 560])}<p>The code is valid, so why is the total the same?</p></div><p class="ask">Reply…</p></div>`,
 };
 
-const page = ({ chip, chipColor, tone, headline, size, keys, scene, ground }) => `<!doctype html>
+const page = ({ chip, headline, size, keys, scene }) => `<!doctype html>
 <link rel="stylesheet" href="${url('../src/styles/global.css')}">
 <style>
   @font-face { font-family: "Gabarito"; font-weight: 800; src: url("${url('../public/fonts/gabarito-800-latin.woff2')}") format("woff2"); }
-  :root { --og-pink: #ff7ab6; --og-mint: #4fe3b5; --og-sky: #6fc3ff; --og-violet: #9b8cff; --og-orange: #ff9f43; }
+  :root { --og-pink: #ff7ab6; --og-mint: #4fe3b5; --og-sky: #6fc3ff; --og-violet: #9b8cff; --og-orange: #ff9f43; --paper: #fff; }
   @media (prefers-color-scheme: dark) {
     :root { --og-pink: #e58bb3; --og-mint: #62cdab; --og-sky: #80bbe6; --og-violet: #9c92e3; --og-orange: #e8a060; }
   }
-  ${windowStyle}
-  body { width: 1200px; height: 630px; min-height: 0; overflow: hidden; position: relative; background: var(--bg); }
+  body { width: 1200px; height: 630px; min-height: 0; overflow: hidden; position: relative; background: var(--ground); color: var(--on-ground); }
   .brand { position: absolute; left: 56px; top: 44px; }
   .brand img { width: 44px; height: 44px; }
   .brand { font-size: 30px; }
   .intro { position: absolute; left: 56px; top: 150px; width: 500px; display: grid; gap: 22px; justify-items: start; }
-  .intro .chip { font-size: 17px; padding: 4px 14px; }
-  ${ground ? 'body { background: var(--ground); color: var(--on-ground); } .lede { font-weight: 700; }' : ''}
+  .intro .chip { padding: 4px 16px; font: 700 18px/1.6 var(--font); color: #16161a; background: #fff; border-radius: 999px; }
   h1 { font-size: ${size}px; line-height: 1.02; letter-spacing: -0.03em; }
   h1 .keys { display: flex; margin-top: 0.14em; gap: 0.12em; }
-  h1 .key { font: inherit; font-size: 0.78em; font-weight: 800; min-width: 1.1em; padding: 0.02em 0.18em; border-radius: 0.18em; line-height: 1.2; box-shadow: 0 0 0 3px var(--line), 0 0.09em 0 var(--line); }
-  h1 .key:nth-child(1) { rotate: -4deg; } h1 .key:nth-child(2) { rotate: 2deg; } h1 .key:nth-child(3) { rotate: -1deg; }
-  .lede { margin: 0; font: 500 26px/1.35 var(--font); max-width: 17em; }
-  .shot-panel { position: absolute; left: 590px; top: 50%; width: 560px; translate: 0 -50%; }
+  h1 .key { display: inline-flex; justify-content: center; color: #16161a; background: #fff; font: inherit; font-size: 0.78em; font-weight: 800; min-width: 1.1em; padding: 0.02em 0.18em; border-radius: 0.18em; line-height: 1.2; box-shadow: 0 0 0 3px var(--line), 0 0.09em 0 var(--line); }
+  h1 .key:nth-child(1) { rotate: -4deg; background: #ffd43b; } h1 .key:nth-child(2) { rotate: 2deg; } h1 .key:nth-child(3) { rotate: -1deg; }
+  .lede { margin: 0; font: 700 26px/1.35 var(--font); max-width: 17em; }
+  .card { position: absolute; left: 590px; top: 50%; width: 560px; translate: 0 -50%; margin: 0; padding: 22px; overflow: hidden; background: var(--bg); color: var(--ink); border-radius: 28px; box-shadow: 0 24px 50px rgb(22 22 26 / 0.35); }
   .hero-shot { position: absolute; left: 580px; top: 50%; translate: 0 -50%; width: 564px; margin: 0; overflow: hidden; border-radius: 20px; box-shadow: 0 0 0 3px var(--line), 0 24px 50px rgb(22 22 26 / 0.35); }
   .hero-shot img { width: 100%; }
   .sc { aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; }
@@ -80,7 +77,7 @@ const page = ({ chip, chipColor, tone, headline, size, keys, scene, ground }) =>
   .sc-code p { margin: 0; white-space: nowrap; } .sc-code b { color: var(--accent); }
   .sc-keys { width: 90%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 14px; }
   .sc-keys p { margin: 0; display: grid; gap: 8px; justify-items: start; font: 800 20px/1.2 var(--font); color: var(--on-accent); }
-  .sc-keys kbd { font-size: 30px; background: var(--fill); color: var(--on-accent); border-color: #000; box-shadow: 3px 3px 0 #000; }
+  .sc-keys kbd { display: inline-flex; padding: 2px 12px; font: 800 30px/1.3 var(--font); background: var(--fill); color: var(--on-accent); border: 3px solid #000; border-radius: 10px; box-shadow: 3px 3px 0 #000; }
   .sc-langs { width: 88%; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
   .sc-langs span { padding: 8px 20px; font: 800 28px/1.2 var(--font); color: var(--on-accent); background: var(--fill); border: 3px solid var(--line); border-radius: 12px; box-shadow: 3px 3px 0 var(--line); }
   .sc-chart { width: 92%; filter: drop-shadow(4px 4px 0 var(--line)); }
@@ -106,11 +103,11 @@ const page = ({ chip, chipColor, tone, headline, size, keys, scene, ground }) =>
 </style>
 <div class="brand"><img src="${url('../public/icon-256.png')}"><span>Shot</span></div>
 <div class="intro">
-  <span class="chip" style="--chip: var(--${chipColor})">${chip}</span>
-  <h1>${headline}${keys ? '<span class="keys"><kbd class="key accent">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">4</kbd></span>' : ''}</h1>
+  <span class="chip">${chip}</span>
+  <h1>${headline}${keys ? '<span class="keys"><kbd class="key">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">4</kbd></span>' : ''}</h1>
   ${keys ? '<p class="lede">Free screenshots and screen recording for Mac.</p>' : ''}
 </div>
-${scene ? `<figure class="shot-panel panel ${tone}"><div class="shot-anchor"><div class="shot-frame"><div class="sc">${scene}</div></div></div></figure>` : stage}`;
+${scene ? `<figure class="card"><div class="sc">${scene}</div></figure>` : stage}`;
 
 const dir = mkdtempSync(join(tmpdir(), 'shot-og-'));
 const render = (html, out) => {
@@ -123,7 +120,7 @@ const render = (html, out) => {
   ], { stdio: 'ignore' });
 };
 
-render(page({ chip: 'Free and open source', chipColor: 'paper', headline: 'A better', size: 100, keys: true, ground: true }), '../public/og.png');
+render(page({ chip: 'Free and open source', headline: 'A better', size: 100, keys: true }), '../public/og.png');
 
 if (process.argv.includes('--home')) process.exit(0);
 rmSync(new URL('../public/og/', import.meta.url), { recursive: true, force: true });
@@ -131,15 +128,13 @@ mkdirSync(new URL('../public/og/', import.meta.url), { recursive: true });
 for (const { slug, title, group } of readGuide()) {
   const longest = Math.max(...title.split(' ').map((w) => w.length));
   const size = title.length > 40 ? 52 : title.length > 22 || longest > 12 ? 64 : 84;
-  const { color, tone } = groups.find((g) => g.name === group);
-  render(page({ chip: `User guide · ${group}`, chipColor: color, tone, headline: title, size, scene: scenes[slug] }), `../public/og/${slug}.png`);
+  render(page({ chip: `User guide · ${group}`, headline: title, size, scene: scenes[slug] }), `../public/og/${slug}.png`);
 }
 const pages = [
-  { slug: 'changelog', title: 'Changelog', group: 'Reference' },
-  { slug: 'privacy', title: 'Privacy', group: 'Help', scene: scenes.privacy },
-  { slug: 'screenshot-apps', title: 'Shot and other screenshot apps', group: 'Get started' },
+  { slug: 'changelog', title: 'What’s new' },
+  { slug: 'privacy', title: 'Privacy', scene: scenes.privacy },
+  { slug: 'screenshot-apps', title: 'Shot and other screenshot apps' },
 ];
-for (const { slug, title, group, scene } of pages) {
-  const { color, tone } = groups.find((g) => g.name === group);
-  render(page({ chip: 'Shot for Mac', chipColor: color, tone, headline: title, size: title.length > 22 ? 58 : 84, scene }), `../public/og/page-${slug}.png`);
+for (const { slug, title, scene } of pages) {
+  render(page({ chip: 'Shot for Mac', headline: title, size: title.length > 22 ? 58 : 84, scene }), `../public/og/page-${slug}.png`);
 }

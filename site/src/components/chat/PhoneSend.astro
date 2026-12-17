@@ -1,0 +1,16 @@
+---
+import SendToMac from './SendToMac.astro';
+---
+
+<div class="phone-send">
+  <p>On your phone? Send this page to your Mac.</p>
+  <SendToMac />
+</div>
+
+<style>
+  .phone-send { display: none; }
+  .phone-send p { margin-bottom: 14px; }
+  @media (pointer: coarse), (max-width: 620px) {
+    .phone-send { display: flex; flex-direction: column; }
+  }
+</style>
