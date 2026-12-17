@@ -221,13 +221,12 @@ public enum StickerArt {
                 ctx.setLineWidth(width)
                 ctx.stroke(path)
             case .label:
-                drawLabel(label ?? sticker.defaultLabel, room: ShotStickerArt.labelRoom(of: sticker), color: palette.mark, unit: unit, ctx: ctx)
+                drawLabel(label ?? sticker.defaultLabel, on: sticker, color: palette.mark, unit: unit, ctx: ctx)
             }
         }
     }
 
     private static let labelWanted: CGFloat = 13
-    private static let labelCenter = CGPoint(x: 24, y: 24)
 
     private static func fittedLabelSize(_ text: String, room: CGFloat, unit: CGFloat) -> CGFloat? {
         let wanted = labelWanted * unit
@@ -251,14 +250,15 @@ public enum StickerArt {
         guard let line = layout.lines.first else {
             return nil
         }
-        let center = CGPoint(x: rect.midX - side / 2 + labelCenter.x * unit, y: rect.midY - side / 2 + labelCenter.y * unit)
+        let spot = ShotStickerArt.labelCenter(of: shot)
+        let center = CGPoint(x: rect.midX - side / 2 + spot.x * unit, y: rect.midY - side / 2 + spot.y * unit)
         let box = CGRect(x: center.x - room * unit / 2, y: center.y - (line.ascent + line.descent) / 2, width: room * unit, height: layout.size.height)
         let palette = StickerPalette(fill: sticker.tint ?? accent)
         return StickerLabel(text: shown, fontSize: size, box: box, fill: palette.color(.main), ink: palette.mark)
     }
 
-    private static func drawLabel(_ text: String, room: CGFloat, color: RGBA, unit: CGFloat, ctx: CGContext) {
-        guard let fitted = fittedLabelSize(text, room: room, unit: unit) else {
+    private static func drawLabel(_ text: String, on sticker: ShotSticker, color: RGBA, unit: CGFloat, ctx: CGContext) {
+        guard let fitted = fittedLabelSize(text, room: ShotStickerArt.labelRoom(of: sticker), unit: unit) else {
             return
         }
         let layout = TextLayout(string: text, fontSize: fitted, color: color)
@@ -267,7 +267,8 @@ public enum StickerArt {
         }
         ctx.saveGState()
         ctx.scaleBy(x: 1 / unit, y: 1 / unit)
-        let center = CGPoint(x: labelCenter.x * unit, y: labelCenter.y * unit)
+        let spot = ShotStickerArt.labelCenter(of: sticker)
+        let center = CGPoint(x: spot.x * unit, y: spot.y * unit)
         ctx.draw(line, at: CGPoint(x: center.x - line.width / 2, y: center.y + (line.ascent - line.descent) / 2), outlined: false)
         ctx.restoreGState()
     }

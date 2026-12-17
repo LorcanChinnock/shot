@@ -21,6 +21,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private var pressedTextWasSelected = false
     private var textField: RunsTextField?
     private var stickerTextField: StickerTextField?
+    private var relabellingID: UUID?
     private var editingText: Annotation? {
         get { model.editingText }
         set { model.editingText = newValue }
@@ -109,6 +110,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
 
     private var displayDocument: EditorDocument {
         var doc = model.previewDocument
+        if let relabellingID, let index = doc.annotations.firstIndex(where: { $0.id == relabellingID }) {
+            doc.annotations[index] = doc.annotations[index].withoutStickerLabel
+        }
         for pending in [draft, editingPaper].compactMap({ $0 }) {
             doc.grow(toFit: pending, margin: model.canvasMargin)
         }
@@ -1348,6 +1352,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         )
         addSubview(field)
         stickerTextField = field
+        relabellingID = id
+        needsDisplay = true
         field.begin(in: window)
     }
 
@@ -1362,6 +1368,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private func endStickerText() {
         stickerTextField?.removeFromSuperview()
         stickerTextField = nil
+        relabellingID = nil
+        needsDisplay = true
         window?.makeFirstResponder(self)
     }
 

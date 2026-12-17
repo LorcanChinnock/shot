@@ -456,6 +456,15 @@ func onlyAnUnlockedShownLabelStickerTakesTypedText(_ source: Sticker.Source) thr
     #expect(StickerArt.label(of: Sticker(.shot(.star)), in: rect) == nil)
 }
 
+@Test func aLabelBeingTypedOverIsDrawnAsItsShapeAlone() throws {
+    let (doc, id) = try placedSticker(.shot(.new))
+    let placed = try #require(doc.annotations.first { $0.id == id })
+    let blank = try #require(placed.withoutStickerLabel.sticker)
+    #expect(blank.label == "")
+    let middle = try pixel(try #require(StickerArt.image(of: blank, side: 96)), 48, 48)
+    #expect(middle == (try pixel(try #require(StickerArt.image(of: blank, side: 96)), 24, 48)))
+}
+
 @Test func theLabelScalesWithTheSticker() throws {
     let small = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 48, height: 48)))
     let large = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: CGRect(x: 0, y: 0, width: 96, height: 96)))

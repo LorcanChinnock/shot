@@ -101,6 +101,29 @@ func everyShotStickerIsVectorArtThatStaysSharp(_ sticker: ShotSticker) throws {
     #expect(shareOfSoftEdges(try #require(Bitmap(large))) < shareOfSoftEdges(try #require(Bitmap(small))) / 2.5)
 }
 
+@Test(arguments: ShotStickerSet.labels.stickers)
+func theRoomForALabelStaysClearOfItsShape(_ sticker: ShotSticker) throws {
+    let parts = ShotStickerArt.parts(of: sticker)
+    let shapes = try parts.compactMap { part -> CGPath? in
+        guard case .shape = part else {
+            return nil
+        }
+        return try path(of: part)
+    }
+    let outlines = shapes.map { $0.copy(strokingWithWidth: StickerArt.outlineWidth, lineCap: .round, lineJoin: .round, miterLimit: 1) }
+    let body = try #require(shapes.first)
+    let center = ShotStickerArt.labelCenter(of: sticker)
+    let halfWidth = ShotStickerArt.labelRoom(of: sticker) / 2
+    let halfCapHeight: CGFloat = 4.5
+    for x in stride(from: center.x - halfWidth, through: center.x + halfWidth, by: 1) {
+        for y in [center.y - halfCapHeight, center.y, center.y + halfCapHeight] {
+            let point = CGPoint(x: x, y: y)
+            #expect(body.contains(point), "\(sticker.rawValue) at \(point)")
+            #expect(!outlines.contains { $0.contains(point) }, "\(sticker.rawValue) at \(point)")
+        }
+    }
+}
+
 @Test func aStickerFromANewerVersionOpensAsItsSavedPicture() throws {
     var doc = EditorDocument(base: solidImage(width: 400, height: 300))
     let added = doc.addSticker(Sticker(.shot(.star)), side: 100, centeredAt: CGPoint(x: 200, y: 150))
