@@ -31,7 +31,7 @@ struct ImagePicker: View {
             } else {
                 Text(recent == nil ? "Loading…" : "No screenshots in your save folder yet")
                     .font(Theme.caption)
-                    .foregroundStyle(Theme.faded(0.55))
+                    .foregroundStyle(ContrastAware(standard: Theme.tertiaryText, increased: Theme.ink))
                     .frame(width: Self.tile * 3 + 16, height: Self.tile * 0.7)
             }
             Button("Choose File…", action: chooseFiles)
@@ -40,6 +40,7 @@ struct ImagePicker: View {
         }
         .padding(14)
         .padding(.top, 6)
+        .solidOverCapture()
         .task {
             let folder = Preferences().saveFolder, excluding = excluding, limit = Self.limit
             recent = await Task.detached { Gallery.recentImages(Gallery.items(in: folder), excluding: excluding, limit: limit) }.value
