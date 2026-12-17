@@ -32,6 +32,7 @@ Drop a GIF file from Finder onto the video editor, or choose it with the image b
 
 - To reuse one, choose **Add from File…** in the sticker picker. It's kept under **Yours**, with a **GIF** badge, and placed like any sticker.
 - It only moves while the video plays.
+- Split, cut or trim it and it carries on from the frame it had reached.
 - The image editor shows a GIF's first frame, since a screenshot is a still picture.
 - A GIF over 20 MB shows its first frame only. A very long one is scaled down a little to save memory.
 

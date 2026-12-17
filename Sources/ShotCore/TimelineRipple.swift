@@ -97,6 +97,7 @@ extension AnnotationClip {
         }
         if let gap = gaps.first(where: { $0.lowerBound <= start && start < $0.upperBound }) {
             result.animation = result.animation.splitting(at: gap.upperBound - start).after
+            result.playedBeforeStart += min(gap.upperBound, end) - start
         }
         return result
     }
