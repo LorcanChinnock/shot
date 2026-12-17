@@ -1,80 +1,55 @@
 ---
 ---
 
-<div class="guide-search" role="search" hidden>
+<form class="composer ask" role="search" hidden>
+  <div class="about"><label for="ask">Ask the guide</label><a href="#main">Back to top</a></div>
   <div class="field">
-    <svg class="glass" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-    <input type="search" placeholder="Search the guide" aria-label="Search the guide" aria-keyshortcuts="/" aria-controls="guide-results" autocomplete="off" spellcheck="false" />
-    <kbd class="hint" aria-hidden="true">/</kbd>
+    <input id="ask" type="search" placeholder="How do I blur something?" aria-keyshortcuts="/" aria-controls="guide-results" autocomplete="off" spellcheck="false" />
+    <button type="submit">Go</button>
   </div>
-  <div class="panel-results" hidden>
+  <div class="results-panel" hidden>
     <p class="status" aria-live="polite"></p>
-    <ol class="results" id="guide-results" aria-label="Search results"></ol>
+    <ul class="chips" id="guide-results" aria-label="Search results"></ul>
   </div>
-</div>
+</form>
 
 <style>
-  .guide-search { position: relative; flex: 0 1 380px; min-width: 0; }
-  .guide-search[hidden] { display: block; visibility: hidden; }
-  :global(.site-header .bar:has(.guide-search)) { flex-wrap: wrap; }
-  @media (max-width: 720px) {
-    .guide-search { order: 3; flex: 1 1 100%; }
+  .ask { flex-direction: column; align-items: stretch; gap: 6px; }
+  .ask[hidden] { display: flex; visibility: hidden; }
+  .about { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .about a { display: none; }
+  @media (max-width: 860px) {
+    .about a { display: inline-block; margin-block: -12px; padding: 12px 0 12px 16px; }
   }
-  .field { position: relative; display: flex; align-items: center; }
-  .glass { position: absolute; left: 12px; color: var(--tertiary); pointer-events: none; }
-  input {
-    width: 100%; min-height: 40px; padding: 8px 40px 8px 34px;
-    font: 400 15px/1.3 var(--font); color: var(--ink);
-    background: var(--surface);
-    border: 0; border-radius: 12px;
-    box-shadow: 0 0 0 1.5px var(--edge);
-    -webkit-appearance: none; appearance: none;
-  }
-  input::placeholder { color: var(--tertiary); opacity: 1; }
-  input:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; }
-  .hint {
-    position: absolute; right: 10px; min-width: 1.7em; padding: 1px 7px;
-    font: 800 12px/1.4 var(--font); text-align: center; color: var(--ink);
-    background: var(--paper); border-radius: 6px;
-    box-shadow: 0 0 0 1.5px var(--line), 0 2px 0 var(--line);
-    pointer-events: none;
-  }
-  input:focus ~ .hint, input:not(:placeholder-shown) ~ .hint { display: none; }
-  @media (hover: none) { .hint { display: none; } }
-
-  .panel-results {
-    position: absolute; z-index: 20; left: 0; top: calc(100% + 8px);
-    width: max(100%, min(440px, calc(100vw - 32px))); max-height: min(70vh, 560px); overflow-y: auto;
-    padding: 8px; background: var(--surface); border-radius: 16px;
-    box-shadow: 0 0 0 1px var(--edge), var(--float-shadow);
-  }
-  .panel-results[hidden] { display: none; }
-  .status { margin: 6px 8px; font-size: 14px; color: var(--muted); }
+  .field { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 18px; border: 1.5px solid var(--edge); border-radius: 999px; }
+  .field:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+  input { flex: 1; min-width: 0; min-height: 44px; padding: 0; font: 400 16px/1.3 var(--font); color: var(--ink); background: transparent; border: 0; outline: 0; }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  button { flex: none; min-width: 64px; min-height: 44px; padding: 8px 20px; font: 700 16px/1.2 var(--font); color: #16161a; background: var(--send); border: 2px solid #16161a; border-radius: 999px; box-shadow: 0 3px 0 #16161a; cursor: pointer; }
+  button:active { transform: translateY(3px); box-shadow: none; }
+  .results-panel { order: -1; max-height: min(50svh, 360px); overflow-y: auto; padding: 2px 0 6px; }
+  .results-panel[hidden] { display: none; }
+  .status { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
   .status:empty { display: none; }
-  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .results :global(li) { margin: 0; }
-  .results :global(a) { display: block; padding: 8px 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 1.35; }
-  .results :global(a:hover), .results :global(a:focus-visible) { background: var(--hover); }
-  .results :global(a:focus-visible) { outline-offset: -2.5px; }
-  .results :global(.page) { display: block; font-size: 12.5px; font-weight: 700; color: var(--tertiary); }
-  .results :global(.title) { display: block; font-weight: 800; }
-  .results :global(.excerpt) { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
-  .results :global(mark) { background: var(--accent); color: var(--on-accent); border-radius: 3px; padding-inline: 1px; }
+  .chips { margin: 0; padding: 0; list-style: none; }
+  .chips :global(li) { margin: 0; }
+  .chips :global(a) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 44px; padding: 6px 16px; font-size: 15px; font-weight: 600; line-height: 1.3; text-decoration: none; border: 1.5px solid var(--edge); border-radius: 22px; }
+  .chips :global(a:hover) { border-color: var(--ink); }
+  .chips :global(.page) { font-size: 12.5px; font-weight: 500; color: var(--muted); }
 </style>
 
 <script>
-  interface SubResult { title: string; url: string; excerpt: string; locations: number[] }
+  interface SubResult { title: string; url: string; locations: number[] }
   interface Result { url: string; meta: { title: string }; sub_results: SubResult[] }
   interface Pagefind {
-    options(options: Record<string, unknown>): Promise<void>;
     debouncedSearch(query: string): Promise<{ results: { data(): Promise<Result> }[] } | null>;
   }
 
-  const box = document.querySelector<HTMLElement>('.guide-search');
+  const box = document.querySelector<HTMLFormElement>('.ask');
   const input = box?.querySelector('input');
-  const panel = box?.querySelector<HTMLElement>('.panel-results');
+  const panel = box?.querySelector<HTMLElement>('.results-panel');
   const status = box?.querySelector<HTMLElement>('.status');
-  const list = box?.querySelector<HTMLOListElement>('.results');
+  const list = box?.querySelector<HTMLUListElement>('.chips');
 
   if (box && input && panel && status && list) {
     box.hidden = false;
@@ -82,30 +57,27 @@
     let pagefind: Promise<Pagefind> | undefined;
     const load = () => {
       const url = '/pagefind/pagefind.js';
-      pagefind ??= import(/* @vite-ignore */ url).then(async (module: Pagefind) => {
-        await module.options({ excerptLength: 14 });
-        return module;
-      });
+      pagefind ??= import(/* @vite-ignore */ url);
       return pagefind;
     };
 
-    const item = (page: string, sub: SubResult) => {
+    const item = (title: string, url: string, page?: string) => {
       const a = document.createElement('a');
-      a.href = sub.url;
-      const span = (name: string, text: string) => {
-        const s = document.createElement('span');
-        s.className = name;
-        s.textContent = text;
-        return s;
-      };
-      if (sub.title !== page) a.append(span('page', page));
-      const excerpt = span('excerpt', '');
-      excerpt.innerHTML = sub.excerpt;
-      a.append(span('title', sub.title), excerpt);
+      a.href = url;
+      a.textContent = title;
+      if (page && page !== title) {
+        const from = document.createElement('span');
+        from.className = 'page';
+        from.textContent = page;
+        a.append(from);
+      }
       const li = document.createElement('li');
       li.append(a);
       return li;
     };
+
+    const filler = new Set('a an and are can do does for how i in is it me my of on or something the to what where with you'.split(' '));
+    const keywords = (query: string) => query.split(/\s+/).filter((word) => !filler.has(word.toLowerCase().replace(/[^a-z0-9]/g, ''))).join(' ') || query;
 
     const popular = [
       ['Take a screenshot', '/docs/take-a-screenshot/'],
@@ -113,18 +85,7 @@
       ['Record your screen', '/docs/record-your-screen/'],
       ['Keyboard shortcuts', '/docs/keyboard-shortcuts/'],
     ];
-    const suggestions = () =>
-      popular.map(([title, url]) => {
-        const a = document.createElement('a');
-        a.href = url;
-        const span = document.createElement('span');
-        span.className = 'title';
-        span.textContent = title;
-        a.append(span);
-        const li = document.createElement('li');
-        li.append(a);
-        return li;
-      });
+    const suggestions = () => popular.map(([title, url]) => item(title, url));
 
     const search = async () => {
       const query = input.value.trim();
@@ -137,7 +98,7 @@
       panel.hidden = false;
       let found;
       try {
-        found = await (await load()).debouncedSearch(query);
+        found = await (await load()).debouncedSearch(keywords(query));
       } catch {
         status.textContent = 'Search isn’t available right now. Try one of these, or browse the guide’s pages.';
         list.replaceChildren(...suggestions());
@@ -145,14 +106,12 @@
         return;
       }
       if (!found) return;
-      const pages = await Promise.all(found.results.slice(0, 6).map((r) => r.data()));
+      const pages = await Promise.all(found.results.slice(0, 5).map((r) => r.data()));
       if (input.value.trim() !== query) return;
-      const items = pages.flatMap((page) =>
-        [...page.sub_results]
-          .sort((a, b) => b.locations.length - a.locations.length)
-          .slice(0, 2)
-          .map((sub) => item(page.meta.title, sub)),
-      );
+      const items = pages.map((page) => {
+        const [best] = [...page.sub_results].sort((a, b) => b.locations.length - a.locations.length);
+        return item(best.title, best.url, page.meta.title);
+      });
       list.replaceChildren(...(items.length ? items : suggestions()));
       status.textContent = items.length ? '' : `Nothing in the guide matches “${query}”. Try other words, such as blur or record, or one of these pages.`;
     };
@@ -172,25 +131,11 @@
           input.value = '';
           search();
         }
-      } else if (event.key === 'Enter') {
-        list.querySelector('a')?.click();
-      } else if (event.key === 'ArrowDown' && list.firstChild) {
-        event.preventDefault();
-        panel.hidden = false;
-        list.querySelector('a')?.focus();
       }
     });
-
-    list.addEventListener('keydown', (event) => {
-      const links = [...list.querySelectorAll('a')];
-      const at = links.indexOf(document.activeElement as HTMLAnchorElement);
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const next = at + (event.key === 'ArrowDown' ? 1 : -1);
-        (next < 0 ? input : links[Math.min(next, links.length - 1)]).focus();
-      } else if (event.key === 'Escape') {
-        input.focus();
-      }
+    box.addEventListener('submit', (event) => {
+      event.preventDefault();
+      list.querySelector('a')?.click();
     });
 
     document.addEventListener('keydown', (event) => {

@@ -1,36 +1,28 @@
 ---
 import Base from '../layouts/Base.astro';
+import Them from '../components/chat/Them.astro';
+import Me from '../components/chat/Me.astro';
+import InstallBar from '../components/chat/InstallBar.astro';
+import '../styles/chat.css';
 ---
 
-<Base title="Not found" noindex>
-  <div class="wrap notfound">
-    <section class="notfound-panel">
-      <div class="notfound-text">
-        <p class="notfound-code">404</p>
-        <h1>Nothing here to capture.</h1>
-        <p class="notfound-why">That page moved, or never existed.</p>
+<Base title="Not found" noindex chat>
+  <div class="thread">
+    <Them who="S" colour="#bfe3f5"><p class="said">Can you open this page for me?</p></Them>
+    <Me>
+      <h1 class="said">Nothing to capture here.</h1>
+      <p>That page doesn’t exist. The link may be old, or mistyped.</p>
+      <div class="chips">
+        <a class="ask-chip" href="/">Back home</a>
+        <a class="ask-chip" href="/docs/get-started/">Open the guide</a>
+        <a class="ask-chip" href="/changelog/">What’s new</a>
       </div>
-      <a class="button small notfound-home" href="/">Back home</a>
-    </section>
-    <p class="notfound-help">The <a href="/docs/get-started/">user guide</a> covers every feature, and <a href="/changelog/">What's new</a> lists every release.</p>
+    </Me>
+    <p class="failed">! Not delivered</p>
   </div>
+  <InstallBar slot="composer" />
 </Base>
 
 <style>
-  .notfound { display: grid; gap: 20px; max-width: 900px; padding-block: clamp(48px, 10vw, 120px); }
-  .notfound-panel {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 24px;
-    padding: clamp(20px, 4vw, 32px) clamp(20px, 4vw, 36px);
-    color: var(--on-accent); background: var(--accent);
-    border-radius: var(--radius-card);
-    box-shadow: var(--ink-ring), 0 5px 0 var(--line);
-  }
-  .notfound-text { display: grid; gap: 6px; min-width: 0; }
-  .notfound-text > * { margin: 0; }
-  .notfound-code { font-size: 13px; font-weight: 800; color: #3a3010; }
-  .notfound-why { font-size: 17px; color: #3a3010; }
-  .notfound-home { flex: none; color: #16161a; background: #fff; }
-  .notfound-home:focus-visible { outline-color: #16161a; }
-  .notfound-help { margin: 0; color: var(--muted); }
-  .notfound-help a { font-weight: 600; color: var(--ink); }
+  .failed { align-self: flex-end; margin: 0; font-size: 14px; font-weight: 700; color: var(--red-text); }
 </style>

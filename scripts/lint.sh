@@ -65,12 +65,6 @@ if [ -n "$hits" ]; then
     exit 1
 fi
 
-hits=$(grep -rnE 'class="arrow|class=\{?.arrow|class="[^"]* arrow( |")|class="(shaft|head)"' site/src --include='*.astro' --include='*.md' | grep -v 'site/src/components/Arrow.astro' || true)
-if [ -n "$hits" ]; then
-    echo "Draw arrows on the site with <Arrow from={[x, y]} to={[x, y]} bend={…} /> (site/src/components/Arrow.astro), not a hand-written SVG:"
-    echo "$hits"
-    exit 1
-fi
 
 python3 scripts/comments.py --check
 

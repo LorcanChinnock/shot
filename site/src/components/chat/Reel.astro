@@ -1,14 +1,17 @@
 ---
 import footage from '../../data/footage.json';
+import { art } from '../../scripts/confetti';
 
 interface Props {
   name: keyof typeof footage;
   label: string;
 }
 const { name, label } = Astro.props;
+const reactions = { record: 1, trim: 0, find: 4, scroll: 5 };
 ---
 
 <div class="reel" data-name={name}>
+  <span class="reaction" aria-hidden="true" hidden><svg width="26" height="26" viewBox="-4 -4 72 72" set:html={art[reactions[name]]} /></span>
   <video muted loop playsinline preload="none" width="1600" height="1000" aria-label={label}></video>
   <noscript><img src={`/media/chat/${name}.webp`} alt={label} width="1600" height="1000" loading="lazy" /></noscript>
   <div class="steps">
@@ -20,6 +23,12 @@ const { name, label } = Astro.props;
 
 <style>
   .reel { display: flex; flex-direction: column; gap: 8px; }
+  .reaction { position: absolute; top: -16px; left: -14px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; background: var(--them); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg), 0 8px 16px -6px rgb(22 22 26 / 0.45); }
+  :global(.bubble:has(.reel)) { position: relative; }
+  @media (prefers-reduced-motion: no-preference) {
+    .reaction { animation: react 600ms var(--spring) both; }
+  }
+  @keyframes react { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } }
   video, img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: contain; background: rgb(127 127 127 / 0.18); border-radius: 14px; }
   video { cursor: pointer; }
   .steps { display: flex; align-items: stretch; gap: 8px; }

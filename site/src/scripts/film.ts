@@ -97,6 +97,10 @@ function failed() {
 
 function reply() {
   const mine = ++run;
+  const receipt = document.createElement('p');
+  receipt.className = 'read';
+  receipt.textContent = 'Read';
+  slot.append(receipt);
   const message = document.createElement('div');
   message.className = 'msg them arrive';
   message.innerHTML = '<span class="who" aria-hidden="true">S</span><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';

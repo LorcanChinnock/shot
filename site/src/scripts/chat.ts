@@ -1,6 +1,9 @@
+import { burst } from './confetti';
+
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const typingMs = still ? 0 : 600;
 const streamDelayMs = 900;
+const replyDelayMs = 900;
 const typing = '<span class="typing"><i></i><i></i><i></i></span>';
 
 if (!still) {
@@ -79,3 +82,23 @@ if (example && !still) {
     }, streamDelayMs);
   }, { threshold: 1, rootMargin: '0px 0px -90px' }).observe(example);
 }
+
+const copyReply = document.querySelector<HTMLElement>('.copy-reply');
+let thanked = false;
+
+document.addEventListener('shot:copied', (event) => {
+  if (thanked) return;
+  thanked = true;
+  if (!still) {
+    const bounds = (event.target as Element).querySelector('button')!.getBoundingClientRect();
+    burst(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, 10, 120);
+  }
+  if (!copyReply) return;
+  const message = document.createElement('div');
+  message.className = 'msg them arrive';
+  message.innerHTML = `<span class="who" style="--who: #f9c6ce" aria-hidden="true">P</span><div class="bubble">${typing}</div>`;
+  copyReply.append(message);
+  setTimeout(() => {
+    message.querySelector('.bubble')!.textContent = 'Copied! See you at ⇧⌘4.';
+  }, still ? 0 : replyDelayMs);
+});

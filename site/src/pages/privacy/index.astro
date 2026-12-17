@@ -1,23 +1,36 @@
 ---
-import Prose from '../../layouts/Prose.astro';
+import Base from '../../layouts/Base.astro';
+import Them from '../../components/chat/Them.astro';
+import Me from '../../components/chat/Me.astro';
+import InstallBar from '../../components/chat/InstallBar.astro';
+import '../../styles/chat.css';
+
+const repo = 'https://github.com/LorcanChinnock/shot';
+const asker = { who: 'J', colour: '#ffd43b' };
 ---
 
-<Prose title="Privacy" description="What Shot and this website collect, which is nothing." image="/og/page-privacy.png" imageAlt="Shot's privacy: no account, no cloud and no analytics. Shot goes online only to check for updates.">
-  <header class="longform-head">
-    <p class="longform-meta">Last updated 26 October 2026</p>
-    <h1><span class="hl">Privacy</span></h1>
-    <p class="lede">Shot doesn't collect anything about you. Your screenshots and recordings never leave your Mac unless you send them somewhere yourself.</p>
-  </header>
+<Base title="Privacy" description="What Shot and this website collect, which is nothing." image="/og/page-privacy.png" imageAlt="Shot's privacy: no account, no cloud and no analytics. Shot goes online only to check for updates." chat>
+  <div class="thread">
+    <Them {...asker}><h1 class="said">What do you collect about me?</h1></Them>
+    <Me>
+      <p class="said big">Nothing.</p>
+      <p>Shot doesn’t collect anything about you. Your screenshots and recordings never leave your Mac unless you send them somewhere yourself.</p>
+    </Me>
 
-  <h2>Your captures</h2>
-  <p>They stay in <code>~/Pictures/Shot</code> unless you pick another folder.</p>
+    <Them {...asker}><h2 class="said">Where do my captures go?</h2></Them>
+    <Me><p>They stay in <code>~/Pictures/Shot</code> unless you pick another folder.</p></Me>
 
-  <h2>Update checks</h2>
-  <p>The one time Shot goes online is to check GitHub for updates. It asks before it does that, and you can turn it off in Settings.</p>
+    <Them {...asker}><h2 class="said">Does it ever go online?</h2></Them>
+    <Me><p>The one time Shot goes online is to check GitHub for updates. It asks before it does that, and you can turn it off in Settings.</p></Me>
 
-  <h2>This website</h2>
-  <p>This website has no cookies or analytics. Cloudflare hosts it and GitHub hosts the downloads, so <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's</a> privacy policies cover those requests.</p>
+    <Them {...asker}><h2 class="said">And this website?</h2></Them>
+    <Me><p>This website has no cookies or analytics. Cloudflare hosts it and GitHub hosts the downloads, so <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s</a> privacy policies cover those requests.</p></Me>
 
-  <h2>Questions</h2>
-  <p>Questions go in <a href="https://github.com/LorcanChinnock/shot/issues">GitHub issues</a>. For anything private, such as a security problem, use <a href="https://github.com/LorcanChinnock/shot/security/advisories/new">GitHub's private reporting</a>. See the <a href="https://github.com/LorcanChinnock/shot/blob/main/SECURITY.md">security policy</a>.</p>
-</Prose>
+    <Them {...asker}><h2 class="said">I have another question.</h2></Them>
+    <Me>
+      <p>Questions go in <a href={`${repo}/issues`}>GitHub issues</a>. For anything private, such as a security problem, use <a href={`${repo}/security/advisories/new`}>GitHub’s private reporting</a>. See the <a href={`${repo}/blob/main/SECURITY.md`}>security policy</a>.</p>
+      <p class="fine">Last updated 26 October 2026</p>
+    </Me>
+  </div>
+  <InstallBar slot="composer" />
+</Base>

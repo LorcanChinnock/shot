@@ -16,8 +16,8 @@ const parts = command.split(/(?<=\/)|(?=\.)/);
 
 <style>
   .install-command { min-width: 0; max-width: 100%; text-align: left; }
-  .field { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 18px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 26px; }
-  code { flex: 1; min-width: 0; padding: 0 2px; font: 500 14.5px/1.45 var(--mono); border-radius: 6px; }
+  .field { --focus: var(--command-text); display: flex; align-items: center; gap: 8px; padding: 7px 7px 9px 18px; color: var(--command-text); background: var(--command-bg); border-radius: 26px; }
+  code { flex: 1; min-width: 0; padding: 0 2px; font: 600 14.5px/1.45 var(--mono); border-radius: 6px; }
   button {
     flex: none; min-width: 88px; min-height: 44px; padding: 8px 18px;
     font: 700 16px/1.2 var(--font); color: #16161a; background: #ffd43b;
@@ -55,6 +55,7 @@ const parts = command.split(/(?<=\/)|(?=\.)/);
         await navigator.clipboard.writeText(button.dataset.copy!);
         void box.offsetWidth;
         box.classList.add('copied');
+        box.dispatchEvent(new CustomEvent('shot:copied', { bubbles: true }));
         button.textContent = 'Copied ✓';
         status.textContent = 'Copied. Now paste it into Terminal and press Return.';
         reset = setTimeout(() => {

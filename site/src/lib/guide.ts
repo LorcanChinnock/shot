@@ -95,14 +95,14 @@ function rehypeFigures() {
   return (tree: any) => {
     tree.children = tree.children.map((node: any) =>
       node.type === 'raw' && /^\s*<img\s[^>]*>\s*$/.test(node.value)
-        ? { type: 'element', tagName: 'figure', properties: { className: ['shot', 'panel'] }, children: [{ ...node, value: node.value.trim() }] }
+        ? { type: 'element', tagName: 'figure', properties: { className: ['shot'] }, children: [{ ...node, value: node.value.trim() }] }
         : node,
     );
     visit(tree, 'element', (node: any, index, parent: any) => {
       if (!parent || index === undefined || parent.type !== 'root') return;
       const image = isImage(node) ? node : node.tagName === 'p' && node.children.filter((c: any) => !isBlank(c)).length === 1 ? node.children.find(isImage) : undefined;
       if (!image) return;
-      parent.children[index] = { type: 'element', tagName: 'figure', properties: { className: ['shot', 'panel'] }, children: [image] };
+      parent.children[index] = { type: 'element', tagName: 'figure', properties: { className: ['shot'] }, children: [image] };
       return SKIP;
     });
   };
@@ -124,7 +124,7 @@ function rehypeCodeCopy() {
       const button = {
         type: 'element',
         tagName: 'button',
-        properties: { type: 'button', className: ['copy-code', 'button', 'small', 'white'], hidden: true, dataPagefindIgnore: '' },
+        properties: { type: 'button', className: ['copy-code'], hidden: true, dataPagefindIgnore: '' },
         children: [{ type: 'text', value: 'Copy' }],
       };
       parent.children[index!] = { type: 'element', tagName: 'div', properties: { className: ['code'] }, children: [node, button] };
@@ -132,21 +132,8 @@ function rehypeCodeCopy() {
     });
 }
 
-const revealTags = new Set(['figure', 'ol']);
-const revealClasses = ['callout', 'table', 'code'];
-
-function rehypeReveal() {
-  return (tree: any) => {
-    for (const node of tree.children) {
-      if (node.type !== 'element') continue;
-      const className: string[] = node.properties.className ?? [];
-      if (revealTags.has(node.tagName) || revealClasses.some((name) => className.includes(name))) node.properties.className = [...className, 'reveal'];
-    }
-  };
-}
-
 const processor = await createMarkdownProcessor({
-  rehypePlugins: [rehypeRepoLinks, rehypeCallouts, rehypeFigures, rehypeTables, rehypeCodeCopy, rehypeReveal],
+  rehypePlugins: [rehypeRepoLinks, rehypeCallouts, rehypeFigures, rehypeTables, rehypeCodeCopy],
   shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
 });
 

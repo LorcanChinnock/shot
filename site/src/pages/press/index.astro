@@ -1,52 +1,81 @@
 ---
-import Prose from '../../layouts/Prose.astro';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Them from '../../components/chat/Them.astro';
+import Me from '../../components/chat/Me.astro';
+import InstallBar from '../../components/chat/InstallBar.astro';
+import { install } from '../../lib/install';
 import { latestRelease } from '../../lib/release';
+import editor from '../../../../docs/media/editor.png';
+import videoEditor from '../../../../docs/media/video-editor.png';
+import gallery from '../../../../docs/media/gallery.png';
+import '../../styles/chat.css';
 
 const release = await latestRelease();
-const media = 'https://github.com/LorcanChinnock/shot/raw/main/docs/media';
-const shots: [string, string][] = [
-  ['hero.gif', 'Taking a screenshot with ⇧⌘4, marking it up and pasting it'],
-  ['capture.gif', 'The capture bar, picking an area and the Quick Access card'],
-  ['editor.png', 'The editor with a blurred email address, a highlight and a sticky note'],
-  ['recording.gif', 'Recording an area of the screen'],
-  ['video-editor.png', 'Trimming a recording and exporting a GIF'],
-  ['gallery.png', 'The gallery of past captures'],
+const repo = 'https://github.com/LorcanChinnock/shot';
+const media = `${repo}/raw/main/docs/media`;
+const asker = { who: 'M', colour: '#d8e8d0' };
+const files = [
+  { file: 'hero.gif', label: 'Taking a screenshot with ⇧⌘4, marking it up and pasting it', small: '/media/chat/hero-rest.webp' },
+  { file: 'capture.gif', label: 'The capture bar, picking an area and the Quick Access card', small: '/media/capture.webp' },
+  { file: 'editor.png', label: 'The editor with a blurred email address, a highlight and a sticky note', image: editor },
+  { file: 'recording.gif', label: 'Recording an area of the screen', small: '/media/recording.webp' },
+  { file: 'video-editor.png', label: 'Trimming a recording and exporting a GIF', image: videoEditor },
+  { file: 'gallery.png', label: 'The gallery of past captures', image: gallery },
 ];
 ---
 
-<Prose title="Press kit" description="A short description of Shot, the facts, its icon and screenshots, free to use when you write about it.">
-  <header class="longform-head">
-    <p class="longform-meta">For writers and creators</p>
-    <h1>Shot press <span class="hl">kit</span></h1>
-    <p class="lede">Writing about Shot, or putting it in a video? Use anything on this page. You don't need to ask first.</p>
-  </header>
+<Base title="Press kit" description="A short description of Shot, the facts, its icon and screenshots, free to use when you write about it." chat>
+  <div class="thread">
+    <Them {...asker}><h1 class="said">I’m writing about Shot. Can I use your stuff?</h1></Them>
+    <Me><p>Yes. Use anything here, in writing or in a video. You don’t need to ask first.</p></Me>
 
-  <h2>In one line</h2>
-  <p>Shot is a free, open-source Mac menu bar app for screenshots, annotation, screen recording and GIFs, with no account, no cloud and no analytics.</p>
+    <Them {...asker}><h2 class="said">Describe it in one line?</h2></Them>
+    <Me><p>Shot is a free, open-source Mac menu bar app for screenshots, annotation, screen recording and GIFs, with no account, no cloud and no analytics.</p></Me>
 
-  <h2>In a paragraph</h2>
-  <p>Press <kbd>⇧⌘4</kbd> and Shot copies and saves the screenshot the moment you let go, then shows a card in the corner. From there you can add arrows, text, highlights and blur, drag the capture into another app, or just paste it. Shot also captures long scrolling pages, records the screen with your microphone and a camera bubble, trims recordings and exports them as MP4 or GIF, and keeps a searchable gallery of every capture. It's made by one developer, Lorcan, and is free software under the GPL-3.0 license.</p>
+    <Them {...asker}><h2 class="said">And in a paragraph?</h2></Them>
+    <Me><p>Press <kbd>⇧⌘4</kbd> and Shot copies and saves the screenshot the moment you let go, then shows a card in the corner. From there you can add arrows, text, highlights and blur, drag the capture into another app, or just paste it. Shot also captures long scrolling pages, records the screen with your microphone and a camera bubble, trims recordings and exports them as MP4 or GIF, and keeps a searchable gallery of every capture. It’s made by one developer, Lorcan, and is free software under the GPL-3.0 license.</p></Me>
 
-  <h2>Facts</h2>
-  <ul>
-    <li><strong>Price:</strong> free, with no ads and no paid tier.</li>
-    <li><strong>Platform:</strong> macOS 15 or later, on Apple silicon or Intel.</li>
-    <li><strong>Latest version:</strong> {release.version}, in beta.</li>
-    <li><strong>Privacy:</strong> no account, no cloud and no analytics. Shot goes online only to check for updates, after it asks.</li>
-    <li><strong>Source code:</strong> <a href="https://github.com/LorcanChinnock/shot">github.com/LorcanChinnock/shot</a></li>
-    <li><strong>Install:</strong> <code>curl -fsSL https://shot.lorcanwashere.com/install.sh | bash</code>, or see <a href="/#install">Install</a>.</li>
-  </ul>
+    <Them {...asker}><h2 class="said">Just the facts?</h2></Them>
+    <Me wide>
+      <ul>
+        <li><strong>Price:</strong> free, with no ads and no paid tier.</li>
+        <li><strong>Platform:</strong> macOS 15 or later, on Apple silicon or Intel.</li>
+        <li><strong>Latest version:</strong> {release.version}, in beta.</li>
+        <li><strong>Privacy:</strong> no account, no cloud and no analytics. Shot goes online only to check for updates, after it asks.</li>
+        <li><strong>Source code:</strong> <a href={repo}>github.com/LorcanChinnock/shot</a></li>
+        <li><strong>Install:</strong> <code>{install}</code>, or see <a href="/#install">Install</a>.</li>
+      </ul>
+    </Me>
 
-  <h2>Icon</h2>
-  <p><a href="https://github.com/LorcanChinnock/shot/raw/main/docs/icon.png">Download the icon (PNG)</a>. Please don't change its colours or shape.</p>
+    <Them {...asker}><h2 class="said">Pictures?</h2></Them>
+    <Me wide>
+      <p>Every picture shows a made-up support app, so there’s nothing private in them.</p>
+      <a class="file" href={`${repo}/raw/main/docs/icon.png`}><img class="icon" src="/icon-256.png" alt="" width="96" height="96" loading="lazy" /><span>Download the icon (PNG). Please don’t change its colours or shape.</span></a>
+      {files.map(({ file, label, small, image }) => (
+        <a class="file" href={`${media}/${file}`}>
+          {image ? <Image src={image} alt="" width={320} loading="lazy" /> : <img src={small} alt="" width="160" height="100" loading="lazy" />}
+          <span>{label} ({file.endsWith('.gif') ? 'GIF' : 'PNG'})</span>
+        </a>
+      ))}
+      <p>More are in the <a href={`${repo}/tree/main/docs/media`}>media folder on GitHub</a>.</p>
+    </Me>
 
-  <h2>Screenshots and recordings</h2>
-  <p>Every picture shows a made-up support app, so there's nothing private in them.</p>
-  <ul>
-    {shots.map(([file, label]) => <li><a href={`${media}/${file}`}>{label}</a> ({file.endsWith('.gif') ? 'GIF' : 'PNG'})</li>)}
-  </ul>
-  <p>More are in the <a href="https://github.com/LorcanChinnock/shot/tree/main/docs/media">media folder on GitHub</a>.</p>
+    <Them {...asker}><h2 class="said">Something missing?</h2></Them>
+    <Me><p>Questions, or need something that isn’t here? Open a <a href={`${repo}/issues`}>GitHub issue</a>.</p></Me>
+  </div>
+  <InstallBar slot="composer" />
+</Base>
 
-  <h2>Contact</h2>
-  <p>Questions, or need something that isn't here? Open a <a href="https://github.com/LorcanChinnock/shot/issues">GitHub issue</a>.</p>
-</Prose>
+<style>
+  .file { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; text-decoration: none; border: 1px solid color-mix(in srgb, var(--me-text) 28%, transparent); border-radius: 14px; }
+  .file:hover { border-color: var(--me-text); }
+  .file :global(img) { flex: none; width: 160px; height: 100px; object-fit: cover; border-radius: 8px; }
+  .file .icon { width: 160px; object-fit: contain; }
+  @media (max-width: 620px) {
+    .file { flex-direction: column; align-items: flex-start; padding-right: 8px; }
+    .file :global(img), .file .icon { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+  }
+  .file span { min-width: 0; }
+  :global(.me .bubble) .file { font-weight: 600; }
+</style>

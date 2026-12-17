@@ -1,7 +1,9 @@
 ---
+import Base from '../../layouts/Base.astro';
 import GuideSearch from '../../components/GuideSearch.astro';
-import Prose from '../../layouts/Prose.astro';
 import { groups, pages } from '../../lib/guide';
+import '../../styles/chat.css';
+import '../../styles/guide.css';
 
 export function getStaticPaths() {
   return pages.map((page, i) => ({
@@ -10,164 +12,64 @@ export function getStaticPaths() {
   }));
 }
 const { page, previous, next } = Astro.props;
-const group = groups.find((g) => g.name === page.group)!;
-const panel = group.tone === 'sky' ? 'sky-panel' : group.tone;
-const links = pages.map((p) => ({ href: `/docs/${p.slug}/`, title: p.title, current: p === page, group: p.group, color: groups.find((g) => g.name === p.group)?.color }));
 
-const words = page.title.split(' ');
-const lead = words.slice(0, -1).join(' ');
-const last = words.at(-1);
-
-const screenshot = { keys: ['⇧', '⌘', '4'], label: 'takes a screenshot' };
-const record = { keys: ['⇧', '⌘', '5'], label: 'starts a recording' };
-const tries: Record<string, typeof screenshot> = {
-  'get-started': screenshot,
-  'take-a-screenshot': screenshot,
-  'quick-access': screenshot,
-  'annotate-a-screenshot': screenshot,
-  'crop-and-arrange': screenshot,
-  'style-a-screenshot': screenshot,
-  'combine-images': screenshot,
-  'record-your-screen': record,
-  'edit-a-recording': record,
-  'animate-and-annotate-a-recording': record,
-  'export-a-video-or-gif': record,
-  'keyboard-shortcuts': screenshot,
-};
-const tryIt = tries[page.slug];
+const sections = page.headings.filter((h) => h.depth === 2);
+const onPage = sections.length < 3 ? page.headings.filter((h) => h.depth === 2 || h.depth === 3) : sections;
 
 const repo = 'https://github.com/LorcanChinnock/shot';
 const report = `${repo}/issues/new?title=${encodeURIComponent(`Guide: ${page.title}`)}`;
 const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
 ---
 
-<Prose title={page.title} description={page.summary} image={`/og/${page.slug}.png`} imageAlt={`Shot user guide: ${page.title}`} headings={page.headings} pages={links}>
-  <GuideSearch slot="header" />
-  <div class="guide-body" data-pagefind-body style={`--chip: var(--${group.color}); --panel: var(--${panel})`}>
-    <header class="page-head">
-      <p class="meta"><span class="dot" aria-hidden="true"></span>{page.group} <span class="time">· {page.minutes} min read</span></p>
-      <h1>{lead && `${lead} `}<span class="hl">{last}</span></h1>
-      <p class="lede">{page.summary}</p>
-    </header>
-    <Fragment set:html={page.html} />
-  </div>
-  <div class="feedback card" data-pagefind-ignore>
-    <p>Something missing or wrong on this page?</p>
-    <a href={report}>Tell us on GitHub</a>
-    <a class="edit" href={edit}>Edit this page on GitHub</a>
-  </div>
-  <nav class="pager" aria-label="Previous and next pages" data-pagefind-ignore>
-    {previous ? <a class="card prev tilt" href={`/docs/${previous.slug}/`}><span>← Previous</span>{previous.title}</a> : <span />}
-    {next && <a class="ink-card next tilt" href={`/docs/${next.slug}/`}><span>Next →</span>{next.title}</a>}
-  </nav>
-  <p class="visually-hidden" aria-live="polite" id="copy-status"></p>
-  {tryIt && (
-    <div slot="rail" class="try dark-band">
-      <p>Try it now</p>
-      <p class="keys"><span class="visually-hidden">Press </span>{tryIt.keys.map((k) => <kbd>{k}</kbd>)}<span class="visually-hidden">, which {tryIt.label}.</span></p>
+<Base title={page.title} description={page.summary} image={`/og/${page.slug}.png`} imageAlt={`Shot user guide: ${page.title}`} guide>
+  <div class="manual">
+    <nav class="rooms" aria-label="Guide pages">
+      <details open>
+        <summary>Guide pages <span>{page.title}</span></summary>
+        {groups.map((group) => (
+          <div class="group">
+            <p>{group}</p>
+            <ul>
+              {pages.filter((p) => p.group === group).map((p) => (
+                <li>
+                  <a href={`/docs/${p.slug}/`} aria-current={p === page ? 'page' : undefined}>{p.title}</a>
+                  {p === page && onPage.length > 0 && (
+                    <ul class="on-page" aria-label="On this page">
+                      {onPage.map((h) => <li class={h.depth === 3 ? 'sub' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </details>
+    </nav>
+
+    <div class="column">
+      <article class="prose article">
+        <div class="guide-body" data-pagefind-body>
+          <header>
+            <h1>{page.title}</h1>
+            <p class="lede">{page.summary}</p>
+            <p class="meta">{page.group} · {page.minutes} min read</p>
+          </header>
+          <Fragment set:html={page.html} />
+        </div>
+        <div class="after" data-pagefind-ignore>
+          <p>Something missing or wrong on this page? <a href={report}>Tell us on GitHub</a> or <a href={edit}>edit this page</a>.</p>
+          <nav class="pager" aria-label="Previous and next pages">
+            {previous ? <a class="ask-chip" href={`/docs/${previous.slug}/`}>← {previous.title}</a> : <span />}
+            {next && <a class="ask-chip" href={`/docs/${next.slug}/`}>{next.title} →</a>}
+          </nav>
+        </div>
+        <p class="visually-hidden" aria-live="polite" id="copy-status"></p>
+      </article>
+      <GuideSearch />
     </div>
-  )}
-</Prose>
+  </div>
+</Base>
 
 <script>
-  import '../../scripts/loops.ts';
-
-  const status = document.getElementById('copy-status');
-  for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-code')) {
-    const code = button.previousElementSibling as HTMLElement;
-    button.hidden = false;
-    let reset: ReturnType<typeof setTimeout> | undefined;
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(code.innerText.trimEnd());
-        button.textContent = 'Copied ✓';
-        button.classList.add('done');
-        if (status) status.textContent = 'Copied to the clipboard';
-      } catch {
-        button.textContent = 'Press ⌘C';
-        if (status) status.textContent = 'Selected. Press Command-C to copy.';
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        getSelection()?.removeAllRanges();
-        getSelection()?.addRange(range);
-      }
-      clearTimeout(reset);
-      reset = setTimeout(() => {
-        button.textContent = 'Copy';
-        button.classList.remove('done');
-        if (status) status.textContent = '';
-      }, 1600);
-    });
-  }
+  import '../../scripts/guide.ts';
 </script>
-
-<style is:global>
-  .guide-article { display: grid; gap: 22px; }
-  .prose .guide-body { display: grid; gap: 22px; min-width: 0; color: var(--ink); --reveal-end: cover 20%; }
-  .prose .guide-body > * { margin: 0; min-width: 0; }
-  .prose .guide-body > :is(p, ul), .prose .guide-body .callout > p { max-width: var(--measure); }
-
-  .prose .guide-body .page-head { display: grid; gap: 12px; }
-  .prose .guide-body .page-head > * { margin: 0; }
-  .prose .guide-body .meta { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--tertiary); }
-  .prose .guide-body .meta .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px rgb(22 22 26 / 0.2); }
-  .prose .guide-body .meta .time { font-weight: 500; }
-  .prose .guide-body .lede { margin: 0; max-width: var(--measure); }
-
-  .prose .guide-body h2 { margin: 18px 0 0; padding: 0; border: 0; line-height: 1.15; scroll-margin-top: 24px; }
-  .prose .guide-body h3 { margin: 8px 0 0; font-size: 21px; }
-  .prose .guide-body h2 + *, .prose .guide-body h3 + * { margin-top: -8px; }
-
-  .prose .guide-body figure.shot { display: grid; place-items: center; margin: 8px 0; padding: clamp(14px, 3.5vw, 28px); }
-  .prose .guide-body figure.shot :is(img, video) { border-radius: 14px; box-shadow: 0 24px 50px rgb(40 30 90 / 0.22); transform: rotate(-0.8deg); transition: transform var(--hover-ease), box-shadow var(--hover-ease); }
-  .prose .guide-body figure.shot :is(img, video):hover { transform: rotate(-0.8deg) translateY(-3px); box-shadow: 0 30px 60px rgb(40 30 90 / 0.28); }
-
-  .prose .guide-body > ol { display: grid; gap: 12px; }
-  .prose .guide-body > ol > li { padding: 14px 16px 14px 60px; min-height: 58px; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--hairline); }
-  .prose .guide-body > ol > li::before { left: 16px; top: 14px; width: 30px; height: 30px; box-shadow: 0 0 0 2.5px #fff, 0 3px 8px rgb(0 0 0 / 0.15); }
-  .prose .guide-body > ol > li:nth-child(2)::before { --delay: 150ms; }
-  .prose .guide-body > ol > li:nth-child(n + 3)::before { --delay: 300ms; }
-  .prose .guide-body li > ul, .prose .guide-body li > ol { margin-top: 6px; }
-
-  .prose .guide-body .callout { display: grid; gap: 6px; margin: 4px 0; padding: 16px 18px; font-size: 16px; }
-  .prose .guide-body .callout > p { margin: 0; }
-  .prose .guide-body .callout-tip { margin-inline: 6px; padding: 18px 20px 20px; border-radius: 0; box-shadow: 0 10px 22px rgb(22 22 26 / 0.12); transform: rotate(-0.6deg); }
-  .prose .guide-body .callout-tip .callout-label { font: 700 26px/1 var(--hand); }
-  .prose .guide-body .callout-note, .prose .guide-body .callout-warning { border-radius: 16px; font-size: 15.5px; }
-  .prose .guide-body .callout-label { gap: 10px; }
-  .prose .guide-body .callout-icon { flex: none; width: 28px; height: 28px; padding: 6px; border-radius: 8px; background: #fff; }
-  .prose .guide-body .callout-warning .callout-icon { background: var(--surface); }
-
-  .prose .guide-body .table { overflow-x: auto; background: var(--surface); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--edge); }
-  .prose .guide-body .table:has(td:first-child > kbd:first-child) { box-shadow: 0 0 0 2px var(--ink-edge), var(--ink-drop); margin-bottom: 4px; }
-  .prose .guide-body .table table { display: table; width: 100%; margin: 0; font-size: 15.5px; border-collapse: collapse; }
-  .prose .guide-body .table th, .prose .guide-body .table td { padding: 11px 16px; border: 0; border-top: 1px solid var(--hairline); }
-  .prose .guide-body .table th { padding-block: 12px; border-top: 0; border-bottom: 1.5px solid var(--edge); }
-  .prose .guide-body .table thead + tbody tr:first-child td { border-top: 0; }
-  .prose .guide-body .table td:first-child { white-space: nowrap; }
-  @media (max-width: 560px) { .prose .guide-body .table td:first-child { white-space: normal; min-width: 6.5em; } }
-  .prose .guide-body .code { margin: 0; }
-
-  .guide-article .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 22px; padding: 16px 20px; }
-  .guide-article .feedback p { margin: 0; font-size: 15px; font-weight: 700; }
-  .guide-article .feedback a { font-weight: 600; font-size: 14.5px; }
-  .guide-article .feedback .edit { margin-left: auto; font-weight: 500; font-size: 13.5px; color: var(--muted); }
-  .guide-article .pager { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-  .guide-article .pager a { display: grid; gap: 2px; padding: 16px 18px; text-decoration: none; font-weight: 800; font-size: 17px; line-height: 1.3; }
-  .guide-article .pager span { font-size: 13px; font-weight: 500; color: var(--tertiary); }
-  .guide-article .pager .prev { --tilt: -0.6deg; }
-  .guide-article .pager .next { --tilt: 0.6deg; --ink-edge: var(--line); grid-column: -2; text-align: right; color: var(--on-accent); background: var(--accent); }
-  .guide-article .pager .next span { color: #3a3010; }
-  .guide-article .pager .prev:hover { box-shadow: 0 0 0 1px var(--edge), var(--float-shadow); }
-
-  .try { display: grid; gap: 10px; margin-top: 20px; padding: 14px; border-radius: 16px; }
-  @media (prefers-color-scheme: dark) { .try { box-shadow: 0 0 0 1px var(--edge); } }
-  .try p { margin: 0; font-size: 13px; font-weight: 700; }
-  .try .keys { display: flex; gap: 5px; }
-  .try kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 2em; padding: 3px 9px; font: 800 15px/1.3 var(--font); color: #16161a; background: #fff; border-radius: 7px; box-shadow: 0 3px 0 #000; }
-  @media (max-width: 999px), (hover: none) { .try { display: none; } }
-
-  @media (prefers-reduced-motion: reduce) {
-    .prose .guide-body figure.shot :is(img, video):hover { transform: rotate(-0.8deg); }
-  }
-</style>
