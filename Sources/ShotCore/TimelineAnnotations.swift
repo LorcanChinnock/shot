@@ -109,6 +109,7 @@ extension Project {
                 $0.duration = clip.end - start
                 $0.start = start
                 $0.animation = $0.animation.shifted(by: clip.start - start)
+                $0.playedBeforeStart += start - clip.start
             }
         case .end:
             let end = min(max(target, clip.start + TrimRange.minimumLength), after)
