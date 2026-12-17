@@ -25,8 +25,18 @@ extension Sticker.Source {
 
     public var name: String { Sticker(self).name }
 
-    public var accessibilityLabel: String {
-        switch self {
+    public var accessibilityLabel: String { accessibilityLabel(among: []) }
+
+    public func name(among yours: [UUID]) -> String {
+        guard case let .mine(id) = self, let newestFirst = yours.firstIndex(of: id) else {
+            return name
+        }
+        return String(localized: "Sticker \(yours.count - newestFirst)")
+    }
+
+    public func accessibilityLabel(among yours: [UUID]) -> String {
+        let name = name(among: yours)
+        return switch self {
         case .emoji: String(localized: "\(name), emoji")
         case .shot: String(localized: "\(name), Shot sticker")
         case .mine: String(localized: "\(name), your sticker")

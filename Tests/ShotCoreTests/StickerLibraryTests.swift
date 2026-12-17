@@ -153,6 +153,27 @@ private func twoBandPDF() throws -> Data {
     #expect(library.ids().isEmpty)
 }
 
+@Test func removingAStickerHandsEveryFileToTheDiscardStep() throws {
+    let library = try emptyLibrary()
+    let gif = library.folder.deletingLastPathComponent().appendingPathComponent("two.gif")
+    try twoFrameGIF().write(to: gif)
+    let id = try library.add(fileAt: gif)
+    var discarded: [String] = []
+    library.remove(id) {
+        discarded.append($0.pathExtension)
+        try FileManager.default.removeItem(at: $0)
+    }
+    #expect(discarded.sorted() == ["gif", "png"])
+    #expect(!library.contains(id))
+}
+
+@Test func yourStickersAreNumberedOldestFirst() {
+    let newest = UUID(), oldest = UUID()
+    #expect(Sticker.Source.mine(oldest).name(among: [newest, oldest]) == "Sticker 1")
+    #expect(Sticker.Source.mine(newest).name(among: [newest, oldest]) == "Sticker 2")
+    #expect(Sticker.Source.mine(newest).accessibilityLabel(among: [newest, oldest]) == "Sticker 2, your sticker")
+}
+
 @Suite(.serialized) struct SharedStickerLibraryDrawingTests {
     @Test func yourStickerDrawsUprightFromTheLibraryAndFallsBackWhenItsFileIsGone() throws {
         let library = try emptyLibrary()
