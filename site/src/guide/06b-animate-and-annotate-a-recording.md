@@ -42,7 +42,7 @@ Make a clip or an annotation appear and leave with a bit of motion. Select it, o
 | Animation | What it does |
 | --- | --- |
 | **Fade** | Fades up, or away. |
-| **Pop** | Grows from small with a little bounce. |
+| **Pop** | Grows from small with a little bounce, and shrinks away. |
 | **Slide** | Comes in from a side, or leaves towards it. |
 | **Zoom** | Settles down into place from larger. |
 | **Wipe** | Uncovers from one side, and covers back up. |

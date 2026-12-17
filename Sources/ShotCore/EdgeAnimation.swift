@@ -126,8 +126,9 @@ extension EdgeState {
         case .fade:
             opacity = settling
         case .pop:
-            scale = Self.popStartScale + (1 - Self.popStartScale) * Easing.spring.progress(p)
-            opacity = Easing.easeOut.progress(p / Self.popFadeShare)
+            let growth = edge == .entrance ? Easing.spring.progress(p) : settling
+            scale = Self.popStartScale + (1 - Self.popStartScale) * growth
+            opacity = edge == .entrance ? Easing.easeOut.progress(p / Self.popFadeShare) : settling
             lift = rising
         case .slide:
             let away = Self.slideDistance * (1 - settling)
