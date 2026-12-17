@@ -76,7 +76,10 @@ public final class AnimatedPicture: Sendable {
     }
 
     public func frameIndex(at time: Double) -> Int {
-        var left = max(0, time).truncatingRemainder(dividingBy: duration)
+        var left = time.truncatingRemainder(dividingBy: duration)
+        if left < 0 {
+            left += duration
+        }
         for (index, delay) in delays.enumerated() {
             if left < delay - 1e-6 {
                 return index

@@ -105,6 +105,11 @@ public struct AnnotationClip: Equatable, Codable, Sendable, Identifiable {
     public var animation: ClipAnimation
     public var entrance: EdgeAnimation?
     public var exit: EdgeAnimation?
+    public var playedBeforeStart: Double {
+        get { played ?? 0 }
+        set { played = abs(newValue) > 1e-9 ? newValue : nil }
+    }
+    private var played: Double?
 
     public init(id: UUID = UUID(), annotation: Annotation, start: Double, duration: Double, transform: ClipTransform = .identity, reveal: Double = 1, animation: ClipAnimation = ClipAnimation()) {
         self.id = id
@@ -370,6 +375,7 @@ public struct Project: Equatable, Codable, Sendable {
                 var left = clip, right = clip
                 right.id = UUID()
                 left.duration = time - clip.start
+                right.playedBeforeStart = clip.playedBeforeStart + left.duration
                 left.exit = nil
                 right.entrance = nil
                 right.start = time
