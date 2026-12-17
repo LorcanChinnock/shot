@@ -368,6 +368,9 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         )
         addSubview(field)
         stickerTextField = field
+        if let stored = model.project.annotationClip(id)?.annotation {
+            model.previewAnnotation(stored.withoutStickerLabel, replacing: id)
+        }
         field.begin(in: window)
     }
 
@@ -387,6 +390,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
     private func endStickerText() {
         stickerTextField?.removeFromSuperview()
         stickerTextField = nil
+        model.previewAnnotation(nil)
         window?.makeFirstResponder(self)
     }
 

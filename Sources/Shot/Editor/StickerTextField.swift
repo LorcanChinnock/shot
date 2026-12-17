@@ -19,7 +19,7 @@ final class StickerTextField: NSTextField, NSTextFieldDelegate {
         alignment = .center
         isBordered = false
         focusRingType = .none
-        drawsBackground = true
+        drawsBackground = false
         usesSingleLineMode = true
         cell?.isScrollable = true
         setAccessibilityLabel(String(localized: "Sticker text"))
@@ -38,6 +38,7 @@ final class StickerTextField: NSTextField, NSTextFieldDelegate {
     func begin(in window: NSWindow?) {
         window?.makeFirstResponder(self)
         currentEditor()?.selectAll(nil)
+        matchCaretToText()
     }
 
     private func fit() {
@@ -49,7 +50,15 @@ final class StickerTextField: NSTextField, NSTextFieldDelegate {
         frame = shown
         font = .boldSystemFont(ofSize: placement.label.fontSize * scale)
         textColor = NSColor(cgColor: placement.label.ink.cgColor)
-        backgroundColor = NSColor(cgColor: placement.label.fill.cgColor)
+        matchCaretToText()
+    }
+
+    private func matchCaretToText() {
+        guard let editor = currentEditor() as? NSTextView, let textColor else {
+            return
+        }
+        editor.drawsBackground = false
+        editor.insertionPointColor = textColor
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {

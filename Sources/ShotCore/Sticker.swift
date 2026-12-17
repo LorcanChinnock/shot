@@ -293,6 +293,12 @@ extension Annotation {
         sticker?.takesText == true && !isLocked && !isHidden
     }
 
+    public var withoutStickerLabel: Annotation {
+        var blank = self
+        blank.sticker?.text = ""
+        return blank
+    }
+
     public static func placing(_ sticker: Sticker, side: CGFloat, centeredAt point: CGPoint, scale: CGFloat = 1) -> Annotation? {
         let side = max(side.rounded(), AnnotationImage.minSide)
         guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: side)) else {
