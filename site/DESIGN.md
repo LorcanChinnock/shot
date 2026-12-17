@@ -44,10 +44,6 @@ Headings and questions are **Gabarito 800**, self-hosted in `public/fonts/` unde
 - **The chat answers back**: a clip watched to the end gets a sticker reaction; the first paste gets "Read", a thank-you and a burst of stickers; the first copy of the install command gets a smaller burst and "Copied! See you at ⇧⌘4.". The page signs off with "Press ⇧⌘4", whose keys press as you hold them. Nothing waits for any of it.
 - **Weight**: under 2 MB before the visitor touches anything. A clip loads only when it's near the screen.
 
-## Pages not yet rebuilt
-
-- **Shared pieces they still use**, in `global.css`: `.button`, `kbd.key`, `.badge`, `.tag`, `.card`, `.ink-card`, `.tilt`, `.panel`, `.hl`, `.note` and `<Arrow>`.
-
 ## The other pages
 
 - **What's new** (`pages/changelog/index.astro`, `components/ChangelogRelease.astro`): a friend asks, and each release is an answer under its date. A release with more than three changes opens with a line made from `CHANGELOG.md` (how many new features and fixes, and where most of them are) with the list folded under it; a smaller one shows its changes. `src/data/changelog-highlights.ts` replaces the made line for the big releases. Never type a summary into the page. Everything, New and Fixes are radio buttons where the install bar would be; CSS hides the rest, and a script only opens the folded lists. The eight newest releases show, and the rest open under "Show older releases".
@@ -77,7 +73,6 @@ Headings and questions are **Gabarito 800**, self-hosted in `public/fonts/` unde
 - No invented claims. The AI reply stays labelled as an example.
 - No cards with one thick coloured edge. `scripts/lint.sh` rejects them.
 - No gradient washes behind the page.
-- Handwriting appears in sticky notes only.
 - No script where CSS will do.
 - No analytics or third-party requests, so the Content-Security-Policy in `public/_headers` stays at `'self'`. Fonts are self-hosted.
 - Phone width works: no sideways scrolling.

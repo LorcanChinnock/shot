@@ -78,7 +78,7 @@ const filters = [
 </style>
 
 <script>
-  const releases = document.querySelectorAll<HTMLDetailsElement>('.thread > .release details');
+  const releases = document.querySelectorAll<HTMLDetailsElement>('.thread .release details');
   for (const choice of document.querySelectorAll<HTMLInputElement>('input[name="show"]')) {
     choice.addEventListener('change', () => {
       for (const details of releases) details.open = choice.value !== 'all';
