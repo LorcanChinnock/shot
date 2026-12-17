@@ -238,7 +238,7 @@ const software = {
                 {t.id === 'spot' && <span class="spot"><i /><i /><i /><span class="hole" /></span>}
                 {t.id === 'count' && <span class="counts"><span class="counter">1</span><span class="counter">2</span><span class="counter">3</span></span>}
                 {t.id === 'note' && <span class="mini-note">Total didn’t change</span>}
-                {t.id === 'sticker' && <span class="stickers"><i><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></i><i class="pill">NEW</i><i class="cap">⌘</i><i class="pill">BEFORE</i><i><svg viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.4.6-4 3.8 1.1 5.4L12 16l-4.9 2.8 1.1-5.4-4-3.8 5.4-.6z" /></svg></i></span>}
+                {t.id === 'sticker' && <span class="stickers"><i><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></i><i class="pill">NEW</i><i class="cap">⌘</i><svg class="arrow-label" viewBox="0 0 48 48"><path d="M45 24 L33 7 V13 H3 V35 H33 V41 Z" /><text x="20" y="27">AFTER</text></svg><i><svg viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.4.6-4 3.8 1.1 5.4L12 16l-4.9 2.8 1.1-5.4-4-3.8 5.4-.6z" /></svg></i></span>}
               </div>
               <h3>{t.name} <kbd class="key">{t.key}</kbd></h3>
               <p>{t.body}</p>
@@ -501,6 +501,8 @@ const software = {
   .stickers i { display: grid; place-items: center; min-width: 30px; height: 30px; border: 2px solid #16161a; border-radius: 15px; background: var(--accent); box-shadow: 0 0 0 2px #fff; font-style: normal; font-weight: 800; font-size: 15px; }
   .stickers i.pill { padding: 0 9px; font-size: 11px; }
   .stickers i.cap { border-radius: 8px; }
+  .stickers .arrow-label { width: 52px; height: 52px; fill: var(--accent); stroke-width: 3; filter: drop-shadow(0 0 2px #fff); }
+  .stickers .arrow-label text { fill: #16161a; stroke: none; font-weight: 800; font-size: 9px; text-anchor: middle; }
   .stickers svg { width: 18px; height: 18px; fill: none; stroke: #16161a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .blurred { position: absolute; left: 14px; top: 20px; font-size: 15px; font-weight: 600; filter: blur(4px); }
   .marker { position: absolute; left: 14px; top: 20px; padding: 1px 6px; font-size: 15px; font-weight: 700; background: linear-gradient(var(--accent), var(--accent)) no-repeat; background-size: 100% 100%; }
