@@ -115,6 +115,7 @@ final class VideoEditorModel {
     var editingText: Annotation?
     var editingSelection: Range<Int>?
     @ObservationIgnored var commitPendingText: (() -> Void)?
+    @ObservationIgnored var editStickerTextInCanvas: ((UUID) -> Bool)?
     @ObservationIgnored var onLayoutChanged: (() -> Void)?
     var stylePreview: ObjectStyle? {
         didSet {
@@ -2299,6 +2300,13 @@ extension VideoEditorModel {
         }
         commitAnnotation(tinted, id: note.id, coalescing: key)
         refreshFrame()
+    }
+
+    func editSelectedStickerText() -> Bool {
+        guard !isExporting, let id = selectedClipID else {
+            return false
+        }
+        return editStickerTextInCanvas?(id) ?? false
     }
 
     func setStickerText(_ typed: String, of id: UUID) {

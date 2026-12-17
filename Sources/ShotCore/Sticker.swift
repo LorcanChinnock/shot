@@ -289,6 +289,10 @@ public enum StickerSearch {
 }
 
 extension Annotation {
+    public var takesStickerText: Bool {
+        sticker?.takesText == true && !isLocked && !isHidden
+    }
+
     public static func placing(_ sticker: Sticker, side: CGFloat, centeredAt point: CGPoint, scale: CGFloat = 1) -> Annotation? {
         let side = max(side.rounded(), AnnotationImage.minSide)
         guard let fallback = StickerArt.image(of: sticker, side: Sticker.fallbackSide(forPlaced: side)) else {

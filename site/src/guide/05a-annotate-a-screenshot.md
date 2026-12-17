@@ -87,7 +87,7 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 
 A sticker is a picture, so it keeps its shape: corners stretch it evenly. To tilt one, drag the round handle above it; hold <kbd>Shift</kbd> to turn in 15° steps. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers, or any colour from the custom colour button at the end of the row (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
 
-For a word Shot doesn't have, such as **WIP** or **READY**, place the **YOUR TEXT** label, double-click it and type. The other labels, such as **NEW** or **FIXED**, change the same way: double-click, type, then press <kbd>Return</kbd>. Clear the text to go back to the label it came with, or press <kbd>Esc</kbd> to leave it as it was.
+For a word Shot doesn't have, such as **WIP** or **READY**, place the **YOUR TEXT** label, then double-click it, or press <kbd>Return</kbd> while it's selected, and type. The other labels, such as **NEW** or **FIXED**, change the same way: double-click, type, then press <kbd>Return</kbd>. Clear the text to go back to the label it came with, or press <kbd>Esc</kbd> to leave it as it was.
 
 ### Your own stickers
 

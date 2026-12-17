@@ -237,7 +237,7 @@ private struct StickerTile: View, Equatable {
     }
 
     private var hint: String? {
-        source == .shot(.yourText) ? String(localized: "Place it, then double-click it to type your own word.") : nil
+        source == .shot(.yourText) ? String(localized: "Place it, then double-click it or press Return to type your own word.") : nil
     }
 
     @ViewBuilder private var art: some View {

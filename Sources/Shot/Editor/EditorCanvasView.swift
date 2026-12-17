@@ -629,7 +629,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             } else if event.clickCount == 2, let hit, case let .text(_, origin, _) = hit.kind {
                 model.selectedID = nil
                 beginText(at: origin, editing: hit)
-            } else if event.clickCount == 2, let hit, hit.sticker?.takesText == true, !hit.isLocked {
+            } else if event.clickCount == 2, let hit, hit.takesStickerText {
                 beginStickerText(hit)
             } else if event.clickCount == 2, let hit, hit.isCroppableImage, !hit.isLocked {
                 dragStart = nil
@@ -971,6 +971,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 break
             }
         }
+        if event.key == .returnKey || event.key == .keypadEnter, event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+           !event.isARepeat, let id = model.selectedID, editStickerText(of: id) {
+            return
+        }
         if event.key?.isDelete == true {
             model.deleteSelection()
             return
@@ -1060,6 +1064,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 self?.model.selectLayers([id])
             }
             element.setAccessibilityParent(self)
+            element.setAccessibilityCustomActions(annotation.takesStickerText ? [NSAccessibilityCustomAction(name: String(localized: "Edit Text")) { [weak self] in
+                self?.editStickerText(of: annotation.id) ?? false
+            }] : [])
             element.setAccessibilityLabel(annotation.layerName)
             element.setAccessibilityRoleDescription(annotation.accessibilityKind)
             element.setAccessibilityValue(Self.accessibilityText(of: annotation))
@@ -1342,6 +1349,14 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         addSubview(field)
         stickerTextField = field
         field.begin(in: window)
+    }
+
+    private func editStickerText(of id: UUID) -> Bool {
+        guard textField == nil, stickerTextField == nil, let annotation = model.document.annotations.first(where: { $0.id == id }), annotation.takesStickerText else {
+            return false
+        }
+        beginStickerText(annotation)
+        return true
     }
 
     private func endStickerText() {

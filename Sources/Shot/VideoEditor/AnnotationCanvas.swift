@@ -44,6 +44,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         self.model = model
         super.init(frame: .zero)
         model.commitPendingText = { [weak self] in self?.commitField() }
+        model.editStickerTextInCanvas = { [weak self] id in self?.editStickerText(of: id) ?? false }
     }
 
     @available(*, unavailable)
@@ -113,6 +114,9 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 self?.model.selectClip(id)
             }
             element.setAccessibilityParent(self)
+            element.setAccessibilityCustomActions(self.shown(clip).takesStickerText ? [NSAccessibilityCustomAction(name: String(localized: "Edit Text")) { [weak self] in
+                self?.editStickerText(of: clip.id) ?? false
+            }] : [])
             element.setAccessibilityLabel(clip.annotation.layerName)
             element.setAccessibilityRoleDescription(clip.annotation.accessibilityKind)
             element.setAccessibilityValue(Self.accessibilityText(of: clip.annotation))
@@ -184,7 +188,7 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
                 model.selectClip(hit.id)
                 beginField(for: hit.annotation, isNew: false)
                 dragStart = nil
-            } else if event.clickCount == 2, let hit, shown(hit).sticker?.takesText == true {
+            } else if event.clickCount == 2, let hit, shown(hit).takesStickerText {
                 model.selectClip(hit.id)
                 beginStickerText(shown(hit), id: hit.id)
                 dragStart = nil
@@ -365,6 +369,19 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         addSubview(field)
         stickerTextField = field
         field.begin(in: window)
+    }
+
+    private func editStickerText(of id: UUID) -> Bool {
+        guard field == nil, stickerTextField == nil, let clip = model.project.annotationClips(at: model.playhead).first(where: { $0.id == id }),
+              shown(clip).takesStickerText else {
+            return false
+        }
+        model.setAnnotationTool(.select)
+        model.selectClip(id)
+        model.pauseForEditing()
+        window?.makeFirstResponder(self)
+        beginStickerText(shown(clip), id: id)
+        return true
     }
 
     private func endStickerText() {

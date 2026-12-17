@@ -107,6 +107,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 | <kbd>⌥⌘C</kbd> / <kbd>⌥⌘V</kbd> | Copy / paste a style. |
 | <kbd>⇧⌘I</kbd> | Add an image: a recent capture or a file. |
 | <kbd>E</kbd> | Open the sticker picker. Type to search, then <kbd>Return</kbd> places the highlighted sticker. |
+| <kbd>Return</kbd> on a label sticker | Edit the words on the selected **YOUR TEXT**, **NEW**, **FIXED** or other label. |
 | <kbd>⌘L</kbd> | Show or hide the layers. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> in the layers | Select the layer above or below, and pick its tool. The Frame row, at the top while the image has a crop, takes up the crop tool. |
 | <kbd>Return</kbd> in the layers | Rename the selected layer, or on the Frame row, hand the keys to the crop. |
@@ -135,6 +136,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 | <kbd>⌥⌘I</kbd> | Show or hide the Inspector. |
 | <kbd>C</kbd> | Crop the selected clip, or the frame with nothing selected. |
 | <kbd>Return</kbd> | Apply the crop. |
+| <kbd>Return</kbd> on a label sticker | Edit the words on the selected label, while it shows at the playhead. |
 | <kbd>Delete</kbd> | Take away the selected keyframe, section, or clip or annotation; in crop mode, show everything again. |
 | <kbd>Esc</kbd> | Cancel a crop or an export, clear the selected section, deselect, stop annotating, or close the Export panel. |
 | <kbd>⌘]</kbd> / <kbd>⌘[</kbd> | Move the selected annotation or clip a lane up / down. |
