@@ -8,7 +8,7 @@ for (const host of document.querySelectorAll<HTMLElement>('.reel')) {
   const video = host.querySelector('video')!;
   const steps = [...host.querySelectorAll<HTMLButtonElement>('[data-at]')];
   const player = clip(video, () => {
-    const file = `/media/chat/${host.dataset.name}${tall.matches ? '-tall' : ''}`;
+    const file = `/media/chat/${encodeURIComponent(host.dataset.name!)}${tall.matches ? '-tall' : ''}`;
     video.poster = `${file}.webp`;
     video.src = `${file}.mp4`;
   });
