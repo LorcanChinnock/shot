@@ -51,6 +51,7 @@ const scenes = {
 const page = ({ chip, chipColor, tone, headline, size, keys, scene, ground }) => `<!doctype html>
 <link rel="stylesheet" href="${url('../src/styles/global.css')}">
 <style>
+  @font-face { font-family: "Gabarito"; font-weight: 800; src: url("${url('../public/fonts/gabarito-800-latin.woff2')}") format("woff2"); }
   :root { --og-pink: #ff7ab6; --og-mint: #4fe3b5; --og-sky: #6fc3ff; --og-violet: #9b8cff; --og-orange: #ff9f43; }
   @media (prefers-color-scheme: dark) {
     :root { --og-pink: #e58bb3; --og-mint: #62cdab; --og-sky: #80bbe6; --og-violet: #9c92e3; --og-orange: #e8a060; }
@@ -62,7 +63,7 @@ const page = ({ chip, chipColor, tone, headline, size, keys, scene, ground }) =>
   .brand { font-size: 30px; }
   .intro { position: absolute; left: 56px; top: 150px; width: 500px; display: grid; gap: 22px; justify-items: start; }
   .intro .chip { font-size: 17px; padding: 4px 14px; }
-  ${ground ? 'body { background: var(--ground); color: var(--on-ground); } .intro .chip { --chip: #fff; } .lede { font-weight: 700; }' : ''}
+  ${ground ? 'body { background: var(--ground); color: var(--on-ground); } .lede { font-weight: 700; }' : ''}
   h1 { font-size: ${size}px; line-height: 1.02; letter-spacing: -0.03em; }
   h1 .keys { display: flex; margin-top: 0.14em; gap: 0.12em; }
   h1 .key { font: inherit; font-size: 0.78em; font-weight: 800; min-width: 1.1em; padding: 0.02em 0.18em; border-radius: 0.18em; line-height: 1.2; box-shadow: 0 0 0 3px var(--line), 0 0.09em 0 var(--line); }
@@ -122,7 +123,7 @@ const render = (html, out) => {
   ], { stdio: 'ignore' });
 };
 
-render(page({ chip: 'Free and open source', chipColor: 'sheet', headline: 'A better', size: 100, keys: true, ground: true }), '../public/og.png');
+render(page({ chip: 'Free and open source', chipColor: 'paper', headline: 'A better', size: 100, keys: true, ground: true }), '../public/og.png');
 
 if (process.argv.includes('--home')) process.exit(0);
 rmSync(new URL('../public/og/', import.meta.url), { recursive: true, force: true });
