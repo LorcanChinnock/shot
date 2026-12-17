@@ -57,7 +57,7 @@ extension Border.Kind {
     var title: String {
         switch self {
         case .hairline: String(localized: "Hairline")
-        case .solid: String(localized: "Solid")
+        case .solid: String(localized: "border.solid", defaultValue: "Solid")
         case .outline: String(localized: "Outline")
         }
     }
