@@ -35,7 +35,7 @@
 - **Quick Access:** a card in the corner after every capture. Annotate it, pin it above your other windows, or drag it straight into another app.
 - **Annotate:** arrows, text, sticky notes, callouts, highlights, a spotlight, blur and pixelate, stickers and emoji, and several images on one canvas.
 - **Record:** an area, a window or a screen to MP4, with your microphone, the sound from your Mac and a camera bubble.
-- **Edit video and make GIFs:** trim, cut, cut long pauses, crop, speed up or slow down sections, zoom in on your clicks and draw over a recording, talk over it a bit at a time with the noise cleaned up and the video's own sound dipping, add captions made on your Mac, then export an MP4 or a GIF.
+- **Edit video and make GIFs:** trim, cut, cut long pauses, crop, speed up or slow down sections, zoom in on your clicks, draw over a recording, with stickers and GIFs that fade or pop in, talk over it a bit at a time with the noise cleaned up and the video's own sound dipping, add captions made on your Mac, then export an MP4 or a GIF.
 - **Organise:** browse every capture in the gallery, search the text in screenshots, and group captures into folders and Finder tags when you want to.
 - **Ask an AI assistant:** paste a marked-up screenshot into Claude or ChatGPT, or copy its path for an assistant that can open files.
 - **Light or dark:** Shot follows your Mac's appearance, or you can pick one in Settings.
@@ -55,7 +55,7 @@
 
 ### Trim and export to GIF
 
-<img src="docs/media/video-editor.png" width="720" alt="The video editor with the Export panel open on the right: the drawing tools beside the video, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button">
+<img src="docs/media/video-editor.png" width="720" alt="The video editor with the Export panel open on the right: the drawing tools beside the video, a star sticker, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button">
 
 ## Install
 

@@ -4,7 +4,7 @@ summary: "Export an MP4 or a GIF at the size, frame rate and speed you want, and
 group: Edit a recording
 ---
 
-![The video editor with the Export panel open on the right: the drawing tools beside the video, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button](../../../docs/media/video-editor.png)
+![The video editor with the Export panel open on the right: the drawing tools beside the video, a star sticker, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button](../../../docs/media/video-editor.png)
 
 ## Export
 

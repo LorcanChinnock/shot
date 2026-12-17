@@ -4,7 +4,7 @@ summary: "Trim, cut, split, crop and add clips to a recording, then save it."
 group: Edit a recording
 ---
 
-![The video editor timeline with a Best day label and an arrow on their own lanes above the clip, and the mark where a 4-second cut was made](../../../docs/media/video-timeline.png)
+![The video editor timeline with a star sticker, a Best day label and an arrow on their own lanes above the clip, the sticker's In and Out wedges, and the mark where a cut was made](../../../docs/media/video-timeline.png)
 
 ## The short version
 

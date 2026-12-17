@@ -4,6 +4,8 @@ summary: "Draw arrows, text and blur over a video, animate them with keyframes, 
 group: Edit a recording
 ---
 
+![A star sticker on a recording with In set to Pop and Out set to Fade in the Inspector, and matching wedges at both ends of its bar on the timeline](../../../docs/media/video-animate.png)
+
 ## Draw over the video
 
 1. In the video editor, click **Draw** in the title bar. The drawing tools appear in a column on the left of the video, and a small bar at the top holds the tool's colours and options, as in the [annotation editor](#choose-colours-and-options). Clicking **Draw** again hides them.
