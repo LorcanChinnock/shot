@@ -271,6 +271,8 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             model.step(1)
         case .delete, .forwardDelete:
             return model.deleteSelectedKeyframe() || model.cutSelection() || model.deleteSelectedClip()
+        case .returnKey, .keypadEnter:
+            return !event.isARepeat && model.editSelectedStickerText()
         case .s:
             return model.split()
         case .k:

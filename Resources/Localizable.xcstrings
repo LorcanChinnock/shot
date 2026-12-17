@@ -22565,6 +22565,58 @@
         }
       }
     },
+    "Edit Text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text bearbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le texte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストを編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 편집"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar texto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑文字"
+          }
+        }
+      }
+    },
     "EMOJI" : {
       "localizations" : {
         "de" : {
@@ -40530,54 +40582,54 @@
         }
       }
     },
-    "Place it, then double-click it to type your own word." : {
+    "Place it, then double-click it or press Return to type your own word." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Platziere ihn und doppelklicke darauf, um dein eigenes Wort einzugeben."
+            "value" : "Platziere ihn, dann doppelklicke darauf oder drücke den Zeilenschalter, um dein eigenes Wort einzugeben."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colócalo y haz doble clic en él para escribir tu propia palabra."
+            "value" : "Colócalo y haz doble clic en él o pulsa Retorno para escribir tu propia palabra."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placez-le, puis double-cliquez dessus pour saisir votre mot."
+            "value" : "Placez-le, puis double-cliquez dessus ou appuyez sur Retour pour saisir votre mot."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posizionalo, poi fai doppio clic per scrivere la tua parola."
+            "value" : "Posizionalo, poi fai doppio clic o premi Invio per scrivere la tua parola."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "配置してからダブルクリックすると、好きな言葉を入力できます。"
+            "value" : "配置してからダブルクリックするかReturnキーを押すと、好きな言葉を入力できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "배치한 다음 이중 클릭하여 원하는 단어를 입력하세요."
+            "value" : "배치한 다음 이중 클릭하거나 Return 키를 눌러 원하는 단어를 입력하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posicione e clique duas vezes para digitar a sua palavra."
+            "value" : "Posicione e clique duas vezes ou pressione Return para digitar a sua palavra."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "放置后双击，即可输入你自己的词。"
+            "value" : "放置后双击或按回车键，即可输入你自己的词。"
           }
         }
       }

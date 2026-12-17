@@ -358,6 +358,20 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(back.sticker == Sticker(.shot(.yourText), text: "WIP"))
 }
 
+@Test(arguments: [Sticker.Source.shot(.yourText), .shot(.new), .shot(.fixed)])
+func onlyAnUnlockedShownLabelStickerTakesTypedText(_ source: Sticker.Source) throws {
+    let (doc, id) = try placedSticker(source)
+    var sticker = try #require(doc.annotations.first { $0.id == id })
+    #expect(sticker.takesStickerText)
+    sticker.isLocked = true
+    #expect(!sticker.takesStickerText)
+    sticker.isLocked = false
+    sticker.isHidden = true
+    #expect(!sticker.takesStickerText)
+    let (other, otherID) = try placedSticker(.shot(.check))
+    #expect(try #require(other.annotations.first { $0.id == otherID }).takesStickerText == false)
+}
+
 @Test func typedStickerTextIsTrimmedCappedAndEmptyMeansTheDefault() {
     #expect(Sticker.storedText(for: "  Beta \n") == "Beta")
     #expect(Sticker.storedText(for: "   ") == nil)
