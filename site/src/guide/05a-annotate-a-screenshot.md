@@ -79,7 +79,7 @@ Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows y
 | **Labels** | New, Fixed, Beta, Pro, Before, After, Soon, Sale, Example, Tip, Draft, and one for your own word |
 | **Reactions** | Thumbs up and down, heart, star, fire, eyes, oops, party, smile, sad, rocket and idea |
 
-- Type to search, for example *check*, *scroll*, *keyboard* or *heart*. Use the arrow keys to move through the results and <kbd>Return</kbd> to place one.
+- Type to search, for example *check*, *scroll*, *keyboard* or *heart*. Use the arrow keys to move through the stickers, and the list scrolls to follow, then <kbd>Return</kbd> to place one.
 - Click a sticker to place it in the middle of what you can see, already selected so you can drag it where you want it. If a sticker is already there, the new one lands a little below and to the right of it, so it never hides one you placed.
 - <kbd>Shift</kbd>-click to place several without the picker closing.
 - Drag a sticker from the picker onto the screenshot to put it exactly there.

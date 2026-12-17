@@ -171,16 +171,18 @@ struct ThemeBadge: View {
     let text: String
     var style: Style = .quiet
     var dot: Color?
+    var compact = false
 
-    init(text: LocalizedStringResource, style: Style = .quiet, dot: Color? = nil) {
-        self.init(text: String(localized: text), style: style, dot: dot)
+    init(text: LocalizedStringResource, style: Style = .quiet, dot: Color? = nil, compact: Bool = false) {
+        self.init(text: String(localized: text), style: style, dot: dot, compact: compact)
     }
 
     @_disfavoredOverload
-    init<S: StringProtocol>(text: S, style: Style = .quiet, dot: Color? = nil) {
+    init<S: StringProtocol>(text: S, style: Style = .quiet, dot: Color? = nil, compact: Bool = false) {
         self.text = String(text)
         self.style = style
         self.dot = dot
+        self.compact = compact
     }
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -194,10 +196,10 @@ struct ThemeBadge: View {
                 .tracking(style == .strong ? 0.4 : 0)
                 .lineLimit(1)
         }
-        .font(.scaled(10.5, weight: style == .strong ? .bold : .semibold))
+        .font(.scaled(compact ? 8 : 10.5, weight: style == .strong ? .bold : .semibold))
         .foregroundStyle(foreground)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 2)
+        .padding(.horizontal, compact ? 3 : 7)
+        .padding(.vertical, compact ? 0 : 2)
         .background(style == .strong ? Color(hex: 0x16161A) : Theme.badgeFill, in: RoundedRectangle(cornerRadius: Theme.Radius.tiny, style: .circular))
     }
 
