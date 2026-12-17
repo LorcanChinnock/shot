@@ -73,10 +73,38 @@ enum ShotStickerArt {
                 .shape("M17 31 C13 28 11 24 11 20 A13 13 0 0 1 37 20 C37 24 35 28 31 31 V35 H17 Z", .main),
                 .stroke("M18 40 H30 M20 44 H28", .ink, width: hairline),
             ]
-        case .new, .beta, .pro, .before, .after, .soon, .sale, .example, .tip, .draft, .yourText:
+        case .new:
             [.shape(pill, .main), .label]
         case .fixed:
             [.shape(starburst, .main), .label]
+        case .beta:
+            [.shape("M13 11 H35 L45 24 L35 37 H13 L3 24 Z", .main), .label]
+        case .pro:
+            [.shape("M5 9 H43 V24 C43 34 35 40 24 45 C13 40 5 34 5 24 Z", .main), .label]
+        case .before:
+            [.shape("M3 24 L15 7 V13 H45 V35 H15 V41 Z", .main), .label]
+        case .after:
+            [.shape("M45 24 L33 7 V13 H3 V35 H33 V41 Z", .main), .label]
+        case .soon:
+            [.shape("M3 11 H45 V20 A4 4 0 0 0 45 28 V37 H3 V28 A4 4 0 0 0 3 20 Z", .main), .label]
+        case .sale:
+            [
+                .shape("M15 10 H41 Q45 10 45 14 V34 Q45 38 41 38 H15 L3 24 Z", .main),
+                .shape("M13 24 A2.5 2.5 0 0 1 8 24 A2.5 2.5 0 0 1 13 24 Z", .paper),
+                .label,
+            ]
+        case .example:
+            [.shape("M9 12 H46 L39 36 H2 Z", .main), .label]
+        case .tip:
+            [.shape("M9 7 H39 Q45 7 45 13 V28 Q45 34 39 34 H23 L12 44 L14 34 H9 Q3 34 3 28 V13 Q3 7 9 7 Z", .main), .label]
+        case .draft:
+            [
+                .shape("M4 9 H34 L44 19 V39 H4 Z", .main),
+                .shape("M34 9 V19 H44 Z", .paper),
+                .label,
+            ]
+        case .yourText:
+            [.shape("M3 12 H45 L41 24 L45 36 H3 L7 24 Z", .main), .label]
         case .done:
             [
                 .shape("M11 6 H37 Q42 6 42 11 V37 Q42 42 37 42 H11 Q6 42 6 37 V11 Q6 6 11 6 Z", .main),
@@ -181,7 +209,27 @@ enum ShotStickerArt {
     }
 
     static func labelRoom(of sticker: ShotSticker) -> CGFloat {
-        sticker == .fixed ? 30 : 34
+        switch sticker {
+        case .before, .after: 27
+        case .sale: 25
+        case .soon, .example: 27
+        case .yourText: 29
+        case .fixed, .beta: 30
+        case .pro, .draft: 32
+        default: 34
+        }
+    }
+
+    static func labelCenter(of sticker: ShotSticker) -> CGPoint {
+        switch sticker {
+        case .before: CGPoint(x: 28, y: 24)
+        case .after: CGPoint(x: 20, y: 24)
+        case .sale: CGPoint(x: 29.5, y: 24)
+        case .pro: CGPoint(x: 24, y: 23)
+        case .tip: CGPoint(x: 24, y: 20.5)
+        case .draft: CGPoint(x: 23, y: 27)
+        default: CGPoint(x: 24, y: 24)
+        }
     }
 
     private static let starburst = "M24 2.5 L28.05 6.26 L33.33 4.63 L35.35 9.77 L40.81 10.59 L40.4 16.1 L44.96 19.22 L42.2 24 L44.96 28.78 L40.4 31.9 L40.81 37.41 L35.35 38.23 L33.33 43.37 L28.05 41.74 L24 45.5 L19.95 41.74 L14.67 43.37 L12.65 38.23 L7.19 37.41 L7.6 31.9 L3.04 28.78 L5.8 24 L3.04 19.22 L7.6 16.1 L7.19 10.59 L12.65 9.77 L14.67 4.63 L19.95 6.26 Z"
