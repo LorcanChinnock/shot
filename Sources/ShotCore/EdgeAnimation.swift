@@ -126,8 +126,9 @@ extension EdgeState {
         case .fade:
             opacity = settling
         case .pop:
-            scale = Self.popStartScale + (1 - Self.popStartScale) * Easing.spring.progress(p)
-            opacity = Easing.easeOut.progress(p / Self.popFadeShare)
+            let growth = edge == .entrance ? Easing.spring.progress(p) : settling
+            scale = Self.popStartScale + (1 - Self.popStartScale) * growth
+            opacity = edge == .entrance ? Easing.easeOut.progress(p / Self.popFadeShare) : settling
             lift = rising
         case .slide:
             let away = Self.slideDistance * (1 - settling)
@@ -179,6 +180,7 @@ public protocol EdgeAnimated {
     var exit: EdgeAnimation? { get set }
     var start: Double { get }
     var end: Double { get }
+    var takesEdgeAnimations: Bool { get }
 }
 
 extension EdgeAnimated {
@@ -189,10 +191,13 @@ extension EdgeAnimated {
         return (first * fit, last * fit)
     }
 
-    public var animatesAtItsEnds: Bool { entrance != nil || exit != nil }
+    public var animatesAtItsEnds: Bool { takesEdgeAnimations && (entrance != nil || exit != nil) }
 
     public func edgeState(atTimeline time: Double, canvas: CGSize) -> EdgeState {
         let shown = shownEdgeLengths
+        guard takesEdgeAnimations else {
+            return .rest
+        }
         if let entrance, time - start < shown.entrance {
             return EdgeState(entrance, progress: (time - start) / shown.entrance, on: .entrance, canvas: canvas)
         }
@@ -218,8 +223,22 @@ extension EdgeAnimated {
     }
 }
 
-extension Clip: EdgeAnimated {}
-extension AnnotationClip: EdgeAnimated {}
+extension Clip: EdgeAnimated {
+    public var takesEdgeAnimations: Bool { true }
+}
+
+extension AnnotationClip: EdgeAnimated {
+    public var takesEdgeAnimations: Bool { !annotation.hidesWhatIsUnderIt }
+}
+
+extension Annotation {
+    var hidesWhatIsUnderIt: Bool {
+        switch kind {
+        case .pixelate, .blur: true
+        case .arrow, .line, .shape, .highlight, .spotlight, .text, .counter, .note, .freehand, .marker, .image: false
+        }
+    }
+}
 
 extension Project {
     public func edgeAnimation(_ edge: AnimationEdge, ofClip id: UUID) -> EdgeAnimation? {
@@ -231,7 +250,7 @@ extension Project {
             let isSound = tracks.contains { $0.kind == .audio && $0.clips.contains { $0.id == id } }
             return isSound ? [] : EdgeAnimation.Preset.allCases.filter { !$0.needsStroke }
         }
-        guard let note = annotationClip(id) else {
+        guard let note = annotationClip(id), note.takesEdgeAnimations else {
             return []
         }
         return EdgeAnimation.Preset.allCases.filter { !$0.needsStroke || note.annotation.canReveal }
@@ -263,6 +282,9 @@ extension Project {
 
     public func edgeWedges(ofClip id: UUID, pointsPerSecond: CGFloat) -> [EdgeWedge] {
         func wedges<Item: EdgeAnimated>(_ item: Item) -> [EdgeWedge] {
+            guard item.takesEdgeAnimations else {
+                return []
+            }
             let shown = item.shownEdgeLengths
             var result: [EdgeWedge] = []
             if item.entrance != nil {
@@ -278,7 +300,7 @@ extension Project {
 
     public func draggingEdge(_ edge: AnimationEdge, ofClip id: UUID, toTimeline time: Double) -> Project? {
         func dragged<Item: EdgeAnimated>(_ item: Item) -> (fitted: Item, animation: EdgeAnimation)? {
-            guard var animation = item[edge: edge] else {
+            guard item.takesEdgeAnimations, var animation = item[edge: edge] else {
                 return nil
             }
             let shown = item.shownEdgeLengths
@@ -300,7 +322,7 @@ extension Project {
 
     public func edgePreview(_ edge: AnimationEdge, ofClip id: UUID) -> EdgePreview? {
         func preview<Item: EdgeAnimated>(_ item: Item) -> EdgePreview? {
-            guard item[edge: edge] != nil else {
+            guard item.takesEdgeAnimations, item[edge: edge] != nil else {
                 return nil
             }
             let lengths = item.shownEdgeLengths

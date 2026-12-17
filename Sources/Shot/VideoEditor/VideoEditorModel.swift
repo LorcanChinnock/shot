@@ -1607,6 +1607,7 @@ extension VideoEditorModel {
         )
         clip.entrance = kept?.entrance
         clip.exit = kept?.exit
+        clip.playedBeforeStart = existing?.playedBeforeStart ?? 0
         liveState = (id.map { [$0] } ?? [], [clip])
         compositeLive?.set(hidden: liveState.hidden, drawn: liveState.drawn)
         refreshFrame()

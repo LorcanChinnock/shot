@@ -44,6 +44,16 @@ func everyPresetStartsAwayFromRestAndLandsOnIt(preset: EdgeAnimation.Preset) {
     #expect(animated.edgeState(atTimeline: 3.99, canvas: canvas) != .rest)
 }
 
+@Test func popBouncesInAndShrinksAwayOverItsWholeLength() {
+    let pop = EdgeAnimation(preset: .pop, length: 1)
+    let animated = clip(pop, pop)
+    let arriving = stride(from: 0.0, to: 1.0, by: 0.05).map { animated.edgeState(atTimeline: $0, canvas: canvas).scale }
+    #expect(arriving.contains { $0 > 1 }, "the bounce")
+    let leaving = stride(from: 3.0, through: 4.0, by: 0.1).map { animated.edgeState(atTimeline: $0, canvas: canvas) }
+    #expect(zip(leaving, leaving.dropFirst()).allSatisfy { $1.scale < $0.scale && $1.opacity < $0.opacity })
+    #expect(leaving[5].scale < 0.85 && leaving[5].opacity < 0.8, "well on its way halfway through")
+}
+
 @Test(arguments: [
     (EdgeAnimation.Side.left, CGSize(width: -224, height: 0)), (.right, CGSize(width: 224, height: 0)),
     (.top, CGSize(width: 0, height: -126)), (.bottom, CGSize(width: 0, height: 126)),
@@ -128,6 +138,30 @@ func aSlideStartsOffToItsSideAndLeavesTowardsIt(side: EdgeAnimation.Side, away: 
     #expect(length(.entrance, at: 1.9) == 1.5)
     #expect(length(.entrance, at: -1) == EdgeAnimation.lengths.lowerBound)
     #expect(abs((length(.exit, at: 1) ?? 0) - 1) < 1e-9)
+}
+
+@Test(arguments: [
+    Annotation.Kind.pixelate(CGRect(x: 220, y: 130, width: 200, height: 100)), .blur(CGRect(x: 220, y: 130, width: 200, height: 100)),
+])
+func aRedactionNeverAnimatesEvenIfOneWasSaved(kind: Annotation.Kind) throws {
+    let redaction = Annotation(kind: kind, color: RGBA(0, 0, 0), lineWidth: 2)
+    let (base, id) = project(with: redaction)
+    #expect(base.edgePresets(forClip: id).isEmpty)
+    #expect(base.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: id) == nil)
+
+    var stored = try #require(base.annotationClip(id))
+    for preset in EdgeAnimation.Preset.allCases {
+        stored.entrance = EdgeAnimation(preset: preset)
+        stored.exit = EdgeAnimation(preset: preset)
+        for time in [0.0, 0.1, 2, 3.9, 3.999] {
+            let drawn = stored.rendered(atTimeline: time, canvas: canvas)
+            #expect(drawn.opacity == 1 && drawn.wipe == nil && drawn.annotation == redaction)
+        }
+    }
+    let saved = base.changingAnnotations([id]) { $0 = stored }
+    #expect(saved.edgeWedges(ofClip: id, pointsPerSecond: 100).isEmpty)
+    #expect(saved.edgePreview(.entrance, ofClip: id) == nil)
+    #expect(saved.isAtDefaults(clip: id))
 }
 
 @Test func splittingKeepsTheInOnTheFirstPieceAndTheOutOnTheLast() throws {

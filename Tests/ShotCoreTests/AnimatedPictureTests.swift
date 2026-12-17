@@ -49,6 +49,32 @@ private func color(of image: CGImage, x: Double = 0.5, y: Double = 0.5) -> Color
     #expect(AnimatedPicture(data: png) == nil)
 }
 
+@Test func aSplitCutOrTrimmedGIFCarriesOnFromTheFrameItHadReached() throws {
+    let picture = try #require(AnnotationImage(fileData: redThenBlue()))
+    let annotation = Annotation(kind: .image(picture, rect: CGRect(x: 0, y: 0, width: 100, height: 100)), color: RGBA(0, 0, 0), lineWidth: 0)
+    let (base, id) = Project(source: URL(fileURLWithPath: "/nowhere/base.mp4"), duration: 6, canvasSize: canvas, hasAudio: false)
+        .adding(annotation: annotation, at: 0.5, duration: 4)
+
+    let split = try #require(base.splitting(at: 1.25))
+    #expect(split.annotationClips.sorted { $0.start < $1.start }.map(\.playedBeforeStart) == [0, 0.75])
+    let again = try #require(split.splitting(at: 2))
+    #expect(again.annotationClips.sorted { $0.start < $1.start }.map(\.playedBeforeStart) == [0, 0.75, 1.5])
+
+    let headCut = try #require(base.removing(gaps: [0..<1.25]))
+    #expect(headCut.annotationClips.map(\.playedBeforeStart) == [0.75])
+    let middleCut = try #require(base.removing(gaps: [2..<3]))
+    #expect(middleCut.annotationClips.map(\.playedBeforeStart) == [0])
+
+    let trimmed = try #require(base.trimming(clip: id, .start, toTimeline: 1.25))
+    #expect(trimmed.annotationClip(id)?.playedBeforeStart == 0.75)
+    let pulledBack = try #require(trimmed.trimming(clip: id, .start, toTimeline: 0.5))
+    #expect(pulledBack.annotationClip(id)?.playedBeforeStart == 0)
+    #expect(picture.animation?.frameIndex(at: -0.25) == 1)
+
+    let saved = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(split))
+    #expect(saved == split)
+}
+
 @Test func framesFollowTheGIFsDelaysAndLoop() throws {
     let animation = try #require(AnimatedPicture(data: redThenBlue()))
     #expect(animation.duration == 1)
@@ -109,6 +135,25 @@ private func block(atLeft left: CGFloat) throws -> CGImage {
 }
 
 extension CompositingMediaTests {
+    @Test func aSplitGIFDrawsTheSameFramesAsBeforeTheSplit() async throws {
+        let base = temp("base.mp4")
+        defer { try? FileManager.default.removeItem(at: base) }
+        try await writeSolidVideo(to: base, color: gray, size: canvas, seconds: 3)
+        let picture = try #require(AnnotationImage(fileData: redThenBlue()))
+        let annotation = Annotation(kind: .image(picture, rect: CGRect(x: 220, y: 80, width: 200, height: 200)), color: RGBA(0, 0, 0), lineWidth: 0)
+        let whole = Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false).adding(annotation: annotation, at: 0, duration: 3).project
+        let split = try #require(whole.splitting(at: 0.75))
+        let built = try await CompositionBuilder.build(split)
+        let generator = AVAssetImageGenerator(asset: built.asset)
+        generator.videoComposition = built.videoComposition
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        for (time, wanted) in [(0.2, Color.red), (0.85, .blue), (1.2, .red), (1.7, .blue)] {
+            let seen = color(of: try await generator.image(at: CMTime(seconds: time, preferredTimescale: 600)).image)
+            #expect(seen.isNear(wanted, tolerance: 50), "at \(time): \(seen)")
+        }
+    }
+
     @Test func aGIFPlaysTheSameInPreviewMP4AndGIFFromWhenItAppears() async throws {
         let base = temp("base.mp4"), output = temp("out.mp4"), gif = temp("out.gif")
         defer { [base, output, gif].forEach { try? FileManager.default.removeItem(at: $0) } }
