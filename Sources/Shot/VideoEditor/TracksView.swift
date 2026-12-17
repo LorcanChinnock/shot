@@ -148,10 +148,9 @@ struct TracksView: View {
                 }
             }
             ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
-                ForEach(animatedItems(on: project.tracks[lane.track]), id: \.self) { id in
-                    ForEach(project.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), id: \.edge) { wedge in
-                        edgeWedge(wedge, ofClip: id, in: lane)
-                    }
+                ForEach(project.tracks[lane.track].clips.filter(\.animatesAtItsEnds)) { clip in
+                    edgeRamps(ofClip: clip.id, from: 0, height: lane.height, pointsPerSecond: pointsPerSecond)
+                        .offset(y: lane.y)
                 }
             }
             if let take = model.liveTake, let index = project.voiceoverTrackIndex, let lane = layout.lane(ofTrack: index) {
@@ -212,6 +211,13 @@ struct TracksView: View {
                 .offset(y: Self.rulerHeight - 6)
                 .modifier(TimelineAccessibility(model: model, label: Text("Playhead")))
                 .accessibilitySortPriority(1)
+            ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
+                ForEach(animatedItems(on: project.tracks[lane.track]), id: \.self) { id in
+                    ForEach(project.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), id: \.edge) { wedge in
+                        edgeControl(wedge, ofClip: id, in: lane)
+                    }
+                }
+            }
         }
     }
 
@@ -219,13 +225,27 @@ struct TracksView: View {
         track.clips.filter(\.animatesAtItsEnds).map(\.id) + track.annotations.filter(\.animatesAtItsEnds).map(\.id)
     }
 
-    private func edgeWedge(_ wedge: EdgeWedge, ofClip id: UUID, in lane: LaneLayout.Lane) -> some View {
-        let width = max(1, abs(wedge.handleX - wedge.outerX))
-        let entrance = wedge.edge == .entrance
-        let ramp = EdgeRamp(rising: entrance)
-        return ramp.fill(Color.black.opacity(0.3))
-            .overlay { ramp.slope.stroke(Color.white.opacity(0.85), lineWidth: 1) }
-            .frame(width: width, height: lane.height)
+    private func edgeRamps(ofClip id: UUID, from originX: CGFloat, height: CGFloat, pointsPerSecond: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(model.timelineProject.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), id: \.edge) { wedge in
+                let ramp = EdgeRamp(rising: wedge.edge == .entrance)
+                ramp.fill(Color.black.opacity(0.3))
+                    .overlay { ramp.slope.stroke(Color.white.opacity(0.85), lineWidth: 1) }
+                    .frame(width: width(of: wedge), height: height)
+                    .offset(x: min(wedge.outerX, wedge.handleX) - originX)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func width(of wedge: EdgeWedge) -> CGFloat {
+        max(1, abs(wedge.handleX - wedge.outerX))
+    }
+
+    private func edgeControl(_ wedge: EdgeWedge, ofClip id: UUID, in lane: LaneLayout.Lane) -> some View {
+        Color.clear
+            .frame(width: width(of: wedge), height: lane.height)
             .offset(x: min(wedge.outerX, wedge.handleX), y: lane.y)
             .allowsHitTesting(false)
             .overlay(alignment: .topLeading) {
@@ -238,7 +258,7 @@ struct TracksView: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel(entrance ? Text("In animation") : Text("Out animation"))
+            .accessibilityLabel(wedge.edge == .entrance ? Text("In animation") : Text("Out animation"))
             .accessibilityValue(Text(verbatim: VideoInspectorPanel.lengthLabel(wedge.length)))
             .accessibilityAdjustableAction { model.nudgeEdge(wedge.edge, ofClip: id, by: $0 == .increment ? Self.edgeNudge : -Self.edgeNudge) }
     }
@@ -521,6 +541,9 @@ struct TracksView: View {
         .foregroundStyle(selected ? Color.white : annotationText)
         .padding(.horizontal, 8)
         .frame(width: width, height: height, alignment: .leading)
+        .background(alignment: .topLeading) {
+            edgeRamps(ofClip: clip.id, from: CGFloat(clip.start) * pointsPerSecond + Self.clipGap, height: height, pointsPerSecond: pointsPerSecond)
+        }
         .background(selected ? Theme.selection : annotationFill, in: clipShape())
         .clipShape(clipShape())
         .inkBorder(clipShape(), width: selected ? 1.5 : 1, color: selected ? .white : Color(light: Theme.line.opacity(0.1), dark: .white.opacity(0.14)))
