@@ -44,6 +44,16 @@ func everyPresetStartsAwayFromRestAndLandsOnIt(preset: EdgeAnimation.Preset) {
     #expect(animated.edgeState(atTimeline: 3.99, canvas: canvas) != .rest)
 }
 
+@Test func popBouncesInAndShrinksAwayOverItsWholeLength() {
+    let pop = EdgeAnimation(preset: .pop, length: 1)
+    let animated = clip(pop, pop)
+    let arriving = stride(from: 0.0, to: 1.0, by: 0.05).map { animated.edgeState(atTimeline: $0, canvas: canvas).scale }
+    #expect(arriving.contains { $0 > 1 }, "the bounce")
+    let leaving = stride(from: 3.0, through: 4.0, by: 0.1).map { animated.edgeState(atTimeline: $0, canvas: canvas) }
+    #expect(zip(leaving, leaving.dropFirst()).allSatisfy { $1.scale < $0.scale && $1.opacity < $0.opacity })
+    #expect(leaving[5].scale < 0.85 && leaving[5].opacity < 0.8, "well on its way halfway through")
+}
+
 @Test(arguments: [
     (EdgeAnimation.Side.left, CGSize(width: -224, height: 0)), (.right, CGSize(width: 224, height: 0)),
     (.top, CGSize(width: 0, height: -126)), (.bottom, CGSize(width: 0, height: 126)),
