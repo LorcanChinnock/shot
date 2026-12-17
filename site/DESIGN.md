@@ -1,46 +1,49 @@
 # The site's design
 
-The website is Shot's, so it uses Shot's design system. The values come from the redesign's **Website** boards, recorded in `docs/redesign/spec.md` under Website values. This file says how the site uses them. The tokens themselves are at the top of `src/styles/global.css`.
+The website is **one chat**. Friends ask questions, and Shot's screenshots and recordings answer them. It keeps Shot's yellow and logo. The tokens are at the top of `src/styles/global.css`, and the chat's own styles are in `src/styles/chat.css`.
+
+The home page is built this way. The guide, changelog, privacy, comparison, press and not-found pages have the new header, footer, colours and type, and keep their old layouts until they're rebuilt (#1747).
 
 ## Mood
 
-**Quiet page, loud captures.** The page is calm and neutral, so Shot's screenshots and its own marks are the most colourful things on it. The ink outline, the hard drop and the yellow go on the one action a section wants you to take, as in the app. The playful moments are Shot's own tools drawn on the page: a highlighter under a word, a numbered badge, an arrow and a sticky note.
+**A lively conversation on yellow.** The page is a yellow field with one white column. Questions are grey bubbles on the left; answers are ink bubbles on the right that hold real footage of Shot. Nothing on the site is drawn to look like the app.
 
 ## Palette
 
-- Light and dark, following the visitor's system setting, as the app follows the Mac's. There's no toggle, because the default is the simplest state.
-- Light: near-black ink (`#16161A`) on a warm off-white page (`#F7F6F3`), with white cards.
-- Dark: the app's dark neutrals (page `#1C1C1F`, cards `#2C2C30`, raised fills `#3A3A3F`), off-white text and the dark accent `#F2CC4A`. Ink outlines and drops go near-black (`#050507`), as in the app, on yellow and on light objects. On a dark card or table, where a black outline would read as a heavy border, the outline is a soft light edge (`--ink-edge`, off-white at 30%) over the same black drop.
-- Yellow is the only accent. Text on it is near-black in both themes (`--on-accent`).
-- Five pastel panels (sand, lilac, sky, blush, sage) sit behind product shots, never behind text alone. In dark they're their own deep tones (OKLCH lightness 0.39–0.4, chroma about 0.04), so they still read as colour without glaring.
-- Sticky notes, key caps (`--key`), the guide's callouts (except the Note, which gets a dark blue tint) and the changelog's scope tags keep their light colours in dark, like paper and real keys.
-- One dark band (`#16161A`) holds the install command, the scrolling strip and dark cards.
-- There is no backdrop: the coloured blobs and dot grid are gone.
+- Light and dark follow the system setting. There's no toggle.
+- Light: yellow ground (`#FFD43B`), white sheet, grey question bubbles (`#ECEAE4`), ink answer bubbles (`#16161A`).
+- Dark: near-black ground (`#141416`), `#222226` sheet, and the answer bubbles turn yellow (`#F2CC4A`) with ink text.
+- Yellow is the only accent. Text on it is near-black in both themes.
+- Red (`#D92D23`) marks the box to drag over, like Shot's own markup.
 
 ## Type
 
-System fonts: SF Pro on a Mac, which is what Shot itself uses. Headings are black weight (900) with tight tracking: H1 `clamp(36px, 4.6vw, 56px)`, H2 30px. The landing page's hero alone is bigger, `clamp(52px, 8.5vw, 112px)`, as the board draws it. Body text is 16.5px at 1.65 and the lede 20px. Paragraphs and lists in the guide and long-form pages stop at `--measure` (34em), so a line stays under about 75 characters; screenshots, tables and step cards keep the full column. Code and commands are SF Mono. The one web font is Caveat, self-hosted in `public/fonts/` under the SIL Open Font License, and it's used for sticky notes only, never for text you need to read.
+Headings and questions are **Gabarito 800**, self-hosted in `public/fonts/` under the SIL Open Font License. Body text is the system font at 16.5px. Code and commands are SF Mono. Caveat stays only for the sticky notes on pages not yet rebuilt.
 
 ## Shape
 
-- Corners: buttons 12px, small buttons 10px, cards 18px, ink cards 20px, pastel panels 26px.
-- Ink: a 2px outline with a 4px drop straight down on large buttons, ink cards and big key caps; 1.5px with a 2–3px drop on small buttons, badges and key caps in text.
-- Everything that isn't the action is quiet: cards are white (or `#2C2C30`) with a hairline, and secondary buttons have a soft edge and no ink.
+- The sheet has 28px top corners; bubbles 22px, with one small corner on the speaker's side.
+- Bubbles cast a soft, offset shadow. The hero and footage bubbles cast a deeper one.
+- The action buttons (Get Shot, Copy, Send to my Mac) are yellow pills with a 2px ink outline and a 4px drop that they press into.
+- Everything you can press is at least 44px tall.
+- Focus is a 3px outline in the surface's text colour (`--focus`), so it shows on white, ink and yellow in both themes.
 
 ## The shared pieces
 
-All of them are classes in `src/styles/global.css`, so each page uses them without its own CSS.
+- **Header** (`layouts/Base.astro`): the logo and Guide, What's new, Compare and GitHub, sitting on the yellow. On a narrow screen the links wrap onto a second row; there's no menu button. There's no download button anywhere: Shot isn't notarized, so a browser download trips macOS's warning.
+- **Footer**: the maker's mark, "Not affiliated with Apple", and one row of links.
+- **Messages** (`components/chat/Them.astro`, `Me.astro`): a question and an answer. Only questions that start a new topic are headings. On the home page the first screen comes first in the page, so the H1 leads, and Sam's opening line is drawn above it.
+- **Install bar** (`InstallBar.astro`): stuck to the bottom of the sheet. "Get Shot, free" opens the three steps with the command; on a phone it offers Send to my Mac. It's a `<details>`, so it works without script.
+- **Install command** (`Copy.astro`): the command in a pill with Copy, which highlights the line and says what to do next, or selects it and says "Press ⌘C" when the clipboard is blocked.
+- **First screen** (`Film.astro`, `scripts/film.ts`): "A better ⇧⌘4" beside a real screenshot with a dashed box. Dragging over the order, pressing Show me or clicking the key caps plays real footage of the capture, the markup and the paste, with a caption. While it plays, the button reads Start over and a tap on the footage holds it. Then Sam replies, once with a burst of stickers. On a phone it plays by itself.
+- **Clips** (`Reel.astro`, `scripts/reels.ts`): a looping recording with one button per step, each with its own progress line. There's no pause button: a tap on the clip, or on the step it's playing, stops it and another starts it again.
+- **Questions**: the FAQ is chips that send the question and get an answer. Without script, every question and answer is on the page.
+- **Footage**: recorded from the made-up demo app and rendered by `studio/render.py` ([re-shooting](studio/README.md)) into `public/media/chat/`, with a wide and a tall cut.
+- **Weight**: under 2 MB before the visitor touches anything. A clip loads only when it's near the screen.
 
-- **Buttons**: `.button` is the ink button and `.button.small` the header's. `.button.secondary` is the quiet one beside it, and `.go` is a plain link with an arrow.
-- **Install block** (`Copy.astro`): the command on the dark band with a white Copy button that turns green and says Copied ✓, or says "Press ⌘C" and selects the command when the clipboard is blocked.
-- **Key caps**: `kbd.key` in text and `kbd.key.big` in headings, `.accent` for a yellow one. They press into their shadow on hover, never plain text.
-- **Badges and tags**: `.badge` (Latest), `.badge.dark` (Free), `.badge.quiet` (beta), and the changelog's `.tag.capture`, `.editor`, `.gallery` and `.release`. A `.tag` with none of these is light grey, and every tag stays light in dark.
-- **Cards**: `.card` is quiet, `.ink-card` has ink, and `.tilt` tilts a card at rest (`--tilt`) and straightens and lifts it on hover. `.panel.sand` and the other pastels hold product shots.
-- **Tabs and questions**: `.tabs` with `role="tab"` buttons, or with radio `<label>`s for tabs that need no script: the labels look like tabs, the selected one flat yellow with no drop so it doesn't read as a button, the arrow keys move between them, and the page shows the checked one's panel with `:has()` (the landing page's Capture section). `details.faq` opens without a script.
-- **Product shots** (`Window.astro`): a screenshot or loop on a pastel panel, tilted with a deep shadow (`.tilt.steady`), lifting 3px with a deeper shadow on hover but keeping its angle. Marks go in its `marks` slot so they're placed against the shot. `.crop` shows part of a screenshot: give it the image's pixel width as `--iw` and the part to show as `--x`, `--y`, `--w` and `--h`. The landing hero (`HeroStage.astro`) is the editor screenshot on the sand panel, with the capture bar under it, the Quick Access card floating beside it, badges 1–3 on the capture bar, the arrow and Copy, and a Copied toast.
-- **Shot's marks**: `.hl` is the highlighter under one word per heading. `.counter` is the red numbered badge, `<Arrow from to bend />` (`Arrow.astro`) is a drawn arrow, whose head it computes from the shaft's end so it always sits on the tip and points along the curve (never hand-write the SVG; `make lint` checks), and `.note` is a sticky note. Each mark sits inside an `.anchor` next to what it labels, carries `.deco` and `aria-hidden="true"`, and is hidden under 860px.
-- **Header**: Features, Guide, Changelog, FAQ and GitHub. There's no download button anywhere: Shot isn't notarized, so a browser download trips macOS's warning, and the install command in the hero and the install section is the one supported way to install. Each install block says how to open Terminal and links Troubleshooting. On guide pages the wordmark reads "Shot guide", with "guide" in red in the system font, and the guide's search sits beside it. Under 720px the links move into a Menu button (a `<details>`), and the logo stays.
-- **Footer**: the product with a line about it, then Product, Help and Project columns, stacking to one on a phone. It ends with the "LC_" mark and "Made by Lorcan", in Shot's ink with the underscore in yellow, and "Not affiliated with Apple."
+## Pages not yet rebuilt
+
+- **Shared pieces they still use**, in `global.css`: `.button`, `kbd.key`, `.badge`, `.tag`, `.card`, `.ink-card`, `.tilt`, `.panel`, `.hl`, `.note` and `<Arrow>`.
 - **Guide** (`layouts/Prose.astro` and `pages/docs/[page].astro`, from the board **Site · guide page**): three columns in the 1360px container.
   - Left: the pages under their groups, each group with a colour marker (Get started the accent, Capture `--tag-capture`, Edit a screenshot and Edit a recording `--tag-editor`, Organise and share `--tag-gallery`, Reference `--tag-release`, Help `--tag-help`, a light warm grey). The current page is a yellow ink chip. From 1280px the list stays on screen as you scroll, scrolling on its own when it's taller than the window.
   - Middle: the group and reading time, the title with the highlighter under its last word, and the lede. Screenshots sit on the group's pastel panel (sand, blush, sky, lilac, sage, as on the social cards). Steps are white cards on red counter badges. The Tip is a tilted sticky note, the Note a blue callout (a dark blue tint in dark mode) and Watch out a red one. Tables are quiet cards, with an ink outline when the first column holds key caps. The first column doesn't wrap, except under 560px, where a long key description would push the Action column out of sight. The page ends with a GitHub link for reporting a gap, an edit link, and the previous and next pages, where Next is the yellow ink card.
@@ -59,30 +62,25 @@ All of them are classes in `src/styles/global.css`, so each page uses them witho
 
 ## Motion
 
-Every token is in `global.css` and listed in the spec:
-
-- **Press**, 80ms linear: ink buttons drop 3px into their shadow.
-- **Pop**, 400ms spring (`.pop`, staggered with `--delay`): badges, notes and counters arrive with a small overshoot. `.pop.on-view` waits until it scrolls into view.
-- **Sweep**, 700ms: the highlighter draws under its word.
-- **Draw**, 500ms ease-out: an arrow draws towards what it points at, then its head appears.
-- **Rise** (`.reveal`): sections fade up 36px as they enter, on a CSS scroll timeline, finishing at `cover 28%` unless `--reveal-end` says otherwise. The guide adds `.reveal` to its screenshots, steps, callouts, tables and code (`rehypeReveal` in `src/lib/guide.ts`) and ends them at `cover 20%`.
-- **Ambient** loops: key caps press in turn (`kbd.key.press`), and any key cap presses down while the reader holds that key (`.down`, set by a script in `Base.astro`), the counter pulses (`.counter.pulse`), notes wobble (`.note.wobble`), things float (`.float`), and the band scrolls (`.marquee`, 32s, paused on hover or keyboard focus). Loops that last longer than 5 seconds can be stopped: the band has a round pause button at its right end (`.motion-toggle`, `scripts/motion.ts`) that ends every ambient loop on its rest frame and pauses the videos, and the choice is remembered on every page. Each video has its own pause button in its corner (`.loop-toggle`, added by `scripts/loops.ts`). Videos load only when they come near the screen. The changelog's red dot pulses twice and stops.
-- **Hover**, 350ms: tilted cards straighten and lift 4px. Screenshots keep their angle and lift 3px with a deeper shadow.
-- **Page transitions** are the browser's own cross-document view transitions: the header stays put and the page fades through.
-
-The page needs no animation script, and a browser without scroll timelines or view transitions just shows the page. **Reduce Motion** turns all of it off: every animation sits behind `prefers-reduced-motion: no-preference`, so the page shows its last frame. Colour changes stay as a 120ms fade, and a pressed button darkens instead of dropping.
+- A message arrives with a small spring as you scroll to it, the example AI reply types itself in once, and key caps press under your fingers.
+- Play once: the shutter flash when you capture, and the sticker burst after your first paste.
+- Page transitions are the browser's own cross-document view transitions.
+- **Reduce Motion** stops all of it: no clip plays until you press a step, a step plays once, and the phone's first screen waits for Show me.
 
 ## Social cards
 
-`npm run og` renders each card from the site itself: the home card is the hero (`A better ⇧⌘4` beside the hero scene, as Reduce Motion shows it). A guide page's card swaps the headline for the page's title, with its group as a chip, and shows what the page is about in the window: the guide's own screenshot where it has one, otherwise a drawing in the site's style (keycaps for the shortcuts page, a command for removing Shot). The scenes are listed in `scripts/og.mjs`, each on its group's pastel panel; a page without one shows the hero scene. Cards reuse `global.css` and `HeroStage.astro`, so a change to either shows up the next time the cards are rendered.
+`npm run og` renders the cards with headless Chrome. The home card is "A better ⇧⌘4" on the yellow, beside the first screen's real screenshot (`node scripts/og.mjs --home` renders only that one). A guide page's card shows its title, group and what the page is about.
 
 ## Rules
 
-- One ink control per section: the action you'd take next. Everything else is quiet.
-- No cards with one thick coloured edge (a coloured stripe along the top or side). It's a stock look that reads as generated. Colour a card with a fill, a badge or a button instead. `scripts/lint.sh` rejects `border-top-color` and its kin, and an accent or other colour on a one-edge border.
-- No gradient washes or coloured backdrops behind the page.
+- One yellow action per screen area: Get Shot, or Copy beside a command.
+- Real footage of Shot only. Never draw an imitation of the app.
+- No pause buttons on the home page.
+- No invented claims. The AI reply stays labelled as an example.
+- No cards with one thick coloured edge. `scripts/lint.sh` rejects them.
+- No gradient washes behind the page.
 - Handwriting appears in sticky notes only.
-- No script where CSS will do. The only scripts are the copy buttons, search, the loops' play/pause and the pause-motion button, the guide's "On this page" marker, scrolling the page list to the current page, and closing the phone menu with Escape.
+- No script where CSS will do.
 - No analytics or third-party requests, so the Content-Security-Policy in `public/_headers` stays at `'self'`. Fonts are self-hosted.
-- Phone width works: 16px side gutters and no sideways scrolling.
-- Copy speaks to the quick sharer first. Technical words (JSON, URL scheme) stay in the reference pages.
+- Phone width works: no sideways scrolling.
+- Copy speaks to the quick sharer first. Technical words stay in the reference pages.

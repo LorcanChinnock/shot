@@ -1,0 +1,26 @@
+wait 1400
+mark draw
+move 1302 187 700
+click
+wait 1100
+move 1262 452 700
+drag 1382 494 800
+mark arrowed
+wait 1100
+move 1517 866 800
+mark trim
+drag 1350 866 1100
+mark trimmed
+wait 900
+move 415 773 800
+click
+mark play
+wait 2600
+move 1488 187 800
+click
+mark export
+wait 1600
+move 1420 560 1400
+wait 700
+move 1440 600 900
+wait 500

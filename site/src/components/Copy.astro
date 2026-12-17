@@ -6,69 +6,66 @@ const { command } = Astro.props;
 const parts = command.split(/(?<=\/)|(?=\.)/);
 ---
 
-<div class="copy">
-  <code>{parts.map((part, i) => (i ? <Fragment><wbr />{part}</Fragment> : part))}</code>
-  <button type="button" data-copy={command}>Copy</button>
-  <span class="status" aria-live="polite"></span>
+<div class="install-command">
+  <div class="field">
+    <code>{parts.map((part, i) => (i ? <Fragment><wbr />{part}</Fragment> : part))}</code>
+    <button type="button" data-copy={command}>Copy</button>
+  </div>
+  <p class="status" aria-live="polite"></p>
 </div>
 
 <style>
-  .copy {
-    display: flex; align-items: center; gap: 10px;
-    min-width: 0; max-width: 100%;
-    padding: 6px 6px 6px 14px;
-    color: var(--band-text); background: var(--band);
-    border-radius: 14px;
-  }
-  code { flex: 1; min-width: 0; font: 600 13.5px/1.45 var(--mono); overflow-wrap: anywhere; }
-  code::before { content: '$ '; color: var(--accent); font-weight: 700; }
-  @media (max-width: 520px) {
-    code { overflow-x: auto; white-space: nowrap; overflow-wrap: normal; scrollbar-width: none; padding-block: 6px; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
-    code::-webkit-scrollbar { display: none; }
-    code :global(wbr) { display: none; }
-  }
+  .install-command { min-width: 0; max-width: 100%; text-align: left; }
+  .field { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 18px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 26px; }
+  code { flex: 1; min-width: 0; padding: 0 2px; font: 500 14.5px/1.45 var(--mono); border-radius: 6px; }
   button {
-    flex: none; min-width: 84px; min-height: 36px; padding: 7px 13px;
-    font: 800 13px/1.2 var(--font); color: #16161a;
-    background: #fff;
-    border: 1.5px solid #000; border-radius: 9px;
-    box-shadow: 0 2px 0 #000;
+    flex: none; min-width: 88px; min-height: 44px; padding: 8px 18px;
+    font: 700 16px/1.2 var(--font); color: #16161a; background: #ffd43b;
+    border: 2px solid #16161a; border-radius: 999px; box-shadow: 0 4px 0 #16161a;
     cursor: pointer;
-    transition: transform var(--press), box-shadow var(--press), background-color 200ms;
+    transition: transform var(--press), box-shadow var(--press);
   }
-  button:active { transform: translateY(2px); box-shadow: 0 0 0 #000; }
-  button.done { background: var(--copied); }
-  button:focus-visible { outline-color: var(--band-text); }
-  .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  button:hover { transform: translateY(-1px); box-shadow: 0 5px 0 #16161a; }
+  button:active { transform: translateY(4px); box-shadow: 0 0 0 #16161a; }
+  .status { margin: 10px 0 0; font-size: 14px; }
+  .status:empty { margin: 0; }
+  .copied code { color: #16161a; background: linear-gradient(90deg, #ffd43b 50%, transparent 50%) 100% 0 / 200% 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .copied .field { animation: copied 700ms ease-out; }
+    .copied code { animation: swipe 600ms cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    button:active { transform: none; box-shadow: 0 2px 0 #000; filter: brightness(0.92); }
+    .copied code { background: #ffd43b; }
+    button:hover, button:active { transform: none; box-shadow: 0 4px 0 #16161a; }
+    button:active { filter: brightness(0.9); }
   }
+  @keyframes swipe { to { background-position: 0 0; } }
+  @keyframes copied { 30% { box-shadow: 0 0 0 6px rgb(255 212 59 / 0.65); } }
 </style>
 
 <script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    const status = button.nextElementSibling!;
+  for (const box of document.querySelectorAll<HTMLElement>('.install-command')) {
+    const button = box.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const status = box.querySelector('.status')!;
     let reset: ReturnType<typeof setTimeout> | undefined;
     button.addEventListener('click', async () => {
+      clearTimeout(reset);
+      box.classList.remove('copied');
       try {
         await navigator.clipboard.writeText(button.dataset.copy!);
+        void box.offsetWidth;
+        box.classList.add('copied');
         button.textContent = 'Copied ✓';
-        button.classList.add('done');
-        status.textContent = 'Copied to the clipboard';
+        status.textContent = 'Copied. Now paste it into Terminal and press Return.';
+        reset = setTimeout(() => {
+          button.textContent = 'Copy';
+          box.classList.remove('copied');
+        }, 2400);
       } catch {
         button.textContent = 'Press ⌘C';
-        status.textContent = 'Selected. Press Command-C to copy.';
-        const range = document.createRange();
-        range.selectNodeContents(button.previousElementSibling!);
-        getSelection()?.removeAllRanges();
-        getSelection()?.addRange(range);
+        status.textContent = 'Couldn’t copy. The line is selected: press ⌘C.';
+        getSelection()?.selectAllChildren(box.querySelector('code')!);
       }
-      clearTimeout(reset);
-      reset = setTimeout(() => {
-        button.textContent = 'Copy';
-        button.classList.remove('done');
-        status.textContent = '';
-      }, 1600);
     });
   }
 </script>

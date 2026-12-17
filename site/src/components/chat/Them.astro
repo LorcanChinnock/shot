@@ -1,0 +1,20 @@
+---
+interface Props {
+  who: string;
+  colour: string;
+  name?: string;
+  ask?: boolean;
+  first?: boolean;
+  id?: string;
+}
+const { who, colour, name, ask = false, first = false, id } = Astro.props;
+---
+
+<div class:list={['msg', 'them', { ask, first }]} id={id}>
+  {name ? (
+    <span class="person"><span class="who" style={`--who: ${colour}`} aria-hidden="true">{who}</span>{name}</span>
+  ) : (
+    <span class="who" style={`--who: ${colour}`} aria-hidden="true">{who}</span>
+  )}
+  <div class="bubble"><slot /></div>
+</div>

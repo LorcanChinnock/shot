@@ -1,0 +1,32 @@
+---
+const url = Astro.site!.href;
+---
+
+<button type="button" class="send-to-mac" data-share={url}>Send to my Mac</button>
+
+<style>
+  .send-to-mac {
+    align-self: flex-start; min-height: 44px; padding: 10px 20px;
+    font: 700 16px/1.2 var(--font); color: #16161a; background: #ffd43b;
+    border: 2px solid #16161a; border-radius: 999px; box-shadow: 0 4px 0 #16161a;
+    cursor: pointer; overflow-wrap: anywhere;
+  }
+  .send-to-mac:active { transform: translateY(4px); box-shadow: 0 0 0 #16161a; }
+</style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+    button.addEventListener('click', async () => {
+      const url = button.dataset.share!;
+      try {
+        if (navigator.share) await navigator.share({ title: 'Shot for Mac', url });
+        else {
+          await navigator.clipboard.writeText(url);
+          button.textContent = 'Link copied';
+        }
+      } catch (error) {
+        if ((error as Error).name !== 'AbortError') button.textContent = url;
+      }
+    });
+  }
+</script>

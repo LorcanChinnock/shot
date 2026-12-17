@@ -58,7 +58,7 @@ if [ -n "$hits" ]; then
     exit 1
 fi
 
-hits=$(grep -rnE 'border-(top|right|bottom|left|inline|block)(-start|-end)?-(width|color)|border-(top|right|bottom|left|inline|block)(-start|-end)?: *[^;]*(var\(--|#[0-9a-fA-F]{3,8}[^0-9a-fA-F])' site/src --include='*.astro' --include='*.css' | grep -v 'site/src/components/HeroStage.astro' | grep -vE 'border-(top|right|bottom|left|inline|block)(-start|-end)?: *[^;]*var\(--(hairline|edge|line|border)\)' || true)
+hits=$(grep -rnE 'border-(top|right|bottom|left|inline|block)(-start|-end)?-(width|color)|border-(top|right|bottom|left|inline|block)(-start|-end)?: *[^;]*(var\(--|#[0-9a-fA-F]{3,8}[^0-9a-fA-F])' site/src --include='*.astro' --include='*.css' | grep -vE 'border-(top|right|bottom|left|inline|block)(-start|-end)?: *[^;]*var\(--(hairline|edge|line|border)\)' || true)
 if [ -n "$hits" ]; then
     echo "No cards with one coloured edge; it reads as generated. Colour a card with a fill, chip or button and keep the ink border on every side (site/DESIGN.md):"
     echo "$hits"

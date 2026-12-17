@@ -1,0 +1,66 @@
+{
+  "record": [
+    {
+      "label": "Pick the area",
+      "at": 0.0
+    },
+    {
+      "label": "Record",
+      "at": 5.74
+    },
+    {
+      "label": "Copied",
+      "at": 11.54
+    }
+  ],
+  "trim": [
+    {
+      "label": "Draw",
+      "at": 0.0
+    },
+    {
+      "label": "Trim",
+      "at": 4.87
+    },
+    {
+      "label": "Play",
+      "at": 7.87
+    },
+    {
+      "label": "GIF",
+      "at": 11.27
+    }
+  ],
+  "find": [
+    {
+      "label": "Library",
+      "at": 0.0
+    },
+    {
+      "label": "Type",
+      "at": 1.82
+    },
+    {
+      "label": "Found",
+      "at": 5.27
+    }
+  ],
+  "scroll": [
+    {
+      "label": "Pick",
+      "at": 0.0
+    },
+    {
+      "label": "Scroll",
+      "at": 5.04
+    },
+    {
+      "label": "Done",
+      "at": 10.86
+    },
+    {
+      "label": "Result",
+      "at": 15.66
+    }
+  ]
+}

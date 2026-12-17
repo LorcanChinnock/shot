@@ -1,0 +1,10 @@
+---
+interface Props {
+  wide?: boolean;
+}
+const { wide = false } = Astro.props;
+---
+
+<div class="msg me">
+  <div class:list={['bubble', { wide }]}><slot /></div>
+</div>

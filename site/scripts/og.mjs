@@ -10,14 +10,8 @@ const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const between = (text, start, end) => text.slice(text.indexOf(start) + start.length, text.indexOf(end));
 
 const unscope = (css) => css.replace(/:global\(([^)]*)\)/g, '$1');
-const hero = source('../src/components/HeroStage.astro');
-const heroImages = Object.fromEntries([...hero.matchAll(/^import (\w+) from '([^']+\.png)';$/gm)].map(([, name, path]) => [name, new URL(path, new URL('../src/components/', import.meta.url)).href]));
-const stage = hero
-  .slice(hero.indexOf('<div class="hero-scene ', hero.indexOf('---', 3)), hero.lastIndexOf('<style>'))
-  .replace(/ role="img" aria-label="[^"]*"/, '')
-  .replace(/<Image src=\{(\w+)\}([^>]*?)\s*\/>/g, (_, name, attrs) => `<img src="${heroImages[name]}"${attrs.replace(/\s(widths|sizes|loading|fetchpriority)=(\{[^}]*\}|"[^"]*")/g, '')}>`);
-const stageStyle = unscope(hero.slice(hero.lastIndexOf('<style>') + '<style>'.length, hero.lastIndexOf('</style>')));
-const windowStyle = unscope(between(source('../src/components/Window.astro'), '<style>', '</style>'));
+const stage = `<figure class="hero-shot"><img src="${url('../public/media/chat/hero-rest.webp')}"></figure>`;
+const windowStyle = `.shot-panel { margin: 0; padding: clamp(14px, 3vw, 28px); } .shot-frame { overflow: hidden; border-radius: 14px; }`;
 
 const media = (file) => url(`../../docs/media/${file}`);
 const shot = (file, size, [x, y, w, h]) => `<div class="sc-crop" style="aspect-ratio: ${w} / ${h}"><img src="${media(file)}" style="width: ${(size[0] / w) * 100}%; left: ${(-x / w) * 100}%; top: ${(-y / h) * 100}%"></div>`;
@@ -54,29 +48,29 @@ const scenes = {
   'share-a-capture-with-an-ai-assistant': `<div class="sc-chat"><div class="msg">${shot('editor.png', [3200, 2000], [1564, 934, 920, 560])}<p>The code is valid, so why is the total the same?</p></div><p class="ask">Reply…</p></div>`,
 };
 
-const page = ({ chip, chipColor, tone, headline, size, keys, scene }) => `<!doctype html>
+const page = ({ chip, chipColor, tone, headline, size, keys, scene, ground }) => `<!doctype html>
 <link rel="stylesheet" href="${url('../src/styles/global.css')}">
 <style>
   :root { --og-pink: #ff7ab6; --og-mint: #4fe3b5; --og-sky: #6fc3ff; --og-violet: #9b8cff; --og-orange: #ff9f43; }
   @media (prefers-color-scheme: dark) {
     :root { --og-pink: #e58bb3; --og-mint: #62cdab; --og-sky: #80bbe6; --og-violet: #9c92e3; --og-orange: #e8a060; }
   }
-  ${stageStyle}
   ${windowStyle}
-  body { width: 1200px; height: 630px; min-height: 0; overflow: hidden; position: relative; }
+  body { width: 1200px; height: 630px; min-height: 0; overflow: hidden; position: relative; background: var(--bg); }
   .brand { position: absolute; left: 56px; top: 44px; }
   .brand img { width: 44px; height: 44px; }
   .brand { font-size: 30px; }
   .intro { position: absolute; left: 56px; top: 150px; width: 500px; display: grid; gap: 22px; justify-items: start; }
   .intro .chip { font-size: 17px; padding: 4px 14px; }
+  ${ground ? 'body { background: var(--ground); color: var(--on-ground); } .intro .chip { --chip: #fff; } .lede { font-weight: 700; }' : ''}
   h1 { font-size: ${size}px; line-height: 1.02; letter-spacing: -0.03em; }
   h1 .keys { display: flex; margin-top: 0.14em; gap: 0.12em; }
   h1 .key { font: inherit; font-size: 0.78em; font-weight: 800; min-width: 1.1em; padding: 0.02em 0.18em; border-radius: 0.18em; line-height: 1.2; box-shadow: 0 0 0 3px var(--line), 0 0.09em 0 var(--line); }
   h1 .key:nth-child(1) { rotate: -4deg; } h1 .key:nth-child(2) { rotate: 2deg; } h1 .key:nth-child(3) { rotate: -1deg; }
   .lede { margin: 0; font: 500 26px/1.35 var(--font); max-width: 17em; }
   .shot-panel { position: absolute; left: 590px; top: 50%; width: 560px; translate: 0 -50%; }
-  .hero-scene { position: absolute; left: 590px; top: 50%; translate: 0 -50%; width: 570px; zoom: 0.94; padding: 44px 30px 52px; border-radius: 28px; }
-  .hero-scene .quick-anchor { left: -64px; }
+  .hero-shot { position: absolute; left: 580px; top: 50%; translate: 0 -50%; width: 564px; margin: 0; overflow: hidden; border-radius: 20px; box-shadow: 0 0 0 3px var(--line), 0 24px 50px rgb(22 22 26 / 0.35); }
+  .hero-shot img { width: 100%; }
   .sc { aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; }
   .sc-crop { position: relative; width: 100%; overflow: hidden; } .sc-crop img { position: absolute; max-width: none; height: auto; }
   .sc:has(.sc-crop) { aspect-ratio: auto; display: block; } .sc-plain { width: 100%; }
@@ -113,7 +107,7 @@ const page = ({ chip, chipColor, tone, headline, size, keys, scene }) => `<!doct
 <div class="intro">
   <span class="chip" style="--chip: var(--${chipColor})">${chip}</span>
   <h1>${headline}${keys ? '<span class="keys"><kbd class="key accent">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">4</kbd></span>' : ''}</h1>
-  ${keys ? '<p class="lede">A screenshot app that lives in your menu bar.</p>' : ''}
+  ${keys ? '<p class="lede">Free screenshots and screen recording for Mac.</p>' : ''}
 </div>
 ${scene ? `<figure class="shot-panel panel ${tone}"><div class="shot-anchor"><div class="shot-frame"><div class="sc">${scene}</div></div></div></figure>` : stage}`;
 
@@ -128,8 +122,9 @@ const render = (html, out) => {
   ], { stdio: 'ignore' });
 };
 
-render(page({ chip: 'Free and open source', chipColor: 'accent', headline: 'A <span class="hl">better</span>', size: 100, keys: true }), '../public/og.png');
+render(page({ chip: 'Free and open source', chipColor: 'sheet', headline: 'A better', size: 100, keys: true, ground: true }), '../public/og.png');
 
+if (process.argv.includes('--home')) process.exit(0);
 rmSync(new URL('../public/og/', import.meta.url), { recursive: true, force: true });
 mkdirSync(new URL('../public/og/', import.meta.url), { recursive: true });
 for (const { slug, title, group } of readGuide()) {
