@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.7.0-beta.108](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.107...v0.7.0-beta.108) (2026-12-17)
+
+
+### Features
+
+* **core:** stickers in the model, drawn by ShotCore ([#1636](https://github.com/LorcanChinnock/shot/issues/1636)) ([3f13207](https://github.com/LorcanChinnock/shot/commit/3f132076a7c2dd1707325982d2d8f708d30b05fb))
+* **editor:** add 32 Shot stickers in four sets of 12 ([#1707](https://github.com/LorcanChinnock/shot/issues/1707)) ([9ebdf5d](https://github.com/LorcanChinnock/shot/commit/9ebdf5d66abcaed191175441a734e957a634d2b5))
+* **editor:** add a label sticker for your own word ([#1711](https://github.com/LorcanChinnock/shot/issues/1711)) ([6428348](https://github.com/LorcanChinnock/shot/commit/64283486d5654dc92454b0366aa2d0eb5e640ca7))
+* **editor:** add the die-cut Edge for stickers and transparent images ([#1645](https://github.com/LorcanChinnock/shot/issues/1645)) ([0040c3c](https://github.com/LorcanChinnock/shot/commit/0040c3c6ff67dd5d4ace24e8c17411fd7e8204c7))
+* **editor:** add the Sticker button and picker to the image editor ([#1643](https://github.com/LorcanChinnock/shot/issues/1643)) ([75d3845](https://github.com/LorcanChinnock/shot/commit/75d3845ee5bd12ecc2a8cfdc1eb8ef08defb7541))
+* **editor:** change the text on the New and Fixed stickers ([#1698](https://github.com/LorcanChinnock/shot/issues/1698)) ([93aff8f](https://github.com/LorcanChinnock/shot/commit/93aff8f290e71ba47b0f6be7679f7962ec4f5f00))
+* **editor:** choose In and Out animations in the video Inspector ([#1706](https://github.com/LorcanChinnock/shot/issues/1706)) ([23658c1](https://github.com/LorcanChinnock/shot/commit/23658c10506c06a8ad9c4d2a526f97a8a520093b)), closes [#1702](https://github.com/LorcanChinnock/shot/issues/1702)
+* **editor:** click a note's text to edit it, the rest to select it ([#1649](https://github.com/LorcanChinnock/shot/issues/1649)) ([1c7c07d](https://github.com/LorcanChinnock/shot/commit/1c7c07dd4353bd3da6b5983237058f7c7bf429aa))
+* **editor:** drag in and out lengths on the video timeline ([#1708](https://github.com/LorcanChinnock/shot/issues/1708)) ([f7b2dcb](https://github.com/LorcanChinnock/shot/commit/f7b2dcb133f10afba2f10b4737ab90e6fc582a7e)), closes [#1703](https://github.com/LorcanChinnock/shot/issues/1703) [#1683](https://github.com/LorcanChinnock/shot/issues/1683)
+* **editor:** give each label sticker its own shape, and fix typing on one ([#1739](https://github.com/LorcanChinnock/shot/issues/1739)) ([5a0e104](https://github.com/LorcanChinnock/shot/commit/5a0e10432acbba45e2e7790a0f546cb4339086a6))
+* **editor:** grow the canvas only for a picture's visible pixels, for everyone ([#1694](https://github.com/LorcanChinnock/shot/issues/1694)) ([0fea7d5](https://github.com/LorcanChinnock/shot/commit/0fea7d5f4d05f6546034d8fda2c1e124104143bd))
+* **editor:** keep your own GIFs as animated stickers ([#1713](https://github.com/LorcanChinnock/shot/issues/1713)) ([c160306](https://github.com/LorcanChinnock/shot/commit/c160306532b0caaa12d27c6e095b6e8eb1784c31)), closes [#1710](https://github.com/LorcanChinnock/shot/issues/1710) [#1676](https://github.com/LorcanChinnock/shot/issues/1676)
+* **editor:** keep your own PDF and SVG stickers vector ([#1704](https://github.com/LorcanChinnock/shot/issues/1704)) ([e1339e8](https://github.com/LorcanChinnock/shot/commit/e1339e8df2ca72828425c4af76cc60cb44a8d6b4))
+* **editor:** keep your own pictures as stickers ([#1647](https://github.com/LorcanChinnock/shot/issues/1647)) ([4b2b5da](https://github.com/LorcanChinnock/shot/commit/4b2b5dae5833dfa31085b6e78959691b822eb361))
+* **editor:** lift a photo's subject out as a sticker ([#1650](https://github.com/LorcanChinnock/shot/issues/1650)) ([24ee05c](https://github.com/LorcanChinnock/shot/commit/24ee05c5caaed9df81085fcbaa5f2728a0964e8a))
+* **editor:** offer the custom colour picker for Shot's stickers ([#1697](https://github.com/LorcanChinnock/shot/issues/1697)) ([2a119a5](https://github.com/LorcanChinnock/shot/commit/2a119a55e8c1f342619fbe02e6edc2c0a425f1bc))
+* **editor:** play GIFs added to a video from a file or a drop ([#1712](https://github.com/LorcanChinnock/shot/issues/1712)) ([279eae5](https://github.com/LorcanChinnock/shot/commit/279eae507c444db19f4ec2d085503f8dd9847c6e)), closes [#1709](https://github.com/LorcanChinnock/shot/issues/1709)
+* **editor:** redesign the callout as a speech bubble with an optional outline ([#1638](https://github.com/LorcanChinnock/shot/issues/1638)) ([1e39711](https://github.com/LorcanChinnock/shot/commit/1e39711e6a3289f08daf226f090140d0fb209db4))
+* **editor:** right-click menus in the image and video editors ([#1743](https://github.com/LorcanChinnock/shot/issues/1743)) ([cc7c151](https://github.com/LorcanChinnock/shot/commit/cc7c15195de5480f801de3d7ec9430aa58394023)), closes [#1741](https://github.com/LorcanChinnock/shot/issues/1741) [#1742](https://github.com/LorcanChinnock/shot/issues/1742)
+* **editor:** store and draw in and out animations on video clips ([#1705](https://github.com/LorcanChinnock/shot/issues/1705)) ([f064efe](https://github.com/LorcanChinnock/shot/commit/f064efea2f17eda1d33cff469aa32c4c1f776cac)), closes [#1701](https://github.com/LorcanChinnock/shot/issues/1701)
+* **editor:** turn a sticker with a rotate handle ([#1655](https://github.com/LorcanChinnock/shot/issues/1655)) ([f83316d](https://github.com/LorcanChinnock/shot/commit/f83316dc8b5abe38a3574b40424726974ca6ee97))
+* **video-editor:** place stickers and emoji over a recording ([#1646](https://github.com/LorcanChinnock/shot/issues/1646)) ([c9f9bf9](https://github.com/LorcanChinnock/shot/commit/c9f9bf92ef0aeb45eca36f193e60240de7012651))
+* **video-editor:** turn a sticker with a rotate handle on the canvas ([#1661](https://github.com/LorcanChinnock/shot/issues/1661)) ([a99f19a](https://github.com/LorcanChinnock/shot/commit/a99f19af5d41aac139974924d55f0c80fab2cfe6))
+
+
+### Bug Fixes
+
+* **editor:** don't animate a blur or pixelate in or out ([#1724](https://github.com/LorcanChinnock/shot/issues/1724)) ([4f2893f](https://github.com/LorcanChinnock/shot/commit/4f2893fee06f5e4d901cd85dee30f0eebe324cca)), closes [#1718](https://github.com/LorcanChinnock/shot/issues/1718)
+* **editor:** draw Shot's stickers with their white edge in the Sticker picker ([#1675](https://github.com/LorcanChinnock/shot/issues/1675)) ([39b9793](https://github.com/LorcanChinnock/shot/commit/39b9793d01f5514362c87f822eff7e4c1f7dde77))
+* **editor:** edit a label sticker from the keyboard ([#1727](https://github.com/LorcanChinnock/shot/issues/1727)) ([7461ff1](https://github.com/LorcanChinnock/shot/commit/7461ff16e0e27fabbd1a5c2799e3869813bb8a20))
+* **editor:** give the sticker and image pickers a solid background ([#1734](https://github.com/LorcanChinnock/shot/issues/1734)) ([3c736dc](https://github.com/LorcanChinnock/shot/commit/3c736dc0455e5d1c35c04455f3346b96fdff9de5))
+* **editor:** grow the canvas only for a picture's visible pixels, behind a setting ([#1692](https://github.com/LorcanChinnock/shot/issues/1692)) ([58268f2](https://github.com/LorcanChinnock/shot/commit/58268f219fbac0d0598d320da0bad2d669bb6643))
+* **editor:** keep a GIF's place when its clip is split, cut or trimmed ([#1728](https://github.com/LorcanChinnock/shot/issues/1728)) ([e2e1941](https://github.com/LorcanChinnock/shot/commit/e2e19411ee9e0051b0f2437719e5cd5ee1b990e5)), closes [#1720](https://github.com/LorcanChinnock/shot/issues/1720)
+* **editor:** keep a sticker's Edge in proportion when it's resized ([#1691](https://github.com/LorcanChinnock/shot/issues/1691)) ([c126e2d](https://github.com/LorcanChinnock/shot/commit/c126e2d1bcdb3811a54006eee7fad0ef7a9058aa))
+* **editor:** keep animation handles above the playhead and wedges under names ([#1729](https://github.com/LorcanChinnock/shot/issues/1729)) ([d9493c0](https://github.com/LorcanChinnock/shot/commit/d9493c08fc544a2f2de0403fc9137c2bde231be5)), closes [#1721](https://github.com/LorcanChinnock/shot/issues/1721)
+* **editor:** keep the highlighted sticker in view and announced ([#1725](https://github.com/LorcanChinnock/shot/issues/1725)) ([73b4025](https://github.com/LorcanChinnock/shot/commit/73b4025fcb937199dfd6e3368aaadbaeffc63d19))
+* **editor:** keep the selection box on the handles, outside a mark's shadow and border ([#1672](https://github.com/LorcanChinnock/shot/issues/1672)) ([b5a657f](https://github.com/LorcanChinnock/shot/commit/b5a657f941c702fb35852df32bec9277ecb36a91))
+* **editor:** number your own stickers and send removed ones to the Trash ([#1735](https://github.com/LorcanChinnock/shot/issues/1735)) ([3985615](https://github.com/LorcanChinnock/shot/commit/3985615eba2f7eaff1861fbd06aa4b9271a3039b))
+* **editor:** shorten the German label for the Solid border style ([#1733](https://github.com/LorcanChinnock/shot/issues/1733)) ([2cdfd99](https://github.com/LorcanChinnock/shot/commit/2cdfd99773de037c7530e08e87b18b1f88eddadd))
+* **editor:** shrink and fade a Pop out over its whole length ([#1726](https://github.com/LorcanChinnock/shot/issues/1726)) ([0429282](https://github.com/LorcanChinnock/shot/commit/042928242708cb4d10e2a29c54887c5cef105393)), closes [#1719](https://github.com/LorcanChinnock/shot/issues/1719)
+* **editor:** step a new sticker past one already in the middle of the view ([#1674](https://github.com/LorcanChinnock/shot/issues/1674)) ([a54b1c2](https://github.com/LorcanChinnock/shot/commit/a54b1c2ad1b062991664bc984c42ddac61dc2bce))
+* **recording:** keep edits to existing text in the video editor ([cc7c151](https://github.com/LorcanChinnock/shot/commit/cc7c15195de5480f801de3d7ec9430aa58394023))
+* stop the crash when drawing monospaced labels ([#1714](https://github.com/LorcanChinnock/shot/issues/1714)) ([6f8f400](https://github.com/LorcanChinnock/shot/commit/6f8f400101ac00ddfa7fc63dc8705f9d75e394c8)), closes [#1639](https://github.com/LorcanChinnock/shot/issues/1639)
+* **strings:** translate the sticker and other untranslated strings ([#1665](https://github.com/LorcanChinnock/shot/issues/1665)) ([6f561d2](https://github.com/LorcanChinnock/shot/commit/6f561d296b036380a67ca0e781fc840a35e361ab))
+* **video-editor:** place a sticker on a recording with no animation ([#1685](https://github.com/LorcanChinnock/shot/issues/1685)) ([a23b2bf](https://github.com/LorcanChinnock/shot/commit/a23b2bf0ee94b0674c4344812e258c9ab1a73f12))
+* **video-editor:** show a placed sticker by moving the playhead past its pop-in ([#1673](https://github.com/LorcanChinnock/shot/issues/1673)) ([02c6bff](https://github.com/LorcanChinnock/shot/commit/02c6bffa60c76336af45d1ffda8adf623d8c3df7))
+
 ## [0.7.0-beta.107](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.106...v0.7.0-beta.107) (2026-12-14)
 
 
