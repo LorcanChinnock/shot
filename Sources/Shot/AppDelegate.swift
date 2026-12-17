@@ -193,6 +193,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edit.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: String(localized: "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         edit.addItem(.separator())
+        let arrange = NSMenu(title: EditorMenuCommand.arrange.title)
+        let moves: [(LayerMove, Selector, String, NSEvent.ModifierFlags)] = [
+            (.toFront, #selector(EditorWindowController.bringToFront(_:)), "]", [.command, .option]),
+            (.forward, #selector(EditorWindowController.bringForward(_:)), "]", .command),
+            (.backward, #selector(EditorWindowController.sendBackward(_:)), "[", .command),
+            (.toBack, #selector(EditorWindowController.sendToBack(_:)), "[", [.command, .option]),
+        ]
+        for (move, action, key, modifiers) in moves {
+            arrange.addItem(withTitle: EditorMenuCommand.move(move).title, action: action, keyEquivalent: key).keyEquivalentModifierMask = modifiers
+        }
+        edit.addItem(withTitle: EditorMenuCommand.arrange.title, action: nil, keyEquivalent: "").submenu = arrange
+        edit.addItem(.separator())
         edit.addItem(withTitle: String(localized: "Copy Style"), action: #selector(EditorWindowController.copyStyle(_:)), keyEquivalent: "c").keyEquivalentModifierMask = [.command, .option]
         edit.addItem(withTitle: String(localized: "Paste Style"), action: #selector(EditorWindowController.pasteStyle(_:)), keyEquivalent: "v").keyEquivalentModifierMask = [.command, .option]
         edit.addItem(withTitle: String(localized: "Reset Style"), action: #selector(EditorWindowController.resetStyle(_:)), keyEquivalent: "")

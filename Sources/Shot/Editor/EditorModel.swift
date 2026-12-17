@@ -162,6 +162,7 @@ final class EditorModel {
     var isDirty: Bool { history.isDirty }
     @ObservationIgnored private var isSaving = false
     let confirmations = ActionConfirmations<EditorButton>()
+    @ObservationIgnored var editTextOnCanvas: ((UUID) -> Void)?
     var commitPendingText: (() -> Void)?
     var zoom: CGFloat = 1
     var styleBarMark: CGRect?
@@ -725,7 +726,11 @@ final class EditorModel {
     }
 
     func copyStyle() {
-        guard let styleTarget, let copied = document.copyStyle(of: styleTarget, scale: scale) else {
+        copyStyle(of: styleTarget)
+    }
+
+    func copyStyle(of target: StyleTarget?) {
+        guard let target, let copied = document.copyStyle(of: target, scale: scale) else {
             Toast.error("Select an image, shape, arrow or text to copy its style")
             return
         }
@@ -1125,9 +1130,11 @@ final class EditorModel {
         edit(coalescing: "\(selectedID)-nudge") { $0.move(selectedID, by: direction.offset(large: large), margin: canvasMargin) }
     }
 
-    private func insertCopy(of annotation: Annotation) {
+    private func insertCopy(of annotation: Annotation, at point: CGPoint? = nil) {
         var id: UUID?
-        edit { id = $0.paste(annotation, step: pasteStep, margin: canvasMargin) }
+        edit { doc in
+            id = point.map { doc.paste(annotation, centeredAt: $0, margin: canvasMargin) } ?? doc.paste(annotation, step: pasteStep, margin: canvasMargin)
+        }
         tool = .select
         selectedID = id
     }
@@ -1140,7 +1147,7 @@ final class EditorModel {
         return true
     }
 
-    func paste() -> Bool {
+    func paste(at point: CGPoint? = nil) -> Bool {
         let annotation: Annotation?
         do {
             annotation = try Clipboard.annotation()
@@ -1153,10 +1160,10 @@ final class EditorModel {
             guard !images.isEmpty else {
                 return false
             }
-            addImages(images, at: nil)
+            addImages(images, at: point)
             return true
         }
-        insertCopy(of: annotation)
+        insertCopy(of: annotation, at: point)
         return true
     }
 
@@ -1241,6 +1248,21 @@ final class EditorModel {
             do {
                 try await Clipboard.copy(annotation: selection)
                 Toast.done("Copied annotation")
+            } catch {
+                Toast.error("Couldn't copy: \(error.localizedDescription)")
+            }
+        }
+        return true
+    }
+
+    func cutAnnotation() -> Bool {
+        guard let selection, !selection.isLocked else {
+            return false
+        }
+        Task {
+            do {
+                try await Clipboard.copy(annotation: selection)
+                deleteLayers([selection.id])
             } catch {
                 Toast.error("Couldn't copy: \(error.localizedDescription)")
             }

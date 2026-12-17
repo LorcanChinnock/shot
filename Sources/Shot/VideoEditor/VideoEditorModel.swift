@@ -113,6 +113,7 @@ final class VideoEditorModel {
     var showsStickerPicker = false
     @ObservationIgnored @Setting(PreferenceKey.editorRecentStickers) private var storedRecentStickers: String
     var editingText: Annotation?
+    @ObservationIgnored var editingClipID: UUID?
     var editingSelection: Range<Int>?
     @ObservationIgnored var commitPendingText: (() -> Void)?
     @ObservationIgnored var editStickerTextInCanvas: ((UUID) -> Bool)?
@@ -386,8 +387,8 @@ final class VideoEditorModel {
     }
 
     @discardableResult
-    func split() -> Bool {
-        guard !isExporting, let split = project.splitting(at: playhead) else {
+    func split(at time: Double? = nil) -> Bool {
+        guard !isExporting, let split = project.splitting(at: time ?? playhead) else {
             return false
         }
         replaceProject(with: split)
@@ -1405,7 +1406,7 @@ extension VideoEditorModel {
 
     private var palette: ShotCore.AnnotationPalette {
         ShotCore.AnnotationPalette(
-            style: annotationStyle, editingText: editingText, editingTextIsNew: editingText.map { project.annotationClip($0.id) == nil } ?? false,
+            style: annotationStyle, editingText: editingText, editingTextIsNew: editingText != nil && editingClipID == nil,
             editingSelection: editingSelection, selection: selectedAnnotation?.annotation, tool: annotationTool, scale: styleScale,
             imageLength: max(project.canvasSize.width, project.canvasSize.height),
             sharedSpotlight: project.annotationClips.map(\.annotation).spotlightStyle

@@ -913,8 +913,8 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
 }
 
 extension Array where Element == Annotation {
-    public func topmostIndex(at point: CGPoint, tolerance: CGFloat) -> Int? {
-        indices.reversed().first { !self[$0].isHidden && !self[$0].isLocked && self[$0].hitTest(point, tolerance: tolerance) }
+    public func topmostIndex(at point: CGPoint, tolerance: CGFloat, includingLocked: Bool = false) -> Int? {
+        indices.reversed().first { !self[$0].isHidden && (includingLocked || !self[$0].isLocked) && self[$0].hitTest(point, tolerance: tolerance) }
     }
 
     public var spotlightStyle: SpotlightStyle? {
