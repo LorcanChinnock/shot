@@ -46,21 +46,29 @@ struct StickerPicker: View {
                 }
                 .onSubmit(placeHighlighted)
                 .onChange(of: query) { highlighted = nil }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    if sections.allSatisfy(\.sources.isEmpty) {
-                        Text("No stickers or emoji match")
-                            .font(Theme.caption)
-                            .foregroundStyle(Theme.tertiaryText)
-                            .frame(maxWidth: .infinity, minHeight: 60)
-                    }
-                    ForEach(Array(sections.enumerated()), id: \.offset) { offset, section in
-                        if !section.sources.isEmpty {
-                            Text(section.title)
-                                .sectionCaption()
-                                .padding(.top, offset == 0 ? 0 : 4)
-                            grid(section.sources, startingAt: sections.prefix(offset).reduce(0) { $0 + $1.sources.count })
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if sections.allSatisfy(\.sources.isEmpty) {
+                            Text("No stickers or emoji match")
+                                .font(Theme.caption)
+                                .foregroundStyle(Theme.tertiaryText)
+                                .frame(maxWidth: .infinity, minHeight: 60)
                         }
+                        ForEach(Array(sections.enumerated()), id: \.offset) { offset, section in
+                            if !section.sources.isEmpty {
+                                Text(section.title)
+                                    .sectionCaption()
+                                    .accessibilityAddTraits(.isHeader)
+                                    .padding(.top, offset == 0 ? 0 : 4)
+                                grid(section.sources, startingAt: sections.prefix(offset).reduce(0) { $0 + $1.sources.count })
+                            }
+                        }
+                    }
+                }
+                .onChange(of: highlighted) {
+                    if let highlighted {
+                        proxy.scrollTo(TileID(index: highlighted))
                     }
                 }
             }
@@ -101,8 +109,9 @@ struct StickerPicker: View {
 
     private func grid(_ sources: [Sticker.Source], startingAt start: Int) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(StickerPickerGrid.tile), spacing: 0), count: StickerPickerGrid.columns), spacing: 0) {
-            ForEach(Array(sources.enumerated()), id: \.offset) { index, source in
-                StickerTile(source: source, moves: moves(source), highlighted: highlighted == start + index) {
+            ForEach(sources.indices.map { TileID(index: start + $0) }, id: \.self) { id in
+                let source = sources[id.index - start]
+                StickerTile(source: source, moves: moves(source), highlighted: highlighted == id.index) {
                     let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
                     place(source, shift)
                 }
@@ -137,6 +146,18 @@ struct StickerPicker: View {
         default: .down
         }
         highlighted = StickerPickerGrid.moved(highlighted, direction, sections: sections.map(\.sources.count))
+        announceHighlighted()
+    }
+
+    private func announceHighlighted() {
+        let all = flattened
+        guard let highlighted, all.indices.contains(highlighted) else {
+            return
+        }
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: all[highlighted].accessibilityLabel,
+            .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
     }
 
     private func placeHighlighted() {
@@ -158,6 +179,10 @@ private extension ShotStickerSet {
         case .reactions: "REACTIONS"
         }
     }
+}
+
+private struct TileID: Hashable {
+    let index: Int
 }
 
 private struct StickerSection {
@@ -187,7 +212,7 @@ private struct StickerTile: View, Equatable {
                 .frame(width: StickerPickerGrid.tile - 6, height: StickerPickerGrid.tile - 6)
                 .overlay(alignment: .bottomTrailing) {
                     if moves {
-                        ThemeBadge(text: Self.gifBadge, style: .strong)
+                        ThemeBadge(text: Self.gifBadge, style: .strong, compact: true)
                             .fixedSize()
                     }
                 }

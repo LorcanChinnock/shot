@@ -32,6 +32,7 @@ Drop a GIF file from Finder onto the video editor, or choose it with the image b
 
 - To reuse one, choose **Add from File…** in the sticker picker. It's kept under **Yours**, with a **GIF** badge, and placed like any sticker.
 - It only moves while the video plays.
+- Split, cut or trim it and it carries on from the frame it had reached.
 - The image editor shows a GIF's first frame, since a screenshot is a still picture.
 - A GIF over 20 MB shows its first frame only. A very long one is scaled down a little to save memory.
 
@@ -42,7 +43,7 @@ Make a clip or an annotation appear and leave with a bit of motion. Select it, o
 | Animation | What it does |
 | --- | --- |
 | **Fade** | Fades up, or away. |
-| **Pop** | Grows from small with a little bounce. |
+| **Pop** | Grows from small with a little bounce, and shrinks away. |
 | **Slide** | Comes in from a side, or leaves towards it. |
 | **Zoom** | Settles down into place from larger. |
 | **Wipe** | Uncovers from one side, and covers back up. |
@@ -55,6 +56,7 @@ Choosing one plays that part of the video once so you can see it. With Reduce Mo
 - **Slide** and **Wipe** have a **From** side for **In** and a **To** side for **Out**.
 - If you trim a clip shorter than its two animations, both speed up to fit. Splitting keeps **In** on the first part and **Out** on the last.
 - They play the same in the MP4 and the GIF, on top of any keyframes. Sound clips have none.
+- **Blur** and **Pixelate** have none either, so they cover what they hide from the first frame to the last.
 - To remove one, choose **None**, or **Reset** to clear everything.
 
 ## Animate with keyframes
