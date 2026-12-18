@@ -11,6 +11,10 @@ enum GlassWindow {
     private static var closeObserver: NSObjectProtocol?
     private static var fullScreenObservers: [NSObjectProtocol] = []
 
+    static var windowIDs: Set<CGWindowID> {
+        Set(windows.allObjects.filter { $0.windowNumber > 0 }.map { CGWindowID($0.windowNumber) })
+    }
+
     @discardableResult
     static func make<Content: View>(_ window: NSWindow? = nil, size: NSSize, title: String, resizable: Bool = false, @ViewBuilder content: () -> Content) -> NSWindow {
         let window = window ?? NSWindow()
