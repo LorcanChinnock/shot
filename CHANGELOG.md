@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0-beta.109](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.108...v0.7.0-beta.109) (2026-12-18)
+
+
+### Features
+
+* **recording:** open recordings straight in the video editor ([#1751](https://github.com/LorcanChinnock/shot/issues/1751)) ([cefb995](https://github.com/LorcanChinnock/shot/commit/cefb995df930199c7d4cfea8ae82c3d07daacfde))
+
+
+### Bug Fixes
+
+* **capture:** include Shot's own windows in captures ([#1756](https://github.com/LorcanChinnock/shot/issues/1756)) ([6262222](https://github.com/LorcanChinnock/shot/commit/626222248ff35bac62b28af59dd82d76878e0473))
+* **editor:** keep the capture animation behind a newly opened editor ([#1753](https://github.com/LorcanChinnock/shot/issues/1753)) ([6222489](https://github.com/LorcanChinnock/shot/commit/6222489de7ce599aa254bb9bdcd88172cf2a6b2a))
+
 ## [0.7.0-beta.108](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.107...v0.7.0-beta.108) (2026-12-17)
 
 
