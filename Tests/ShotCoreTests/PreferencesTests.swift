@@ -43,6 +43,7 @@ import Testing
         #expect(prefs.isolateVoiceover)
         #expect(prefs.showRecordingBorder)
         #expect(prefs.copyAfterRecording)
+        #expect(!prefs.openEditorAfterRecording)
         #expect(!prefs.recordCamera)
         #expect(!prefs.adjustBeforeRecording)
         #expect(prefs.cameraDeviceID.isEmpty)
