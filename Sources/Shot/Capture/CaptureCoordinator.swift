@@ -392,7 +392,9 @@ final class CaptureCoordinator {
             }
         case let .toast(message):
             Toast.done(message)
-        case .editor, .nothing:
+        case .editor:
+            VideoEditorWindowController.open(url)
+        case .nothing:
             break
         }
     }

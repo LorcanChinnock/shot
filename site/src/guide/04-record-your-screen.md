@@ -83,7 +83,9 @@ Also in **Settings › Recording**:
 
 ## When you stop
 
-Shot saves the recording to your save folder, copies it to the clipboard, and shows it in [Quick Access](#quick-access), where **Edit Video** opens it in the [video editor](#edit-a-recording). It never opens the editor by itself.
+Shot saves the recording to your save folder, copies it to the clipboard, and shows it in [Quick Access](#quick-access), where **Edit Video** opens it in the [video editor](#edit-a-recording).
+
+To go straight to the video editor instead of the Quick Access card, turn on **Open in editor** in **Settings › Recording**.
 
 To stop copying recordings, turn off **Copy to clipboard** in **Settings › Recording**. To skip the card, turn off **Show Quick Access** in **Settings › Capture**.
 

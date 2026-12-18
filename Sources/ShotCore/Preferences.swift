@@ -34,6 +34,7 @@ public enum PreferenceKey {
     public static let isolateVoiceover = "isolateVoiceover"
     public static let showRecordingBorder = "showRecordingBorder"
     public static let copyAfterRecording = "copyAfterRecording"
+    public static let openEditorAfterRecording = "openEditorAfterRecording"
     public static let recordCamera = "recordCamera"
     public static let adjustBeforeRecording = "adjustBeforeRecording"
     public static let cameraDeviceID = "cameraDeviceID"
@@ -129,6 +130,7 @@ public struct Preferences {
             PreferenceKey.isolateVoiceover: true,
             PreferenceKey.showRecordingBorder: true,
             PreferenceKey.copyAfterRecording: true,
+            PreferenceKey.openEditorAfterRecording: false,
             PreferenceKey.recordCamera: false,
             PreferenceKey.adjustBeforeRecording: false,
             PreferenceKey.cameraDeviceID: "",
@@ -381,6 +383,7 @@ public struct Preferences {
     public var isolateVoiceover: Bool { store.bool(forKey: PreferenceKey.isolateVoiceover) }
     public var showRecordingBorder: Bool { store.bool(forKey: PreferenceKey.showRecordingBorder) }
     public var copyAfterRecording: Bool { store.bool(forKey: PreferenceKey.copyAfterRecording) }
+    public var openEditorAfterRecording: Bool { store.bool(forKey: PreferenceKey.openEditorAfterRecording) }
 
     public var recordCamera: Bool { store.bool(forKey: PreferenceKey.recordCamera) }
     public var adjustBeforeRecording: Bool { store.bool(forKey: PreferenceKey.adjustBeforeRecording) }

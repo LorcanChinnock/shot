@@ -21,12 +21,13 @@ public struct AfterCapture: Equatable, Sendable {
     public static func plan(prefs: Preferences, isVideo: Bool) -> AfterCapture {
         plan(
             copy: isVideo ? prefs.copyAfterRecording : prefs.copyAfterCapture, save: prefs.saveAfterCapture,
-            quickAccess: prefs.quickAccessAfterCapture, openEditor: prefs.openEditorAfterCapture, isVideo: isVideo
+            quickAccess: prefs.quickAccessAfterCapture,
+            openEditor: isVideo ? prefs.openEditorAfterRecording : prefs.openEditorAfterCapture, isVideo: isVideo
         )
     }
 
     static func plan(copy: Bool, save: Bool, quickAccess: Bool, openEditor: Bool, isVideo: Bool) -> AfterCapture {
-        let next: Next = if openEditor, !isVideo {
+        let next: Next = if openEditor {
             .editor
         } else if quickAccess {
             .quickAccess

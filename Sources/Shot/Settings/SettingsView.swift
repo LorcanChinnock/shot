@@ -999,6 +999,7 @@ private struct RecordingSettings: View {
     @Setting(PreferenceKey.recordShowsClicks) private var showsClicks: Bool
     @Setting(PreferenceKey.showRecordingBorder) private var border: Bool
     @Setting(PreferenceKey.copyAfterRecording) private var copy: Bool
+    @Setting(PreferenceKey.openEditorAfterRecording) private var openEditor: Bool
     @Setting(PreferenceKey.adjustBeforeRecording) private var adjust: Bool
     @Setting(PreferenceKey.gifFrameRate) private var gifFrameRate: Int
     @Setting(PreferenceKey.gifWidth) private var gifWidth: Int
@@ -1040,6 +1041,7 @@ private struct RecordingSettings: View {
     private var afterRecording: some View {
         SettingsCard(title: "After recording") {
             ToggleRow(title: "Copy to clipboard", isOn: $copy)
+            ToggleRow(title: "Open in editor", subtitle: "Opens the video editor instead of Quick Access.", isOn: $openEditor)
             ToggleRow(title: "Adjust before recording", subtitle: "Check the frame and options before every recording. Hold ⌥ as you finish the selection to check once.", isOn: $adjust)
         }
     }

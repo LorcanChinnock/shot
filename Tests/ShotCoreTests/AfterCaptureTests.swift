@@ -25,11 +25,11 @@ private let rows: [AfterCaptureRow] = [
     AfterCaptureRow(copy: true, save: false, quickAccess: true, openEditor: false,
         image: AfterCapture(copies: true, writesFile: true, next: .quickAccess), video: AfterCapture(copies: true, writesFile: false, next: .quickAccess)),
     AfterCaptureRow(copy: false, save: false, quickAccess: false, openEditor: true,
-        image: AfterCapture(copies: false, writesFile: true, next: .editor), video: AfterCapture(copies: false, writesFile: false, next: .nothing)),
+        image: AfterCapture(copies: false, writesFile: true, next: .editor), video: AfterCapture(copies: false, writesFile: false, next: .editor)),
     AfterCaptureRow(copy: true, save: true, quickAccess: true, openEditor: true,
-        image: AfterCapture(copies: true, writesFile: true, next: .editor), video: AfterCapture(copies: true, writesFile: false, next: .quickAccess)),
+        image: AfterCapture(copies: true, writesFile: true, next: .editor), video: AfterCapture(copies: true, writesFile: false, next: .editor)),
     AfterCaptureRow(copy: false, save: true, quickAccess: false, openEditor: true,
-        image: AfterCapture(copies: false, writesFile: true, next: .editor), video: AfterCapture(copies: false, writesFile: false, next: saved)),
+        image: AfterCapture(copies: false, writesFile: true, next: .editor), video: AfterCapture(copies: false, writesFile: false, next: .editor)),
 ]
 
 @Test(arguments: rows)
@@ -49,4 +49,16 @@ func afterCaptureFollowsTheSettings(_ row: AfterCaptureRow) {
     let prefs = Preferences(store: store)
     #expect(AfterCapture.plan(prefs: prefs, isVideo: false).copies)
     #expect(!AfterCapture.plan(prefs: prefs, isVideo: true).copies)
+}
+
+@Test(arguments: [(true, false), (false, true)])
+func screenshotsAndRecordingsOpenTheEditorSeparately(screenshots: Bool, recordings: Bool) throws {
+    let suite = try TestDefaults()
+    let store = suite.store
+    store.set(screenshots, forKey: PreferenceKey.openEditorAfterCapture)
+    store.set(recordings, forKey: PreferenceKey.openEditorAfterRecording)
+    store.set(true, forKey: PreferenceKey.quickAccessAfterCapture)
+    let prefs = Preferences(store: store)
+    #expect(AfterCapture.plan(prefs: prefs, isVideo: false).next == (screenshots ? .editor : .quickAccess))
+    #expect(AfterCapture.plan(prefs: prefs, isVideo: true).next == (recordings ? .editor : .quickAccess))
 }
