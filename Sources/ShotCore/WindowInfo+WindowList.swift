@@ -2,11 +2,12 @@ import CoreGraphics
 import Foundation
 
 extension WindowInfo {
-    public static func parse(_ list: [[String: Any]], excludingPID: pid_t) -> [WindowInfo] {
+    public static func parse(_ list: [[String: Any]], excludingPID: pid_t, keeping keptIDs: Set<UInt32> = []) -> [WindowInfo] {
         list.compactMap { entry in
             guard (entry[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
-                  let pid = (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid != excludingPID,
+                  let pid = (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   let number = (entry[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
+                  pid != excludingPID || keptIDs.contains(number),
                   let boundsDict = entry[kCGWindowBounds as String] as? NSDictionary,
                   let bounds = CGRect(dictionaryRepresentation: boundsDict as CFDictionary),
                   bounds.width >= 40, bounds.height >= 40

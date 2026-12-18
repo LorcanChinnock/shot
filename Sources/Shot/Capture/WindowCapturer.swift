@@ -16,7 +16,7 @@ enum WindowCapturer {
     @MainActor
     static func onScreenWindows() -> [WindowInfo] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let listed = WindowInfo.parse(list, excludingPID: ProcessInfo.processInfo.processIdentifier)
+        let listed = WindowInfo.parse(list, excludingPID: ProcessInfo.processInfo.processIdentifier, keeping: ShotWindows.capturable)
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
         let clickable = WindowInfo.withoutClickThrough(listed, in: list) { point, windowAbove in
             let hit = NSWindow.windowNumber(at: Geometry.flip(point, primaryHeight: primaryHeight), belowWindowWithWindowNumber: Int(windowAbove))

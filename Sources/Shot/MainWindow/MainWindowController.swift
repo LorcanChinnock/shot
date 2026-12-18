@@ -103,8 +103,6 @@ enum MainWindowController {
     static let minSize = NSSize(width: MainWindowLayout.minWidth, height: 420)
     private static let frameName = "Shot"
 
-    static var windowID: CGWindowID? { window.map { CGWindowID($0.windowNumber) } }
-
     static func showLibrary() {
         MainWindowNavigation.shared.openLibrary()
         show(timedAs: "gallery")

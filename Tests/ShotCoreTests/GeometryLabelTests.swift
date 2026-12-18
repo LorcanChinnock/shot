@@ -19,6 +19,12 @@ import Testing
     #expect(parsed.map(\.windowID) == [1])
 }
 
+@Test func windowListKeepsTheNamedWindowsOfTheExcludedProcess() {
+    let square = CGRect(x: 0, y: 0, width: 100, height: 100)
+    let list = [windowEntry(1, frame: square), windowEntry(2, frame: square), windowEntry(3, layer: 25, frame: square)]
+    #expect(WindowInfo.parse(list, excludingPID: 5, keeping: [2, 3]).map(\.windowID) == [2])
+}
+
 @Test func windowParsingKeepsTheAppAndTitleWhenGiven() throws {
     var entry: [String: Any] = [
         kCGWindowNumber as String: 1, kCGWindowLayer as String: 0, kCGWindowOwnerPID as String: 5,
