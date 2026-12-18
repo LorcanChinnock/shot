@@ -85,10 +85,11 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         reply?(proceed)
     }
 
-    static func open(_ url: URL, newCaptureStyle: CopiedStyle? = nil, flat: Bool = false) {
+    @discardableResult
+    static func open(_ url: URL, newCaptureStyle: CopiedStyle? = nil, flat: Bool = false) -> NSWindow? {
         if let existing = open.first(where: { $0.opened == url || $0.model.version == url }) {
             existing.show()
-            return
+            return existing.window
         }
         let opening = Perf.begin("Window open")
         let saved = flat ? nil : VersionWriter.savedLayers(of: url, in: .app)
@@ -96,7 +97,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         guard let image = saved?.image ?? ImageCodec.image(at: url) else {
             let reason = FileManager.default.fileExists(atPath: url.path) ? String(localized: "it isn't an image Shot can read") : String(localized: "it doesn't exist")
             Toast.error("Can't open \(url.lastPathComponent): \(reason)")
-            return
+            return nil
         }
         let model = EditorModel(
             fileURL: file, image: image, scale: ImageCodec.scale(ofFileAt: file), windowShadow: ImageCodec.hasWindowShadow(ofFileAt: file),
@@ -107,6 +108,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         controller.show()
         Perf.measureWindowOpen("editor", since: opening)
         log.notice("Editor opened: \(url.path)\(saved == nil ? "" : " with its layers")")
+        return controller.window
     }
 
     private init(model: EditorModel, opened: URL) {

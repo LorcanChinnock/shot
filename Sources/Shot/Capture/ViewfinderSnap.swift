@@ -10,7 +10,7 @@ enum ViewfinderSnap {
     private static let spread: CGFloat = 14
     private static let hold: TimeInterval = 0.18
 
-    static func play(over frame: CGRect, corners: CornerRadii) {
+    static func play(over frame: CGRect, corners: CornerRadii, beneath cover: NSWindow? = nil) {
         guard let screen = NSScreen.screens.max(by: { area($0.frame.intersection(frame)) < area($1.frame.intersection(frame)) }) else {
             return
         }
@@ -25,7 +25,12 @@ enum ViewfinderSnap {
         self.panel = panel
         let capture = CGRect(origin: CGPoint(x: margin, y: margin), size: visible.size)
         let length = panel.contentView.map { animate(in: $0, capture: capture, corners: corners.clipped(from: frame, to: visible), reduced: reduced) } ?? 0
-        panel.orderFrontRegardless()
+        if let cover {
+            panel.level = cover.level
+            panel.order(.below, relativeTo: cover.windowNumber)
+        } else {
+            panel.orderFrontRegardless()
+        }
         closeTask = Task {
             try? await Task.sleep(for: .seconds(length + 0.05))
             guard !Task.isCancelled else {
