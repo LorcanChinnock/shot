@@ -449,7 +449,9 @@ final class CaptureCoordinator {
             Clipboard.copy(png: png)
             endCaptureInterval("copied")
         }
-        playSnap(over: frame, capture: original, scale: originalScale, screenCorners: screenCorners)
+        if plan.next != .editor {
+            playSnap(over: frame, capture: original, scale: originalScale, screenCorners: screenCorners)
+        }
         var savedURL: URL?
         var thumbnail: CGImage?
         if plan.writesFile {
@@ -461,9 +463,8 @@ final class CaptureCoordinator {
         var card: URL?
         switch plan.next {
         case .editor:
-            if let savedURL {
-                EditorWindowController.open(savedURL, newCaptureStyle: newCaptureStyle(opening: savedURL))
-            }
+            let editor = savedURL.flatMap { EditorWindowController.open($0, newCaptureStyle: newCaptureStyle(opening: $0)) }
+            playSnap(over: frame, capture: original, scale: originalScale, screenCorners: screenCorners, beneath: editor)
         case .quickAccess:
             if let savedURL {
                 let size = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
@@ -484,7 +485,7 @@ final class CaptureCoordinator {
         WelcomeWindow.captureFinished()
     }
 
-    private func playSnap(over frame: CGRect, capture: CGImage, scale: CGFloat, screenCorners: CornerRadii?) {
+    private func playSnap(over frame: CGRect, capture: CGImage, scale: CGFloat, screenCorners: CornerRadii?, beneath cover: NSWindow? = nil) {
         let picture = SendableImage(capture)
         Task {
             let corners: CornerRadii
@@ -493,7 +494,7 @@ final class CaptureCoordinator {
             } else {
                 corners = await Task.detached { CornerRadii.measured(in: picture.image, scale: scale) }.value
             }
-            ViewfinderSnap.play(over: frame, corners: corners)
+            ViewfinderSnap.play(over: frame, corners: corners, beneath: cover)
         }
     }
 
