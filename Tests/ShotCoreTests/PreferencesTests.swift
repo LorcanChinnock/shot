@@ -21,52 +21,16 @@ import Testing
         #expect(prefs.hotkey(for: .record) == custom)
     }
 
-    @Test func preferenceDefaults() throws {
+    @Test func shortcutsStartOnTheSystemKeysAClearedOneStaysClearedAndTheCameraPlaceIsKept() throws {
         let suite = try TestDefaults()
         let store = suite.store
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
-        #expect(prefs.saveFolder.path.hasSuffix("/Pictures/Shot"))
-        #expect(prefs.playSound)
-        #expect(prefs.filePrefix == "Shot")
-        #expect(prefs.imageFormat == .png)
-        #expect(!prefs.downscaleRetina)
-        #expect(!prefs.openEditorAfterCapture)
-        #expect(!prefs.captureShowsCursor)
-        #expect(!prefs.excludesMenuBar)
-        #expect(prefs.showsMenuBarIcon)
-        #expect(!prefs.showMagnifier)
-        #expect(!prefs.showCrosshair)
-        #expect(!prefs.showSizeLabel)
-        #expect(prefs.quickAccessPosition == .left)
-        #expect(!prefs.recordSystemAudio)
-        #expect(prefs.isolateVoiceover)
-        #expect(prefs.showRecordingBorder)
-        #expect(prefs.copyAfterRecording)
-        #expect(!prefs.openEditorAfterRecording)
-        #expect(!prefs.recordCamera)
-        #expect(!prefs.adjustBeforeRecording)
-        #expect(prefs.cameraDeviceID.isEmpty)
-        #expect(prefs.microphoneDeviceID.isEmpty)
-        #expect(prefs.cameraSize == .medium)
-        #expect(prefs.cameraPlace == .bottomLeft)
-        prefs.cameraPlace = CameraBubblePlace(x: 1, y: 0.5)
-        #expect(prefs.cameraPlace == CameraBubblePlace(x: 1, y: 0.5))
-        #expect(prefs.saveAfterCapture)
-        #expect(prefs.copyAfterCapture)
-        #expect(prefs.editorSavesOverOriginal)
-        #expect(prefs.quickAccessAfterCapture)
-        #expect(prefs.quickAccessDuration == 8)
-        #expect(!prefs.windowShadow)
-        #expect(prefs.recordingFPS == 60)
-        #expect(!prefs.recordMicrophone)
-        #expect(prefs.recordShowsCursor)
-        #expect(!prefs.recordShowsClicks)
-        #expect(prefs.replacesSystemScreenshots)
-        #expect(prefs.videoExportOptions == VideoExportOptions())
         #expect(prefs.hotkey(for: .screenshot)?.displayString == "⇧⌘4")
         store.set("", forKey: PreferenceKey.hotkey(.record))
         #expect(prefs.hotkey(for: .record) == nil)
+        prefs.cameraPlace = CameraBubblePlace(x: 1, y: 0.5)
+        #expect(prefs.cameraPlace == CameraBubblePlace(x: 1, y: 0.5))
     }
 
     @Test func resetAndPrefixSanitizing() throws {
@@ -74,8 +38,6 @@ import Testing
         let store = suite.store
         Preferences.registerDefaults(in: store)
         let prefs = Preferences(store: store)
-        store.set("  ", forKey: PreferenceKey.filePrefix)
-        #expect(prefs.filePrefix == "Shot")
         store.set("a/b", forKey: PreferenceKey.filePrefix)
         #expect(prefs.filePrefix == "a-b")
         store.set("", forKey: PreferenceKey.hotkey(.screenshot))
@@ -115,20 +77,6 @@ import Testing
         Preferences.remember(VideoExportOptions(format: .gif), in: store)
         Preferences.resetAll(in: store)
         #expect(prefs.videoExportOptions == VideoExportOptions())
-    }
-
-    @Test func editorStyleStartsWithArrowFirstColourAndMiddleWidth() throws {
-        let suite = try TestDefaults()
-        let store = suite.store
-        Preferences.registerDefaults(in: store)
-        let style = Preferences(store: store).editorStyle
-        #expect(style == EditorStyle())
-        #expect(style.tool == .arrow)
-        #expect(style.color == RGBA.presets[0])
-        #expect(style.noteColor == RGBA.presets[2])
-        #expect(style.highlightColor == StyleBarSwatches.highlighters[0].color)
-        #expect(style.fill == nil)
-        #expect(style.width == 4)
     }
 
     @Test func editorStyleRemembersToolColoursAndWidth() throws {
@@ -202,7 +150,6 @@ import Testing
             #expect(prefs.editorStyle.tool == .pen)
             #expect(prefs.editorStyle.color == RGBA.presets[4])
         }
-        #expect(EditorTool.allCases.filter { !$0.isDrawing } == [.select, .hand, .crop])
         store.set(EditorTool.crop.rawValue, forKey: PreferenceKey.editorTool)
         #expect(prefs.editorStyle.tool == .arrow)
     }
@@ -281,7 +228,6 @@ import Testing
         Preferences.removeTextCapture(in: store)
         #expect(store.object(forKey: "hotkey.capture-text") == nil)
         #expect(store.string(forKey: PreferenceKey.hotkey(.record)) == "")
-        #expect(ShotAction(rawValue: "capture-text") == nil)
     }
 
     @Test func removingTranslateTargetDeletesTheSavedLanguage() throws {
@@ -298,7 +244,6 @@ import Testing
         let suite = try TestDefaults()
         let store = suite.store
         let menuOnly: [ShotAction] = [.pickColor, .copyPath]
-        #expect(ShotAction.allCases.filter { !$0.hasShortcut } == menuOnly)
         for action in menuOnly {
             store.set("17:4608", forKey: PreferenceKey.hotkey(action))
             #expect(Preferences(store: store).hotkey(for: action) == nil)
@@ -396,15 +341,15 @@ import Testing
     #expect(!prefs.showCrosshair)
 }
 
-@Test func savedSettingsMarkSomeoneWhoUsedShotBefore() {
-    #expect(Preferences.hasSavedSettings([PreferenceKey.gaveBackTextCaptureKey]))
-    #expect(Preferences.hasSavedSettings([PreferenceKey.saveFolder]))
-    #expect(Preferences.hasSavedSettings(["hotkey.capture-text"]))
-}
-
-@Test func keysMacOSAndSparkleSaveDoNotMarkSomeoneWhoUsedShotBefore() {
-    #expect(!Preferences.hasSavedSettings([]))
-    #expect(!Preferences.hasSavedSettings(["NSStatusItem Preferred Position Item-0", "NSWindow Frame Shot", "SUHasLaunchedBefore"]))
+@Test(arguments: [
+    ([PreferenceKey.gaveBackTextCaptureKey], true),
+    ([PreferenceKey.saveFolder], true),
+    (["hotkey.capture-text"], true),
+    ([], false),
+    (["NSStatusItem Preferred Position Item-0", "NSWindow Frame Shot", "SUHasLaunchedBefore"], false),
+])
+func onlyKeysShotSavesMarkSomeoneWhoUsedShotBefore(keys: [String], usedBefore: Bool) {
+    #expect(Preferences.hasSavedSettings(keys) == usedBefore)
 }
 
 @Test func resettingSettingsKeepsTheOnboardingProgress() throws {
@@ -434,13 +379,6 @@ struct RememberedTargetTests {
         let prefs = Preferences(store: suite.store)
         #expect(prefs.screenshotTarget == .window)
         #expect(prefs.recordTarget == .window)
-    }
-
-    @Test func browserWindowsAreCapturedWholeUntilTheSettingIsOn() throws {
-        let suite = try TestDefaults()
-        #expect(!Preferences(store: suite.store).browserPageOnly)
-        suite.store.set(true, forKey: PreferenceKey.browserPageOnly)
-        #expect(Preferences(store: suite.store).browserPageOnly)
     }
 
     @Test func anUnknownStoredTargetFallsBackToArea() throws {

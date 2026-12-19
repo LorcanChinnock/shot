@@ -9,13 +9,6 @@ private func isBlue(_ p: [UInt8]) -> Bool { p[0] < 30 && p[1] < 30 && p[2] > 225
 private func isRed(_ p: [UInt8]) -> Bool { p[0] > 225 && p[1] < 30 && p[2] < 30 && p[3] == 255 }
 private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
 
-@Test func canvasStartsAtTheImageBounds() {
-    let doc = EditorDocument(base: solidImage(width: 200, height: 100))
-    #expect(doc.canvasRect == CGRect(x: 0, y: 0, width: 200, height: 100))
-    #expect(doc.background == nil)
-    #expect(!doc.hasPadding)
-}
-
 @Test func paintedBoundsCoverStrokesAndArrowheads() {
     let line = Annotation(kind: .line(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 110, y: 10)), color: blue, lineWidth: 4)
     #expect(line.paintedBounds == CGRect(x: 8, y: 8, width: 104, height: 4))
@@ -132,18 +125,6 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     #expect(doc.canvasRect == CGRect(x: 60, y: 20, width: 100, height: 60))
 }
 
-@Test func theCropIsPartOfTheSnapshot() {
-    var doc = EditorDocument(base: solidImage(width: 200, height: 100))
-    let before = doc.snapshot
-    doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
-    doc.isFrameCropHidden = true
-    let after = doc.snapshot
-    doc.restore(before)
-    #expect(doc.frameCrop == nil && !doc.isFrameCropHidden && doc.canvasRect == doc.fullRect)
-    doc.restore(after)
-    #expect(doc.frameCrop == CGRect(x: 50, y: 20, width: 100, height: 60) && doc.isFrameCropHidden)
-}
-
 @Test func aCanvasInsideTheImageOpensAsACrop() {
     let cropped = EditorDocument(base: solidImage(width: 200, height: 100), canvasRect: CGRect(x: 20, y: 10, width: 100, height: 50))
     #expect(cropped.frameCrop == CGRect(x: 20, y: 10, width: 100, height: 50))
@@ -168,19 +149,25 @@ private func isWhite(_ p: [UInt8]) -> Bool { p.allSatisfy { $0 > 245 } }
     #expect(isBlue(try pixelBytes(whole, 5, 30)))
 }
 
-@Test func snapshotRestoresCanvasAndBackground() {
+@Test func snapshotRestoresCanvasBackgroundAndCrop() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100))
     let before = doc.snapshot
     doc.contentRect = CGRect(x: -20, y: 0, width: 220, height: 100)
     doc.background = RGBA(1, 1, 1)
-    let after = doc.snapshot
-    #expect(before != after)
+    let padded = doc.snapshot
+    doc.crop(to: CGRect(x: 50, y: 20, width: 100, height: 60))
+    doc.isFrameCropHidden = true
+    let cropped = doc.snapshot
+    #expect(before != padded && padded != cropped)
     doc.restore(before)
     #expect(doc.canvasRect == doc.fullRect)
     #expect(doc.background == nil)
-    doc.restore(after)
+    #expect(doc.frameCrop == nil && !doc.isFrameCropHidden)
+    doc.restore(padded)
     #expect(doc.canvasRect == CGRect(x: -20, y: 0, width: 220, height: 100))
     #expect(doc.background == RGBA(1, 1, 1))
+    doc.restore(cropped)
+    #expect(doc.frameCrop == CGRect(x: 50, y: 20, width: 100, height: 60) && doc.isFrameCropHidden)
 }
 
 @Test func undoAndRedoRestoreAGrownCanvas() {

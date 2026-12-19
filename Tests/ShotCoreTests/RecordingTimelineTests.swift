@@ -4,19 +4,11 @@ import Testing
 
 private let start = Date(timeIntervalSinceReferenceDate: 1000)
 
-@Test func aTimelineThatHasNotStartedHasRunForNoTime() {
-    #expect(RecordingTimeline().elapsed(at: start.addingTimeInterval(30)) == 0)
-}
-
-@Test func elapsedTimeGrowsWhileRunning() {
-    var timeline = RecordingTimeline()
-    timeline.run(at: start)
-    #expect(timeline.elapsed(at: start.addingTimeInterval(12)) == 12)
-}
-
 @Test func elapsedTimeLeavesOutPausedStretches() {
     var timeline = RecordingTimeline()
+    #expect(timeline.elapsed(at: start.addingTimeInterval(30)) == 0)
     timeline.run(at: start)
+    #expect(timeline.elapsed(at: start.addingTimeInterval(10)) == 10)
     timeline.hold(at: start.addingTimeInterval(10))
     #expect(timeline.elapsed(at: start.addingTimeInterval(50)) == 10)
     timeline.run(at: start.addingTimeInterval(60))
@@ -51,13 +43,11 @@ private let start = Date(timeIntervalSinceReferenceDate: 1000)
     timeline.endMute(at: start.addingTimeInterval(8))
     #expect(!timeline.isMuted)
     #expect(timeline.mutes.cuts == [3..<8])
-}
 
-@Test func endingWithoutAMuteChangesNothing() {
-    var timeline = RecordingTimeline()
-    timeline.run(at: start)
-    timeline.endMute(at: start.addingTimeInterval(8))
-    #expect(timeline.mutes.isEmpty)
+    var unmuted = RecordingTimeline()
+    unmuted.run(at: start)
+    unmuted.endMute(at: start.addingTimeInterval(8))
+    #expect(unmuted.mutes.isEmpty)
 }
 
 @Test func touchingMuteStretchesMerge() {

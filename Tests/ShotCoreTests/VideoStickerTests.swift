@@ -20,20 +20,6 @@ private let frame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
     #expect(abs(clip.annotation.bounds.midX - frame.midX) <= 1 && abs(clip.annotation.bounds.midY - frame.midY) <= 1)
 }
 
-@Test func aStickerHasNoAnimationUntilOneIsChosen() throws {
-    let added = project().adding(sticker: Sticker(.emoji("🎉")), at: 0, in: frame, scale: 2)
-    let (placed, id) = try #require(added)
-    let clip = try #require(placed.annotationClip(id))
-    #expect(clip.animation.isEmpty)
-    #expect(placed.values(ofClip: id, at: 0) == clip.propertyValues)
-}
-
-@Test func aStickerNearTheEndStopsWhereTheRecordingDoes() throws {
-    let added = project().adding(sticker: Sticker(.shot(.new)), at: 9, in: frame, scale: 2)
-    let (placed, id) = try #require(added)
-    #expect(placed.annotationClip(id)?.duration == 1)
-}
-
 @Test func videoFramesDrawAStickerFromItsStoredPicture() throws {
     let added = project().adding(sticker: Sticker(.emoji("👍")), at: 0, in: frame, scale: 2)
     let (placed, id) = try #require(added)

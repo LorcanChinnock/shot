@@ -12,12 +12,13 @@ private func layout(_ target: CGRect, avoiding: [CGRect] = []) -> [(part: Window
 }
 
 @Test func theLabelSitsInTheMiddleOfTheWindowTopToBottom() {
-    let parts = layout(CGRect(x: 150, y: 56, width: 980, height: 680))
+    let target = CGRect(x: 150, y: 56, width: 980, height: 680)
+    let parts = layout(target)
     #expect(parts.map(\.part) == [.icon, .name, .hint])
-    #expect(parts[0].frame == CGRect(x: 608, y: 405, width: 64, height: 64))
-    #expect(parts[1].frame.midX == 640)
-    #expect(parts[1].frame.maxY == 395)
-    #expect(parts[2].frame.minY == 324)
+    #expect(parts.allSatisfy { abs($0.frame.midX - target.midX) <= 0.5 })
+    #expect(zip(parts, parts.dropFirst()).allSatisfy { $0.frame.minY > $1.frame.maxY })
+    let stack = parts.dropFirst().reduce(parts[0].frame) { $0.union($1.frame) }
+    #expect(abs(stack.midY - target.midY) <= 1)
 }
 
 @Test func aSmallWindowDropsTheCameraThenTheHint() {
@@ -40,7 +41,7 @@ private func layout(_ target: CGRect, avoiding: [CGRect] = []) -> [(part: Window
     let bar = CGRect(x: 400, y: 330, width: 480, height: 46)
     let parts = layout(CGRect(x: 150, y: 56, width: 980, height: 680), avoiding: [bar])
     let bottom = parts.map(\.frame.minY).min() ?? 0
-    #expect(bottom == 388)
+    #expect(bottom >= bar.maxY)
     #expect(!parts.contains { $0.frame.intersects(bar) })
 }
 

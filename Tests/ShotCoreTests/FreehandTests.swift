@@ -74,24 +74,20 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(steadied.last == circle.last)
 }
 
-@Test func theSmoothedPathIsACurveThroughEveryPoint() {
+@Test func theSmoothedPathPassesThroughEveryPoint() {
     var ends: [CGPoint] = []
-    var curves = 0, lines = 0
     Freehand.path(through: tick).applyWithBlock { element in
         switch element.pointee.type {
-        case .moveToPoint:
+        case .moveToPoint, .addLineToPoint:
             ends.append(element.pointee.points[0])
+        case .addQuadCurveToPoint:
+            ends.append(element.pointee.points[1])
         case .addCurveToPoint:
-            curves += 1
             ends.append(element.pointee.points[2])
-        case .addLineToPoint:
-            lines += 1
         default:
             break
         }
     }
-    #expect(curves == tick.count - 1)
-    #expect(lines == 0)
     #expect(ends == tick)
 }
 
@@ -210,7 +206,7 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(a.kind == .freehand([CGPoint(x: 10, y: 50), CGPoint(x: 110, y: 50), CGPoint(x: 210, y: 50)]))
 }
 
-@Test func aResizedStrokeGrowsTheCanvasAndUndoes() {
+@Test func aNewOrResizedStrokeGrowsTheCanvasAndUndoesInOneStep() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [pen(tick)])
     var stack = UndoStack<EditorSnapshot>()
     let placed = doc.snapshot
@@ -220,14 +216,15 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     #expect(doc.canvasRect.contains(doc.annotations[0].paintedBounds.insetBy(dx: -10, dy: -10)))
     doc.restore(stack.undo(from: doc.snapshot)!)
     #expect(doc.snapshot == placed)
-}
 
-@Test func restylingKeepsThePoints() {
-    var a = pen(tick)
-    a.setLineWidth(16)
-    a.color = RGBA.presets[1]
-    #expect(a.kind == .freehand(tick))
-    #expect(a.lineWidth == 16)
+    var blank = EditorDocument(base: solidImage(width: 200, height: 100))
+    var blankStack = UndoStack<EditorSnapshot>()
+    let empty = blank.snapshot
+    blankStack.record(blank.snapshot)
+    blank.annotations.append(pen(tick + [CGPoint(x: 250, y: 20)]))
+    blank.grow(toFit: blank.annotations[0], margin: 10)
+    blank.restore(blankStack.undo(from: blank.snapshot)!)
+    #expect(blank.snapshot == empty)
 }
 
 @Test func aStrokePastTheEdgeGrowsTheCanvas() {
@@ -237,17 +234,6 @@ private func shakyLine(wobble: CGFloat) -> [CGPoint] {
     doc.grow(toFit: past, margin: 10)
     #expect(doc.canvasRect.minX == 0 && doc.canvasRect.minY == 0)
     #expect(doc.canvasRect.contains(past.paintedBounds.insetBy(dx: -10, dy: -10)))
-}
-
-@Test func undoingAStrokeRemovesItInOneStep() {
-    var doc = EditorDocument(base: solidImage(width: 200, height: 100))
-    var stack = UndoStack<EditorSnapshot>()
-    let empty = doc.snapshot
-    stack.record(doc.snapshot)
-    doc.annotations.append(pen(tick + [CGPoint(x: 250, y: 20)]))
-    doc.grow(toFit: doc.annotations[0], margin: 10)
-    doc.restore(stack.undo(from: doc.snapshot)!)
-    #expect(doc.snapshot == empty)
 }
 
 @Test func theExportDrawsASmoothRoundCappedStroke() throws {

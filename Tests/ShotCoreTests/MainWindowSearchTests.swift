@@ -1,24 +1,27 @@
 import Testing
 @testable import ShotCore
 
-@Test func mainWindowSearchShowsThePageWithNoWords() {
-    #expect(MainWindowSearch.content(query: "", page: .library, settingsMatch: false, showAllCaptures: false) == .page)
-    #expect(MainWindowSearch.content(query: "   ", page: .settings, settingsMatch: true, showAllCaptures: true) == .page)
+struct MainWindowSearchCase: Sendable {
+    var query: String
+    var page: MainWindowSearch.Page
+    var settingsMatch: Bool
+    var showAllCaptures: Bool
+    var expected: MainWindowSearch.Content
 }
 
-@Test func mainWindowSearchFiltersTheLibraryInPlaceWhenNoSettingMatches() {
-    #expect(MainWindowSearch.content(query: "invoice", page: .library, settingsMatch: false, showAllCaptures: false) == .filteredLibrary)
-    #expect(MainWindowSearch.content(query: "shadow", page: .library, settingsMatch: true, showAllCaptures: false) == .results)
-}
-
-@Test func mainWindowSearchAlwaysShowsResultsOnTheSettingsPages() {
-    #expect(MainWindowSearch.content(query: "invoice", page: .settings, settingsMatch: false, showAllCaptures: false) == .results)
-    #expect(MainWindowSearch.content(query: "shadow", page: .settings, settingsMatch: true, showAllCaptures: false) == .results)
-}
-
-@Test func mainWindowSearchShowAllGoesToTheFilteredLibrary() {
-    #expect(MainWindowSearch.content(query: "shadow", page: .library, settingsMatch: true, showAllCaptures: true) == .filteredLibrary)
-    #expect(MainWindowSearch.content(query: "shadow", page: .settings, settingsMatch: true, showAllCaptures: true) == .filteredLibrary)
+@Test(arguments: [
+    MainWindowSearchCase(query: "", page: .library, settingsMatch: false, showAllCaptures: false, expected: .page),
+    MainWindowSearchCase(query: "   ", page: .settings, settingsMatch: true, showAllCaptures: true, expected: .page),
+    MainWindowSearchCase(query: "invoice", page: .library, settingsMatch: false, showAllCaptures: false, expected: .filteredLibrary),
+    MainWindowSearchCase(query: "shadow", page: .library, settingsMatch: true, showAllCaptures: false, expected: .results),
+    MainWindowSearchCase(query: "invoice", page: .settings, settingsMatch: false, showAllCaptures: false, expected: .results),
+    MainWindowSearchCase(query: "shadow", page: .settings, settingsMatch: true, showAllCaptures: false, expected: .results),
+    MainWindowSearchCase(query: "shadow", page: .library, settingsMatch: true, showAllCaptures: true, expected: .filteredLibrary),
+    MainWindowSearchCase(query: "shadow", page: .settings, settingsMatch: true, showAllCaptures: true, expected: .filteredLibrary),
+])
+func mainWindowSearchShowsThePageTheFilteredLibraryOrResults(_ search: MainWindowSearchCase) {
+    let content = MainWindowSearch.content(query: search.query, page: search.page, settingsMatch: search.settingsMatch, showAllCaptures: search.showAllCaptures)
+    #expect(content == search.expected)
 }
 
 @Test func mainWindowSearchShowsAtMostEightCaptures() {

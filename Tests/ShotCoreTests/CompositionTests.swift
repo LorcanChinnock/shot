@@ -56,30 +56,18 @@ extension CompositingMediaTests {
         #expect(try await pixel(in: output, at: 3.5, x: 0.5, y: 0.5).isNear(.red), "after the overlay")
     }
 
-    @Test func a60FpsRetinaRecordingExportsAsHEVCAtEveryFrame() async throws {
+    @Test(arguments: [(Int32(60), false), (Int32(120), true)])
+    func aFastRetinaRecordingExportsAsHEVCAtEveryFrame(fps: Int32, recordedAsHEVC: Bool) async throws {
         let source = temp("source.mp4"), output = temp("out.mp4")
         defer { [source, output].forEach { try? FileManager.default.removeItem(at: $0) } }
         let size = CGSize(width: 3024, height: 1964)
-        try await writeSyntheticVideo(to: source, seconds: 1, fps: 60, width: Int(size.width), height: Int(size.height))
+        try await writeSyntheticVideo(to: source, seconds: 1, fps: fps, width: Int(size.width), height: Int(size.height), codec: recordedAsHEVC ? .hevc : .h264)
         try await ProjectExporter.export(Project(source: source, duration: 1, canvasSize: size, hasAudio: false), to: output)
 
         let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .video).first)
         let format = try #require(try await track.load(.formatDescriptions).first)
         #expect(CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_HEVC)
-        #expect(abs(try await track.load(.nominalFrameRate) - 60) < 1)
-    }
-
-    @Test func a120FpsRetinaRecordingExportsAsHEVCAtEveryFrame() async throws {
-        let source = temp("source.mp4"), output = temp("out.mp4")
-        defer { [source, output].forEach { try? FileManager.default.removeItem(at: $0) } }
-        let size = CGSize(width: 3024, height: 1964)
-        try await writeSyntheticVideo(to: source, seconds: 1, fps: 120, width: Int(size.width), height: Int(size.height), codec: .hevc)
-        try await ProjectExporter.export(Project(source: source, duration: 1, canvasSize: size, hasAudio: false), to: output)
-
-        let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .video).first)
-        let format = try #require(try await track.load(.formatDescriptions).first)
-        #expect(CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_HEVC)
-        #expect(abs(try await track.load(.nominalFrameRate) - 120) < 1)
+        #expect(abs(try await track.load(.nominalFrameRate) - Float(fps)) < 1)
     }
 
     @Test func anImportPastTheEndExtendsTheVideoOverBlack() async throws {

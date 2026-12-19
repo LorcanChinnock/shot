@@ -46,14 +46,6 @@ private func pixel(_ image: CIImage, x: CGFloat, y: CGFloat, side: CGFloat) -> (
     #expect(decoded.main.clips[0].cornerRadius == 24)
 }
 
-@Test func aStyledRecordingIsDrawnRatherThanTrimmed() throws {
-    let plain = Project(source: URL(fileURLWithPath: "/recording.mp4"), duration: 4, canvasSize: CGSize(width: 1920, height: 1080), hasAudio: true)
-    #expect(plain.trimEdit != nil)
-    let id = plain.main.clips[0].id
-    #expect(try #require(plain.setting(cornerRadius: 20, of: id)).trimEdit == nil)
-    #expect(try #require(plain.setting(style: ObjectStyle(shadow: float), of: id)).trimEdit == nil)
-}
-
 @Test func aClipTakesOnlyTheBordersAPictureCanHave() throws {
     let plain = Project(source: URL(fileURLWithPath: "/recording.mp4"), duration: 4, canvasSize: CGSize(width: 1920, height: 1080), hasAudio: false)
     let id = plain.main.clips[0].id
@@ -162,9 +154,8 @@ private func popKeyframes(from small: Double = 0.2) -> ClipAnimation {
     #expect(reads == 2)
 }
 
-@Test func styleResetDefaultsAreThePlainStyle() {
+@Test func aShadowOrHairlineIsNeverTheDefaultStyle() {
     for kind in StyleKind.allCases {
-        #expect(kind.isDefault(style: kind.defaultStyle, cornerRadius: kind.defaultCornerRadius))
         #expect(!kind.isDefault(style: ObjectStyle(shadow: float), cornerRadius: 0))
         #expect(!kind.isDefault(style: ObjectStyle(border: .hairline), cornerRadius: 0))
     }

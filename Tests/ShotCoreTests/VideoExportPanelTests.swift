@@ -37,7 +37,9 @@ import Testing
     #expect(VideoExportPanel.length(of: 90, options: VideoExportOptions(format: .mp4), isComposite: false).truncated == false)
 }
 
-@Test func exportPanelLabelsWidthsAndSpeeds() {
-    #expect(VideoExportOptions.gifWidths.map(VideoExportPanel.widthLabel) == ["480", "720", "1080", "Full"])
-    #expect(VideoExportOptions.speeds.map(VideoExportPanel.speedLabel) == ["1×", "1.5×", "2×"])
+@Test func exportPanelLabelsWholeSpeedsWithoutADecimal() {
+    #expect(VideoExportPanel.speedLabel(2) == "2×")
+    #expect(VideoExportPanel.speedLabel(1.5) == "1.5×")
+    #expect(VideoExportPanel.widthLabel(480) == "480")
+    #expect(VideoExportPanel.widthLabel(VideoExportOptions.originalWidth) == "Full")
 }

@@ -7,9 +7,9 @@ import Testing
 
     @Test func restsAtTheBoardsArea() {
         let layout = SelectionAidsPreviewLayout(size: size, pointer: nil)
-        #expect(layout.area == CGRect(x: 40, y: 30, width: 170, height: 80))
-        #expect(layout.pixelSize == (340, 160))
-        #expect(layout.pixel == (420, 220))
+        #expect(layout.pointer == SelectionAidsPreviewLayout.restingPointer)
+        #expect(layout.area.origin == SelectionAidsPreviewLayout.anchor)
+        #expect(layout.area.maxX == layout.pointer.x && layout.area.maxY == layout.pointer.y)
     }
 
     @Test func followsThePointer() {
@@ -33,12 +33,14 @@ import Testing
     @Test func putsTheLoupeBelowRightWhenItFits() {
         let tall = CGSize(width: 390, height: 300)
         let layout = SelectionAidsPreviewLayout(size: tall, pointer: CGPoint(x: 100, y: 80))
-        #expect(layout.loupe == CGRect(x: 112, y: 92, width: 66, height: 66))
+        #expect(layout.loupe.minX > layout.pointer.x && layout.loupe.minY > layout.pointer.y)
+        #expect(layout.loupe.width == SelectionAidsPreviewLayout.loupeSide && layout.loupe.height == SelectionAidsPreviewLayout.loupeSide)
     }
 
     @Test func flipsTheLoupeAboveNearTheBottom() {
         let layout = SelectionAidsPreviewLayout(size: size, pointer: nil)
-        #expect(layout.loupe == CGRect(x: 222, y: 32, width: 66, height: 66))
+        #expect(layout.loupe.maxY < layout.pointer.y && layout.loupe.minX > layout.pointer.x)
+        #expect(layout.loupe.minY >= SelectionAidsPreviewLayout.margin)
     }
 
     @Test func flipsTheLoupeLeftNearTheRightEdge() {

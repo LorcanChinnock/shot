@@ -43,6 +43,12 @@ private func item(_ name: String, minutesAgo: Double, kind: GalleryKind = .image
     #expect(Gallery.latest(in: twoFolders)?.url.path == "/tmp/Shot F (2).png")
 }
 
+@Test func galleryLatestWithALimitStartsWithLatest() {
+    let folder = [item("Shot A.png", minutesAgo: 30), item("Shot B.png", minutesAgo: 10), item("Shot C.png", minutesAgo: 20)]
+    #expect(Gallery.latest(in: folder, limit: 2).map(\.name) == ["Shot B.png", "Shot C.png"])
+    #expect(Gallery.latest(in: folder, limit: 1).first == Gallery.latest(in: folder))
+}
+
 @Test(arguments: [("X (2)", "X", 2), ("X (12)", "X", 12), ("X", "X", 1), ("X (1)", "X", 1), ("X (02)", "X", 2), ("X(2)", "X(2)", 1), ("(2)", "(2)", 1), ("X (a)", "X (a)", 1)])
 func galleryVersionSuffixesAreReadOnlyWhenTheyLookLikeOne(_ stem: String, _ base: String, _ version: Int) {
     #expect(Gallery.versioned(stem) == (base, version))

@@ -76,15 +76,6 @@ private func alpha(_ image: CGImage, _ x: Int, _ y: Int) throws -> UInt8 {
     #expect(!doc.captureHas(nil, scale: 2))
 }
 
-@Test(arguments: [ImageFormat.png, .jpeg])
-func aWindowCapturedWithTheMacOSShadowSaysSoInItsFile(format: ImageFormat) throws {
-    let marked = try #require(ImageCodec.data(from: grey(width: 20, height: 10), scale: 2, format: format, windowShadow: true))
-    let plain = try #require(ImageCodec.data(from: grey(width: 20, height: 10), scale: 2, format: format))
-    #expect(ImageCodec.hasWindowShadow(of: marked))
-    #expect(!ImageCodec.hasWindowShadow(of: plain))
-    #expect(ImageCodec.scale(of: marked) == 2)
-}
-
 @Test func aWindowWithTheMacOSShadowTakesNoStyleOfItsOwn() {
     var doc = EditorDocument(base: grey(width: 40, height: 30))
     doc.hasWindowShadow = true

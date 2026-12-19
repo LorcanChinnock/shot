@@ -2,20 +2,20 @@ import Testing
 @testable import ShotCore
 
 @Test func mainWindowSidebarFitsBesideAWidePage() {
-    #expect(MainWindowLayout.sidebarFits(windowWidth: 1224, sidebarWidth: 228))
-    #expect(MainWindowLayout.sidebarFits(windowWidth: 788, sidebarWidth: 228))
-    #expect(!MainWindowLayout.sidebarFits(windowWidth: 787, sidebarWidth: 228))
-    #expect(!MainWindowLayout.sidebarFits(windowWidth: 720, sidebarWidth: 228))
+    let sidebar = 228.0
+    let narrowest = sidebar + MainWindowLayout.minContentWidth
+    #expect(MainWindowLayout.sidebarFits(windowWidth: 1224, sidebarWidth: sidebar))
+    #expect(MainWindowLayout.sidebarFits(windowWidth: narrowest, sidebarWidth: sidebar))
+    #expect(!MainWindowLayout.sidebarFits(windowWidth: narrowest - 1, sidebarWidth: sidebar))
+    #expect(!MainWindowLayout.sidebarFits(windowWidth: 720, sidebarWidth: sidebar))
 }
 
-@Test func mainWindowSidebarFollowsItsButtonWhereItFits() {
-    #expect(MainWindowLayout.showsSidebar(windowWidth: 1224, sidebarWidth: 228, wanted: true, revealed: false))
-    #expect(!MainWindowLayout.showsSidebar(windowWidth: 1224, sidebarWidth: 228, wanted: false, revealed: true))
-}
-
-@Test func mainWindowSidebarHidesInANarrowWindowUntilRevealed() {
-    #expect(!MainWindowLayout.showsSidebar(windowWidth: 720, sidebarWidth: 228, wanted: true, revealed: false))
-    #expect(MainWindowLayout.showsSidebar(windowWidth: 720, sidebarWidth: 228, wanted: false, revealed: true))
+@Test(arguments: [
+    (1224.0, true, false, true), (1224.0, false, true, false),
+    (720.0, true, false, false), (720.0, false, true, true),
+])
+func mainWindowSidebarFollowsItsButtonWhereItFitsAndHidesUntilRevealedWhereItDoesnt(windowWidth: Double, wanted: Bool, revealed: Bool, shows: Bool) {
+    #expect(MainWindowLayout.showsSidebar(windowWidth: windowWidth, sidebarWidth: 228, wanted: wanted, revealed: revealed) == shows)
 }
 
 @Test func mainWindowNarrowestWidthHidesTheSidebar() {

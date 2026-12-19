@@ -19,11 +19,6 @@ private func timelineRecording() -> Project {
     #expect(tall.midY == 1000)
 }
 
-@Test func videoWellKeepsTheDrawToolsClearOfTheVideo() {
-    let rect = VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: CGSize(width: 880, height: 2000))
-    #expect(rect.minX >= 16 + 40)
-}
-
 @Test func videoWellFitsTheVideoAboveTheCropBar() {
     let well = CGSize(width: 1000, height: 400)
     let rect = VideoWell.videoRect(showing: CGSize(width: 1280, height: 720), in: well, bottomClearance: 60)

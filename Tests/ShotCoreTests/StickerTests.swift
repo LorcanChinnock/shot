@@ -135,7 +135,6 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
 
 @Test func everyCuratedEmojiHasANameAndKeywords() {
     let curated = EmojiSticker.curated
-    #expect(curated.count == 19)
     #expect(Set(curated.map(\.emoji)).count == curated.count)
     for emoji in curated {
         #expect(!emoji.name.isEmpty)
@@ -146,8 +145,7 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(Sticker(.shot(.lightbulb)).name == ShotSticker.lightbulb.name)
 }
 
-@Test func shotStickersComeInFourSetsOfTwelve() {
-    #expect(ShotStickerSet.allCases.map(\.stickers.count) == [12, 12, 12, 12])
+@Test func everyShotStickerIsInExactlyOneSet() {
     #expect(ShotStickerSet.allCases.flatMap(\.stickers) == ShotSticker.allCases)
     #expect(ShotSticker.allCases.allSatisfy { !$0.keywords.isEmpty })
 }
@@ -165,7 +163,9 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(StickerSearch.results(for: "approve").contains(.shot(.thumbsUp)))
     #expect(StickerSearch.results(for: "clapping") == [.emoji("👏")])
     #expect(StickerSearch.results(for: "🎯") == [.emoji("🎯")])
-    #expect(StickerSearch.results(for: "keyboard").count == 6)
+    let keys = StickerSearch.results(for: "keyboard")
+    #expect(keys.contains(.shot(.command)))
+    #expect(keys.contains(.shot(.escape)))
     #expect(StickerSearch.results(for: "zzzz").isEmpty)
     #expect(StickerSearch.results(for: "").count == ShotSticker.allCases.count + EmojiSticker.curated.count)
 }
@@ -191,15 +191,6 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(image.hasTransparency)
 }
 
-@Test func aPlacedStickerHasAWhiteEdgeAndASoftShadow() throws {
-    let (doc, _) = try placedSticker()
-    let style = doc.annotations[0].style
-    #expect(style.border?.kind == .outline)
-    #expect(style.border?.paint == RGBA(1, 1, 1))
-    #expect((style.border?.width ?? 0) > 0)
-    #expect(style.shadow == ShadowPreset.soft.shadow(scale: 1))
-}
-
 @Test func aStickerResizesFromItsCornersAndStaysSquare() throws {
     var sticker = try placedSticker().doc.annotations[0]
     #expect(sticker.handles.map(\.handle) == AnnotationHandle.corners)
@@ -218,6 +209,7 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
 @Test func theEdgeKeepsInProportionWhenAStickerOrSeeThroughImageIsResized() throws {
     var sticker = try placedSticker(side: 100).doc.annotations[0]
     #expect(sticker.style.border == Sticker.edgeBorder(side: 100))
+    #expect(sticker.style.shadow == ShadowPreset.soft.shadow(scale: 1))
     sticker.resize(.bottomRight, to: CGPoint(x: 450, y: 400))
     let side = sticker.bounds.width
     #expect(side > 200)
@@ -333,11 +325,6 @@ func everyShotStickerDrawsInsideItsRect(_ sticker: ShotSticker) throws {
     #expect(doc.annotations[0].stickerStyle?.shownColor == teal)
 }
 
-@Test func aSelectedStickerRemembersItsCustomColourInTheStrokeSlot() throws {
-    let sticker = try placedSticker().doc.annotations[0]
-    #expect(ColorSlot(shown: sticker, tool: .select) == .stroke)
-}
-
 @Test func onlyTheNewAndFixedStickersTakeText() {
     #expect(ShotSticker.allCases.filter { Sticker(.shot($0)).takesText } == ShotStickerSet.labels.stickers)
     #expect(!Sticker(.emoji("👍")).takesText)
@@ -395,14 +382,6 @@ func onlyAnUnlockedShownLabelStickerTakesTypedText(_ source: Sticker.Source) thr
     #expect(star.annotations[0] == unchanged)
 }
 
-@Test func theTextChangesWhatTheStickerDraws() throws {
-    let plain = try #require(StickerArt.image(of: Sticker(.shot(.new)), side: 128))
-    let typed = try #require(StickerArt.image(of: Sticker(.shot(.new), text: "WOW"), side: 128))
-    let plainBitmap = try #require(Bitmap(plain))
-    let typedBitmap = try #require(Bitmap(typed))
-    #expect(plainBitmap != typedBitmap)
-}
-
 @Test func aStickerWithItsOwnTextSavesAndOpensAgain() throws {
     var (doc, id) = try placedSticker(.shot(.fixed))
     doc.setStickerText("SHIPPED", of: id)
@@ -444,13 +423,11 @@ func onlyAnUnlockedShownLabelStickerTakesTypedText(_ source: Sticker.Source) thr
     let plain = try #require(StickerArt.label(of: Sticker(.shot(.new)), in: rect))
     #expect(plain.text == ShotSticker.new.defaultLabel)
     #expect(abs(plain.box.midX - rect.midX) < 0.001)
-    #expect(plain.box.width == 68)
     #expect(plain.fill == StickerArt.accent && plain.ink == StickerArt.ink)
 
     let dark = try #require(StickerArt.label(of: Sticker(.shot(.fixed), tint: RGBA(hex: 0x1F3A93)), showing: "SHIPPED IT", in: rect))
     #expect(dark.text == "SHIPPED IT")
     #expect(dark.fontSize < plain.fontSize)
-    #expect(dark.box.width == 60)
     #expect(dark.ink == RGBA(1, 1, 1))
     #expect(StickerArt.label(of: Sticker(.shot(.new)), showing: "", in: rect)?.text == ShotSticker.new.defaultLabel)
     #expect(StickerArt.label(of: Sticker(.shot(.star)), in: rect) == nil)

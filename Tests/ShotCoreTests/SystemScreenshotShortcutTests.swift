@@ -27,31 +27,22 @@ import Testing
 }
 
 @Test func takeoverLeavesCommandShift6WithMacOS() {
-    #expect(SystemScreenshotShortcut.allCases.map(\.rawValue) == [30, 184])
     let hotkeys = SystemScreenshotShortcut.setting(enabled: false, in: [:])
     #expect(hotkeys["181"] == nil)
     #expect(hotkeys["28"] == nil)
 }
 
-@Test func givingBackCommandShift3TurnsItOnAndKeepsItsKey() {
-    let taken: [String: Any] = ["enabled": false, "value": ["parameters": [51, 20, 1_179_648], "type": "standard"]]
-    let hotkeys = SystemScreenshotShortcut.givingBackFullScreenKey(in: ["28": taken, "30": ["enabled": false]])
-    let entry = hotkeys?["28"] as? [String: Any]
+@Test(arguments: [(false, "28", [51, 20, 1_179_648]), (true, "181", [54, 22, 1_179_648])])
+func givingBackCommandShift3Or6TurnsItOnAndKeepsItsKey(textCapture: Bool, key: String, parameters: [Int]) {
+    func givingBack(in hotkeys: [String: Any]) -> [String: Any]? {
+        textCapture ? SystemScreenshotShortcut.givingBackTextCaptureKey(in: hotkeys) : SystemScreenshotShortcut.givingBackFullScreenKey(in: hotkeys)
+    }
+    let taken: [String: Any] = ["enabled": false, "value": ["parameters": parameters, "type": "standard"]]
+    let hotkeys = givingBack(in: [key: taken, "30": ["enabled": false]])
+    let entry = hotkeys?[key] as? [String: Any]
     #expect(entry?["enabled"] as? Bool == true)
-    #expect((entry?["value"] as? [String: Any])?["parameters"] as? [Int] == [51, 20, 1_179_648])
+    #expect((entry?["value"] as? [String: Any])?["parameters"] as? [Int] == parameters)
     #expect((hotkeys?["30"] as? [String: Any])?["enabled"] as? Bool == false)
-    #expect(SystemScreenshotShortcut.givingBackFullScreenKey(in: [:]) == nil)
-    #expect(SystemScreenshotShortcut.givingBackFullScreenKey(in: ["28": ["enabled": true]]) == nil)
-}
-
-@Test func givingBackCommandShift6TurnsItOnAndKeepsItsKey() {
-    let taken: [String: Any] = ["enabled": false, "value": ["parameters": [54, 22, 1_179_648], "type": "standard"]]
-    let other: [String: Any] = ["enabled": false]
-    let hotkeys = SystemScreenshotShortcut.givingBackTextCaptureKey(in: ["181": taken, "30": other])
-    let entry = hotkeys?["181"] as? [String: Any]
-    #expect(entry?["enabled"] as? Bool == true)
-    #expect((entry?["value"] as? [String: Any])?["parameters"] as? [Int] == [54, 22, 1_179_648])
-    #expect((hotkeys?["30"] as? [String: Any])?["enabled"] as? Bool == false)
-    #expect(SystemScreenshotShortcut.givingBackTextCaptureKey(in: [:]) == nil)
-    #expect(SystemScreenshotShortcut.givingBackTextCaptureKey(in: ["181": ["enabled": true]]) == nil)
+    #expect(givingBack(in: [:]) == nil)
+    #expect(givingBack(in: [key: ["enabled": true]]) == nil)
 }

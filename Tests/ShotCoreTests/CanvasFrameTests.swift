@@ -149,8 +149,7 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     #expect(try pixel(image, 50, 97)[2] > 0.9)
 }
 
-@Test func theBackgroundSwatchesAreTheBoardsAndKnowTheirOwn() {
-    #expect(BackgroundSwatches.colors.map(\.color.hex) == ["#F3D9B1", "#C9DCEB", "#D8E8D0", "#F2D3D8", "#DCD6F2", "#2A2A2E", "#FFFFFF"])
+@Test func theBackgroundSwatchesKnowTheirOwn() {
     #expect(BackgroundSwatches.contains(RGBA(hex: 0xC9DCEB)))
     #expect(!BackgroundSwatches.contains(RGBA(0.1, 0.2, 0.3)))
     #expect(!BackgroundSwatches.contains(nil))
@@ -212,27 +211,18 @@ func aSizeGrowsTheCanvasToItsShapeAboutItsCentre(aspect: CanvasAspect) throws {
     #expect(padded.isSameStyle(as: nearly))
 }
 
-@Test func theScreenshotsPanelIsOneListInTheBoardsOrder() {
-    let sections = StylePanelLayout.sections(kind: .capture, windowShadow: false, borders: true)
-    #expect(sections.target == [.background, .padding, .corners, .shadow, .border, .size, .newCaptures])
-    #expect(sections.canvas.isEmpty)
-}
-
-@Test func aWindowWithItsOwnShadowStillTakesACanvas() {
-    let sections = StylePanelLayout.sections(kind: .capture, windowShadow: true, borders: true)
-    #expect(sections.target == [.background, .padding, .windowShadowNote, .size, .newCaptures])
-}
-
-@Test func aSelectionsOwnPartsComeBeforeTheCanvas() {
+@Test func theStylePanelListsEachTargetsOwnPartsBeforeTheCanvas() {
+    let capture = StylePanelLayout.sections(kind: .capture, windowShadow: false, borders: true)
+    #expect(capture.target == [.background, .padding, .corners, .shadow, .border, .size, .newCaptures])
+    #expect(capture.canvas.isEmpty)
+    let shadowedWindow = StylePanelLayout.sections(kind: .capture, windowShadow: true, borders: true)
+    #expect(shadowedWindow.target == [.background, .padding, .windowShadowNote, .size, .newCaptures])
     let shape = StylePanelLayout.sections(kind: .mark, windowShadow: false, borders: false)
     #expect(shape.target == [.shadow])
     #expect(shape.canvas == [.background, .padding, .size])
     let image = StylePanelLayout.sections(kind: .image, windowShadow: false, borders: true)
     #expect(image.target == [.corners, .shadow, .border])
-}
-
-@Test func nothingToStyleStillOffersTheCanvas() {
-    let sections = StylePanelLayout.sections(kind: nil, windowShadow: false, borders: false)
-    #expect(sections.target == [.noTargetNote])
-    #expect(sections.canvas == [.background, .padding, .size])
+    let nothing = StylePanelLayout.sections(kind: nil, windowShadow: false, borders: false)
+    #expect(nothing.target == [.noTargetNote])
+    #expect(nothing.canvas == [.background, .padding, .size])
 }

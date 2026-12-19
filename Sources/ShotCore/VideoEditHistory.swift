@@ -12,7 +12,6 @@ public struct VideoEdit: Equatable, Sendable {
 
 public struct VideoEditHistory {
     private var stack = UndoStack<VideoEdit>()
-    private var coalescingKey: String?
 
     public init() {}
 
@@ -24,20 +23,18 @@ public struct VideoEditHistory {
     }
 
     public mutating func stopCoalescing() {
-        coalescingKey = nil
+        stack.stopCoalescing()
     }
 
     public mutating func record(_ before: VideoEdit) {
         stack.record(before)
-        coalescingKey = nil
     }
 
     public mutating func recordChange(from before: VideoEdit, recording: Bool = true, coalescing key: String? = nil) {
-        guard recording, key == nil || key != coalescingKey else {
+        guard recording, !stack.continuesStep(coalescing: key) else {
             return
         }
-        stack.record(before)
-        coalescingKey = key
+        stack.record(before, coalescing: key)
     }
 
     public mutating func undo(from current: VideoEdit) -> VideoEdit? {

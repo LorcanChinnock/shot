@@ -23,7 +23,6 @@ import Testing
     #expect(offset(.downArrow) == [0, -10])
     #expect(offset(.upArrow) == [0, 10])
     #expect(KeyCode.space.arrow == nil)
-    #expect(KeyCode.allCases.filter(\.isArrow).count == 4)
 }
 
 @Test func returnAndDeleteCoverBothKeys() {

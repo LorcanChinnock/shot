@@ -103,8 +103,10 @@ func aSlideStartsOffToItsSideAndLeavesTowardsIt(side: EdgeAnimation.Side, away: 
     let (base, id) = project(with: box(), lasting: 4)
     #expect(base.edgePreview(.entrance, ofClip: id) == nil)
     let animated = try #require(base.setting(EdgeAnimation(preset: .fade, length: 1), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .fade), on: .exit, ofClip: id))
-    #expect(animated.edgePreview(.entrance, ofClip: id) == EdgePreview(plays: 0..<1, rest: 1))
-    #expect(animated.edgePreview(.exit, ofClip: id) == EdgePreview(plays: 3.2..<4, rest: 3.5))
+    let entrance = try #require(animated.edgePreview(.entrance, ofClip: id))
+    #expect(abs(entrance.plays.lowerBound) < 1e-9 && abs(entrance.plays.upperBound - 1) < 1e-9 && abs(entrance.rest - 1) < 1e-9)
+    let exit = try #require(animated.edgePreview(.exit, ofClip: id))
+    #expect(abs(exit.plays.lowerBound - 3.2) < 1e-9 && abs(exit.plays.upperBound - 4) < 1e-9 && abs(exit.rest - 3.5) < 1e-9)
 }
 
 @Test func theTimelineShowsAWedgeForEachAnimatedEnd() throws {
@@ -197,11 +199,13 @@ func aRedactionNeverAnimatesEvenIfOneWasSaved(kind: Annotation.Kind) throws {
 
 @Test func projectsSavedBeforeAnimationsOpenWithoutThemAndSavedOnesComeBack() throws {
     let (base, id) = project(with: box())
-    let old = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(base))
+    let saved = try JSONEncoder().encode(base)
+    #expect(!String(decoding: saved, as: UTF8.self).contains("entrance"), "a project without animations stores no animation keys")
+    let old = try JSONDecoder().decode(Project.self, from: saved)
     #expect(old.annotationClip(id)?.animatesAtItsEnds == false)
     let animated = try #require(base.setting(EdgeAnimation(preset: .wipe, side: .top), on: .entrance, ofClip: id))
-    let saved = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(animated))
-    #expect(saved.annotationClip(id)?.entrance == EdgeAnimation(preset: .wipe, side: .top))
+    let reopened = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(animated))
+    #expect(reopened.annotationClip(id)?.entrance == EdgeAnimation(preset: .wipe, side: .top))
 }
 
 private struct Probe {

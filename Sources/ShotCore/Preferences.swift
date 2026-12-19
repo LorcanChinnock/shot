@@ -412,7 +412,7 @@ public struct Preferences {
             (store.object(forKey: key) as? Int).flatMap { range.contains($0) ? $0 : nil } ?? value
         }
         func decoded<T: Decodable>(_ key: String, as type: T.Type = T.self) -> T? {
-            guard let data = store.data(forKey: key) else { return nil }
+            guard let data = store.data(forKey: key), !data.isEmpty else { return nil }
             do {
                 return try JSONDecoder().decode(type, from: data)
             } catch {

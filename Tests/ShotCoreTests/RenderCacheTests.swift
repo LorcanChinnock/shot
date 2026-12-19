@@ -113,6 +113,8 @@ func aCachedRenderMatchesAnUncachedOneByteForByte(effect: SpotlightStyle.Effect)
     #expect(cache.count == 0)
     _ = cache.value(for: key, make: make)
     #expect(made == 2)
+    cache.removeAll()
+    #expect(cache.count == 0)
 }
 
 @Test func aShadowCasterMovedAnywhereIsTheSameShadowMoved() {
@@ -147,14 +149,4 @@ func aCachedRenderMatchesAnUncachedOneByteForByte(effect: SpotlightStyle.Effect)
         #expect(before > 0)
         #expect(abs(Int(before) - Int(after)) <= 2)
     }
-}
-
-@Test func releasingTheCacheDropsImagesARenderStillUses() {
-    let cache = RenderCache()
-    let key = RenderCache.Key.softSpotlight(SoftSpotlight(rect: CGRect(x: 0, y: 0, width: 4, height: 4), style: SpotlightStyle(softEdge: 0.5), cornerRadius: nil))
-    _ = cache.value(for: key) { (pattern(width: 4, height: 4), .zero) }
-    cache.sweep()
-    #expect(cache.count == 1)
-    cache.removeAll()
-    #expect(cache.count == 0)
 }

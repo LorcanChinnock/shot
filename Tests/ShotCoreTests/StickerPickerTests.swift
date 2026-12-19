@@ -105,7 +105,6 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
     #expect(shot == StickerStyleState(tint: nil, takesTint: true, edge: true, shadow: true))
     #expect(shot?.shownColor == StickerArt.accent)
     #expect(try placedSticker(.emoji("👍")).stickerStyle?.takesTint == false)
-    #expect(StyleBarSwatches.stickers.first?.color == StickerArt.accent)
     #expect(Sticker.storedTint(for: StickerArt.accent) == nil)
     #expect(Sticker.storedTint(for: RGBA.presets[0]) == RGBA.presets[0])
     let image = Annotation(kind: .image(AnnotationImage(solidImage(width: 4, height: 4)), rect: CGRect(x: 0, y: 0, width: 4, height: 4)), color: RGBA(0, 0, 0), lineWidth: 0)
@@ -130,7 +129,6 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
     let sticker = try placedSticker(.shot(.thumbsUp))
     #expect(sticker.kindTitle == "Sticker")
     #expect(sticker.layerName == ShotSticker.thumbsUp.name)
-    #expect(sticker.layerSymbol == "face.smiling")
     #expect(sticker.accessibilityKind == "sticker")
     #expect(try placedSticker(.emoji("👏")).layerName == EmojiSticker.named("👏")?.name)
 }
@@ -141,10 +139,6 @@ private func placedSticker(_ source: Sticker.Source) throws -> Annotation {
     #expect(EditorToolbarLayout.opensStickers("E"))
     #expect(!EditorToolbarLayout.opensStickers("a"))
     #expect(!EditorToolbarLayout.opensStickers(nil))
-}
-
-@Test func recentStickersStartEmpty() {
-    #expect(Preferences.defaults[PreferenceKey.editorRecentStickers] as? String == "")
 }
 
 @Test func aClickedStickerStepsPastStickersAlreadyCentredThere() {

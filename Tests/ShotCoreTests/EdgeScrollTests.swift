@@ -2,22 +2,13 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-@Test func edgeScrollIsStillAwayFromTheEdges() {
-    #expect(EdgeScroll.speed(at: 150, length: 300, zone: 30) == 0)
-    #expect(EdgeScroll.speed(at: 30, length: 300, zone: 30) == 0)
-    #expect(EdgeScroll.speed(at: 270, length: 300, zone: 30) == 0)
-}
-
-@Test func edgeScrollSpeedsUpTowardsEachEdge() {
-    #expect(EdgeScroll.speed(at: 15, length: 300, zone: 30) == -0.5)
-    #expect(EdgeScroll.speed(at: 0, length: 300, zone: 30) == -1)
-    #expect(EdgeScroll.speed(at: 285, length: 300, zone: 30) == 0.5)
-    #expect(EdgeScroll.speed(at: 300, length: 300, zone: 30) == 1)
-}
-
-@Test func edgeScrollKeepsFullSpeedPastTheEdges() {
-    #expect(EdgeScroll.speed(at: -40, length: 300, zone: 30) == -1)
-    #expect(EdgeScroll.speed(at: 340, length: 300, zone: 30) == 1)
+@Test(arguments: [
+    (150, 0), (30, 0), (270, 0),
+    (15, -0.5), (0, -1), (285, 0.5), (300, 1),
+    (-40, -1), (340, 1),
+] as [(CGFloat, CGFloat)])
+func edgeScrollIsStillInTheMiddleAndSpeedsUpToFullTowardsAndPastEachEdge(position: CGFloat, speed: CGFloat) {
+    #expect(EdgeScroll.speed(at: position, length: 300, zone: 30) == speed)
 }
 
 @Test func edgeScrollZonesNeverOverlapInAShortViewport() {

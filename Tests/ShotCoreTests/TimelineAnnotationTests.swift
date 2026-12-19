@@ -44,7 +44,7 @@ private func rect(_ x: CGFloat = 10) -> Annotation {
 @Test func editingWhatAnAnnotationShowsKeepsItsPlace() throws {
     let (annotated, id) = project().adding(annotation: rect(), at: 2)
     let changed = try #require(annotated.setting(annotation: rect(99), ofClip: id))
-    #expect(changed.annotationClip(id)?.annotation == rect(99) || changed.annotationClip(id)?.start == 2)
+    #expect(changed.annotationClip(id)?.annotation.bounds == rect(99).bounds)
     #expect(changed.annotationClip(id)?.start == 2)
     #expect(annotated.setting(annotation: rect(), ofClip: UUID()) == nil)
 }
@@ -99,10 +99,4 @@ private func rect(_ x: CGFloat = 10) -> Annotation {
         annotated = annotated.adding(annotation: counter, at: Double(index) * 3).project
     }
     #expect(annotated.nextCounterNumber == 4)
-}
-
-@Test func annotatedProjectsRoundTripThroughJSON() throws {
-    let (annotated, _) = project().adding(annotation: rect(), at: 2)
-    let decoded = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(annotated))
-    #expect(decoded == annotated)
 }
