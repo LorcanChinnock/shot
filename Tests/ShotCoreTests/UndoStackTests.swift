@@ -5,16 +5,20 @@ import Testing
     var stack = UndoStack<Int>()
     #expect(!stack.canUndo)
     #expect(!stack.canRedo)
-    #expect(stack.undo(from: 1) == nil)
-    #expect(stack.redo(from: 1) == nil)
+    let undone = stack.undo(from: 1)
+    let redone = stack.redo(from: 1)
+    #expect(undone == nil)
+    #expect(redone == nil)
 }
 
 @Test func undoReturnsTheRecordedStateAndRedoReturnsTheOneUndone() {
     var stack = UndoStack<Int>()
     stack.record(1)
-    #expect(stack.undo(from: 2) == 1)
+    let undone = stack.undo(from: 2)
+    #expect(undone == 1)
     #expect(stack.canRedo)
-    #expect(stack.redo(from: 1) == 2)
+    let redone = stack.redo(from: 1)
+    #expect(redone == 2)
     #expect(!stack.canRedo)
 }
 
@@ -51,8 +55,10 @@ import Testing
 
 @Test func aStateThatEndsWhereItBeganIsNoStep() {
     var stack = UndoStack<Int>()
-    #expect(!stack.record(1, endingAt: 1))
+    let unchanged = stack.record(1, endingAt: 1)
+    #expect(!unchanged)
     #expect(!stack.canUndo)
-    #expect(stack.record(1, endingAt: 2))
+    let changed = stack.record(1, endingAt: 2)
+    #expect(changed)
     #expect(stack.canUndo)
 }
