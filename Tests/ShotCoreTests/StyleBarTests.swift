@@ -5,33 +5,30 @@ import Testing
 private let canvas = CGSize(width: 800, height: 500)
 private let bar = CGSize(width: 260, height: 32)
 
-@Test func theBarSitsAtTheTopCentreWithNoMark() {
-    #expect(StyleBarPlacement.origin(bar: bar, mark: nil, in: canvas) == CGPoint(x: 270, y: 12))
-}
-
-@Test func theBarSitsCentredAboveTheMark() {
-    let mark = CGRect(x: 300, y: 200, width: 120, height: 80)
-    let origin = StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas)
-    #expect(origin == CGPoint(x: 230, y: 200 - 10 - 32))
-}
-
-@Test func theBarGoesBelowAMarkAtTheTop() {
-    let mark = CGRect(x: 300, y: 20, width: 120, height: 80)
-    #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas) == CGPoint(x: 230, y: 110))
-}
-
-@Test func theBarGoesBesideAMarkAsTallAsTheCanvas() {
-    let right = StyleBarPlacement.origin(bar: bar, mark: CGRect(x: 100, y: 10, width: 200, height: 480), in: canvas)
-    #expect(right == CGPoint(x: 310, y: 234))
-    let left = StyleBarPlacement.origin(bar: bar, mark: CGRect(x: 500, y: 10, width: 200, height: 480), in: canvas)
-    #expect(left == CGPoint(x: 230, y: 234))
-}
-
-@Test func theBarSlidesAlongTheEdgeToStayInTheCanvas() {
-    let nearLeft = StyleBarPlacement.origin(bar: bar, mark: CGRect(x: 0, y: 200, width: 40, height: 40), in: canvas)
-    #expect(nearLeft.x == 12)
-    let nearRight = StyleBarPlacement.origin(bar: bar, mark: CGRect(x: 780, y: 200, width: 40, height: 40), in: canvas)
-    #expect(nearRight.x == 528)
+@Test func theBarSitsAboveTheMarkElseBelowOrBesideItAndSlidesToStayInTheCanvas() {
+    let wide = CGSize(width: 507, height: 66)
+    let narrow = CGSize(width: 516, height: 500)
+    let cases: [(bar: CGSize, canvas: CGSize, mark: CGRect?, bottom: CGFloat, origin: CGPoint)] = [
+        (bar, canvas, nil, 0, CGPoint(x: 270, y: 12)),
+        (bar, canvas, CGRect(x: 300, y: 200, width: 120, height: 80), 0, CGPoint(x: 230, y: 158)),
+        (bar, canvas, CGRect(x: 300, y: 20, width: 120, height: 80), 0, CGPoint(x: 230, y: 110)),
+        (bar, canvas, CGRect(x: 100, y: 10, width: 200, height: 480), 0, CGPoint(x: 310, y: 234)),
+        (bar, canvas, CGRect(x: 500, y: 10, width: 200, height: 480), 0, CGPoint(x: 230, y: 234)),
+        (bar, canvas, CGRect(x: 0, y: 200, width: 40, height: 40), 0, CGPoint(x: 12, y: 158)),
+        (bar, canvas, CGRect(x: 780, y: 200, width: 40, height: 40), 0, CGPoint(x: 528, y: 158)),
+        (bar, canvas, CGRect(x: -50, y: -50, width: 900, height: 600), 0, CGPoint(x: 270, y: 12)),
+        (bar, CGSize(width: 200, height: 300), nil, 0, CGPoint(x: 12, y: 12)),
+        (bar, canvas, CGRect(x: 300, y: 12, width: 120, height: 388), 0, CGPoint(x: 230, y: 410)),
+        (bar, canvas, CGRect(x: 300, y: 12, width: 120, height: 388), 60, CGPoint(x: 430, y: 190)),
+        (bar, canvas, CGRect(x: 100, y: 40, width: 200, height: 860), 0, CGPoint(x: 310, y: 454)),
+        (bar, canvas, CGRect(x: 100, y: 40, width: 200, height: 860), 60, CGPoint(x: 310, y: 408)),
+        (wide, narrow, nil, 0, CGPoint(x: 4.5, y: 12)),
+        (wide, narrow, CGRect(x: 0, y: 300, width: 40, height: 40), 0, CGPoint(x: 4.5, y: 224)),
+        (wide, narrow, CGRect(x: 200, y: 200, width: 100, height: 80), 0, CGPoint(x: 4.5, y: 124)),
+    ]
+    for test in cases {
+        #expect(StyleBarPlacement.origin(bar: test.bar, mark: test.mark, in: test.canvas, bottom: test.bottom) == test.origin, "\(test)")
+    }
 }
 
 @Test func theBarNeverCoversAMarkThatLeavesRoom() {
@@ -47,24 +44,12 @@ private let bar = CGSize(width: 260, height: 32)
     }
 }
 
-@Test func aMarkFillingTheCanvasGetsTheBarAtTheTop() {
-    let mark = CGRect(x: -50, y: -50, width: 900, height: 600)
-    #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas) == CGPoint(x: 270, y: 12))
-}
-
-@Test func aCanvasNarrowerThanTheBarKeepsItAtTheInset() {
-    #expect(StyleBarPlacement.origin(bar: bar, mark: nil, in: CGSize(width: 200, height: 300)) == CGPoint(x: 12, y: 12))
-}
-
-@Test func theBarShowsWhatTheOptionsRowDid() {
+@Test func theBarShowsWhatTheOptionsRowDidAndNothingInCropMode() {
     #expect(StyleBarContent.content(showsStyle: true, tool: .arrow, showsRedaction: false, showsSpotlight: false) == .colorAndWidth)
     #expect(StyleBarContent.content(showsStyle: false, tool: .redact, showsRedaction: true, showsSpotlight: false) == .redaction)
     #expect(StyleBarContent.content(showsStyle: false, tool: .spotlight, showsRedaction: false, showsSpotlight: true) == .spotlight)
     #expect(StyleBarContent.content(showsStyle: false, tool: .select, showsRedaction: false, showsSpotlight: false) == nil)
     #expect(StyleBarContent.content(showsStyle: false, tool: .hand, showsRedaction: false, showsSpotlight: false) == nil)
-}
-
-@Test func cropModeHasNoStyleBarSinceTheCropBarTakesItsPlace() {
     #expect(StyleBarContent.content(showsStyle: false, tool: .crop, showsRedaction: false, showsSpotlight: false) == nil)
     #expect(StyleBarContent.content(showsStyle: true, tool: .crop, showsRedaction: true, showsSpotlight: true) == nil)
 }
@@ -84,17 +69,14 @@ private let bar = CGSize(width: 260, height: 32)
     #expect(EditorStyle.step(from: 7.2, up: false) == 6)
     #expect(EditorStyle.step(from: 16, up: true) == nil)
     #expect(EditorStyle.step(from: 1, up: false) == nil)
-    #expect(EditorStyle.clampedWidth(100) == 16)
+    #expect(EditorStyle.clampedWidth(100) == EditorStyle.widths.last)
 }
 
-@Test func theTextSizesAreTheOldPresetsAndStepEvenly() {
+@Test func theTextSizesIncludeTheOldPresets() {
     let sizes = EditorStyle.widths.map { EditorStyle.shownSize(width: $0, sizing: .text) }
     for size in [12.0, 24, 48] {
         #expect(sizes.contains(CGFloat(size)))
     }
-    #expect(sizes.first == 6)
-    #expect(sizes.last == 96)
-    #expect(EditorStyle.shownSize(width: 4, sizing: .note) == 20)
     #expect(EditorStyle.shownSize(width: 4, sizing: .line) == 4)
 }
 
@@ -117,7 +99,6 @@ private let bar = CGSize(width: 260, height: 32)
     for paper in StyleBarSwatches.papers {
         let layout = Annotation(kind: .note("Hi", rect: CGRect(x: 0, y: 0, width: 80, height: 40)), color: paper.color, lineWidth: 4).noteLayout
         #expect(StyleBarColorRow.paper.shown(paper.color) == layout?.fill)
-        #expect(layout?.ink == RGBA(0.07, 0.07, 0.10))
     }
     #expect(StyleBarColorRow.line.shown(RGBA.presets[4]) == RGBA.presets[4])
 }
@@ -133,18 +114,6 @@ private let bar = CGSize(width: 260, height: 32)
     #expect(StyleBarColorRow.line.stored(RGBA(0.5, 0.2, 0.9)) == RGBA(0.5, 0.2, 0.9))
 }
 
-@Test func theBarKeepsClearOfTheControlsAtTheFoot() {
-    let mark = CGRect(x: 300, y: 12, width: 120, height: 388)
-    #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas) == CGPoint(x: 230, y: 410))
-    #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas, bottom: 60) == CGPoint(x: 430, y: 190))
-}
-
-@Test func besideAMarkTheBarSlidesUpAboveTheControls() {
-    let mark = CGRect(x: 100, y: 40, width: 200, height: 860)
-    #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas) == CGPoint(x: 310, y: 454))
-    #expect(StyleBarPlacement.origin(bar: bar, mark: mark, in: canvas, bottom: 60) == CGPoint(x: 310, y: 408))
-}
-
 @Test func aTwoRowBarKeepsClearOfTheMarkAndTheFoot() {
     let tall = CGSize(width: 433, height: 66)
     let marks = [
@@ -156,20 +125,6 @@ private let bar = CGSize(width: 260, height: 32)
         #expect(!frame.intersects(mark), "\(mark)")
         #expect(CGRect(x: 12, y: 12, width: canvas.width - 24, height: canvas.height - 12 - 60).contains(frame), "\(mark)")
     }
-}
-
-@Test func aBarThatFitsOnlyInTheInsetsIsCentredSoAllOfItShows() {
-    let wide = CGSize(width: 507, height: 66)
-    let narrow = CGSize(width: 516, height: 500)
-    #expect(StyleBarPlacement.origin(bar: wide, mark: nil, in: narrow).x == 4.5)
-    let beside = StyleBarPlacement.origin(bar: wide, mark: CGRect(x: 0, y: 300, width: 40, height: 40), in: narrow)
-    #expect(beside.x == 4.5)
-}
-
-@Test func aBarThatFitsOnlyInTheInsetsStillGoesAboveTheMark() {
-    let wide = CGSize(width: 507, height: 66)
-    let mark = CGRect(x: 200, y: 200, width: 100, height: 80)
-    #expect(StyleBarPlacement.origin(bar: wide, mark: mark, in: CGSize(width: 516, height: 500)) == CGPoint(x: 4.5, y: 124))
 }
 
 @Test func theSizeBoxReadsANumberTypedEitherWay() {

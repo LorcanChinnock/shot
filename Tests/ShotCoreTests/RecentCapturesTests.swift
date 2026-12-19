@@ -26,12 +26,6 @@ private func item(_ name: String, minutesAgo: Double, kind: GalleryKind = .image
     #expect(RecentCaptures.newest(folder).map(\.name) == ["Shot A (2).png", "Shot B.png"])
 }
 
-@Test func galleryLatestWithALimitStartsWithLatest() {
-    let folder = [item("Shot A.png", minutesAgo: 30), item("Shot B.png", minutesAgo: 10), item("Shot C.png", minutesAgo: 20)]
-    #expect(Gallery.latest(in: folder, limit: 2).map(\.name) == ["Shot B.png", "Shot C.png"])
-    #expect(Gallery.latest(in: folder, limit: 1).first == Gallery.latest(in: folder))
-}
-
 @Test func recentCaptureBadges() {
     #expect(RecentCaptures.badge(for: item("Shot.png", minutesAgo: 1), duration: nil) == "PNG")
     #expect(RecentCaptures.badge(for: item("Shot.jpg", minutesAgo: 1), duration: nil) == "JPG")

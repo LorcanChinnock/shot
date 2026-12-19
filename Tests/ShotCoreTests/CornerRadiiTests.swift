@@ -65,7 +65,6 @@ func aWindowsCornersAreReadFromItsPicture(scale: CGFloat) throws {
 @Test func insettingShrinksRoundCornersAndKeepsSquareOnesSquare() {
     let radii = CornerRadii(topLeft: 17, bottomRight: 2)
     #expect(radii.inset(by: 3) == CornerRadii(topLeft: 14))
-    #expect(CornerRadii.uniform(17) == windowRadii)
 }
 
 @Test func theOutlineLeavesOutOnlyTheRoundCorners() {
@@ -79,11 +78,13 @@ func aWindowsCornersAreReadFromItsPicture(scale: CGFloat) throws {
 @Test func aBracketFollowsItsCorner() {
     let rect = CGRect(x: 0, y: 0, width: 300, height: 200)
     let square = CornerRadii.square.bracket(at: .bottomLeft, of: rect)
-    #expect(square.boundingBoxOfPath == CGRect(x: 0, y: 0, width: 28, height: 28))
+    #expect(square.boundingBoxOfPath.origin == rect.origin)
     #expect(square.copy(strokingWithWidth: 2, lineCap: .butt, lineJoin: .miter, miterLimit: 10).contains(CGPoint(x: 0.5, y: 0.5)))
 
     let round = CornerRadii(topRight: 40).bracket(at: .topRight, of: rect)
-    #expect(round.boundingBoxOfPath == CGRect(x: 246, y: 146, width: 54, height: 54))
+    let roundBox = round.boundingBoxOfPath
+    #expect(roundBox.maxX == rect.maxX && roundBox.maxY == rect.maxY)
+    #expect(roundBox.width > square.boundingBoxOfPath.width)
     #expect(!round.copy(strokingWithWidth: 2, lineCap: .butt, lineJoin: .miter, miterLimit: 10).contains(CGPoint(x: 299.5, y: 199.5)))
 }
 

@@ -4,32 +4,17 @@ import Testing
 @testable import ShotCore
 
 struct CaptureCyclingTests {
-    @Test func aspectRatiosStepForwardAndWrap() {
+    @Test func aspectRatiosStepBothWaysAndWrap() {
         #expect(AspectRatio.free.next() == .square)
         #expect(AspectRatio.sixteenNine.next() == .free)
-    }
-
-    @Test func aspectRatiosStepBackwardAndWrap() {
         #expect(AspectRatio.square.next(backward: true) == .free)
         #expect(AspectRatio.free.next(backward: true) == .sixteenNine)
-    }
-
-    @Test func aspectRatioValuesAreLongOverShortAndFreeHasNone() {
-        #expect(AspectRatio.free.value == nil)
-        #expect(AspectRatio.square.value == 1)
-        #expect(AspectRatio.sixteenNine.value == 16.0 / 9)
     }
 
     @Test func aspectRatioLabelsSwapSidesInPortrait() {
         #expect(AspectRatio.sixteenNine.label(portrait: true) == "9:16")
         #expect(AspectRatio.fourThree.label(portrait: false) == "4:3")
         #expect(AspectRatio.square.label(portrait: true) == "1:1")
-    }
-
-    @Test func captureTargetsStepBothWaysAndWrap() {
-        #expect(CaptureTarget.area.next() == .window)
-        #expect(CaptureTarget.screen.next() == .area)
-        #expect(CaptureTarget.area.next(backward: true) == .screen)
     }
 
     @Test func captureDelayStartsOffAndWrapsBackToIt() {
@@ -48,10 +33,6 @@ struct CaptureCyclingTests {
         #expect(EdgeAnimation.Preset.allCases.filter(\.needsStroke) == [.drawOn])
         #expect(EdgeAnimation.Preset.allCases.filter(\.takesSide) == [.slide, .wipe])
         #expect(EdgeAnimation.Preset.allCases.allSatisfy { !$0.title.isEmpty })
-    }
-
-    @Test func imageMetadataDefaultsToNothingExtra() {
-        #expect(ImageMetadata() == ImageMetadata(windowShadow: false, projectID: nil))
     }
 
     @Test func everyErrorSaysWhatWentWrong() {

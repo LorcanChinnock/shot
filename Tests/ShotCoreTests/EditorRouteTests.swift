@@ -21,5 +21,4 @@ import Testing
     #expect(EditorRoute(host: "annotate", path: nil) == nil)
     #expect(EditorRoute(host: "edit-video", path: "") == nil)
     #expect(EditorRoute(host: "capture-area", path: "/tmp/a.png") == nil)
-    #expect(EditorRoute.hosts == ["annotate", "edit-video"])
 }

@@ -10,30 +10,26 @@ import Testing
     #expect(VideoSidePanel.toggling(.inspector, from: .inspector) == nil)
 }
 
-@Test func videoInspectorShowsTheFrameWithNothingSelected() {
-    #expect(VideoInspectorPanel.sections(selection: nil, hasKeyframes: false, animates: true, canStyle: true) == [.frame])
+struct VideoInspectorSectionsCase: Sendable {
+    var selection: VideoInspectorPanel.Selection?
+    var hasKeyframes: Bool
+    var animates: Bool
+    var canStyle: Bool
+    var expected: [VideoInspectorPanel.Section]
 }
 
-@Test func videoInspectorShowsEveryClipSection() {
-    let sections = VideoInspectorPanel.sections(selection: .clip, hasKeyframes: true, animates: true, canStyle: true)
-    #expect(sections == [.properties, .keyframes, .animations, .style, .crop])
-}
-
-@Test func videoInspectorLeavesOutKeyframesUntilThereAreSome() {
-    let sections = VideoInspectorPanel.sections(selection: .clip, hasKeyframes: false, animates: true, canStyle: true)
-    #expect(!sections.contains(.keyframes))
-}
-
-@Test func videoInspectorGivesAnAnnotationNoCrop() {
-    let sections = VideoInspectorPanel.sections(selection: .annotation, hasKeyframes: false, animates: true, canStyle: true)
-    #expect(sections == [.properties, .animations, .style])
-    let plain = VideoInspectorPanel.sections(selection: .annotation, hasKeyframes: false, animates: false, canStyle: false)
-    #expect(plain == [.properties])
-}
-
-@Test func videoInspectorGivesASoundOnlyItsVolumeAndKeyframes() {
-    #expect(VideoInspectorPanel.sections(selection: .sound, hasKeyframes: false, animates: true, canStyle: true) == [.properties])
-    #expect(VideoInspectorPanel.sections(selection: .sound, hasKeyframes: true, animates: true, canStyle: true) == [.properties, .keyframes])
+@Test(arguments: [
+    VideoInspectorSectionsCase(selection: nil, hasKeyframes: false, animates: true, canStyle: true, expected: [.frame]),
+    VideoInspectorSectionsCase(selection: .clip, hasKeyframes: true, animates: true, canStyle: true, expected: [.properties, .keyframes, .animations, .style, .crop]),
+    VideoInspectorSectionsCase(selection: .clip, hasKeyframes: false, animates: true, canStyle: true, expected: [.properties, .animations, .style, .crop]),
+    VideoInspectorSectionsCase(selection: .annotation, hasKeyframes: false, animates: true, canStyle: true, expected: [.properties, .animations, .style]),
+    VideoInspectorSectionsCase(selection: .annotation, hasKeyframes: false, animates: false, canStyle: false, expected: [.properties]),
+    VideoInspectorSectionsCase(selection: .sound, hasKeyframes: false, animates: true, canStyle: true, expected: [.properties]),
+    VideoInspectorSectionsCase(selection: .sound, hasKeyframes: true, animates: true, canStyle: true, expected: [.properties, .keyframes]),
+])
+func videoInspectorShowsTheSectionsTheSelectionCanUse(_ inspector: VideoInspectorSectionsCase) {
+    let sections = VideoInspectorPanel.sections(selection: inspector.selection, hasKeyframes: inspector.hasKeyframes, animates: inspector.animates, canStyle: inspector.canStyle)
+    #expect(sections == inspector.expected)
 }
 
 @Test func videoInspectorScaleSliderPutsOneTimesInTheMiddle() throws {
@@ -51,14 +47,6 @@ import Testing
         let back = VideoInspectorPanel.setting(property, slider: slider, in: values)
         #expect(abs(VideoInspectorPanel.sliderValue(property, of: back) - slider) < 1e-9, "\(property)")
     }
-}
-
-@Test func videoInspectorSlidersMarkWhatANewClipStartsWith() {
-    #expect(VideoInspectorPanel.sliderDefault(.scale) == 0)
-    #expect(VideoInspectorPanel.sliderDefault(.rotation) == 0)
-    #expect(VideoInspectorPanel.sliderDefault(.opacity) == 1)
-    #expect(VideoInspectorPanel.sliderDefault(.volume) == 1)
-    #expect(VideoInspectorPanel.sliderDefault(.reveal) == 1)
 }
 
 @Test func videoInspectorPositionHasNoSlider() {

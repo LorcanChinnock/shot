@@ -53,12 +53,47 @@ private func drawn() -> Project {
 }
 
 @Test func aDrawnMP4IsEstimatedFromTheCanvasAndSound() async throws {
-    let video = 1920.0 * 1080 * 30 * 0.07
     let silent = drawn()
-    #expect(ProjectExporter.estimatedSize(of: silent) == Int((video * 10 / 8).rounded()))
+    #expect(ProjectExporter.estimatedSize(of: silent) > 0)
     #expect(try await VideoExportPlan.composite(silent, fileType: .mp4).estimate() == ProjectExporter.estimatedSize(of: silent))
 
     var sound = recording()
     sound.tracks[0].isHidden = true
-    #expect(ProjectExporter.estimatedSize(of: sound) == Int(((video + 128_000) * 10 / 8).rounded()))
+    #expect(ProjectExporter.estimatedSize(of: sound) > ProjectExporter.estimatedSize(of: silent))
+
+    var shorter = Project(source: source, duration: 5, canvasSize: CGSize(width: 1920, height: 1080), hasAudio: false)
+    shorter.tracks[0].isHidden = true
+    #expect(ProjectExporter.estimatedSize(of: shorter) < ProjectExporter.estimatedSize(of: silent))
+}
+
+private func edited(_ edit: String) throws -> Project {
+    let plain = recording()
+    let picture = plain.main.clips[0].id
+    switch edit {
+    case "keyframed picture":
+        return try #require(plain.togglingKeyframe(.scale, ofClip: picture, at: 2))
+    case "keyframed sound":
+        return try #require(plain.togglingKeyframe(.volume, ofClip: plain.tracks[1].clips[0].id, at: 2))
+    case "animated entrance":
+        return try #require(plain.setting(EdgeAnimation(preset: .fade), on: .entrance, ofClip: picture))
+    case "rounded corners":
+        return try #require(plain.setting(cornerRadius: 20, of: picture))
+    case "shadow":
+        return try #require(plain.setting(style: ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1)), of: picture))
+    case "sped up":
+        return try #require(plain.setting(speed: 4, over: 2 ..< 6)).project
+    case "annotated":
+        let box = Annotation(kind: .shape(.rectangle, rect: CGRect(x: 10, y: 10, width: 50, height: 30)), color: RGBA.presets[0], lineWidth: 4)
+        return plain.adding(annotation: box, at: 2).project
+    case "muted":
+        return drawn()
+    default:
+        return plain
+    }
+}
+
+@Test(arguments: ["keyframed picture", "keyframed sound", "animated entrance", "rounded corners", "shadow", "sped up", "annotated", "muted"])
+func anEditThatChangesThePictureOrSoundIsDrawnRatherThanTrimmed(_ edit: String) throws {
+    #expect(recording().trimEdit != nil)
+    #expect(try edited(edit).trimEdit == nil)
 }

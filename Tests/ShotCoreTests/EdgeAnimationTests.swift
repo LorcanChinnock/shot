@@ -103,8 +103,10 @@ func aSlideStartsOffToItsSideAndLeavesTowardsIt(side: EdgeAnimation.Side, away: 
     let (base, id) = project(with: box(), lasting: 4)
     #expect(base.edgePreview(.entrance, ofClip: id) == nil)
     let animated = try #require(base.setting(EdgeAnimation(preset: .fade, length: 1), on: .entrance, ofClip: id)?.setting(EdgeAnimation(preset: .fade), on: .exit, ofClip: id))
-    #expect(animated.edgePreview(.entrance, ofClip: id) == EdgePreview(plays: 0..<1, rest: 1))
-    #expect(animated.edgePreview(.exit, ofClip: id) == EdgePreview(plays: 3.2..<4, rest: 3.5))
+    let entrance = try #require(animated.edgePreview(.entrance, ofClip: id))
+    #expect(abs(entrance.plays.lowerBound) < 1e-9 && abs(entrance.plays.upperBound - 1) < 1e-9 && abs(entrance.rest - 1) < 1e-9)
+    let exit = try #require(animated.edgePreview(.exit, ofClip: id))
+    #expect(abs(exit.plays.lowerBound - 3.2) < 1e-9 && abs(exit.plays.upperBound - 4) < 1e-9 && abs(exit.rest - 3.5) < 1e-9)
 }
 
 @Test func theTimelineShowsAWedgeForEachAnimatedEnd() throws {

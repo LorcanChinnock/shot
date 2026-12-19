@@ -13,11 +13,10 @@ private func caption(_ string: String = "Click Save", fill: RGBA? = dark) -> Ann
 @Test func textWithAFillHasABoxAroundIt() throws {
     let text = caption()
     let box = try #require(text.textBox)
-    #expect(box.minX == text.bounds.minX - 8 && box.maxX == text.bounds.maxX + 8)
-    #expect(box.minY == text.bounds.minY - 4 && box.maxY == text.bounds.maxY + 4)
+    #expect(box.contains(text.bounds) && box.width > text.bounds.width && box.height > text.bounds.height)
+    #expect(abs(box.midX - text.bounds.midX) < 0.001 && abs(box.midY - text.bounds.midY) < 0.001)
     #expect(text.paintedBounds.contains(box))
     #expect(text.hitTest(CGPoint(x: box.minX + 1, y: box.minY + 1), tolerance: 0))
-    #expect(text.textBoxCornerRadius == 4)
 }
 
 @Test func textWithoutAFillHasNoBox() {

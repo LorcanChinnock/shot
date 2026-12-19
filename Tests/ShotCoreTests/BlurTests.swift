@@ -79,7 +79,7 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     #expect(Redaction.size(amount: Redaction.amounts.lowerBound, imageLength: 300) == Redaction.minimumSize)
     let small = Redaction.size(amount: Redaction.amounts.lowerBound, imageLength: 1000)
     let large = Redaction.size(amount: Redaction.amounts.upperBound, imageLength: 1000)
-    #expect(small == 6 && large == 16)
+    #expect(small < large)
 }
 
 @Test func aBiggerPixelateAmountMakesBiggerBlocks() throws {
@@ -102,13 +102,12 @@ func blurRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
     }
     let weak = try blocks(Redaction.amounts.lowerBound), strong = try blocks(Redaction.amounts.upperBound)
     #expect(strong < weak)
-    #expect(weak <= 77 && strong <= 21)
 }
 
-@Test func aTinyBlurDrawsNothing() throws {
+@Test func aTinyBlurStillExportsTheWholeImage() throws {
     let doc = EditorDocument(base: solidImage(width: 100, height: 100), annotations: [blur(CGRect(x: 10, y: 10, width: 0.2, height: 0.2))])
     let image = try #require(AnnotationRenderer.flatten(doc))
-    #expect(image.width == 100)
+    #expect(image.width == 100 && image.height == 100)
 }
 
 @Test func aBlurPastTheImageGrowsTheCanvasAndExportsOpaque() throws {

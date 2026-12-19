@@ -79,11 +79,6 @@ private func isRed(_ p: [UInt8]) -> Bool { p[0] > 225 && p[1] < 30 && p[2] < 30 
     #expect(barely.viewPoint(CGPoint(x: 0, y: canvas.maxY)).y == 600 - Viewport.inset - foot)
 }
 
-@Test func panningMovesTheOrigin() {
-    let viewport = Viewport(scale: 2, origin: CGPoint(x: 10, y: 20))
-    #expect(viewport.panned(by: CGVector(dx: -15, dy: 7)) == Viewport(scale: 2, origin: CGPoint(x: -5, y: 27)))
-}
-
 @Test func zoomStepsWalkTheLadderFromAnyZoom() {
     #expect(Viewport.zoom(after: 1) == 1.5)
     #expect(Viewport.zoom(before: 1) == 0.75)

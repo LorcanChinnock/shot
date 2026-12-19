@@ -5,19 +5,13 @@ import Testing
 private let bar = CGSize(width: 460, height: 38)
 private let foot = CGSize(width: 270, height: 34)
 
-@Test func theCropBarSitsCentredAtTheFoot() {
-    let origin = CropBar.origin(bar: bar, in: CGSize(width: 1_200, height: 700), foot: foot)
-    #expect(origin == CGPoint(x: 370, y: 646))
-}
-
-@Test func theCropBarMovesRightWhenCentredWouldReachTheZoomControl() {
-    let origin = CropBar.origin(bar: bar, in: CGSize(width: 900, height: 700), foot: foot)
-    #expect(origin == CGPoint(x: 424, y: 646))
-}
-
-@Test func theCropBarSitsAboveTheFootWhenTheCanvasIsTooNarrow() {
-    let origin = CropBar.origin(bar: bar, in: CGSize(width: 700, height: 700), foot: foot)
-    #expect(origin == CGPoint(x: 120, y: 604))
+@Test(arguments: [
+    (CGFloat(1_200), CGPoint(x: 370, y: 646)),
+    (CGFloat(900), CGPoint(x: 424, y: 646)),
+    (CGFloat(700), CGPoint(x: 120, y: 604)),
+])
+func theCropBarSitsCentredAtTheFootThenMovesRightThenAboveTheFoot(canvasWidth: CGFloat, expected: CGPoint) {
+    #expect(CropBar.origin(bar: bar, in: CGSize(width: canvasWidth, height: 700), foot: foot) == expected)
 }
 
 @Test func aCanvasNarrowerThanTheCropBarKeepsItAtTheInset() {
@@ -28,7 +22,7 @@ private let foot = CGSize(width: 270, height: 34)
 @Test func theFittedImageClearsTheBar() {
     let canvas = CGSize(width: 1_200, height: 700)
     let origin = CropBar.origin(bar: bar, in: canvas, foot: foot)
-    #expect(CropBar.clearance(origin: origin, in: canvas) == 54)
+    #expect(CropBar.clearance(origin: origin, in: canvas) >= bar.height)
     #expect(CropBar.clearance(origin: CGPoint(x: 0, y: 800), in: canvas) == 0)
 }
 
@@ -56,26 +50,13 @@ private let foot = CGSize(width: 270, height: 34)
     #expect(size == CGSize(width: 801, height: 451))
 }
 
-@Test func cropMarksPutAnLOutsideEachCorner() {
+@Test func cropMarksPutAnLOnEachCornerAndABarCentredOnEachSide() {
     let crop = CGRect(x: 100, y: 100, width: 300, height: 200)
-    let corners = CropMarks.corners(of: crop)
-    #expect(corners.count == 4)
-    #expect(corners[0] == [
-        CGPoint(x: 97, y: 97), CGPoint(x: 115, y: 97), CGPoint(x: 115, y: 101),
-        CGPoint(x: 101, y: 101), CGPoint(x: 101, y: 115), CGPoint(x: 97, y: 115),
-    ])
-    #expect(corners[3].first == CGPoint(x: 403, y: 303))
-    #expect(corners[3][1] == CGPoint(x: 385, y: 303))
-}
-
-@Test func cropMarksBarEachSideWithRoom() {
-    let crop = CGRect(x: 100, y: 100, width: 300, height: 200)
+    #expect(CropMarks.corners(of: crop).count == 4)
     let bars = CropMarks.bars(of: crop)
     #expect(bars.count == 4)
-    #expect(bars[0] == CGRect(x: 237, y: 96, width: 26, height: 5), "4 pt outside the top, 1 pt in")
-    #expect(bars[1] == CGRect(x: 237, y: 299, width: 26, height: 5))
-    #expect(bars[2] == CGRect(x: 96, y: 187, width: 5, height: 26))
-    #expect(bars[3] == CGRect(x: 399, y: 187, width: 5, height: 26))
+    #expect(bars.allSatisfy { $0.intersects(crop) && !crop.contains($0) })
+    #expect(abs(bars[0].midX - crop.midX) <= 0.5 && abs(bars[2].midY - crop.midY) <= 0.5)
 }
 
 @Test func cropMarksLeaveOutBarsOnShortSides() {

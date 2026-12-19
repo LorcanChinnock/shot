@@ -34,6 +34,14 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     }
 }
 
+private func easedTimes(around click: Double) -> [Double] {
+    [click - ClickZoom.leadIn, click, click + ClickZoom.hold, click + ClickZoom.hold + ClickZoom.easeOut]
+}
+
+private func nearly(_ times: [Double], _ expected: [Double]) -> Bool {
+    times.count == expected.count && zip(times, expected).allSatisfy { abs($0 - $1) < 1e-9 }
+}
+
 @Test func aPointMapsToFractionsFromTheTopLeft() throws {
     let page = CGRect(x: 100, y: 50, width: 400, height: 200)
     let found = try #require(RecordedClicks.position(of: CGPoint(x: 150, y: 225), inPage: page))
@@ -83,8 +91,8 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
 @Test func oneClickEasesInHoldsAndEasesOut() throws {
     let clip = project().main.clips[0]
     let keys = ClickZoom.keys(for: [click(10)], in: clip, canvas: canvas, visible: CGRect(origin: .zero, size: canvas))
-    #expect(keys.scale.map(\.time) == [9.5, 10, 11, 11.6])
-    #expect(keys.scale.map(\.value) == [1, 1.5, 1.5, 1])
+    #expect(nearly(keys.scale.map(\.time), easedTimes(around: 10)))
+    #expect(keys.scale.map(\.value) == [1, ClickZoom.scale, ClickZoom.scale, 1])
     #expect(keys.position.map(\.time) == keys.scale.map(\.time))
     #expect(keys.position.first?.value == .zero && keys.position.last?.value == .zero)
     #expect(keys.scale.allSatisfy { $0.easing == .easeInOut })
@@ -138,7 +146,7 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     let keys = ClickZoom.keys(for: [click(10), click(20)], in: clip, canvas: canvas, visible: CGRect(origin: .zero, size: canvas))
     #expect(keys.scale.filter { $0.value == 1 }.count == 4)
     #expect(Keyframes.value(keys.scale, at: 15, base: 1) == 1)
-    #expect(Keyframes.value(keys.scale, at: 20, base: 1) == 1.5)
+    #expect(Keyframes.value(keys.scale, at: 20, base: 1) == ClickZoom.scale)
 }
 
 @Test func keyTimesStayInsideTheClipAndNeverRepeat() {
@@ -161,7 +169,7 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     let clip = base.main.clips[0]
     let keys = ClickZoom.keys(for: [click(10)], in: clip, canvas: canvas, visible: base.outputRect)
     #expect(keys.scale.first?.value == 1.2 && keys.scale.last?.value == 1.2)
-    #expect(keys.scale.map(\.value).max().map { abs($0 - 1.8) < 1e-9 } == true)
+    #expect(keys.scale.map(\.value).max().map { abs($0 - 1.2 * ClickZoom.scale) < 1e-9 } == true)
     #expect(keys.position.first?.value == CGSize(width: 10, height: -5))
 }
 
@@ -178,7 +186,7 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     let placements = base.clickPlacements(of: [click(2), click(10), click(31)], source: recording)
     #expect(placements.map(\.click.time) == [5])
     let zoomedProject = try #require(base.zoomingOnClicks([click(2), click(10), click(31)], source: recording))
-    #expect(zoomedProject.main.clips[0].animation.scale.map(\.time) == [4.5, 5, 6, 6.6])
+    #expect(nearly(zoomedProject.main.clips[0].animation.scale.map(\.time), easedTimes(around: 5)))
 }
 
 @Test func aSplitRecordingGetsItsOwnZoomForEachPiece() throws {
@@ -186,7 +194,8 @@ private func assertCovers(_ clip: Clip, visible: CGRect, sourceLocation: SourceL
     let changed = try #require(base.zoomingOnClicks([click(10), click(40)], source: recording))
     #expect(changed.main.clips.count == 2)
     #expect(changed.main.clips.allSatisfy { !$0.animation.scale.isEmpty })
-    #expect(changed.main.clips[1].animation.scale.map(\.time).first == 19.5)
+    let firstKey = try #require(changed.main.clips[1].animation.scale.map(\.time).first)
+    #expect(abs(firstKey - (40 - 20 - ClickZoom.leadIn)) < 1e-9)
 }
 
 @Test func cutsMoveTheClicksThatAreKept() throws {

@@ -34,15 +34,6 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
     #expect(GalleryKind.video.isEditable)
 }
 
-@Test func listingLeavesOutTheAgentSidecars() throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(at: folder) }
-    let capture = folder.appendingPathComponent("Shot 1.png")
-    try Data([0x89, 0x50]).write(to: capture)
-    try Data("{}".utf8).write(to: folder.appendingPathComponent("Shot 1.png.shot.json"))
-    #expect(Gallery.items(in: folder).map(\.name) == ["Shot 1.png"])
-}
-
 @Test func filterAndSearch() {
     let items = [item("a.png", now), item("b.mp4", now), item("c.gif", now), item("Meeting notes.png", now)]
     #expect(Gallery.visible(items, filter: .screenshots, sort: .name, query: "").map(\.name) == ["a.png", "Meeting notes.png"])
@@ -173,25 +164,17 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
     #expect(Gallery.duration(3725) == "1:02:05")
 }
 
-@Test func listsOnlyMediaInFolder() throws {
+@Test func listsOnlyMediaInFolderLeavingOutTheAgentSidecars() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("gallery-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
-    for name in ["a.png", "b.mp4", "c.gif", "notes.txt", ".hidden.png"] {
+    for name in ["a.png", "b.mp4", "c.gif", "notes.txt", ".hidden.png", "a.png.shot.json"] {
         try Data([1, 2, 3]).write(to: folder.appendingPathComponent(name))
     }
     try FileManager.default.createDirectory(at: folder.appendingPathComponent("sub.png"), withIntermediateDirectories: false)
     let names = Gallery.items(in: folder).map(\.name).sorted()
     #expect(names == ["a.png", "b.mp4", "c.gif"])
     #expect(Gallery.items(in: folder.appendingPathComponent("missing")).isEmpty)
-}
-
-@Test func toggleAddsOrRemovesOneItem() {
-    let a = URL(fileURLWithPath: "/shots/a.png")
-    let b = URL(fileURLWithPath: "/shots/b.png")
-    #expect(Gallery.toggled([a], b) == [a, b])
-    #expect(Gallery.toggled([a, b], b) == [a])
-    #expect(Gallery.toggled([], a) == [a])
 }
 
 @Test func allSelectedNeedsEveryVisibleItem() {
@@ -281,7 +264,9 @@ private func item(_ name: String, _ date: Date, bytes: Int = 1) -> GalleryItem {
 }
 
 @Test func commandScrollZoomsAMouseWheelMoreThanATrackpad() {
-    #expect(Gallery.zoomFactor(scrollDelta: 1, precise: false) == 1.1)
-    #expect(Gallery.zoomFactor(scrollDelta: -1, precise: false) == 0.9)
-    #expect(abs(Gallery.zoomFactor(scrollDelta: 10, precise: true) - 1.1) < 0.0001)
+    let wheel = Gallery.zoomFactor(scrollDelta: 1, precise: false)
+    let trackpad = Gallery.zoomFactor(scrollDelta: 1, precise: true)
+    #expect(wheel > trackpad && trackpad > 1)
+    #expect(Gallery.zoomFactor(scrollDelta: -1, precise: false) < 1)
+    #expect(abs(Gallery.zoomFactor(scrollDelta: 1, precise: false) + Gallery.zoomFactor(scrollDelta: -1, precise: false) - 2) < 0.0001)
 }

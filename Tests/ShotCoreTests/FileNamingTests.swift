@@ -9,8 +9,9 @@ private let date: Date = {
     return Calendar.current.date(from: components)!
 }()
 
-@Test func baseNameFormat() {
+@Test func baseNameIsThePrefixThenTheDateAndTime() {
     #expect(FileNaming.baseName(for: date) == "Shot 2026-10-02 at 14.03.11")
+    #expect(FileNaming.baseName(for: date, prefix: "Bug") == "Bug 2026-10-02 at 14.03.11")
 }
 
 @Test func timestampedNamesAreRecognised() {
@@ -30,10 +31,6 @@ private let date: Date = {
     #expect(url.lastPathComponent == "Shot 2026-10-02 at 14.03.11 (3).png")
     let free = FileNaming.uniqueURL(in: folder, date: date, pathExtension: "mp4") { _ in false }
     #expect(free.lastPathComponent == "Shot 2026-10-02 at 14.03.11.mp4")
-}
-
-@Test func customPrefix() {
-    #expect(FileNaming.baseName(for: date, prefix: "Bug") == "Bug 2026-10-02 at 14.03.11")
 }
 
 @Test func recoveredNamesSayRecoveredAndAvoidCollisions() {

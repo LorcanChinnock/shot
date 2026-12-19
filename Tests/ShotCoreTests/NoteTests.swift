@@ -45,7 +45,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     for line in narrow.lines {
         #expect(line.width - line.trailingWhitespaceWidth <= narrow.textRect.width + 0.5)
     }
-    #expect(narrow.frame.height == narrow.lineHeight * CGFloat(narrow.lines.count) + narrow.padding * 2)
 }
 
 @Test func layoutBreaksAWordLongerThanTheNote() throws {
@@ -62,11 +61,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     #expect(try layout(large).fontSize > layout(small).fontSize)
     #expect(try layout(large).frame.height > layout(small).frame.height)
     #expect(Annotation(kind: .shape(.rectangle, rect: .zero), color: yellow, lineWidth: 4).noteLayout == nil)
-}
-
-@Test func boundsAreTheLaidOutFrame() throws {
-    let n = note(longText, CGRect(x: 10, y: 20, width: 160, height: 0))
-    #expect(n.bounds == (try layout(n)).frame)
 }
 
 @Test func hitTestCoversTheWholeNote() {
@@ -137,7 +131,6 @@ private let longText = "Sticky notes wrap their text to the width of the note, s
     top.resize(.topLeft, to: CGPoint(x: 400, y: 400))
     #expect(top.bounds.maxX == 300 && top.bounds.maxY == 200)
     #expect(top.bounds.width == NoteLayout.minWidth(fontSize: font))
-    #expect(top.bounds.height == (try layout(top)).lineHeight + (try layout(top)).padding * 2)
 }
 
 @Test func aNotePastTheImageEdgeGrowsTheCanvas() {

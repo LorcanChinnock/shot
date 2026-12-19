@@ -128,14 +128,6 @@ private func sections(_ track: Track) -> [Range<Double>] {
     #expect(locked.trimEdit != nil)
 }
 
-@Test func trackFlagsSurviveEncoding() throws {
-    var project = project()
-    project.tracks[0].isHidden = true
-    project.tracks[1].isLocked = true
-    project.tracks[1].isMuted = true
-    #expect(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)) == project)
-}
-
 @Test func aProjectWhoseAudioWasEditedOnItsOwnIsNotATrimEdit() throws {
     var project = try #require(project().splitting(at: 5))
     project.tracks[1].clips[1].sourceStart = 6
@@ -201,8 +193,11 @@ private func sections(_ track: Track) -> [Range<Double>] {
     #expect(outside == trimmed)
 }
 
-@Test func projectsRoundTripThroughJSON() throws {
-    let edited = try #require(project().cutting(source: 2..<4))
+@Test func projectsAndTheirTrackFlagsRoundTripThroughJSON() throws {
+    var edited = try #require(project().cutting(source: 2..<4))
+    edited.tracks[0].isHidden = true
+    edited.tracks[1].isLocked = true
+    edited.tracks[1].isMuted = true
     let decoded = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(edited))
     #expect(decoded == edited)
 }

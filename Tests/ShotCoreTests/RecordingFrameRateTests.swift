@@ -1,40 +1,21 @@
 import Testing
 @testable import ShotCore
 
-@Test func a60HzDisplayOffers30And60() {
-    #expect(RecordingFrameRate.offered(maximumDisplayRate: 60) == [30, 60])
+@Test(arguments: [
+    (60, [30, 60]), (120, [30, 60, 120]), (144, [30, 60, 120]), (0, [30, 60]), (50, [30, 60]),
+])
+func aDisplayOffers120OnlyWhenItRunsThatFast(displayRate: Int, offered: [Int]) {
+    #expect(RecordingFrameRate.offered(maximumDisplayRate: displayRate) == offered)
 }
 
-@Test func a120HzDisplayAlsoOffers120() {
-    #expect(RecordingFrameRate.offered(maximumDisplayRate: 120) == [30, 60, 120])
-    #expect(RecordingFrameRate.offered(maximumDisplayRate: 144) == [30, 60, 120])
-}
-
-@Test func aSlowOrUnknownDisplayStillOffersTheDefault() {
-    #expect(RecordingFrameRate.offered(maximumDisplayRate: 0) == [30, 60])
-    #expect(RecordingFrameRate.offered(maximumDisplayRate: 50) == [30, 60])
-}
-
-@Test func recordingKeepsTheSettingWhenTheDisplayIsFastEnough() {
-    #expect(RecordingFrameRate.effective(setting: 120, displayRate: 120) == 120)
-    #expect(RecordingFrameRate.effective(setting: 60, displayRate: 120) == 60)
-    #expect(RecordingFrameRate.effective(setting: 30, displayRate: 60) == 30)
-}
-
-@Test func a120FpsSettingRecordsAt60OnASlowerDisplay() {
-    #expect(RecordingFrameRate.effective(setting: 120, displayRate: 60) == 60)
-    #expect(RecordingFrameRate.effective(setting: 120, displayRate: 100) == 60)
-}
-
-@Test func thirtyAnd60FpsAreKeptOnAnyDisplay() {
-    #expect(RecordingFrameRate.effective(setting: 60, displayRate: 50) == 60)
-    #expect(RecordingFrameRate.effective(setting: 60, displayRate: 0) == 60)
-    #expect(RecordingFrameRate.effective(setting: 30, displayRate: 24) == 30)
-}
-
-@Test func anUnknownFrameRateSettingFallsBackToTheDefault() {
-    #expect(RecordingFrameRate.effective(setting: 0, displayRate: 120) == 60)
-    #expect(RecordingFrameRate.effective(setting: 90, displayRate: 120) == 60)
+@Test(arguments: [
+    (120, 120, 120), (60, 120, 60), (30, 60, 30),
+    (120, 60, 60), (120, 100, 60),
+    (60, 50, 60), (60, 0, 60), (30, 24, 30),
+    (0, 120, 60), (90, 120, 60),
+])
+func recordingUsesTheSettingWhenTheDisplayAllowsItElse60(setting: Int, displayRate: Int, effective: Int) {
+    #expect(RecordingFrameRate.effective(setting: setting, displayRate: displayRate) == effective)
 }
 
 @Test func onlyRecordingsAbove60FpsUseHEVC() {
@@ -43,13 +24,10 @@ import Testing
     #expect(RecordingFrameRate.usesHEVC(fps: 120))
 }
 
-@Test func aStored120StaysSelectableOnASlowerDisplay() {
-    #expect(RecordingFrameRate.selectable(maximumDisplayRate: 60, current: 120) == [30, 60, 120])
-    #expect(RecordingFrameRate.selectable(maximumDisplayRate: 120, current: 120) == [30, 60, 120])
-    #expect(RecordingFrameRate.selectable(maximumDisplayRate: 60, current: 60) == [30, 60])
-}
-
-@Test func anUnknownStoredRateIsNotOffered() {
-    #expect(RecordingFrameRate.selectable(maximumDisplayRate: 120, current: 90) == [30, 60, 120])
-    #expect(RecordingFrameRate.selectable(maximumDisplayRate: 60, current: 0) == [30, 60])
+@Test(arguments: [
+    (60, 120, [30, 60, 120]), (120, 120, [30, 60, 120]), (60, 60, [30, 60]),
+    (120, 90, [30, 60, 120]), (60, 0, [30, 60]),
+])
+func aStored120StaysSelectableButAnUnknownRateIsNotOffered(displayRate: Int, current: Int, selectable: [Int]) {
+    #expect(RecordingFrameRate.selectable(maximumDisplayRate: displayRate, current: current) == selectable)
 }

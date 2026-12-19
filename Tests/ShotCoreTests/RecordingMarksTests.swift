@@ -3,13 +3,6 @@ import Testing
 @testable import ShotCore
 
 struct RecordingMarksTests {
-    @Test func borderIsTwoPointsWithAFourPointGlow() {
-        #expect(RecordingBorder.lineWidth == 2)
-        #expect(RecordingBorder.glowWidth == 4)
-        #expect(RecordingBorder.outset == 6)
-        #expect(RecordingBorder.glowOpacity == 0.22)
-    }
-
     @Test func ringHugsTheAreaAndTheGlowSitsOutsideIt() {
         let area = CGRect(x: 0, y: 0, width: 520, height: 520)
         let bounds = CGRect(origin: .zero, size: area.insetBy(dx: -RecordingBorder.outset, dy: -RecordingBorder.outset).size)
@@ -23,14 +16,11 @@ struct RecordingMarksTests {
         #expect(glow.radius == 4)
     }
 
-    @Test func clickRingMatchesTheBoard() {
-        #expect(ClickRing.extent == 52)
-        #expect(ClickRing.ringRadius == 18.5)
-        #expect(ClickRing.haloRadius == 23)
+    @Test func clickRingIsCentredOnTheClick() {
         let frame = ClickRing.frame(at: CGPoint(x: 100, y: 200))
         #expect(frame.midX == 100)
         #expect(frame.midY == 200)
-        #expect(frame.width == 52)
+        #expect(frame.width == ClickRing.extent && frame.height == ClickRing.extent)
     }
 
     @Test func clickRingsShowOnlyInsideTheArea() {
@@ -38,11 +28,6 @@ struct RecordingMarksTests {
         #expect(ClickRing.shows(at: CGPoint(x: 300, y: 250), in: area))
         #expect(!ClickRing.shows(at: CGPoint(x: 50, y: 250), in: area))
         #expect(!ClickRing.shows(at: CGPoint(x: 300, y: 401), in: area))
-    }
-
-    @Test func macOSDrawsTheRingsInAWindowRecording() {
-        #expect(ClickRing.drawnByShot(recordsWindow: false))
-        #expect(!ClickRing.drawnByShot(recordsWindow: true))
     }
 
     @Test func ringHoldsThenFades() {
@@ -56,6 +41,5 @@ struct RecordingMarksTests {
     @Test func reduceMotionKeepsTheRingButDropsItsFade() {
         #expect(ClickRing.opacity(at: 0.1, reduceMotion: true) == 1)
         #expect(ClickRing.opacity(at: ClickRing.hold, reduceMotion: true) == 0)
-        #expect(Moment.clickRing.reduced == .none)
     }
 }

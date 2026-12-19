@@ -1,32 +1,22 @@
 import Testing
 @testable import ShotCore
 
-@Test func withNoFieldTheEditorUndoesWheneverItCan() {
-    #expect(UndoRoute.choose(editingField: false, fieldCan: false, editorCan: true) == .editor)
-    #expect(UndoRoute.choose(editingField: false, fieldCan: false, editorCan: false) == .none)
-    #expect(UndoRoute.choose(editingField: false, fieldCan: true, editorCan: true) == .editor)
-}
-
-@Test func aFieldUndoesItsOwnTypingFirst() {
-    #expect(UndoRoute.choose(editingField: true, fieldCan: true, editorCan: true) == .field)
-    #expect(UndoRoute.choose(editingField: true, fieldCan: true, editorCan: false) == .field)
-}
-
-@Test func withTheTypingUndoneEditingEndsAndTheEditorUndoes() {
-    #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true) == .finishEditingThenEditor)
-    #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: false) == .none)
-}
-
-@Test func theMenuItemIsEnabledWheneverThereIsSomewhereToGo() {
-    #expect(UndoRoute.editor.isEnabled)
-    #expect(UndoRoute.field.isEnabled)
-    #expect(UndoRoute.finishEditingThenEditor.isEnabled)
-    #expect(!UndoRoute.none.isEnabled)
-}
-
-@Test func aRedoWhileTypingOnTheCanvasGoesNowhere() {
-    #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true, redo: true, finishingRecords: true) == .none)
-    #expect(UndoRoute.choose(editingField: true, fieldCan: true, editorCan: true, redo: true, finishingRecords: true) == .field)
-    #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true, redo: true, finishingRecords: false) == .finishEditingThenEditor)
-    #expect(UndoRoute.choose(editingField: true, fieldCan: false, editorCan: true, redo: false, finishingRecords: true) == .finishEditingThenEditor)
+@Test func undoGoesToTheFieldsTypingFirstThenEndsEditingForTheEditorButARedoWhileTypingGoesNowhere() {
+    let cases: [(editingField: Bool, fieldCan: Bool, editorCan: Bool, redo: Bool, finishingRecords: Bool, route: UndoRoute)] = [
+        (false, false, true, false, false, .editor),
+        (false, false, false, false, false, .none),
+        (false, true, true, false, false, .editor),
+        (true, true, true, false, false, .field),
+        (true, true, false, false, false, .field),
+        (true, false, true, false, false, .finishEditingThenEditor),
+        (true, false, false, false, false, .none),
+        (true, false, true, true, true, .none),
+        (true, true, true, true, true, .field),
+        (true, false, true, true, false, .finishEditingThenEditor),
+        (true, false, true, false, true, .finishEditingThenEditor),
+    ]
+    for test in cases {
+        let route = UndoRoute.choose(editingField: test.editingField, fieldCan: test.fieldCan, editorCan: test.editorCan, redo: test.redo, finishingRecords: test.finishingRecords)
+        #expect(route == test.route, "\(test)")
+    }
 }

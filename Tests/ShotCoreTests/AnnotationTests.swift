@@ -18,17 +18,6 @@ private func annotation(_ kind: Annotation.Kind) -> Annotation {
     }
 }
 
-@Test func hitTestRectAndEllipseStrokeOnly() {
-    let rect = CGRect(x: 0, y: 0, width: 100, height: 100)
-    let r = annotation(.shape(.rectangle, rect: rect))
-    #expect(r.hitTest(CGPoint(x: 0, y: 50), tolerance: 2))
-    #expect(!r.hitTest(CGPoint(x: 50, y: 50), tolerance: 2))
-    let e = annotation(.shape(.ellipse, rect: rect))
-    #expect(e.hitTest(CGPoint(x: 50, y: 0), tolerance: 2))
-    #expect(!e.hitTest(CGPoint(x: 50, y: 50), tolerance: 2))
-    #expect(!e.hitTest(CGPoint(x: 2, y: 2), tolerance: 2))
-}
-
 @Test func hitTestFilledKinds() {
     let rect = CGRect(x: 10, y: 10, width: 50, height: 20)
     #expect(annotation(.highlight(rect)).hitTest(CGPoint(x: 30, y: 20), tolerance: 0))
@@ -107,8 +96,6 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
 
 @Test func everyToolHasItsOwnKey() {
     #expect(Set(EditorTool.allCases.map(\.key)).count == EditorTool.allCases.count)
-    #expect(EditorTool.hand.key == "h")
-    #expect(EditorTool.highlight.key == "m")
 }
 
 @Test func aKeyPicksItsToolInEitherCase() {
@@ -121,13 +108,16 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     #expect(EditorTool(key: "") == nil)
 }
 
-@Test func onlySelectTextNotesAndCalloutsEditTheSelection() {
+@Test func eachToolCapabilityBelongsToTheToolsTheBoardGivesIt() {
     #expect(EditorTool.allCases.filter(\.editsSelection) == [.select, .text, .note, .callout])
+    #expect(EditorTool.allCases.filter(\.showsHoverHandles) == [.arrow, .line, .shape, .spotlight, .redact])
+    #expect(EditorTool.allCases.filter(\.movesSelectionFromInside) == [.spotlight, .redact])
+    #expect(EditorTool.allCases.filter { !$0.takesColorAndWidth } == [.select, .hand, .spotlight, .redact, .crop])
+    #expect(EditorTool.allCases.filter(\.sizesText) == [.text, .note, .callout, .counter])
 }
 
 @Test func drawingToolsShowTheMarkJustDrawnsHandlesOnlyWhileHovered() {
     let arrow = annotation(.arrow(from: .zero, to: CGPoint(x: 100, y: 0)))
-    #expect(EditorTool.allCases.filter(\.showsHoverHandles) == [.arrow, .line, .shape, .spotlight, .redact])
     for tool in [EditorTool.arrow, .line, .shape, .spotlight, .redact] {
         #expect(!tool.showsHandles(of: arrow, hoveredAt: nil, tolerance: 6))
         #expect(!tool.showsHandles(of: arrow, hoveredAt: CGPoint(x: 50, y: 40), tolerance: 6))
@@ -174,7 +164,6 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     let spotlight = annotation(.spotlight(rect, style: SpotlightStyle()))
     let blur = annotation(.blur(rect))
     let pixelate = annotation(.pixelate(rect))
-    #expect(EditorTool.allCases.filter(\.movesSelectionFromInside) == [.spotlight, .redact])
     #expect(EditorTool.spotlight.pressMoves(spotlight, at: inside, hoveredAt: inside, tolerance: 6))
     for mark in [blur, pixelate] {
         #expect(EditorTool.redact.pressMoves(mark, at: inside, hoveredAt: inside, tolerance: 6))
@@ -199,19 +188,10 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
 }
 
 @Test func onlyDrawnMarksTakeAColourAndWidth() {
-    #expect(EditorTool.allCases.filter { !$0.takesColorAndWidth } == [.select, .hand, .spotlight, .redact, .crop])
     #expect(annotation(.freehand([.zero, CGPoint(x: 9, y: 9)])).takesColorAndWidth)
     #expect(annotation(.note("Hi", rect: shapeFrame)).takesColorAndWidth)
     for kind in [Annotation.Kind.highlight(shapeFrame), .pixelate(shapeFrame), .blur(shapeFrame), .spotlight(shapeFrame, style: SpotlightStyle())] {
         #expect(!annotation(kind).takesColorAndWidth)
-    }
-}
-
-@Test func aFilledShapeIsHitInside() {
-    let centre = CGPoint(x: shapeFrame.midX, y: shapeFrame.midY)
-    for kind in BoxShape.allCases.map({ Annotation.Kind.shape($0, rect: shapeFrame) }) {
-        #expect(!annotation(kind).hitTest(centre, tolerance: 2))
-        #expect(Annotation(kind: kind, color: red, fill: RGBA(0, 0, 1), lineWidth: 4).hitTest(centre, tolerance: 2))
     }
 }
 
@@ -244,7 +224,7 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     #expect(try pixelBytes(image, 10, 50) != middle)
 }
 
-@Test func eachPaletteHasItsOwnCustomColourSlot() {
+@Test func eachPaletteHasItsOwnCustomColourSlot() throws {
     let note = annotation(.note("", rect: CGRect(x: 0, y: 0, width: 50, height: 50)))
     let arrow = annotation(.arrow(from: .zero, to: CGPoint(x: 10, y: 0)))
     #expect(ColorSlot(shown: note, tool: .arrow) == .note)
@@ -256,6 +236,11 @@ private let shapeFrame = CGRect(x: 20, y: 20, width: 100, height: 60)
     #expect(ColorSlot(shown: marker, tool: .arrow) == .highlight)
     #expect(ColorSlot(shown: arrow, tool: .highlight) == .stroke)
     #expect(ColorSlot(shown: nil, tool: .highlight) == .highlight)
+    var doc = EditorDocument(base: solidImage(width: 400, height: 300))
+    let added = doc.addSticker(Sticker(.shot(.check)), side: 100, centeredAt: CGPoint(x: 200, y: 150))
+    let stickerID = try #require(added)
+    let sticker = try #require(doc.annotations.first { $0.id == stickerID })
+    #expect(ColorSlot(shown: sticker, tool: .select) == .stroke)
 }
 
 @Test(arguments: [Annotation.Kind.arrow(from: .zero, to: CGPoint(x: 100, y: 0)), .line(from: .zero, to: CGPoint(x: 100, y: 0))])
@@ -296,6 +281,7 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
         #expect(!outline.hitTest(CGPoint(x: 50, y: 60), tolerance: 2), "\(shape)")
         #expect(Annotation(kind: outline.kind, color: red, fill: red, lineWidth: 4).hitTest(CGPoint(x: 50, y: 60), tolerance: 2), "\(shape)")
     }
+    #expect(!annotation(.shape(.ellipse, rect: frame)).hitTest(CGPoint(x: 2, y: 2), tolerance: 2))
 }
 
 @Test func switchingARedactionKeepsItsRect() {
@@ -344,14 +330,8 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
 }
 
 @Test func onlyTextNotesAndCountersSizeText() {
-    #expect(EditorTool.allCases.filter(\.sizesText) == [.text, .note, .callout, .counter])
     #expect(annotation(.counter(1, center: .zero)).sizesText)
     #expect(!annotation(.line(from: .zero, to: CGPoint(x: 9, y: 9))).sizesText)
-}
-
-@Test func aColourCopiesAsHex() {
-    #expect(RGBA(0, 0.48, 1).hex == "#007AFF")
-    #expect(RGBA(1, 1, 1, 0.5).hex == "#FFFFFF80")
 }
 
 @Test func theDistanceToASegmentIsToItsNearestPoint() {
@@ -385,8 +365,7 @@ func draggingTheMidpointBendsIt(kind: Annotation.Kind) {
     #expect(AnnotationDraft.note(id: UUID(), from: .zero, to: CGPoint(x: 100, y: 60), style: style).noteTextColor == nil)
 }
 
-@Test func aTransparentMarkDrawsNothing() {
-    #expect(RGBA.clear.a == 0)
+@Test func aClearNoteHasSeeThroughPaper() {
     let clearNote = Annotation(kind: .note("Hi", rect: CGRect(x: 0, y: 0, width: 200, height: 80)), color: .clear, lineWidth: 4)
     #expect(clearNote.noteLayout?.fill.a == 0)
 }

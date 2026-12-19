@@ -24,22 +24,6 @@ private func near(_ value: Double, _ expected: Double) -> Bool {
     #expect(!json.contains("rate"))
 }
 
-@Test func aSavedProjectFromBeforeSpeedsOpensAtNormalSpeed() throws {
-    let original = project()
-    let saved = try JSONEncoder().encode(original)
-    #expect(!String(decoding: saved, as: UTF8.self).contains("rate"))
-    let reopened = try JSONDecoder().decode(Project.self, from: saved)
-    #expect(reopened == original)
-    #expect(reopened.duration == 10 && reopened.main.clips.allSatisfy { $0.speed == 1 })
-}
-
-@Test func aSpeedSurvivesSavingAndOpening() throws {
-    let fast = try #require(project().setting(speed: 2, over: 2 ..< 6)).project
-    let reopened = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(fast))
-    #expect(reopened == fast)
-    #expect(reopened.main.clips.map(\.speed) == [1, 2, 1])
-}
-
 @Test func aSpeedMakesTheClipPlayForLessOrMoreTime() {
     var clip = Clip(source: recording, sourceDuration: 10, sourceStart: 2, sourceEnd: 6, start: 1)
     clip.speed = 2

@@ -16,7 +16,7 @@ private func spaced(_ text: String) -> CaptureText.Line {
     return CaptureText.Line(text: text, box: CGRect(x: 0, y: 40, width: CGFloat(text.count) * 10, height: 20), words: words)
 }
 
-@Test func linesReadTopToBottomThenLeftToRight() {
+@Test func linesReadTopToBottomThenLeftToRightEachOnItsOwnLine() {
     let ordered = CaptureText.readingOrder([
         line("Body", x: 10, y: 80),
         line("Value", x: 200, y: 42),
@@ -24,6 +24,8 @@ private func spaced(_ text: String) -> CaptureText.Line {
         line("Label", x: 10, y: 40),
     ])
     #expect(ordered.map(\.text) == ["Title", "Label", "Value", "Body"])
+    let text = CaptureText(width: 400, height: 200, lines: [line("One", x: 0, y: 0), line("Two", x: 0, y: 30)])
+    #expect(text.string == "One\nTwo")
 }
 
 @Test func aLineWhoseMiddleIsBelowTheRowStartsANewRow() {
@@ -32,11 +34,6 @@ private func spaced(_ text: String) -> CaptureText.Line {
         line("Upper", x: 300, y: 0),
     ])
     #expect(ordered.map(\.text) == ["Upper", "Lower"])
-}
-
-@Test func theStringIsEveryLineOnItsOwnLine() {
-    let text = CaptureText(width: 400, height: 200, lines: [line("One", x: 0, y: 0), line("Two", x: 0, y: 30)])
-    #expect(text.string == "One\nTwo")
 }
 
 @Test func wordRangesSplitAtAnyRunOfWhitespace() {

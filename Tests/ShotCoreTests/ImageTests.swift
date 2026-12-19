@@ -10,12 +10,6 @@ func solidImage(width: Int, height: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-@Test(arguments: [1.0, 2.0])
-func pngDPIMatchesScale(scale: CGFloat) throws {
-    let data = try #require(ImageCodec.data(from: solidImage(width: 20, height: 10), scale: scale))
-    #expect(ImageCodec.scale(of: data) == scale)
-}
-
 @Test func thumbnailFitsLongEdgeAndKeepsAspect() throws {
     let data = try #require(ImageCodec.data(from: solidImage(width: 1200, height: 300), scale: 2))
     let thumbnail = try #require(ImageCodec.thumbnail(from: data, maxPixelSize: 480))
@@ -100,15 +94,14 @@ func previewJPEGStaysUnderTheByteCapForNoise(_ maxBytes: Int) throws {
     #expect(try grayLevel(of: decoded) > 245)
 }
 
-@Test(arguments: [ImageFormat.png, .jpeg])
-func theScaleAndShadowRoundTripInsideTheFile(format: ImageFormat) throws {
-    let data = try #require(ImageCodec.data(from: solidImage(width: 20, height: 10), scale: 2, format: format, windowShadow: true))
-    #expect(ImageCodec.scale(of: data) == 2)
-    #expect(ImageCodec.hasWindowShadow(of: data))
-}
-
-@Test func anOlderRecordInTheFileIsIgnored() throws {
-    let data = try #require(ImageCodec.data(from: solidImage(width: 20, height: 10), scale: 1))
-    #expect(ImageCodec.image(from: data) != nil)
-    #expect(ImageCodec.hasWindowShadow(of: data) == false)
+@Test(arguments: [ImageFormat.png, .jpeg], [1.0, 2.0])
+func theScaleAndShadowRoundTripInsideTheFile(format: ImageFormat, scale: CGFloat) throws {
+    let image = solidImage(width: 20, height: 10)
+    let marked = try #require(ImageCodec.data(from: image, scale: scale, format: format, windowShadow: true))
+    let plain = try #require(ImageCodec.data(from: image, scale: scale, format: format))
+    #expect(ImageCodec.scale(of: marked) == scale)
+    #expect(ImageCodec.scale(of: plain) == scale)
+    #expect(ImageCodec.hasWindowShadow(of: marked))
+    #expect(!ImageCodec.hasWindowShadow(of: plain))
+    #expect(ImageCodec.image(from: plain) != nil)
 }

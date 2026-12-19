@@ -49,12 +49,6 @@ private let open = CGRect(x: -1000, y: -1000, width: 2000, height: 2000)
     #expect(fitted == CGRect(x: 900, y: 0, width: 100, height: 50))
 }
 
-@Test func aspectRatioCycle() {
-    #expect(AspectRatio.free.next() == .square)
-    #expect(AspectRatio.sixteenNine.next() == .free)
-    #expect(AspectRatio.free.next(backward: true) == .sixteenNine)
-}
-
 @Test(arguments: [1.0, 2.0])
 func cropRectConversion(scale: CGFloat) {
     let rect = Geometry.pixelRect(forViewRect: CGRect(x: 10, y: 700, width: 100, height: 50), viewHeight: 900, scale: scale)

@@ -76,16 +76,14 @@ private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y 
     }
 }
 
-@Test func spotlightAndRedactionDraftsTakeTheNextStyle() throws {
+@Test func eachDraftTakesTheNextStyleForItsKind() throws {
     let spotlight = try #require(draft(.spotlight, to: CGPoint(x: 40, y: 30)))
     #expect(spotlight.kind == .spotlight(CGRect(x: 0, y: 0, width: 40, height: 30), style: style.spotlight))
     #expect(spotlight.cornerRadius == nil)
     let redaction = try #require(draft(.redact, to: CGPoint(x: 40, y: 30)))
     #expect(redaction.redaction == .pixelate)
     #expect(redaction.kind == .pixelate(CGRect(x: 0, y: 0, width: 40, height: 30), amount: 0.02))
-}
 
-@Test func aFilledShapeIsOneColourAndStartsSquareButLinesTakeNeither() throws {
     let shape = try #require(draft(.shape, to: CGPoint(x: 40, y: 30)))
     #expect(shape.fill == style.color)
     #expect(shape.cornerRadius == nil)
@@ -93,9 +91,7 @@ private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y 
     #expect(shape.lineWidth == style.lineWidth)
     let line = try #require(draft(.line, to: CGPoint(x: 40, y: 30)))
     #expect(line.fill == nil)
-}
 
-@Test func notesTakeTheNoteColourAndBothAlignments() throws {
     let note = try #require(draft(.note, to: CGPoint(x: 200, y: 100)))
     #expect(note.color == style.noteColor)
     #expect(note.alignment == .right)
@@ -103,10 +99,9 @@ private func isClose(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(a.x - b.x, a.y 
     #expect(note.text == "")
 }
 
-@Test func toolsThatDontDragDrawNothing() {
-    for tool in [EditorTool.select, .hand, .crop, .counter, .text] {
-        #expect(draft(tool, to: CGPoint(x: 40, y: 30)) == nil)
-    }
+@Test(arguments: [EditorTool.select, .hand, .crop, .counter, .text])
+func toolsThatDontDragDrawNothing(tool: EditorTool) {
+    #expect(draft(tool, to: CGPoint(x: 40, y: 30)) == nil)
 }
 
 private let wobbly = (0...20).map { i in CGPoint(x: CGFloat(i) * 5, y: 50 + (i.isMultiple(of: 2) ? 1 : -1)) }

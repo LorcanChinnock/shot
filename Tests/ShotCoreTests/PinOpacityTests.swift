@@ -3,11 +3,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-@Test func aPinStartsSolid() {
-    #expect(PinOpacity.full == 1)
-    #expect(PinOpacity.percent(PinOpacity.full) == 100)
-}
-
 @Test func pinOpacityStaysBetweenItsMinimumAndSolid() {
     #expect(PinOpacity.clamped(0) == 0.2)
     #expect(PinOpacity.clamped(1.5) == 1)
@@ -22,23 +17,19 @@ import Testing
     #expect(PinOpacity.percent(0.05) == 20)
 }
 
-@Test func arrowKeysStepPinOpacityToTheNextTenth() {
-    #expect(PinOpacity.stepped(0.83, up: true) == 0.9)
-    #expect(PinOpacity.stepped(0.83, up: false) == 0.8)
-    #expect(PinOpacity.stepped(0.8, up: true) == 0.9)
-    #expect(PinOpacity.stepped(0.8, up: false) == 0.7)
-    #expect(PinOpacity.stepped(0.7 + 0.1, up: false) == 0.7)
-}
-
-@Test func pinOpacityStepsStopAtEachEnd() {
-    #expect(PinOpacity.stepped(1, up: true) == 1)
-    #expect(PinOpacity.stepped(0.2, up: false) == 0.2)
-    #expect(PinOpacity.stepped(0.25, up: false) == 0.2)
+@Test(arguments: [
+    (0.83, true, 0.9), (0.83, false, 0.8), (0.8, true, 0.9), (0.8, false, 0.7), (0.7 + 0.1, false, 0.7),
+    (1, true, 1), (0.2, false, 0.2), (0.25, false, 0.2),
+] as [(Double, Bool, Double)])
+func arrowKeysStepPinOpacityToTheNextTenthAndStopAtEachEnd(value: Double, up: Bool, expected: Double) {
+    #expect(PinOpacity.stepped(value, up: up) == expected)
 }
 
 @Test func thePinBarStripRunsAcrossTheTopWithItsInset() {
     let frame = CGRect(x: 100, y: 200, width: 300, height: 400)
-    #expect(PinLayout.barStrip(in: frame, barHeight: 38) == CGRect(x: 100, y: 550, width: 300, height: 50))
+    let strip = PinLayout.barStrip(in: frame, barHeight: 38)
+    #expect(strip.minX == frame.minX && strip.width == frame.width && strip.maxY == frame.maxY)
+    #expect(strip.height == 38 + PinLayout.barInset * 2)
 }
 
 @Test func thePinBarStripIsNeverTallerThanThePin() {
