@@ -25,7 +25,7 @@ public enum FileNaming {
 
     public static func writeNew(_ data: Data, in folder: URL, name: () -> URL) throws -> URL {
         let temporary = folder.appendingPathComponent(".shot-\(UUID().uuidString).tmp")
-        try data.write(to: temporary, options: .withoutOverwriting)
+        try data.write(to: temporary, options: [.atomic, .withoutOverwriting])
         defer { try? FileManager.default.removeItem(at: temporary) }
         for _ in 0 ..< 100 {
             let url = name()
