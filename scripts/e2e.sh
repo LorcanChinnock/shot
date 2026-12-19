@@ -93,7 +93,7 @@ a_recording_stops_and_saves_a_movie() {
 }
 
 shotdev_log() {
-    log show --style compact --last "$((SECONDS - started_at + 5))s" --predicate "subsystem == \"$subsystem\""
+    log show --style compact --last "$(( (SECONDS - started_at) / 60 + 2 ))m" --predicate "subsystem == \"$subsystem\""
 }
 
 the_editor_opens_a_capture() {
@@ -107,7 +107,7 @@ the_editor_opens_a_capture() {
 logged_no_errors() {
     local entries errors
     entries=$(shotdev_log) || return 1
-    [[ $entries == *"Action received"* ]] || return 1
+    [[ $entries == *"Action received"* ]] || { print -u2 "the log showed none of ShotDev's actions"; return 1 }
     errors=$(print -r -- "$entries" | awk '$3 == "E" || $3 == "F"')
     [[ -z $errors ]] || { print -r -- "$errors"; return 1 }
 }
