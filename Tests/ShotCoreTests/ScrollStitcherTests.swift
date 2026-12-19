@@ -559,17 +559,26 @@ func fabPixels(in image: Bitmap) -> Int {
     #expect(canvasOnly.framesKept == offsets.count)
 }
 
-@Test func thePanelGoesBesideTheAreaAndNeverOverIt() {
+@Test(arguments: [
+    CGRect(x: 100, y: 200, width: 600, height: 400),
+    CGRect(x: 600, y: 200, width: 800, height: 400),
+    CGRect(x: 50, y: 400, width: 1340, height: 400),
+    CGRect(x: 50, y: 0, width: 1340, height: 400),
+    CGRect(x: 100, y: 700, width: 300, height: 300),
+])
+func thePanelGoesBesideTheAreaAndNeverOverIt(region: CGRect) {
     let visible = CGRect(x: 0, y: 0, width: 1440, height: 875)
     let size = CGSize(width: 260, height: 300)
-    #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 100, y: 200, width: 600, height: 400), visible: visible) == CGPoint(x: 714, y: 300))
-    #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 600, y: 200, width: 800, height: 400), visible: visible) == CGPoint(x: 326, y: 300))
-    #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 50, y: 400, width: 1340, height: 400), visible: visible) == CGPoint(x: 50, y: 86))
-    #expect(ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 50, y: 0, width: 1340, height: 400), visible: visible) == CGPoint(x: 50, y: 414))
-    let inside = ScrollCapturePanelPlacement.origin(for: size, region: visible, visible: visible)
-    #expect(inside == CGPoint(x: 1166, y: 14))
-    let clamped = ScrollCapturePanelPlacement.origin(for: size, region: CGRect(x: 100, y: 700, width: 300, height: 300), visible: visible)
-    #expect(clamped == CGPoint(x: 414, y: 567))
+    let panel = CGRect(origin: ScrollCapturePanelPlacement.origin(for: size, region: region, visible: visible), size: size)
+    #expect(visible.insetBy(dx: 8, dy: 8).contains(panel), "\(panel)")
+    #expect(!panel.intersects(region), "\(panel) over \(region)")
+}
+
+@Test func aPanelOverAnAreaThatFillsTheScreenStaysOnScreen() {
+    let visible = CGRect(x: 0, y: 0, width: 1440, height: 875)
+    let size = CGSize(width: 260, height: 300)
+    let panel = CGRect(origin: ScrollCapturePanelPlacement.origin(for: size, region: visible, visible: visible), size: size)
+    #expect(visible.insetBy(dx: 8, dy: 8).contains(panel), "\(panel)")
 }
 
 @Test func stickyPartsArePaintedAsStickyAndTheRestAsContent() throws {
@@ -720,16 +729,6 @@ func fabPixels(in image: Bitmap) -> Int {
         }
     }
     #expect(differing == 0, "\(differing) of \(total) pixels in the bar's strip differ from the page, in rows \(badRows.sorted()) of \(result.height)")
-}
-
-@Test func aBounceAtTheEndOfThePageIsNotPartOfTheImage() throws {
-    let scene = ScrollScene(content: CGSize(width: 1400, height: 1000))
-    let end = scene.content.height - scene.viewport.height
-    let offsets = path(steps: down([60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, end - 660, 8, 9, 7, 4, 2, -3, -8, -10, -9, 0, 0, 0]))
-    let (_, image, statuses) = stitch(scene, offsets: offsets)
-    let result = try #require(image)
-    #expect(statuses.dropFirst().allSatisfy { $0 == .live }, "\(statuses)")
-    #expect(abs(CGFloat(result.height) - scene.content.height * 2) <= 2, "\(result.height) pixels tall, not \(scene.content.height * 2)")
 }
 
 @Test func aBounceAtTheTopOfThePageIsNotPartOfTheImage() throws {

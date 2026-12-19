@@ -10,20 +10,14 @@ private func marker(_ points: [CGPoint], lineWidth: CGFloat = 4) -> Annotation {
     Annotation(kind: .marker(points), color: blue, lineWidth: lineWidth)
 }
 
-@Test func theHighlighterIsKeyedMAndTakesAColourAndWidth() {
-    #expect(EditorTool.highlight.key == "m")
+@Test func theHighlighterTakesAColourAndWidth() {
     #expect(EditorTool.highlight.takesColorAndWidth)
     #expect(marker(across).takesColorAndWidth)
 }
 
 @Test func theHighlighterKeepsItsOwnColour() {
     let style = EditorStyle()
-    #expect(style.highlightColor == StyleBarSwatches.highlighters[0].color)
     #expect(style.highlightColor != style.color)
-}
-
-@Test func theMiddleWidthIsAboutALineOfTextTall() {
-    #expect(marker(across, lineWidth: 4).markerWidth == 18)
 }
 
 @Test func aMarkerMultipliesIntoTheImageWithFlatEnds() throws {

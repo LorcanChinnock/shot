@@ -29,17 +29,26 @@ private func loudness(of url: URL) throws -> (frames: AVAudioFramePosition, rms:
     return (file.length, power.squareRoot())
 }
 
-@Test func cleaningAVoiceoverQuietensBackgroundNoiseAndKeepsItsLength() async throws {
+private func voiceIsolationRuns() async -> Bool {
+    guard let directory = try? folder() else {
+        return false
+    }
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let probe = directory.appendingPathComponent("probe.m4a")
+    guard (try? writeNoise(to: probe, seconds: 0.5)) != nil else {
+        return false
+    }
+    return (try? await VoiceIsolation.clean(probe)) != nil
+}
+
+@Test(.enabled("needs the system's voice isolation") { await voiceIsolationRuns() })
+func cleaningAVoiceoverQuietensBackgroundNoiseAndKeepsItsLength() async throws {
     let directory = try folder()
     defer { try? FileManager.default.removeItem(at: directory) }
     let take = directory.appendingPathComponent("take.m4a")
     try writeNoise(to: take, seconds: 4)
     let before = try loudness(of: take)
-    do {
-        try await VoiceIsolation.clean(take)
-    } catch is VoiceIsolation.Failure {
-        return
-    }
+    try await VoiceIsolation.clean(take)
     let after = try loudness(of: take)
     #expect(abs(after.frames - before.frames) <= 2048, "length kept, got \(before.frames) then \(after.frames)")
     #expect(after.rms < before.rms * 0.5, "noise down, got \(before.rms) then \(after.rms)")

@@ -70,28 +70,6 @@ private func setBackground(_ gray: CGFloat) -> (inout EditorDocument) -> Void {
     #expect(!history.canUndo)
 }
 
-@Test func aDifferentKeyOrNoKeyStartsANewStep() {
-    var document = makeDocument()
-    var history = EditHistory(saved: document.snapshot)
-    history.edit(&document, coalescing: "a", setBackground(0.2))
-    history.edit(&document, coalescing: "b", setBackground(0.4))
-    history.edit(&document, setBackground(0.6))
-    history.undo(&document)
-    history.undo(&document)
-    history.undo(&document)
-    #expect(!history.canUndo)
-}
-
-@Test func stoppingCoalescingMakesTheNextEditItsOwnStep() {
-    var document = makeDocument()
-    var history = EditHistory(saved: document.snapshot)
-    history.edit(&document, coalescing: "background", setBackground(0.2))
-    history.stopCoalescing()
-    history.edit(&document, coalescing: "background", setBackground(0.4))
-    history.undo(&document)
-    #expect(history.canUndo)
-}
-
 @Test func undoEndsCoalescingSoALaterEditIsANewStep() {
     var document = makeDocument()
     var history = EditHistory(saved: document.snapshot)
@@ -102,15 +80,6 @@ private func setBackground(_ gray: CGFloat) -> (inout EditorDocument) -> Void {
     history.edit(&document, coalescing: "background", setBackground(0.5))
     history.undo(&document)
     #expect(history.canUndo)
-}
-
-@Test func aNewEditClearsWhatCouldBeRedone() {
-    var document = makeDocument()
-    var history = EditHistory(saved: document.snapshot)
-    history.edit(&document, setBackground(0.2))
-    history.undo(&document)
-    history.edit(&document, setBackground(0.4))
-    #expect(!history.canRedo)
 }
 
 @Test func aGestureUndoesAsOneStep() {

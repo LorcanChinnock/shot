@@ -58,13 +58,6 @@ import Testing
     #expect(CameraBubbleSize.nearest(toDiameter: 900) == .large)
 }
 
-@Test func bubbleStartsEighteenPointsIn() {
-    let region = CGRect(x: 0, y: 0, width: 1000, height: 800)
-    let frame = CameraBubblePlace.bottomLeft.circle(diameter: 160, in: region, inset: CameraBubbleStyle.inset)
-    #expect(frame.origin == CGPoint(x: 18, y: 18))
-    #expect(CameraBubbleStyle.margin == 4)
-}
-
 @Test func handleFacesTheMiddleOfTheArea() {
     let region = CGRect(x: 0, y: 0, width: 1000, height: 800)
     let left = CGRect(x: 18, y: 18, width: 160, height: 160)

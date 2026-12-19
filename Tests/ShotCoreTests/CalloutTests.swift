@@ -139,35 +139,46 @@ private func rounded(_ rect: CGRect, radius: CGFloat = 10) -> CGPath {
     #expect(abs(tip.y - (centre.y + (300 - centre.y) * 2)) < 0.001)
 }
 
-@Test func aCalloutSavesItsTipAndOpensAgain() throws {
-    let saved = callout(tip: CGPoint(x: 40, y: 400))
-    let data = try JSONEncoder().encode(saved)
-    #expect(try JSONDecoder().decode(Annotation.self, from: data) == saved)
-    let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+private func savedObject(_ annotation: Annotation) throws -> [String: Any] {
+    try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(annotation)) as? [String: Any])
+}
+
+private func opened(_ object: [String: Any]) throws -> Annotation {
+    try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
+}
+
+@Test func aCalloutSavesItsTipAndOutlineAndANoteSavesNeither() throws {
+    var saved = callout(tip: CGPoint(x: 40, y: 400))
+    saved.calloutOutline = RGBA.presets[4]
+    #expect(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(saved)) == saved)
+    let object = try savedObject(saved)
     #expect(object["pointerTip"] != nil)
+    #expect(object["calloutOutline"] != nil)
+    #expect(try savedObject(callout(tip: nil))["pointerTip"] == nil)
+    #expect(try savedObject(callout(tip: CGPoint(x: 40, y: 400)))["calloutOutline"] == nil)
 }
 
-@Test func aNoteWithoutATipSavesNoPointerKey() throws {
-    let data = try JSONEncoder().encode(callout(tip: nil))
-    let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-    #expect(object["pointerTip"] == nil)
-}
+@Test func aCalloutWithAMissingOrBrokenTipOrOutlineOpensWithWhatIsLeft() throws {
+    var saved = callout(tip: CGPoint(x: 40, y: 400))
+    saved.calloutOutline = RGBA.presets[4]
+    let object = try savedObject(saved)
 
-@Test func aCalloutReadWithoutItsTipIsAPlainNote() throws {
-    let saved = callout(tip: CGPoint(x: 40, y: 400))
-    var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
-    object.removeValue(forKey: "pointerTip")
-    let opened = try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
-    #expect(opened == callout(id: saved.id, tip: nil))
-}
+    let pointing = callout(tip: CGPoint(x: 40, y: 400))
+    var withoutTip = try savedObject(pointing)
+    withoutTip.removeValue(forKey: "pointerTip")
+    #expect(try opened(withoutTip) == callout(id: pointing.id, tip: nil))
 
-@Test func aBrokenTipOpensAsAPlainNote() throws {
-    let saved = callout(tip: CGPoint(x: 40, y: 400))
-    var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
-    object["pointerTip"] = "not a point"
-    let opened = try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
-    #expect(opened.pointerTip == nil)
-    #expect(opened.text == "Wrong balance")
+    var brokenTip = object
+    brokenTip["pointerTip"] = "not a point"
+    let tipless = try opened(brokenTip)
+    #expect(tipless.pointerTip == nil)
+    #expect(tipless.text == "Wrong balance")
+
+    var brokenOutline = object
+    brokenOutline["calloutOutline"] = "not a colour"
+    let outlineless = try opened(brokenOutline)
+    #expect(outlineless.calloutOutline == nil)
+    #expect(outlineless.pointerTip == saved.pointerTip)
 }
 
 @Test func aCalloutIsNamedCalloutAndItsText() {
@@ -213,20 +224,6 @@ private func rounded(_ rect: CGRect, radius: CGFloat = 10) -> CGPath {
     var arrow = Annotation(kind: .arrow(from: .zero, to: CGPoint(x: 10, y: 10)), color: yellow, lineWidth: 4)
     arrow.calloutOutline = RGBA.presets[5]
     #expect(arrow.calloutOutline == nil)
-}
-
-@Test func aCalloutSavesItsOutlineAndOpensWithoutABrokenOne() throws {
-    var saved = callout(tip: CGPoint(x: 40, y: 400))
-    saved.calloutOutline = RGBA.presets[4]
-    let data = try JSONEncoder().encode(saved)
-    #expect(try JSONDecoder().decode(Annotation.self, from: data) == saved)
-    var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-    object["calloutOutline"] = "not a colour"
-    let opened = try JSONDecoder().decode(Annotation.self, from: JSONSerialization.data(withJSONObject: object))
-    #expect(opened.calloutOutline == nil)
-    #expect(opened.pointerTip == saved.pointerTip)
-    let plain = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(callout(tip: CGPoint(x: 40, y: 400)))) as? [String: Any])
-    #expect(plain["calloutOutline"] == nil)
 }
 
 @Test func theNextCalloutTakesTheOutlineYouPicked() throws {

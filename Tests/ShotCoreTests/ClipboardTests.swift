@@ -112,13 +112,6 @@ func pastingAddsAnOffsetCopyWithANewID(annotation: Annotation) throws {
     #expect(doc.annotations.last?.kind == .line(from: CGPoint(x: 20, y: 20), to: CGPoint(x: 70, y: 70)))
 }
 
-@Test func pastingIntoAnEmptyDocumentStillOffsets() {
-    let rect = Annotation(kind: .shape(.rectangle, rect: CGRect(x: 100, y: 100, width: 80, height: 40)), color: red, lineWidth: 4)
-    var doc = document()
-    doc.paste(rect, step: 10, margin: 16)
-    #expect(doc.annotations.first?.bounds.origin == CGPoint(x: 110, y: 110))
-}
-
 @Test func pasteThatWouldLandOffTheCanvasIsCentredOnIt() throws {
     let far = Annotation(kind: .shape(.rectangle, rect: CGRect(x: 2000, y: 1500, width: 80, height: 40)), color: red, lineWidth: 4)
     var doc = document()

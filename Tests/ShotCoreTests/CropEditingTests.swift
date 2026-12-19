@@ -7,13 +7,9 @@ private let content = CGRect(x: 0, y: 0, width: 200, height: 100)
 private let frame = CGRect(x: 10, y: 10, width: 100, height: 50)
 private let image = UUID()
 
-@Test func theCropToolGoesBackToTheToolBeforeIt() {
-    #expect(CropEditing.toolBefore(taking: .arrow) == .arrow)
-    #expect(CropEditing.toolBefore(taking: .select) == .select)
-}
-
-@Test func theCropToolTakenFromItselfGoesBackToSelect() {
-    #expect(CropEditing.toolBefore(taking: .crop) == .select)
+@Test(arguments: [(EditorTool.arrow, EditorTool.arrow), (.select, .select), (.crop, .select)])
+func theCropToolGoesBackToTheToolBeforeItOrToSelect(previous: EditorTool, restored: EditorTool) {
+    #expect(CropEditing.toolBefore(taking: previous) == restored)
 }
 
 @Test func cropStartsOnAnImageThenTheFrameThenAllTheContent() {
@@ -37,43 +33,25 @@ private let image = UUID()
     #expect(CropEditing.outcome(draft: CropEditing.startingDraft(imageBounds: nil, frameCrop: cropped, contentRect: content, holding: .sixteenNine), image: nil, frameCrop: cropped, contentRect: content, isFrameCropHidden: false) == .nothing)
 }
 
-@Test func anUnchangedFrameCropChangesNothing() {
-    #expect(CropEditing.outcome(draft: frame, image: nil, frameCrop: frame, contentRect: content, isFrameCropHidden: false) == .nothing)
-    #expect(CropEditing.outcome(draft: content, image: nil, frameCrop: nil, contentRect: content, isFrameCropHidden: false) == .nothing)
-}
-
-@Test func aChangedDraftCropsTheFrame() {
-    let draft = CGRect(x: 20, y: 20, width: 60, height: 40)
-    #expect(CropEditing.outcome(draft: draft, image: nil, frameCrop: frame, contentRect: content, isFrameCropHidden: false) == .cropFrame(draft))
-}
-
-@Test func aDraftThatRoundsToTheFrameCropChangesNothing() {
-    let draft = CGRect(x: 10.2, y: 10.2, width: 99.6, height: 49.6)
-    #expect(draft.integral == frame)
-    #expect(CropEditing.outcome(draft: draft, image: nil, frameCrop: frame, contentRect: content, isFrameCropHidden: false) == .nothing)
-}
-
-@Test func applyingAHiddenFrameCropBringsItBack() {
-    #expect(CropEditing.outcome(draft: frame, image: nil, frameCrop: frame, contentRect: content, isFrameCropHidden: true) == .cropFrame(frame))
-}
-
-@Test func aChangedDraftCropsThePlacedImage() {
-    let bounds = CGRect(x: 0, y: 0, width: 50, height: 50)
-    let draft = CGRect(x: 0, y: 0, width: 25, height: 50)
-    #expect(CropEditing.outcome(draft: draft, image: (image, bounds), frameCrop: frame, contentRect: content, isFrameCropHidden: false) == .cropImage(image, draft))
-}
-
-@Test func anUnchangedImageDraftChangesNothingEvenWhenTheFrameCropIsHidden() {
-    let bounds = CGRect(x: 0, y: 0, width: 50, height: 50)
-    #expect(CropEditing.outcome(draft: bounds, image: (image, bounds), frameCrop: frame, contentRect: content, isFrameCropHidden: true) == .nothing)
-}
-
-@Test func aCropOfAnImageThatIsGoneChangesNothing() {
-    #expect(CropEditing.outcome(draft: frame, image: (image, nil), frameCrop: nil, contentRect: content, isFrameCropHidden: false) == .nothing)
-}
-
-@Test func freeLeavesTheDraftAsItIs() {
-    #expect(CropEditing.draft(frame, holding: .free) == frame)
+@Test func aCropChangesTheImageOrTheFrameOnlyWhenTheDraftMovesOrTheCropIsHidden() {
+    let picture = CGRect(x: 0, y: 0, width: 50, height: 50)
+    let changed = CGRect(x: 20, y: 20, width: 60, height: 40)
+    let half = CGRect(x: 0, y: 0, width: 25, height: 50)
+    let rounding = CGRect(x: 10.2, y: 10.2, width: 99.6, height: 49.6)
+    let cases: [(draft: CGRect, image: (id: UUID, bounds: CGRect?)?, frameCrop: CGRect?, hidden: Bool, expected: CropEditing.Outcome)] = [
+        (frame, nil, frame, false, .nothing),
+        (content, nil, nil, false, .nothing),
+        (changed, nil, frame, false, .cropFrame(changed)),
+        (rounding, nil, frame, false, .nothing),
+        (frame, nil, frame, true, .cropFrame(frame)),
+        (half, (image, picture), frame, false, .cropImage(image, half)),
+        (picture, (image, picture), frame, true, .nothing),
+        (frame, (image, nil), nil, false, .nothing),
+    ]
+    for (index, test) in cases.enumerated() {
+        let outcome = CropEditing.outcome(draft: test.draft, image: test.image, frameCrop: test.frameCrop, contentRect: content, isFrameCropHidden: test.hidden)
+        #expect(outcome == test.expected, "case \(index)")
+    }
 }
 
 @Test func aShapeFitsTheLargestCropInsideTheDraft() {
@@ -81,27 +59,21 @@ private let image = UUID()
     #expect(fitted.width == fitted.height)
     #expect(fitted.height == 100)
     #expect(CGRect(x: 0, y: 0, width: 200, height: 100).contains(fitted))
+    #expect(CropEditing.draft(frame, holding: .free) == frame)
 }
 
-@Test func resetIsOfferedWhileTheDraftIsNotAllOfTheContent() {
-    #expect(!CropEditing.canReset(draft: content, fullRect: nil, contentRect: content, hasFrameCrop: true))
-    #expect(CropEditing.canReset(draft: frame, fullRect: nil, contentRect: content, hasFrameCrop: false))
-}
-
-@Test func withNoDraftResetIsOfferedForAFrameCrop() {
-    #expect(CropEditing.canReset(draft: nil, fullRect: nil, contentRect: content, hasFrameCrop: true))
-    #expect(!CropEditing.canReset(draft: nil, fullRect: nil, contentRect: content, hasFrameCrop: false))
-}
-
-@Test func cropAnImageIsResetAgainstItsWholeRect() {
+@Test func resetIsOfferedWhileTheDraftIsNotAllOfTheImageOrContentOrAFrameCropIsSet() {
     let full = CGRect(x: 0, y: 0, width: 50, height: 50)
-    #expect(!CropEditing.canReset(draft: full, fullRect: full, contentRect: content, hasFrameCrop: true))
-    #expect(CropEditing.canReset(draft: CGRect(x: 0, y: 0, width: 10, height: 10), fullRect: full, contentRect: content, hasFrameCrop: false))
-    #expect(!CropEditing.canReset(draft: nil, fullRect: full, contentRect: content, hasFrameCrop: true))
-}
-
-@Test func resetPutsBackTheWholeImageElseAllTheContent() {
-    let full = CGRect(x: 0, y: 0, width: 50, height: 50)
-    #expect(CropEditing.resetDraft(fullRect: full, contentRect: content) == full)
-    #expect(CropEditing.resetDraft(fullRect: nil, contentRect: content) == content)
+    let cases: [(draft: CGRect?, fullRect: CGRect?, hasFrameCrop: Bool, offered: Bool)] = [
+        (content, nil, true, false),
+        (frame, nil, false, true),
+        (nil, nil, true, true),
+        (nil, nil, false, false),
+        (full, full, true, false),
+        (CGRect(x: 0, y: 0, width: 10, height: 10), full, false, true),
+        (nil, full, true, false),
+    ]
+    for (index, test) in cases.enumerated() {
+        #expect(CropEditing.canReset(draft: test.draft, fullRect: test.fullRect, contentRect: content, hasFrameCrop: test.hasFrameCrop) == test.offered, "case \(index)")
+    }
 }

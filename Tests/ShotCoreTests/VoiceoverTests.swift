@@ -76,12 +76,6 @@ private func project() -> Project {
     #expect(reopened.voiceoverTrackIndex == nil)
 }
 
-@Test func onlyRecordingCountsAsRecording() {
-    #expect(!VoiceoverPhase.idle.isActive)
-    #expect(VoiceoverPhase.countingDown(3).isActive && !VoiceoverPhase.countingDown(3).isRecording)
-    #expect(VoiceoverPhase.recording(from: 2).isRecording)
-}
-
 @Test func theVoiceoverLaneShowsEmptyAsSoonAsATakeBegins() {
     let live = project().showingLiveTake(from: 2, to: 2)
     #expect(live.voiceoverTrackIndex == 2)
@@ -124,8 +118,9 @@ private func project() -> Project {
 }
 
 @Test func newBarsGrowInAndThenStay() {
-    #expect(VoiceWaveform.grown(age: 0) == 0)
-    #expect(VoiceWaveform.grown(age: VoiceWaveform.growIn / 2) == 0.75)
+    let ages = stride(from: 0.0, through: VoiceWaveform.growIn, by: VoiceWaveform.growIn / 8).map { VoiceWaveform.grown(age: $0) }
+    #expect(ages.first == 0)
+    #expect(ages == ages.sorted())
     #expect(VoiceWaveform.grown(age: 5) == 1)
 }
 

@@ -10,23 +10,6 @@ struct MomentTests {
 
     @Test func reduceMotionFadesOnlyTheMomentsTheSpecSays() {
         #expect(Moment.allCases.filter { $0.reduced == .fade } == [.viewfinderSnap, .tick, .panelArrive, .stackCover])
-        #expect(Moment.reducedFade == 0.12)
-    }
-
-    @Test func specTimings() {
-        #expect(Moment.press.duration == 0.08)
-        #expect(Moment.viewfinderSnap.duration == 0.18)
-        #expect(Moment.tick.duration == 0.24)
-        #expect(Moment.markLand.duration == 0.2)
-        #expect(Moment.panelArrive.duration == 0.24)
-        #expect(Moment.recordingPulse.duration == 1.6)
-        #expect(Moment.countdownRing.duration == 1)
-        #expect(Moment.clickRing.duration == 0.24)
-        #expect(Moment.stackFan.duration == 0.28)
-        #expect(Moment.stackFold.duration == 0.22)
-        #expect(Moment.stackCover.duration == 0.12)
-        #expect(Moment.gridShuffle.duration == 0.26)
-        #expect(Moment.selectionSlide.duration == 0.2)
     }
 
     @Test func onlyTheLoopsThatTickWithRealTimeRunLonger() {

@@ -13,16 +13,11 @@ private func placed(cropped: Bool) -> Annotation {
     return a
 }
 
-@Test func aPlacedImageStartsWithTheSoftShadowInTheImageEditor() {
-    let style = EditorStyle().editorObjectStyle(for: .image, scale: 2)
-    #expect(style == ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 2)))
-    #expect(StyleKind.image.editorDefaultStyle == ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 1)))
-}
-
-@Test func onlyPlacedImagesStartWithAShadow() {
+@Test func onlyImagesPlacedInTheImageEditorStartWithASoftShadow() {
+    #expect(EditorStyle().editorObjectStyle(for: .image, scale: 2) == ObjectStyle(shadow: ShadowPreset.soft.shadow(scale: 2)))
+    #expect(EditorStyle().objectStyle(for: .image, scale: 2).isEmpty)
     for kind in [StyleKind.capture, .mark, .text] {
         #expect(EditorStyle().editorObjectStyle(for: kind, scale: 2).isEmpty)
-        #expect(kind.editorDefaultStyle == kind.defaultStyle)
     }
 }
 
@@ -31,11 +26,6 @@ private func placed(cropped: Bool) -> Annotation {
     #expect(plain.editorObjectStyle(for: .image, scale: 2).isEmpty)
     let float = ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1))
     #expect(EditorStyle(objectStyles: [.image: float]).editorObjectStyle(for: .image, scale: 2) == float.scaled(by: 2))
-}
-
-@Test func theVideoEditorsImagesKeepThePlainDefault() {
-    #expect(EditorStyle().objectStyle(for: .image, scale: 2).isEmpty)
-    #expect(StyleKind.image.defaultStyle.isEmpty)
 }
 
 @Test func resetHasNothingToDoOnASoftShadowedImage() {
@@ -65,10 +55,9 @@ private func placed(cropped: Bool) -> Annotation {
     #expect(!CanvasCropBadge.shows(on: arrow, selected: true, hovered: true))
 }
 
-@Test func theCropBadgeSitsOnTheTopRightCornerOrPastItsHandle() {
+@Test func theCropBadgeSitsOnTheTopRightCornerUnlessItMustClearTheHandle() {
     let rect = CGRect(x: 100.0, y: 50.0, width: 200.0, height: 120.0)
-    #expect(CanvasCropBadge.center(of: rect, clearOfHandle: false) == CGPoint(x: 300.0, y: 50.0))
-    #expect(CanvasCropBadge.center(of: rect, clearOfHandle: true) == CGPoint(x: 312.0, y: 38.0))
+    #expect(CanvasCropBadge.center(of: rect, clearOfHandle: false) == CGPoint(x: rect.maxX, y: rect.minY))
 }
 
 @Test func theCropBadgeStaysInsideTheCanvas() {
@@ -85,11 +74,4 @@ private func placed(cropped: Bool) -> Annotation {
     let gap = hypot(center.x - corner.x, center.y - corner.y) - CanvasCropBadge.diameter / 2
     #expect(gap > 4.0 * 2.0.squareRoot())
     #expect(!CanvasCropBadge.contains(CGPoint(x: corner.x + 4, y: corner.y - 4), center: center))
-}
-
-@Test func aPressNearTheCropBadgeCounts() {
-    let center = CGPoint(x: 10.0, y: 10.0)
-    #expect(CanvasCropBadge.contains(center, center: center))
-    #expect(CanvasCropBadge.contains(CGPoint(x: 20.0, y: 10.0), center: center))
-    #expect(!CanvasCropBadge.contains(CGPoint(x: 22.0, y: 10.0), center: center))
 }

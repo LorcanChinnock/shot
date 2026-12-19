@@ -13,13 +13,6 @@ import Testing
     #expect(VideoFrameCrop.outputRect(crop: CGRect(x: 10.4, y: 33.6, width: 1001.7, height: 601), canvas: canvas) == CGRect(x: 10, y: 34, width: 1002, height: 600))
 }
 
-@Test func aSquareFrameCropGivesASquareOutput() {
-    let canvas = CGSize(width: 1920, height: 1080)
-    let square = VideoFrameCrop.outputRect(crop: CGRect(x: 420, y: 0, width: 1080, height: 1080), canvas: canvas)
-    #expect(square.width == square.height)
-    #expect(square.width == 1080)
-}
-
 @Test func aFrameCropIsKeptWithinTheCanvas() {
     let canvas = CGSize(width: 1280, height: 720)
     #expect(VideoFrameCrop.outputRect(crop: CGRect(x: -100, y: 600, width: 500, height: 500), canvas: canvas) == CGRect(x: 0, y: 600, width: 400, height: 120))

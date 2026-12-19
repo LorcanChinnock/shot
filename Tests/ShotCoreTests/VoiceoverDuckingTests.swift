@@ -128,8 +128,8 @@ private func voiced(_ spans: [(start: Double, length: Double)], in base: Project
     #expect(schedule.initial == 1)
     #expect(schedule.ramps.count == 2)
     let down = schedule.ramps[0], up = schedule.ramps[1]
-    #expect(down.start == 3.75 && down.end == 4 && down.from == 1 && abs(down.to - 0.3) < 1e-9)
-    #expect(up.start == 6 && abs(up.end - 6.25) < 1e-9 && abs(up.from - 0.3) < 1e-9 && up.to == 1)
+    #expect(abs(down.start - (4 - VoiceoverDucking.fade)) < 1e-9 && down.end == 4 && down.from == 1 && abs(down.to - 0.3) < 1e-9)
+    #expect(up.start == 6 && abs(up.end - (6 + VoiceoverDucking.fade)) < 1e-9 && abs(up.from - 0.3) < 1e-9 && up.to == 1)
 }
 
 @Test func theDuckMultipliesTheClipsOwnVolume() throws {

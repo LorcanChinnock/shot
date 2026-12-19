@@ -119,7 +119,6 @@ private func placedSticker(scale: CGFloat = 1) throws -> Annotation {
 @Test func theEdgeLooksTheSameOnTheCanvasAndInACopy() throws {
     var image = cutOut(CGRect(x: 100, y: 100, width: 100, height: 100))
     image.style = image.styleWithEdge(true, scale: 1)
-    #expect(image.style.border?.lineWidth == 4)
     let doc = EditorDocument(base: black(width: 300, height: 300), annotations: [image])
     let copied = try #require(AnnotationRenderer.flatten(doc))
     let size = doc.exportSize

@@ -12,6 +12,8 @@ private func wrapped(_ string: String = sentence, width: CGFloat? = 160) -> Anno
     return text
 }
 
+private let olderText = #"{"id":"9F0C1E2A-3B4C-4D5E-8F60-718293A4B5C6","kind":{"text":{"_0":"Hi","origin":[40,30],"fontSize":20}},"color":{"r":0,"g":0,"b":0,"a":1},"lineWidth":4}"#
+
 private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFloat = 200) -> Annotation {
     var text = wrapped(string, width: width)
     text.textBoxHeight = height
@@ -60,12 +62,10 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
 @Test func aTextBoxsHeightIsSavedAndOlderTextStillOpens() throws {
     let tall = box()
     #expect(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(tall)) == tall)
-    let saved = try JSONEncoder().encode(wrapped())
-    #expect(!String(decoding: saved, as: UTF8.self).contains("boxHeight"))
-    #expect(try JSONDecoder().decode(Annotation.self, from: saved).textBoxHeight == nil)
-    var counter = Annotation(kind: .counter(1, center: .zero), color: black, lineWidth: 4)
-    counter.textBoxHeight = 100
-    #expect(counter.textBoxHeight == nil)
+    #expect(try !String(decoding: JSONEncoder().encode(wrapped()), as: UTF8.self).contains("boxHeight"))
+    let older = try JSONDecoder().decode(Annotation.self, from: Data(olderText.utf8))
+    #expect(older.kind == .text("Hi", origin: CGPoint(x: 40, y: 30), fontSize: 20))
+    #expect(older.textBoxHeight == nil)
 }
 
 @Test func draggingATextBoxsTopOrBottomChangesTheHeightItKeepsNotTheTextSize() {
@@ -104,10 +104,6 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
     wider.resize(.right, to: CGPoint(x: 400, y: 0), tolerance: 4)
     #expect(wider.textBoxHeight == 200)
     #expect(wider.bounds.height == 200)
-}
-
-@Test func scalingATextBoxScalesItsHeight() {
-    #expect(box(height: 200).scaled(by: 2).textBoxHeight == 400)
 }
 
 @Test func textInABoxWrapsToItsWidth() {
@@ -166,16 +162,16 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
 @Test func theTextBoxsWidthIsSavedAndOlderTextStillOpens() throws {
     let boxed = wrapped()
     #expect(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(boxed)) == boxed)
-    let plain = wrapped(width: nil)
-    let saved = try JSONEncoder().encode(plain)
-    #expect(!String(decoding: saved, as: UTF8.self).contains("wrapWidth"))
-    #expect(try JSONDecoder().decode(Annotation.self, from: saved).textWidth == nil)
+    #expect(try !String(decoding: JSONEncoder().encode(wrapped(width: nil)), as: UTF8.self).contains("wrapWidth"))
+    #expect(try JSONDecoder().decode(Annotation.self, from: Data(olderText.utf8)).textWidth == nil)
 }
 
-@Test func onlyTextTakesAWrapWidth() {
+@Test func onlyTextTakesABoxWidthAndHeight() {
     var counter = Annotation(kind: .counter(1, center: .zero), color: black, lineWidth: 4)
     counter.textWidth = 100
+    counter.textBoxHeight = 100
     #expect(counter.textWidth == nil)
+    #expect(counter.textBoxHeight == nil)
 }
 
 @Test func aWrappedTextBoxIsDrawnOnItsLowerLines() throws {
@@ -189,9 +185,10 @@ private func box(_ string: String = sentence, width: CGFloat = 160, height: CGFl
     #expect(!pastRight.contains { ($0?[0] ?? 1) < 0.5 })
 }
 
-@Test func scalingATextBoxScalesItsWidth() {
-    let boxed = wrapped()
-    #expect(boxed.scaled(by: 2).textWidth == 320)
+@Test func scalingATextBoxScalesItsWidthAndHeight() {
+    let scaled = box(height: 200).scaled(by: 2)
+    #expect(scaled.textWidth == 320)
+    #expect(scaled.textBoxHeight == 400)
 }
 
 @Test func theTextToolsHintSaysADragMakesABox() {

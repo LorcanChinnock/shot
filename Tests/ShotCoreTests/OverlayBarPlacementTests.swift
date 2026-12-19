@@ -12,26 +12,21 @@ private func place(
     OverlayBarPlacement.placement(for: bar, visible: visible, avoiding: aim, dragging: dragging, current: current, pointerOnBar: pointerOnBar)
 }
 
-@Test func overlayBarFramesSitAnInsetFromEachEdge() {
-    #expect(OverlayBarPlacement.bottom.frame(of: bar, visible: visible) == CGRect(x: 570, y: 16, width: 300, height: 38))
-    #expect(OverlayBarPlacement.top.frame(of: bar, visible: visible) == CGRect(x: 570, y: 821, width: 300, height: 38))
-    #expect(OverlayBarPlacement.hidden.frame(of: bar, visible: visible) == nil)
-}
-
-@Test func overlayBarSitsAboveADockAtTheBottom() {
-    let aboveDock = CGRect(x: 0, y: 80, width: 1440, height: 795)
-    #expect(OverlayBarPlacement.bottom.frame(of: bar, visible: aboveDock) == CGRect(x: 570, y: 96, width: 300, height: 38))
-    #expect(OverlayBarPlacement.top.frame(of: bar, visible: aboveDock) == CGRect(x: 570, y: 821, width: 300, height: 38))
-}
-
-@Test func overlayBarCentresBesideADockOnTheSide() {
-    let besideDock = CGRect(x: 80, y: 0, width: 1360, height: 875)
-    #expect(OverlayBarPlacement.bottom.frame(of: bar, visible: besideDock) == CGRect(x: 610, y: 16, width: 300, height: 38))
-}
-
-@Test func overlayBarKeepsTheSameGapOverAHiddenDock() {
-    let hiddenDock = CGRect(x: 0, y: 4, width: 1440, height: 871)
-    #expect(OverlayBarPlacement.bottom.frame(of: bar, visible: hiddenDock) == CGRect(x: 570, y: 20, width: 300, height: 38))
+@Test(arguments: [
+    visible,
+    CGRect(x: 0, y: 80, width: 1440, height: 795),
+    CGRect(x: 80, y: 0, width: 1360, height: 875),
+    CGRect(x: 0, y: 4, width: 1440, height: 871),
+])
+func overlayBarFramesSitTheSameGapInsideTheTopAndBottomOfWhatIsVisible(area: CGRect) throws {
+    let gap = try #require(OverlayBarPlacement.bottom.frame(of: bar, visible: visible)).minY - visible.minY
+    let bottom = try #require(OverlayBarPlacement.bottom.frame(of: bar, visible: area))
+    let top = try #require(OverlayBarPlacement.top.frame(of: bar, visible: area))
+    #expect(gap > 0)
+    #expect(bottom.size == bar && top.size == bar)
+    #expect(bottom.minY - area.minY == gap && area.maxY - top.maxY == gap)
+    #expect(abs(bottom.midX - area.midX) <= 0.5 && top.midX == bottom.midX)
+    #expect(OverlayBarPlacement.hidden.frame(of: bar, visible: area) == nil)
 }
 
 @Test func overlayBarMovesUpWhenAnAreaReachesTheBarAboveTheDock() {

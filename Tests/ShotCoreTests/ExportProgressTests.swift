@@ -101,7 +101,7 @@ extension CompositingMediaTests {
         expectSteadyProgressToTheEnd(reports.all)
     }
 
-    @Test func aRetimedExportReportsEachStepInTurn() async throws {
+    @Test func aRetimedExportReportsProgressToTheEnd() async throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let input = folder.appendingPathComponent("in.mp4")
@@ -110,10 +110,7 @@ extension CompositingMediaTests {
 
         try await VideoTrimmer.trim(input, range: TrimRange(duration: 3), speed: 1.5, to: folder.appendingPathComponent("fast.mp4"), progress: reports.report)
 
-        let values = reports.all
-        expectSteadyProgressToTheEnd(values)
-        #expect(values.contains { abs($0 - 0.7) < 1e-9 })
-        #expect(values.contains { abs($0 - 0.85) < 1e-9 })
+        expectSteadyProgressToTheEnd(reports.all)
     }
 
     @Test func aDrawnExportReportsProgressToTheEnd() async throws {

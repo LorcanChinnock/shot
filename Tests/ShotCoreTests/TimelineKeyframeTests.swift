@@ -149,20 +149,33 @@ private func box() -> Annotation {
     #expect(none.first == CGPoint(x: 0, y: 0) && none.count == 2 && none.last == none.first)
 }
 
-@Test func animatedProjectsRoundTripThroughJSON() throws {
-    var (imported, id) = try withOverlay()
-    imported = try #require(imported.togglingKeyframe(.scale, ofClip: id, at: 3))
-    let decoded = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(imported))
-    #expect(decoded == imported)
+private func savedExample(_ name: String) throws -> Project {
+    switch name {
+    case "annotated":
+        return project().adding(annotation: box(), at: 2).project
+    case "keyframed":
+        let (imported, id) = try withOverlay()
+        return try #require(imported.togglingKeyframe(.scale, ofClip: id, at: 3))
+    case "sped up":
+        return try #require(project().setting(speed: 2, over: 2 ..< 6)).project
+    case "edge animated":
+        let (annotated, id) = project().adding(annotation: box(), at: 2)
+        return try #require(annotated.setting(EdgeAnimation(preset: .wipe, side: .top), on: .entrance, ofClip: id))
+    case "styled":
+        let plain = project()
+        let id = plain.main.clips[0].id
+        let shadowed = try #require(plain.setting(style: ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1)), of: id))
+        return try #require(shadowed.setting(cornerRadius: 24, of: id))
+    default:
+        return project()
+    }
 }
 
-@Test func aProjectWithAnimatedMainClipIsNotATrimEdit() throws {
-    let plain = project()
-    let id = plain.main.clips[0].id
-    let animated = try #require(plain.togglingKeyframe(.scale, ofClip: id, at: 2))
-    #expect(plain.trimEdit != nil && animated.trimEdit == nil)
-    let soundID = plain.tracks[1].clips[0].id
-    #expect(try #require(plain.togglingKeyframe(.volume, ofClip: soundID, at: 2)).trimEdit == nil)
+@Test(arguments: ["plain", "annotated", "keyframed", "sped up", "edge animated", "styled"])
+func everyKindOfEditRoundTripsThroughJSON(_ example: String) throws {
+    let saved = try savedExample(example)
+    let decoded = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(saved))
+    #expect(decoded == saved)
 }
 
 @Test func eachKindOfClipKeysItsOwnProperties() {

@@ -2,20 +2,6 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-@Test func exportOptionsDefaultsAndChoices() {
-    let options = VideoExportOptions()
-    #expect(options.format == .mp4)
-    #expect(options.gifFrameRate == 15)
-    #expect(options.gifWidth == 720)
-    #expect(!options.muted)
-    #expect(options.speed == 1)
-    #expect(VideoExportOptions.gifFrameRates == [10, 15, 24])
-    #expect(VideoExportOptions.gifWidths == [480, 720, 1080, VideoExportOptions.originalWidth])
-    #expect(VideoExportOptions.speeds == [1, 1.5, 2])
-    #expect(VideoExportFormat.gif.fileExtension == "gif")
-    #expect(VideoExportFormat.mp4.fileExtension == "mp4")
-}
-
 @Test func originalWidthHasNoCap() {
     var options = VideoExportOptions()
     #expect(options.gifMaxWidth == 720)

@@ -57,11 +57,8 @@ func aBadShotURLSaysWhy(_ string: String, _ expected: ShotURL.ParseError) throws
     }
 }
 
-@Test func aBadShotURLsMessageNamesTheHost() {
+@Test func aBadShotURLsMessageNamesTheHostAndWhatIsAllowed() {
     #expect(ShotURL.ParseError.missingPath(host: "annotate").localizedDescription == "Missing path for annotate")
     #expect(ShotURL.ParseError.unknownHost("capture").localizedDescription == "Unknown action: capture")
-}
-
-@Test func aBadTimerURLsMessageSaysWhatIsAllowed() {
     #expect(ShotURL.ParseError.invalidSeconds("soon").localizedDescription == "Seconds must be a whole number from 1 to 60, not soon")
 }

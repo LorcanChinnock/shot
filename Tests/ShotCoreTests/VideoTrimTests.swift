@@ -6,6 +6,8 @@ import Testing
     let range = TrimRange(start: 1.5, end: 4, duration: 10).timeRange
     #expect(range.start == CMTime(value: 900, timescale: 600))
     #expect(range.duration == CMTime(value: 1500, timescale: 600))
+    #expect(range.start.timescale == 600)
+    #expect(range.duration.timescale == 600)
 }
 
 extension MediaTests {

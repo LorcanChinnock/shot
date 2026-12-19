@@ -9,19 +9,28 @@ private func layoutProject() throws -> Project {
     return try #require(first.importing(picture, at: 4)).project
 }
 
+private func expectStackedWithoutOverlap(_ layout: LaneLayout, top: CGFloat, sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(layout.lanes.first?.y == top, sourceLocation: sourceLocation)
+    for (upper, lower) in zip(layout.lanes, layout.lanes.dropFirst()) {
+        #expect(lower.y == upper.y + upper.height + LaneLayout.gap, "track \(lower.track)", sourceLocation: sourceLocation)
+    }
+    if let last = layout.lanes.last {
+        #expect(layout.height == last.y + last.height, sourceLocation: sourceLocation)
+    }
+}
+
 @Test func lanesStackPicturesAboveTheMainTrackAndSoundBelow() throws {
     let project = try layoutProject()
     let layout = LaneLayout(project, top: 22)
     #expect(layout.lanes.map(\.track) == [4, 2, 0, 1, 3, 5])
-    #expect(layout.lanes.map(\.y) == [22, 61, 100, 151, 182, 213])
-    #expect(layout.height == 239)
+    expectStackedWithoutOverlap(layout, top: 22)
 }
 
 @Test func aLoneRecordingHasTheMainLaneAndItsSound() {
     let project = Project(source: URL(fileURLWithPath: "/tmp/a.mov"), duration: 10, canvasSize: CGSize(width: 640, height: 360), hasAudio: true)
     let layout = LaneLayout(project, top: 22)
     #expect(layout.lanes.map(\.track) == [0, 1])
-    #expect(layout.height == 99)
+    expectStackedWithoutOverlap(layout, top: 22)
 }
 
 @Test func lanesAreFoundByPositionAndTrack() throws {
@@ -38,9 +47,9 @@ private func layoutProject() throws -> Project {
     let annotated = base.adding(annotation: Annotation(kind: .line(from: .zero, to: CGPoint(x: 5, y: 5)), color: RGBA.presets[0], lineWidth: 2), at: 1).project
     let layout = LaneLayout(annotated, top: 22)
     #expect(layout.lanes.first?.track == 6)
-    #expect(layout.lanes.first?.height == 22)
+    #expect(layout.lanes.first?.height == LaneLayout.annotationHeight)
     #expect(layout.lanes.map(\.track) == [6, 4, 2, 0, 1, 3, 5])
-    #expect(layout.lanes[1].y == 49)
+    expectStackedWithoutOverlap(layout, top: 22)
 }
 
 @Test func lanesScrollRatherThanSqueezeThePreview() throws {

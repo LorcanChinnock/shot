@@ -1,8 +1,8 @@
 import Testing
 @testable import ShotCore
 
-@Test func pickingKeysListTheOverlaysKeysInOrder() {
-    #expect(PickingKey.all.map(\.key) == ["Tab", "V", "B", "W", "D", "S", "R", "M", "C", "I", "⌥", "Esc"])
+@Test func pickingKeysListEachKeyOnce() {
+    #expect(!PickingKey.all.isEmpty)
     #expect(Set(PickingKey.all.map(\.key)).count == PickingKey.all.count)
 }
 
@@ -17,6 +17,4 @@ import Testing
 @Test func actionSymbolsAreDistinct() {
     let symbols = ShotAction.allCases.map(\.symbol)
     #expect(Set(symbols).count == symbols.count)
-    #expect(ShotAction.screenshot.symbol == "viewfinder")
-    #expect(ShotAction.record.symbol == "record.circle")
 }

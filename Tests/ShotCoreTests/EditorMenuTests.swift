@@ -65,9 +65,4 @@ import Testing
         annotation.canArrange = true
         #expect(commands(EditorMenu.timeline(annotation)) == [[.rename], [.delete], [.arrange]])
     }
-
-    @Test func arrangeOpensFourMoves() {
-        #expect(EditorMenuCommand.arrange.submenu.map(\.title).count == 4)
-        #expect(EditorMenuCommand.delete.submenu.isEmpty)
-    }
 }

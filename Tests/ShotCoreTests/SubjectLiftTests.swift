@@ -67,25 +67,37 @@ private func floatMask(width: Int, height: Int, values: [Float32], format: OSTyp
     #expect(SubjectLift.alpha(of: other)?.width == nil)
 }
 
-@Test func aPlainPictureHasNoSubjectWhereTheMacCanRunVision() async throws {
+private func visionCanLiftSubjects() async -> Bool {
+    guard let probe = try? filled(width: 64, height: 64, red: 0.5, green: 0.5, blue: 0.5) else {
+        return false
+    }
+    do {
+        _ = try await SubjectLift.lift(probe)
+        return true
+    } catch {
+        return false
+    }
+}
+
+@Test(.enabled("needs Vision's subject lifting") { await visionCanLiftSubjects() })
+func aPlainPictureHasNoSubjectWhereTheMacCanRunVision() async throws {
     let plain = try filled(width: 320, height: 240, red: 0.5, green: 0.5, blue: 0.5)
-    guard let lifted = try? await SubjectLift.lift(plain) else {
+    guard let lifted = try await SubjectLift.lift(plain) else {
         return
     }
     let bounds = try #require(Bitmap(lifted)?.visibleBounds)
     #expect(bounds.width < 320 || bounds.height < 240, "a lift of a plain picture should not keep all of it")
 }
 
-@Test func aCutOutKeepsTheMiddleAndClearsTheCornersWhereTheMacCanRunVision() async throws {
+@Test(.enabled("needs Vision's subject lifting") { await visionCanLiftSubjects() })
+func aCutOutKeepsTheMiddleAndClearsTheCornersWhereTheMacCanRunVision() async throws {
     let ctx = try #require(CGContext.bitmap(width: 400, height: 300, format: .sRGB))
     ctx.setFillColor(CGColor(srgbRed: 0.95, green: 0.95, blue: 0.95, alpha: 1))
     ctx.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
     ctx.setFillColor(CGColor(srgbRed: 0.85, green: 0.1, blue: 0.1, alpha: 1))
     ctx.fillEllipse(in: CGRect(x: 130, y: 80, width: 140, height: 140))
     let photo = try #require(ctx.makeImage())
-    guard let lifted = try? await SubjectLift.lift(photo) else {
-        return
-    }
+    let lifted = try #require(try await SubjectLift.lift(photo))
     #expect(lifted.width == 400 && lifted.height == 300)
     #expect(try pixelBytes(lifted, 2, 2)[3] == 0)
     #expect(try pixelBytes(lifted, 397, 297)[3] == 0)
