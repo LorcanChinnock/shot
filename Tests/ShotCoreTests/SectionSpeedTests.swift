@@ -20,8 +20,9 @@ private func near(_ value: Double, _ expected: Double) -> Bool {
 @Test func aClipWithoutASpeedPlaysAtNormalSpeedAndWritesNothingNew() throws {
     let clip = Clip(source: recording, sourceDuration: 10)
     #expect(clip.speed == 1 && clip.length == 10)
-    let json = try String(decoding: JSONEncoder().encode(clip), as: UTF8.self)
-    #expect(!json.contains("rate"))
+    let saved = try JSONEncoder().encode(clip)
+    #expect(!String(decoding: saved, as: UTF8.self).contains("rate"))
+    #expect(try JSONDecoder().decode(Clip.self, from: saved).speed == 1)
 }
 
 @Test func aSpeedMakesTheClipPlayForLessOrMoreTime() {

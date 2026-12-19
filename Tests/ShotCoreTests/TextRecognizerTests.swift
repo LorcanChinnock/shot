@@ -45,11 +45,17 @@ func textImage(width: Int, height: Int, _ lines: [(text: String, x: CGFloat, top
 
 private let fastModelsFixedConfidence = 0.5
 
-@Test func theAccurateModelIsSureOfCleanTextWhereTheMacCanRunIt() async throws {
-    let picture = try textImage(width: 800, height: 200, [("Invoice settings", 40, 60)])
-    guard let text = try? await TextRecognizer.recognize(picture, level: .accurate) else {
-        return
+private func theAccurateModelRuns() async -> Bool {
+    guard let probe = try? textImage(width: 200, height: 80, [("Shot", 20, 20)]) else {
+        return false
     }
+    return (try? await TextRecognizer.recognize(probe, level: .accurate)) != nil
+}
+
+@Test(.enabled("needs Vision's accurate text model") { await theAccurateModelRuns() })
+func theAccurateModelIsSureOfCleanTextWhereTheMacCanRunIt() async throws {
+    let picture = try textImage(width: 800, height: 200, [("Invoice settings", 40, 60)])
+    let text = try await TextRecognizer.recognize(picture, level: .accurate)
     let line = try #require(text.lines.first)
     #expect(line.text == "Invoice settings")
     #expect(line.confidence == 1)

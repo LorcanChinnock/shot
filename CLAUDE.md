@@ -81,7 +81,7 @@ A test earns its place by catching a bug a user would see:
 - For layout, assert invariants (on screen, no overlap, mirrored, a margin from the edge) instead of exact rects built from private insets.
 - Put the cases of one rule in one `@Test(arguments:)` table, not one `@Test` per case.
 - A test must be able to fail: no `||` that hides the check, no silent `return` when an OS feature is missing (use `.enabled(if:)`), and no comparison that ignores the property in the test's name.
-- A test that opens a file saved before a change decodes a frozen JSON literal of the old format, not today's model encoded and decoded again.
+- A test that opens a file saved before a change decodes the old format: a frozen JSON literal, or today's encoding after it checks that the new key is absent. Encoding today's model and decoding it again proves nothing about old files.
 - Test a piece of logic in one place. If two types need the same test, the logic belongs in one shared type.
 - The test plan runs in English (`Tests/Shot.xctestplan`), so tests may compare localised text with English.
 

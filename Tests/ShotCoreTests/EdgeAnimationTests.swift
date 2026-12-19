@@ -199,11 +199,13 @@ func aRedactionNeverAnimatesEvenIfOneWasSaved(kind: Annotation.Kind) throws {
 
 @Test func projectsSavedBeforeAnimationsOpenWithoutThemAndSavedOnesComeBack() throws {
     let (base, id) = project(with: box())
-    let old = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(base))
+    let saved = try JSONEncoder().encode(base)
+    #expect(!String(decoding: saved, as: UTF8.self).contains("entrance"), "a project without animations stores no animation keys")
+    let old = try JSONDecoder().decode(Project.self, from: saved)
     #expect(old.annotationClip(id)?.animatesAtItsEnds == false)
     let animated = try #require(base.setting(EdgeAnimation(preset: .wipe, side: .top), on: .entrance, ofClip: id))
-    let saved = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(animated))
-    #expect(saved.annotationClip(id)?.entrance == EdgeAnimation(preset: .wipe, side: .top))
+    let reopened = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(animated))
+    #expect(reopened.annotationClip(id)?.entrance == EdgeAnimation(preset: .wipe, side: .top))
 }
 
 private struct Probe {
