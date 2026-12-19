@@ -3,7 +3,6 @@ import Foundation
 public struct EditHistory {
     private var stack = UndoStack<EditorSnapshot>()
     private var saved: EditorSnapshot
-    private var coalescingKey: String?
     private var gestureStart: EditorSnapshot?
     public private(set) var isDirty = false
 
@@ -15,7 +14,7 @@ public struct EditHistory {
     public var canRedo: Bool { stack.canRedo }
 
     public mutating func edit(_ document: inout EditorDocument, coalescing key: String? = nil, _ change: (inout EditorDocument) -> Void) {
-        if key != nil, key == coalescingKey {
+        if stack.continuesStep(coalescing: key) {
             change(&document)
             isDirty = true
             return
@@ -25,13 +24,12 @@ public struct EditHistory {
         guard document.snapshot != before else {
             return
         }
-        stack.record(before)
-        coalescingKey = key
+        stack.record(before, coalescing: key)
         isDirty = true
     }
 
     public mutating func stopCoalescing() {
-        coalescingKey = nil
+        stack.stopCoalescing()
     }
 
     public mutating func beginGesture(_ document: EditorDocument) {
@@ -53,7 +51,6 @@ public struct EditHistory {
         }
         self.gestureStart = nil
         if stack.record(gestureStart, endingAt: document.snapshot) {
-            coalescingKey = nil
             isDirty = true
         }
     }
@@ -61,7 +58,7 @@ public struct EditHistory {
     @discardableResult
     public mutating func undo(_ document: inout EditorDocument) -> Bool {
         endGesture(document)
-        coalescingKey = nil
+        stack.stopCoalescing()
         guard let previous = stack.undo(from: document.snapshot) else {
             return false
         }
@@ -73,7 +70,7 @@ public struct EditHistory {
     @discardableResult
     public mutating func redo(_ document: inout EditorDocument) -> Bool {
         endGesture(document)
-        coalescingKey = nil
+        stack.stopCoalescing()
         guard let next = stack.redo(from: document.snapshot) else {
             return false
         }
