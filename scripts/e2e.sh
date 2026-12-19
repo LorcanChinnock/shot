@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 subsystem=dev.lorcan.Shot.dev
 reports="$HOME/Library/Logs/DiagnosticReports"
-started=$(date '+%Y-%m-%d %H:%M:%S')
+started_at=$SECONDS
 passed=0
 failed=0
 
@@ -92,26 +92,28 @@ a_recording_stops_and_saves_a_movie() {
     (( size > 0 ))
 }
 
+shotdev_log() {
+    log show --style compact --last "$((SECONDS - started_at + 5))s" --predicate "subsystem == \"$subsystem\""
+}
+
 the_editor_opens_a_capture() {
     local file encoded
     file=$(newest_path) || return 1
     encoded=$(osascript -l JavaScript -e 'function run(argv) { return encodeURIComponent(argv[0]) }' "$file")
     send "annotate?path=$encoded"
-    sleep 2
-    pgrep -x ShotDev >/dev/null
+    wait_for 10 eval 'shotdev_log | grep -q "Editor opened"'
 }
 
 logged_no_errors() {
-    local errors
-    errors=$(log show --style compact --start "$started" --predicate "subsystem == \"$subsystem\" AND (messageType == error OR messageType == fault)" 2>/dev/null | grep -c "$subsystem" || true)
-    if (( errors > 0 )); then
-        log show --style compact --start "$started" --predicate "subsystem == \"$subsystem\" AND (messageType == error OR messageType == fault)"
-        return 1
-    fi
+    local entries errors
+    entries=$(shotdev_log) || return 1
+    [[ $entries == *"Action received"* ]] || return 1
+    errors=$(print -r -- "$entries" | awk '$3 == "E" || $3 == "F"')
+    [[ -z $errors ]] || { print -r -- "$errors"; return 1 }
 }
 
 left_no_crash_report() {
-    [[ -z $(find "$reports" -name 'ShotDev*' -newermt "$started" 2>/dev/null) ]]
+    [[ -z $(find "$reports" -name 'ShotDev*' -mmin -$(( (SECONDS - started_at) / 60 + 1 )) 2>/dev/null) ]]
 }
 
 make run >/dev/null
@@ -121,8 +123,8 @@ sleep 3
 journey "a full-screen capture puts an image on the clipboard" full_screen_copies_an_image
 journey "copy-path gives the newest capture's file" copy_path_points_at_the_capture
 journey "the timer takes another capture" timer_takes_a_new_capture
+journey "the editor opens the capture" the_editor_opens_a_capture
 journey "a recording stops and saves a movie" a_recording_stops_and_saves_a_movie
-journey "the editor opens a capture without quitting" the_editor_opens_a_capture
 journey "ShotDev logged no errors" logged_no_errors
 journey "ShotDev left no crash report" left_no_crash_report
 
