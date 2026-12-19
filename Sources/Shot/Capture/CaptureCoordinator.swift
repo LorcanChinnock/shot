@@ -531,6 +531,7 @@ final class CaptureCoordinator {
         let fileExtension = prefs.imageFormat.fileExtension, prefix = prefs.filePrefix
         let (url, thumbnail) = try await Task.detached { () throws -> (URL, SendableImage?) in
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: folder.appendingPathComponent(UUID().uuidString), options: [.atomic, .withoutOverwriting])
             let url = try FileNaming.writeNew(data, in: folder) {
                 FileNaming.uniqueURL(in: folder, date: Date(), pathExtension: fileExtension, prefix: prefix)
             }
