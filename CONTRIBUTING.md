@@ -164,15 +164,18 @@ To force a particular version, add a `Release-As: X.Y.Z` line to the body of a c
 
 ### Release secrets
 
-The release workflow needs three secrets, which belong in a GitHub Environment named `release` so no other workflow or branch can read them. Create them once, and keep a backup of each somewhere safe: if you lose the Sparkle key, installed copies can't verify updates and you have to ship a new key by hand.
+The release workflow needs six secrets, which belong in a GitHub Environment named `release` so no other workflow or branch can read them. Create them once, and keep a backup of each somewhere safe: if you lose the Sparkle key, installed copies can't verify updates and you have to ship a new key by hand.
 
 | Secret | What it is |
 |---|---|
 | `SPARKLE_PRIVATE_KEY` | The EdDSA key that signs updates. Its public half is `SUPublicEDKey` in `Resources/Info.plist`. |
-| `SHOT_SIGNING_CERT_P12` | A base64 `.p12` of the self-signed `Shot Release` code-signing certificate. Every release signs with it, so macOS keeps the Screen Recording permission across updates. |
-| `SHOT_SIGNING_CERT_PASSWORD` | The password for that `.p12`. |
+| `DEVELOPER_ID_CERT_P12` | A base64 `.p12` of the Developer ID Application certificate and its private key. Every release signs with it, so macOS keeps the Screen Recording permission across updates. |
+| `DEVELOPER_ID_CERT_PASSWORD` | The password for that `.p12`. |
+| `NOTARY_API_KEY` | The contents of the App Store Connect API key (`.p8`) that submits each release to Apple's notary service. |
+| `NOTARY_KEY_ID` | That key's ID. |
+| `NOTARY_ISSUER_ID` | The issuer ID shown above the list of keys. |
 
-Set the environment up once under Settings › Environments › `release`: limit deployment branches and tags to `main` and `v*`, and store the three secrets there instead of at repository level (`gh secret set --env release NAME`). Add a ruleset for `v*` tags that blocks deletion, updates and non-fast-forward pushes. The release build fails if the `Shot Release` signing identity is missing, rather than signing ad hoc.
+Set the environment up once under Settings › Environments › `release`: limit deployment branches and tags to `main` and `v*`, and store the six secrets there instead of at repository level (`gh secret set --env release NAME`). Add a ruleset for `v*` tags that blocks deletion, updates and non-fast-forward pushes. The release build fails if the Developer ID certificate is missing or Apple rejects the app, and prints Apple's log.
 
 release-please opens the release pull request as a GitHub App rather than with the workflow's own token, because GitHub holds the workflows on a pull request from `github-actions[bot]` until someone approves them. Create a private GitHub App once (Settings › Developer settings › GitHub Apps) with no webhook and these repository permissions: Contents, Pull requests and Issues set to read and write. Install it on this repository only. Then store its client ID as a repository variable and a private key as a repository secret. The release-please job runs on every push to `main`, outside the `release` environment, so these two can't live there:
 
@@ -183,16 +186,20 @@ gh secret set RELEASE_APP_PRIVATE_KEY < shot-release.private-key.pem
 
 Each release also attaches `SHA256SUMS` and a build provenance attestation. To check a direct download, run `shasum -a 256 -c SHA256SUMS` and `gh attestation verify Shot-vX.Y.Z.zip -R LorcanChinnock/shot`.
 
+The certificate and the API key come from an Apple Developer Program membership, and Shot and Warble share them. Create the Developer ID Application certificate in Xcode (Settings › Apple Accounts › Manage Certificates), then export it from Keychain Access as `developer-id.p12`. Create the API key in App Store Connect under Users and Access › Integrations, with the Developer role. Apple lets you download the `.p8` once, so back it up.
+
 ```bash
 make build                                                     # fetches Sparkle's tools
 build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys     # prints the public key for SUPublicEDKey
 build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle.key
 gh secret set SPARKLE_PRIVATE_KEY < sparkle.key
 
-scripts/make-dev-cert.sh "Shot Release" release.p12            # prints the .p12 password
-base64 -i release.p12 | gh secret set SHOT_SIGNING_CERT_P12
-gh secret set SHOT_SIGNING_CERT_PASSWORD                       # paste the password
+base64 -i developer-id.p12 | gh secret set --env release DEVELOPER_ID_CERT_P12
+gh secret set --env release DEVELOPER_ID_CERT_PASSWORD         # paste the password
+gh secret set --env release NOTARY_API_KEY < AuthKey_XXXXXXXXXX.p8
+gh secret set --env release NOTARY_KEY_ID                      # paste the key ID
+gh secret set --env release NOTARY_ISSUER_ID                   # paste the issuer ID
 
-rm sparkle.key release.p12                                     # both stay in your login keychain
+rm sparkle.key developer-id.p12                                # both stay in your login keychain
 
 ```
