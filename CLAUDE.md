@@ -40,6 +40,7 @@ scripts/shotdev-open.sh 'shot-dev://gallery'   # send a link to the one running 
 make demo                         # build and open the MugCo sample app (Samples/MugCo): fake data, fixed size, for QA runs and screenshots
 cd site && npm run dev            # the marketing site (see site/README.md)
 make test ONLY='ShotCoreTests/hitTestFilledKinds()'   # one test or suite
+make e2e                          # scripts/e2e.sh: run ShotDev and drive core journeys through shot-dev:// links (macOS, needs Screen Recording)
 ```
 
 - In Xcode, open `Shot.xcodeproj`: the **Shot** scheme runs and debugs ShotDev (⌘R, which first quits every other ShotDev and the installed Shot) and runs the test plan `Tests/Shot.xctestplan` (⌘U). `make` builds the same project through `scripts/xcodebuild.sh` into `build/DerivedData`, never Xcode's own folder, since Xcode 27 can leave a test bundle unsigned when both build into one.
@@ -74,6 +75,15 @@ Four targets in `Shot.xcodeproj`, all macOS-only:
 - `ShotCoreTests` (`Tests/ShotCoreTests`) and `ScrollLab` (`Sources/ScrollLab`, the tool behind `scripts/scroll-lab`).
 
 **If logic can be tested without a window, it goes in ShotCore with a test.** The one test target is `Tests/ShotCoreTests`. The app has no tests.
+
+A test earns its place by catching a bug a user would see:
+- Assert behaviour and edge cases, never a constant, a default, an enum list or a design table read back from the code. A test that changes with every intended tweak catches nothing.
+- For layout, assert invariants (on screen, no overlap, mirrored, a margin from the edge) instead of exact rects built from private insets.
+- Put the cases of one rule in one `@Test(arguments:)` table, not one `@Test` per case.
+- A test must be able to fail: no `||` that hides the check, no silent `return` when an OS feature is missing (use `.enabled(if:)`), and no comparison that ignores the property in the test's name.
+- A test that opens a file saved before a change decodes a frozen JSON literal of the old format, not today's model encoded and decoded again.
+- Test a piece of logic in one place. If two types need the same test, the logic belongs in one shared type.
+- The test plan runs in English (`Tests/Shot.xctestplan`), so tests may compare localised text with English.
 
 Read the note in `docs/architecture/` before changing the area it covers:
 
