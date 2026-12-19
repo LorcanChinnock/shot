@@ -16,7 +16,7 @@ test:
 	$(XCODEBUILD) -scheme Shot $(DESTINATION) $(TEST_ACTION) $(if $(ONLY),-only-testing:'$(ONLY)') $(ARGS)
 
 e2e:
-	scripts/e2e.sh
+	scripts/e2e.sh $(APP)
 
 test-install:
 	scripts/test-install.sh
