@@ -93,7 +93,7 @@ a_recording_stops_and_saves_a_movie() {
 }
 
 shotdev_log() {
-    log show --style compact --last "$(( (SECONDS - started_at) / 60 + 2 ))m" --predicate "subsystem == \"$subsystem\"" || true
+    /usr/bin/log show --style compact --last "$(( (SECONDS - started_at) / 60 + 2 ))m" --predicate "subsystem == \"$subsystem\"" || true
 }
 
 the_editor_opens_a_capture() {
