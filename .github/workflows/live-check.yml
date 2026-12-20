@@ -13,13 +13,14 @@ on:
     paths:
       - .github/workflows/live-check.yml
       - scripts/live-check.sh
+      - scripts/e2e.sh
 
 permissions:
   contents: read
 
 jobs:
   live:
-    # macOS: installs the app with the live install command and opens it.
+    # macOS: installs the app with the live install command and uses it.
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -31,6 +32,8 @@ jobs:
         run: scripts/live-check.sh /Applications
         env:
           EXPECTED_VERSION: ${{ inputs.version }}
-      - name: Open the installed app
-        timeout-minutes: 2
-        run: scripts/smoke.sh /Applications/Shot.app
+      - name: Use the installed app
+        timeout-minutes: 8
+        run: |
+          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot
+          make e2e APP=/Applications/Shot.app

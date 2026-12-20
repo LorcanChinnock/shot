@@ -2,17 +2,32 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-subsystem=dev.lorcan.Shot.dev
 reports="$HOME/Library/Logs/DiagnosticReports"
-app=${1:-}
+built=${1:-}
+app=${built:-build/DerivedData/Build/Products/Debug/ShotDev.app}
+[[ -n $built ]] || make build >/dev/null
+if [[ ! -d $app ]]; then
+    print -u2 "error: there is no app at $app"
+    exit 1
+fi
+app=${app:A}
+plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Contents/Info.plist" }
+executable=$(plist CFBundleExecutable)
+subsystem=$(plist CFBundleIdentifier)
+if [[ $executable != ShotDev && ${GITHUB_ACTIONS:-} != true ]]; then
+    print -u2 "error: $executable is the app you use, so its tests only run on GitHub's throwaway runners."
+    exit 1
+fi
+scheme=$(plist CFBundleURLTypes:0:CFBundleURLSchemes:0)
 started_at=$SECONDS
 start_marker=$(mktemp)
-trap 'rm -f "$start_marker"; scripts/dev.sh stop >/dev/null' EXIT
+trap 'rm -f "$start_marker"; pkill -x "$executable" || true; scripts/dev.sh stop >/dev/null' EXIT
 passed=0
 failed=0
 
 send() {
-    scripts/shotdev-open.sh "shot-dev://$1" >/dev/null
+    pgrep -x "$executable" >/dev/null || { print -u2 "$executable isn't running"; return 1 }
+    open -a "$app" "$scheme://$1"
 }
 
 wait_for() {
@@ -95,7 +110,7 @@ a_recording_stops_and_saves_a_movie() {
     (( size > 0 ))
 }
 
-shotdev_log() {
+app_log() {
     /usr/bin/log show --style compact --last "$(( (SECONDS - started_at) / 60 + 2 ))m" --predicate "subsystem == \"$subsystem\"" || true
 }
 
@@ -104,28 +119,24 @@ the_editor_opens_a_capture() {
     file=$(newest_path) || return 1
     encoded=$(osascript -l JavaScript -e 'function run(argv) { return encodeURIComponent(argv[0]) }' "$file")
     send "annotate?path=$encoded"
-    wait_for 10 eval 'shotdev_log | grep -q "Editor opened"'
+    wait_for 10 eval 'app_log | grep -q "Editor opened"'
 }
 
 logged_no_errors() {
     local entries errors
-    entries=$(shotdev_log)
-    [[ $entries == *"Action received"* ]] || { print -u2 "the log showed none of ShotDev's actions"; return 1 }
+    entries=$(app_log)
+    [[ $entries == *"Action received"* ]] || { print -u2 "the log showed none of $executable's actions"; return 1 }
     errors=$(print -r -- "$entries" | awk '$3 == "E" || $3 == "F"')
     [[ -z $errors ]] || { print -r -- "$errors"; return 1 }
 }
 
 left_no_crash_report() {
-    [[ -z $(find "$reports" -name 'ShotDev*' -mmin -$(( (SECONDS - started_at) / 60 + 1 )) 2>/dev/null) ]]
+    [[ -z $(find "$reports" -name "$executable*" -mmin -$(( (SECONDS - started_at) / 60 + 1 )) 2>/dev/null) ]]
 }
 
-if [[ -n $app ]]; then
-    scripts/dev.sh prepare >/dev/null
-    open "$app"
-else
-    make run >/dev/null
-fi
-wait_for 20 pgrep -x ShotDev >/dev/null || { print -u2 "error: ShotDev didn't start"; exit 1; }
+scripts/dev.sh prepare >/dev/null
+open "$app"
+wait_for 20 pgrep -x "$executable" >/dev/null || { print -u2 "error: $executable didn't start"; exit 1; }
 sleep 3
 
 journey "a full-screen capture puts an image on the clipboard" full_screen_copies_an_image
@@ -133,12 +144,12 @@ journey "the capture is saved and copy-path gives its file" the_capture_is_saved
 journey "the timer takes another capture" timer_takes_a_new_capture
 journey "the editor opens the capture" the_editor_opens_a_capture
 journey "a recording stops and saves a movie" a_recording_stops_and_saves_a_movie
-journey "ShotDev logged no errors" logged_no_errors
-journey "ShotDev left no crash report" left_no_crash_report
+journey "$executable logged no errors" logged_no_errors
+journey "$executable left no crash report" left_no_crash_report
 
 print "$passed passed, $failed failed"
 if (( failed > 0 )); then
-    print "ShotDev's log:"
-    shotdev_log | tail -100
+    print "$executable's log:"
+    app_log | tail -100
 fi
 (( failed == 0 ))
