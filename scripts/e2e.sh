@@ -4,7 +4,10 @@ cd "$(dirname "$0")/.."
 
 subsystem=dev.lorcan.Shot.dev
 reports="$HOME/Library/Logs/DiagnosticReports"
+app=${1:-}
 started_at=$SECONDS
+start_marker=$(mktemp)
+trap 'rm -f "$start_marker"; scripts/dev.sh stop >/dev/null' EXIT
 passed=0
 failed=0
 
@@ -64,10 +67,10 @@ full_screen_copies_an_image() {
     wait_for 10 clipboard_has_image
 }
 
-copy_path_points_at_the_capture() {
+the_capture_is_saved() {
     local file
     file=$(newest_path) || return 1
-    is_image "$file"
+    [[ $file -nt $start_marker ]] && is_image "$file"
 }
 
 timer_takes_a_new_capture() {
@@ -116,18 +119,26 @@ left_no_crash_report() {
     [[ -z $(find "$reports" -name 'ShotDev*' -mmin -$(( (SECONDS - started_at) / 60 + 1 )) 2>/dev/null) ]]
 }
 
-make run >/dev/null
+if [[ -n $app ]]; then
+    scripts/dev.sh prepare >/dev/null
+    open "$app"
+else
+    make run >/dev/null
+fi
 wait_for 20 pgrep -x ShotDev >/dev/null || { print -u2 "error: ShotDev didn't start"; exit 1; }
 sleep 3
 
 journey "a full-screen capture puts an image on the clipboard" full_screen_copies_an_image
-journey "copy-path gives the newest capture's file" copy_path_points_at_the_capture
+journey "the capture is saved and copy-path gives its file" the_capture_is_saved
 journey "the timer takes another capture" timer_takes_a_new_capture
 journey "the editor opens the capture" the_editor_opens_a_capture
 journey "a recording stops and saves a movie" a_recording_stops_and_saves_a_movie
 journey "ShotDev logged no errors" logged_no_errors
 journey "ShotDev left no crash report" left_no_crash_report
 
-make stop >/dev/null
 print "$passed passed, $failed failed"
+if (( failed > 0 )); then
+    print "ShotDev's log:"
+    shotdev_log | tail -100
+fi
 (( failed == 0 ))
