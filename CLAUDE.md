@@ -40,7 +40,7 @@ scripts/shotdev-open.sh 'shot-dev://gallery'   # send a link to the one running 
 make demo                         # build and open the MugCo sample app (Samples/MugCo): fake data, fixed size, for QA runs and screenshots
 cd site && npm run dev            # the marketing site (see site/README.md)
 make test ONLY='ShotCoreTests/hitTestFilledKinds()'   # one test or suite
-make e2e                          # scripts/e2e.sh: run ShotDev and drive core journeys through shot-dev:// links (macOS, needs Screen Recording)
+make e2e                          # scripts/e2e.sh: run ShotDev and drive core journeys through shot-dev:// links (macOS, needs Screen Recording); APP=build/ShotDev.app tests a built bundle
 ```
 
 - In Xcode, open `Shot.xcodeproj`: the **Shot** scheme runs and debugs ShotDev (⌘R, which first quits every other ShotDev and the installed Shot) and runs the test plan `Tests/Shot.xctestplan` (⌘U). `make` builds the same project through `scripts/xcodebuild.sh` into `build/DerivedData`, never Xcode's own folder, since Xcode 27 can leave a test bundle unsigned when both build into one.
@@ -119,6 +119,7 @@ The repository is public, so GitHub's runners are free, but the free plan runs o
 - Every PR runs two required checks (`ci.yml`). `linux` runs `scripts/lint.sh`. `macos` waits on one `checks` job on a `macos-26` runner, so each PR takes one of the 5 macOS slots, and fails if it fails. When the PR changes only `site/`, `docs/` or top-level Markdown files, `checks` is skipped, which counts as a pass. Its steps run in order:
   - First it checks the code: a debug build, the strings catalog, the ShotCore tests, and `make test-install test-uninstall`.
   - Then the smoke step checks that the app starts. It builds the universal release app as `make dist` does, so the Intel slice must compile. Then `scripts/smoke.sh` launches it and fails if it exits within 8 seconds or leaves a crash report, which catches a bad entitlement, a missing resource or a Sparkle misconfiguration that no unit test sees.
+  - Last, `make e2e` uses that same app: it takes screenshots, opens one in the editor and saves a recording, and fails if a file is missing or ShotDev logs an error. `scripts/ci-allow-screen-recording.sh` grants the permission first, and refuses to run outside GitHub's runners.
   - The tests run through `scripts/ci-test.sh`, which samples the test process when no test has started or ended for five minutes, prints crash reports when the run fails, and keeps the `.xcresult` as an artifact to open in Xcode. `release.yml` builds on the same image.
 - The repository has auto-merge turned on only for `dependabot-automerge.yml`, which enables it on Dependabot's patch and minor PRs (not major bumps or Sparkle) so they merge once `linux` and `macos` pass. An admin merges the release PR by hand once the gate has passed. If the gate fails, fix it in a normal PR. release-please updates the release PR only for commits that change the changelog, so after a `test:`, `ci:` or `docs:` fix, run `gh pr update-branch <release PR>` to gate it again.
 - `release.yml` runs `make test` on the tagged commit before it signs anything, because a `docs:`, `test:` or `ci:` commit merged after the gate passed can change what's released.

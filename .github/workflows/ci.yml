@@ -75,6 +75,11 @@ jobs:
       - name: Launch smoke test
         timeout-minutes: 10
         run: make bundle && scripts/smoke.sh
+      - name: Take a screenshot and a recording
+        timeout-minutes: 5
+        run: |
+          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
+          make e2e APP=build/ShotDev.app
       - name: Keep the crash reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
