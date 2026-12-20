@@ -12,21 +12,21 @@ if [[ ! -d $app ]]; then
 fi
 app=${app:A}
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Contents/Info.plist" }
-name=$(plist CFBundleExecutable)
+executable=$(plist CFBundleExecutable)
 subsystem=$(plist CFBundleIdentifier)
-if [[ $name != ShotDev && ${GITHUB_ACTIONS:-} != true ]]; then
-    print -u2 "error: $name is the app you use, so its tests only run on GitHub's throwaway runners."
+if [[ $executable != ShotDev && ${GITHUB_ACTIONS:-} != true ]]; then
+    print -u2 "error: $executable is the app you use, so its tests only run on GitHub's throwaway runners."
     exit 1
 fi
 scheme=$(plist CFBundleURLTypes:0:CFBundleURLSchemes:0)
 started_at=$SECONDS
 start_marker=$(mktemp)
-trap 'rm -f "$start_marker"; pkill -x "$name" || true; scripts/dev.sh stop >/dev/null' EXIT
+trap 'rm -f "$start_marker"; pkill -x "$executable" || true; scripts/dev.sh stop >/dev/null' EXIT
 passed=0
 failed=0
 
 send() {
-    pgrep -x "$name" >/dev/null || { print -u2 "$name isn't running"; return 1 }
+    pgrep -x "$executable" >/dev/null || { print -u2 "$executable isn't running"; return 1 }
     open -a "$app" "$scheme://$1"
 }
 
@@ -125,18 +125,18 @@ the_editor_opens_a_capture() {
 logged_no_errors() {
     local entries errors
     entries=$(app_log)
-    [[ $entries == *"Action received"* ]] || { print -u2 "the log showed none of $name's actions"; return 1 }
+    [[ $entries == *"Action received"* ]] || { print -u2 "the log showed none of $executable's actions"; return 1 }
     errors=$(print -r -- "$entries" | awk '$3 == "E" || $3 == "F"')
     [[ -z $errors ]] || { print -r -- "$errors"; return 1 }
 }
 
 left_no_crash_report() {
-    [[ -z $(find "$reports" -name "$name*" -mmin -$(( (SECONDS - started_at) / 60 + 1 )) 2>/dev/null) ]]
+    [[ -z $(find "$reports" -name "$executable*" -mmin -$(( (SECONDS - started_at) / 60 + 1 )) 2>/dev/null) ]]
 }
 
 scripts/dev.sh prepare >/dev/null
 open "$app"
-wait_for 20 pgrep -x "$name" >/dev/null || { print -u2 "error: $name didn't start"; exit 1; }
+wait_for 20 pgrep -x "$executable" >/dev/null || { print -u2 "error: $executable didn't start"; exit 1; }
 sleep 3
 
 journey "a full-screen capture puts an image on the clipboard" full_screen_copies_an_image
@@ -144,12 +144,12 @@ journey "the capture is saved and copy-path gives its file" the_capture_is_saved
 journey "the timer takes another capture" timer_takes_a_new_capture
 journey "the editor opens the capture" the_editor_opens_a_capture
 journey "a recording stops and saves a movie" a_recording_stops_and_saves_a_movie
-journey "$name logged no errors" logged_no_errors
-journey "$name left no crash report" left_no_crash_report
+journey "$executable logged no errors" logged_no_errors
+journey "$executable left no crash report" left_no_crash_report
 
 print "$passed passed, $failed failed"
 if (( failed > 0 )); then
-    print "$name's log:"
+    print "$executable's log:"
     app_log | tail -100
 fi
 (( failed == 0 ))
