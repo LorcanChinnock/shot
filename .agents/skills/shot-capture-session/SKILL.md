@@ -5,7 +5,7 @@ description: Drive ShotDev with computer use, using the ShotDemo sample app to r
 
 # Driving Shot with computer use
 
-Read CLAUDE.md's "Running and testing locally" and "Capturing something in QA and screenshots" first. ShotDemo is only for the media in `docs/media`. QA runs and one-off captures use MugCo (`make demo`, window "Mug Co. Support", process `MugCo`). This skill adds what goes wrong when computer use drives Shot, and it applies to both.
+Read AGENTS.md's "Running and testing locally" and "Capturing something in QA and screenshots" first. ShotDemo is only for the media in `docs/media`. QA runs and one-off captures use MugCo (`make demo`, window "Mug Co. Support", process `MugCo`). This skill adds what goes wrong when computer use drives Shot, and it applies to both.
 
 ## Set up
 
