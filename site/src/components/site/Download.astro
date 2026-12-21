@@ -1,10 +1,9 @@
 ---
-import { latestRelease } from '../../lib/release';
+import { download } from '../../lib/install';
 
 interface Props {
   class?: string;
 }
-const release = await latestRelease();
 ---
 
-<a class:list={['download', Astro.props.class]} href={release.zip}>Download Shot</a>
+<a class:list={['download', Astro.props.class]} href={download}>Download Shot</a>
