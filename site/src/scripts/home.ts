@@ -308,18 +308,3 @@ function setupReel(reel: HTMLElement) {
   screen.addEventListener('click', () => { reel.dataset.stopped = wanted ? '' : 'yes'; });
 }
 document.querySelectorAll<HTMLElement>('[data-reel]').forEach(setupReel);
-
-const TYPE_MS = 22;
-for (const line of document.querySelectorAll<HTMLElement>('[data-stream]')) {
-  const text = line.textContent ?? '';
-  if (reduceMotion.matches) continue;
-  line.style.minHeight = `${line.offsetHeight}px`;
-  line.textContent = '';
-  new IntersectionObserver(([entry], observer) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    let shown = 0;
-    const tick = () => { line.textContent = text.slice(0, ++shown); if (shown < text.length) setTimeout(tick, TYPE_MS); };
-    tick();
-  }, { threshold: 0.6 }).observe(line);
-}
