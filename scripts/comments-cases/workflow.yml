@@ -1,0 +1,25 @@
+name: Shot's check # HIT plain value with an apostrophe
+# HIT full line after it
+jobs:
+  build:
+    steps:
+      - run: |
+          echo hi # HIT inline in a run block
+          echo "a # not a comment, inside quotes"
+          # HIT full line in a run block
+          echo 'it''s'
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          It's released # not a comment, heredoc text
+          EOF
+          # HIT after a heredoc with an apostrophe
+          cat <<'EOF'
+          Don't merge yet
+          EOF
+          echo done # HIT after a quoted heredoc
+      - name: prompt
+        with:
+          prompt: |
+            ## Code review, not a comment
+            - # sign after the file name, not a comment
+      - run: echo ok
+# HIT at the end
