@@ -1,0 +1,36 @@
+name: Intel probe
+
+on:
+  push:
+    branches: [ci/intel-capture]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  probe:
+    # macOS: finds where Shot stops on an Intel Mac.
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}
+          run-id: 50897432777
+          github-token: ${{ github.token }}
+      - name: Unpack the app
+        run: ditto -x -k "$RUNNER_TEMP/ShotDev.zip" build
+      - name: Sample Shot while it waits
+        timeout-minutes: 8
+        run: scripts/intel-probe.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: intel-probe
+          path: build/intel-probe
+          retention-days: 7
