@@ -2,7 +2,7 @@
 
 Instructions for any coding agent working in this repository (Claude Code, Codex, Cursor, Copilot and others). Skills, in the open Agent Skills format, live in `.agents/skills/`; Claude Code reads this file directly, and finds the skills through `.claude/skills`, which links there.
 
-Shot is a macOS 15+ menu bar app for screenshots, annotation, screen recording and GIF export. It's an Xcode project, `Shot.xcodeproj` (Swift 6 language mode, strict concurrency), whose only dependency is the Sparkle package.
+Shot is a macOS 15+ menu bar app for screenshots, annotation, screen recording and GIF export. It's an Xcode project, `Shot.xcodeproj` (Swift 6 language mode, strict concurrency), whose only dependency is the Sparkle package. The rules Shot shares with Warble and the lorcanwashere site, and what belongs to Shot alone, are in [docs/standards.md](docs/standards.md).
 
 ## Mantra
 
@@ -41,6 +41,7 @@ scripts/shotdev-open.sh 'shot-dev://gallery'   # send a link to the one running 
 make demo                         # build and open the MugCo sample app (Samples/MugCo): fake data, fixed size, for QA runs and screenshots
 cd site && npm run dev            # the marketing site (see site/README.md)
 make test ONLY='ShotCoreTests/hitTestFilledKinds()'   # one test or suite
+make twins                        # scripts/twins.sh: compare the scripts and workflows Shot shares with Warble's checkout (WARBLE=path, default ~/dev/warble; V=1 shows the diffs). Run by hand in audits, not in CI
 make e2e                          # scripts/e2e.sh: run ShotDev and drive core journeys through shot-dev:// links (macOS, needs Screen Recording); APP=build/ShotDev.app tests a built bundle. It refuses `Shot.app` outside GitHub's runners
 ```
 
@@ -86,7 +87,8 @@ A test earns its place by catching a bug a user would see:
 - Test a piece of logic in one place. If two types need the same test, the logic belongs in one shared type.
 - The test plan runs in English (`Tests/Shot.xctestplan`), so tests may compare localised text with English.
 
-Read the note in `docs/architecture/` before changing the area it covers:
+Agents load only this file, so read an area's note before you change that area. Each note holds the detail: what the code decides, which types do it, and the edge cases behind it. Code has no comments, so a note's `## Decisions` section is where the reason for a non-obvious line lives. When you change an area, update its note in the same PR.
+
 
 | Before changing | Read |
 | --- | --- |
@@ -98,7 +100,8 @@ Read the note in `docs/architecture/` before changing the area it covers:
 | Preferences, `@Setting` or the Settings window | [settings.md](docs/architecture/settings.md) |
 | Shared UI components, button kinds, floating panels, motion, lazy lists and grids, or concurrency | [design-system.md](docs/architecture/design-system.md) |
 | `site/`, its tokens, or the user guide | [website.md](docs/architecture/website.md) |
-| Anything for the redesign (#1050): its tokens, rules, and which issue builds each board and updates each guide page | [redesign/spec.md](docs/redesign/spec.md) |
+| Build, `scripts/`, CI and release workflows, `Config/` or test infrastructure | [tooling.md](docs/architecture/tooling.md) |
+| The values the app's design system took from the finished redesign (a record, not a plan) | [redesign/spec.md](docs/redesign/spec.md) |
 
 ## Rules enforced by `make lint`
 
@@ -111,7 +114,7 @@ Read the note in `docs/architecture/` before changing the area it covers:
 - Never pair `onTapGesture(count: 2)` with a single tap; every single click waits out the double-click interval. Use one `onTapGesture` and read `NSApp.currentEvent?.clickCount`.
 - Put a `# macOS: <reason>` comment above each macOS `runs-on` in `.github/workflows/`, saying why the job can't run on Linux, since macOS jobs queue.
 - On the site, no card has one thick coloured edge: `border-top-color` and its kin, or a colour on a one-edge border, are rejected (`site/DESIGN.md`).
-- No code comments (`scripts/comments.py --check`): name things so the code explains itself, and put the why in the PR. `scripts/comments-baseline.txt` only ever goes down; the `delete-comment` skill clears comments and files issues for hacky code they excused. Tool directives (shebangs, `# shellcheck`, `# macOS:`, `x-release-please`) are exempt.
+- No code comments (`scripts/comments.py --check`): name things so the code explains itself, and put the why in the area's note under `## Decisions` (else the PR). `scripts/comments-baseline.txt` only ever goes down; the `delete-comment` skill clears comments, moves each decision they held into its note and files issues for hacky code they excused. Tool directives (shebangs, `# shellcheck`, `# macOS:`, `x-release-please`) are exempt.
 - When `shellcheck` is installed, it checks the install and uninstall scripts and their tests.
 
 ## CI
@@ -126,9 +129,6 @@ The repository is public, so GitHub's runners are free, but the free plan runs o
 - `release.yml` runs `make test` on the tagged commit before it signs anything, because a `docs:`, `test:` or `ci:` commit merged after the gate passed can change what's released. Once the app is built, the `use-app` job installs `Shot.app` from the finished disk image and runs `make e2e` on it, with no secrets, and nothing is published unless it passes. Releases are signed with the Developer ID certificate and notarized, and so is `Shot.dmg`, the disk image the site's Download button links to (`releases/latest/download/Shot.dmg`). Its window is in `scripts/dmg/`: `settings.py` for dmgbuild, and the background, redrawn with `make-background.swift`. The zip stays for Sparkle and `install.sh`.
 - After each release, and every Monday, `live-check.yml` installs the app with the live install command, checks that the update file points at a signed update for that version, and runs `make e2e` on the installed app. `scripts/live-check.sh` runs the same checks in a temporary folder on your own Mac, without opening the app. A failure doesn't take the release down: fix it with a new release, or the site if its install script is wrong.
 - Run `make lint` and `make test` before every push, and push once per PR where you can, so CI is a check rather than a debugger. Every push re-runs CI, and a newer push cancels the run before it.
-- The redesign lives on a long-lived `redesign` branch with the same required checks. Name work branches `redesign-<slug>` (git can't create `redesign/<slug>` alongside it).
-- To merge main into `redesign`, follow CONTRIBUTING.md › The redesign branch: land it with a fast-forward `git push`, never the merge button, which only squashes.
-- PRs into `redesign` still use `Closes #N` (`redesign-close-issues.yml` closes them). Only the epic, #1050, stays open until `redesign` merges into `main`.
 - Every release builds and tests again, so let the release-please PR collect several merges rather than releasing after each one.
 
 ## Conventions

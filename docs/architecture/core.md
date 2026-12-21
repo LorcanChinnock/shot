@@ -1,6 +1,6 @@
 # ShotCore
 
-Read this before moving logic between ShotCore and the app, or changing how images and drawing are handled.
+Read this before moving logic between ShotCore and the app, or changing how images and drawing are handled. Back to the [architecture index](../../AGENTS.md#architecture).
 
 `Sources/ShotCore` holds everything that needs no window, display or permission: the undo stack, keyframes, cut list and trim range, hotkeys (`ShotAction`, `KeyCombo`), layout math, text wrapping and the sizes of parts of a text (`TextLayout`, `NoteLayout`, `TextRuns`), the annotation model and renderer, the timeline and composition, GIF export, preferences, file naming and the gallery. It imports no AppKit, SwiftUI or Cocoa (`make lint` checks).
 

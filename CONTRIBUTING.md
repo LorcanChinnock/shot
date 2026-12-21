@@ -114,6 +114,7 @@ atos -arch arm64 -o dSYMs/Shot.app.dSYM/Contents/Resources/DWARF/Shot -l <load a
 ## Sending a change
 
 - Keep each pull request focused on one change, and match the style of the surrounding code.
+- Every pull request links an issue: put `Closes #N` in its description, or `Part of #N` when it doesn't finish the issue.
 - Run `make lint` and `make test`, then run the app and try your change. CI runs the same checks on macOS, but running them first saves a round trip.
 - Use a [Conventional Commits](https://www.conventionalcommits.org) title for the pull request, such as `fix(recording): …` or `feat(editor): …`. Pull requests are squash-merged, so the title becomes the commit on `main`, and release notes are generated from it.
 - Use `site: …` for website changes (the Astro site and the user guide in `site/`). release-please ignores that type, so it makes no changelog entry and no new app version. If the same change also alters what the app does, split it, and give the app change its own `fix:` or `feat:` title.
@@ -121,32 +122,6 @@ atos -arch arm64 -o dSYMs/Shot.app.dSYM/Contents/Resources/DWARF/Shot -l <load a
 Everyone taking part in the project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 By contributing, you agree that your contributions are licensed under the project's [GPL-3.0 license](LICENSE).
-
-## The redesign branch
-
-The redesign is built on a long-lived `redesign` branch and lands on `main` in one final pull request. Until then:
-
-- Open redesign pull requests against `redesign`. They get the same `linux` and `macos` checks as any pull request, and are squash-merged like the rest.
-- Close issues as you go. Put `Closes #N` in each pull request body as usual. GitHub only closes issues for pull requests into `main`, so the Redesign close issues workflow (`.github/workflows/redesign-close-issues.yml`) closes them when the pull request merges into `redesign`. The redesign epic (#1050) is the one issue that stays open: the final `redesign` → `main` pull request closes it.
-- Merge `main` into `redesign` by hand when the redesign needs something from it, and before the final pull request, so that one stays small. Resolve any conflicts on the redesign side, so `main` never changes:
-
-  ```bash
-  git fetch origin
-  git switch -c chore/merge-main-into-redesign origin/redesign
-  git merge origin/main      # resolve any conflicts, then commit
-  git push -u origin chore/merge-main-into-redesign
-  ```
-
-  Then open a pull request into `redesign` titled `chore: merge main into redesign`, so CI checks the merge. Once `linux` and `macos` pass, land it by pushing the merge commit straight onto `redesign`, which fast-forwards the branch and marks the pull request merged:
-
-  ```bash
-  git push origin chore/merge-main-into-redesign:redesign
-  git push origin --delete chore/merge-main-into-redesign
-  ```
-
-  Never squash it: a squash leaves main's commits out of the branch's history, so the next sync conflicts on the same lines again. The merge button can't keep the merge commit either, because the repository only allows squash merges.
-
-An admin can protect `redesign` under Settings › Rules › Rulesets with a branch ruleset that blocks deletion and force pushes. It mustn't require a pull request, or the sync push above is refused.
 
 ## Releases
 

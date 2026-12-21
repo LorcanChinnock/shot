@@ -1,6 +1,6 @@
 # Recording
 
-Read this before changing screen recording, pausing or audio.
+Read this before changing screen recording, pausing or audio. Back to the [architecture index](../../AGENTS.md#architecture).
 
 - `Recorder` uses `SCStream` + `SCRecordingOutput`.
 - Each pause starts a new segment, and `VideoConcatenator` joins them on stop.

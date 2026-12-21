@@ -1,0 +1,68 @@
+# Tooling
+
+Read this before changing the build, `scripts/`, the CI and release workflows, `Config/` or the test infrastructure. Back to the [architecture index](../../AGENTS.md#architecture).
+
+How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each part is and keeps the reasons. The rules Shot shares with Warble are in [standards.md](../standards.md).
+
+## The build
+
+- `Shot.xcodeproj` has four targets: `ShotCore` (a static framework), `Shot` (the app), `ShotCoreTests` and `ScrollLab`. Folders are synchronised, so a new Swift file in `Sources/` or `Tests/` needs no project edit.
+- Build settings live in `Config/*.xcconfig`, never in the project file. `Shared.xcconfig` holds the version, signing and Swift settings. `Debug.xcconfig` and `Release.xcconfig` hold the configuration's own. `Shot.xcconfig`, `ShotCore.xcconfig`, `ShotCoreTests.xcconfig` and `ScrollLab.xcconfig` are one per target. `Config/Local.xcconfig`, which git ignores, takes personal overrides.
+- The `make` targets call `scripts/xcodebuild.sh`, which builds into `build/DerivedData` and signs with `SHOT_SIGN_IDENTITY` when set, else the `Shot Dev` certificate from `scripts/make-dev-cert.sh`, else ad hoc with a warning. Afterwards it unregisters every app it built from Launch Services.
+- `make bundle` (`scripts/bundle.sh`) archives a universal Release build as `build/ShotDev.app`. With `SHOT_RELEASE=1`, which `make dist` sets, it builds `build/Shot.app` instead, with the Sparkle feed, `-onlyUsePackageVersionsFromResolvedFile` and a required non-ad-hoc signing identity. It sets the build number to the commit count.
+- `make dist` zips `Shot.app` and the debug symbols. `make notarize` notarizes the app, rezips it, builds the disk image with `scripts/dmg.sh` and notarizes that too.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `dev.sh` | `prepare`, `run`, `stop` and `status`: keeps one ShotDev running, quitting the installed Shot and reopening it afterwards |
+| `shotdev-open.sh` | sends a `shot-dev://` link to the one running ShotDev |
+| `xcodebuild.sh`, `bundle.sh` | the build, as above |
+| `ci-test.sh` | runs `make test`, samples the test process when nothing starts or ends for five minutes, and copies crash reports on failure |
+| `crash-reports.sh` | copies recent crash reports to `$CRASH_REPORT_DIR`, waiting up to `$CRASH_REPORT_WAIT` seconds |
+| `lint.sh` | the banned patterns listed in AGENTS.md, then `comments.py --check`, then shellcheck when installed |
+| `comments.py` | finds, counts and strips comments, and keeps `comments-baseline.txt` |
+| `strings.sh` | syncs `Resources/Localizable.xcstrings` with the strings the build extracted; `--check` only compares |
+| `e2e.sh` | drives ShotDev through `shot-dev://` links: a screenshot, the editor and a recording; refuses `Shot.app` outside GitHub's runners |
+| `smoke.sh` | launches a built app and fails if it exits early or leaves a crash report |
+| `perf.sh` | the timed paths and their budgets in [performance.md](../performance.md) |
+| `notarize.sh`, `dmg.sh` | notarization and the disk image |
+| `live-check.sh` | installs the live release with the site's install command into a temporary folder and checks the update file, the checksums, the signatures and the notarization tickets, without opening the app |
+| `test-install.sh`, `test-uninstall.sh` | test `site/public/install.sh` and `uninstall.sh` against a fake release |
+| `demo.sh` | builds and opens the MugCo sample app |
+| `make-dev-cert.sh` | makes the `Shot Dev` signing certificate |
+| `ci-allow-screen-recording.sh` | grants Screen Recording to a bundle ID; refuses to run outside GitHub's runners |
+| `twins.sh` | compares the files Shot shares with Warble's (`make twins`) |
+
+## CI and release
+
+- `ci.yml` runs on every PR. The required checks are `linux` (`scripts/lint.sh`) and `macos`. `macos` waits on `checks`, the one macOS job, and fails if it fails. `checks` is skipped, which counts as a pass, when the PR changes only `site/`, `docs/` or top-level Markdown files, except `install.sh` and `uninstall.sh`. Its steps run in order: build, strings check, ShotCore tests through `ci-test.sh`, installer tests, the smoke test, then `make e2e` on the app the smoke step built.
+- `release.yml` runs release-please. On a release it tests the tagged commit, builds, signs and notarizes the app and the disk image, builds the update feed, checks the finished app with `make e2e` in a job with no secrets, then publishes. The release stays a draft until its assets are attached.
+- `live-check.yml` runs `scripts/live-check.sh` after each release and every Monday.
+- `scorecard.yml` runs OpenSSF Scorecard weekly. `dependabot-automerge.yml` merges Dependabot's patch and minor bumps once `linux` and `macos` pass. `claude.yml` and `claude-code-review.yml` run Claude on mentions and on each push to a PR.
+- Each macOS `runs-on` has a `# macOS: <reason>` line above it, which `make lint` requires, because macOS jobs queue on the free plan.
+
+## Tests
+
+- `Tests/ShotCoreTests` is the one test target, run by the `Shot` scheme through `Tests/Shot.xctestplan`, which runs in English. The app has no tests. What a test must and mustn't do is in AGENTS.md › Architecture.
+- `make e2e` and `make perf` cover what unit tests can't: the real app, with Screen Recording.
+
+## Decisions
+
+Code in Shot has no comments, so the reasons behind lines that aren't obvious live here. Each entry names where it applies. Keep an entry in step when you change that code, and delete it when the code goes.
+
+- **The app has no `CFBundleName` or `CFBundleDisplayName`.** `Config/Shot.xcconfig` sets the bundle's identity per build: ShotDev for every build but `make dist`, which builds Shot. macOS and Sparkle use the app's file name, and Xcode would copy a name from `Info.plist` into `InfoPlist.xcstrings`, where it would override the other build's. (`Resources/Info.plist`, `Config/Shot.xcconfig`)
+- **`CFBundleLocalizations` lists the catalogs' languages.** It names the languages `Resources/*.xcstrings` translate into, so macOS shows the app in the first one the user prefers. (`Resources/Info.plist`)
+- **`MallocLargeCache` is 0.** Each capture frees several screen-sized buffers, and malloc's large-block cache kept them resident for minutes, about 580 MB after 20 captures. Shot makes few large allocations otherwise, so the cache only costs it (#276). (`Resources/Info.plist`, `LSEnvironment`)
+- **`SUFeedURL` is empty in ShotDev.** The updater then never starts, and Sparkle can't replace a local build with a release. (`Resources/Info.plist`, `Config/Shot.xcconfig`, `SHOT_FEED_URL_NO`)
+- **The Shot scheme runs `dev.sh prepare` before each run.** Only one ShotDev runs at a time, and the installed release registers the same global shortcuts. `scripts/dev.sh stop` reopens the release. (`Shot.xcodeproj/xcshareddata/xcschemes/Shot.xcscheme`, `scripts/dev.sh`)
+- **`dev.sh` never deletes anything in `/Applications`.** A dev script has no business removing an installed app. It used to remove a leftover `ShotDev.app` from an old `make run`. (`scripts/dev.sh`)
+- **Builds go in `build/DerivedData`, apart from Xcode's.** Xcode 27 can leave a test bundle unsigned when `make` and Xcode build into one folder. (`scripts/xcodebuild.sh`)
+- **The `Shot Dev` certificate keeps the Screen Recording permission.** macOS ties the permission to the app's signature, so an ad hoc signature would ask again after every rebuild. (`scripts/make-dev-cert.sh`, `scripts/xcodebuild.sh`)
+- **Built apps are unregistered from Launch Services.** Xcode registers every app it builds, so Spotlight and Open at login could find a build copy instead of the app the user runs. (`scripts/xcodebuild.sh`)
+- **`ci-test.sh` samples a stalled test run.** When no test starts or ends for five minutes it prints which tests are running and samples the test process, so a hung run shows where it hung. (`scripts/ci-test.sh`)
+- **`e2e.sh` and `ci-allow-screen-recording.sh` refuse to run on a personal Mac.** One drives the app you use, and the other edits the privacy database. They run only on GitHub's throwaway runners. (`scripts/e2e.sh`, `scripts/ci-allow-screen-recording.sh`)
+- **`perf` runs outside CI.** CI's runners can't grant Screen Recording, so the budgets are checked by hand before each release. (`scripts/perf.sh`, `docs/performance.md`)
+- **`checks` is skipped for site, docs and Markdown-only PRs.** `macos` counts a skipped job as a pass, so those PRs don't queue for one of the five macOS slots the free plan allows. The install scripts count as app files, since the app's tests cover them. (`.github/workflows/ci.yml`, `changes`)
+- **The release is tested again at the tag.** A `docs:`, `test:` or `ci:` commit merged after the release PR's checks can change what's released. (`.github/workflows/release.yml`, `test`)

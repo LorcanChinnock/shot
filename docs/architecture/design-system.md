@@ -1,6 +1,6 @@
 # Design system and views
 
-Read this before changing shared UI components, window chrome or a view in a lazy collection.
+Read this before changing shared UI components, window chrome or a view in a lazy collection. Back to the [architecture index](../../AGENTS.md#architecture).
 
 - The design system is in `Sources/Shot/Design`, and its values come from [the redesign spec](../redesign/spec.md) (App values). `Theme` in `ThemeStyle.swift` holds the colour tokens (`Theme.window`, `.group`, `.ink`, `.accent`, `.record`, `.selection` and the rest), each with its light and dark value, and `ScaledFont` gives the type styles, which Settings › Text size scales.
 - One ink control per screen: the accent fill, the 1.5 pt ink outline and the 2 pt drop go on the action you'll take next, such as Copy, Save, Record or Continue, or on the selected tool. Every other control is quiet. Yellow is the only interface accent, record red shows only while something records or is about to be lost, and selection blue marks selected marks, layers and files.

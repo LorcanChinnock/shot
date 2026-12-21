@@ -1,6 +1,6 @@
 # Capture
 
-Read this before changing how Shot takes a screenshot or picks an area, window or display.
+Read this before changing how Shot takes a screenshot or picks an area, window or display. Back to the [architecture index](../../AGENTS.md#architecture).
 
 - `AppDelegate` owns `AppState` and the `CaptureCoordinator`, wires hotkeys and controller callbacks to it, and routes `shot://` URLs. `ShotApp` is an empty `Settings` scene with an `AppDelegate` adaptor. The menu bar icon and its native menu are `MenuBar/StatusMenu.swift`, an AppKit `NSStatusItem`, so the menu can hold the Recent row (`RecentRowView`). `RecentCapturesStore` decodes its thumbnails off the main thread at launch and each time the menu opens, and `RecentCaptures` in ShotCore picks the four to show. Other long-lived controllers are `.shared` singletons.
 - `CaptureCoordinator.perform(_: ShotAction)` is the central dispatcher. `ShotAction` and `EditorRoute` live in ShotCore.

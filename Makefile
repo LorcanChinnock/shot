@@ -4,7 +4,7 @@ TEST_ACTION ?= test
 XCODEBUILD := scripts/xcodebuild.sh
 DESTINATION := -destination 'platform=macOS,arch=$(shell uname -m)'
 
-.PHONY: build build-tests test e2e test-install test-uninstall perf lint strings bundle run stop demo dist notarize dmg reset-tcc icon clean
+.PHONY: build build-tests test e2e test-install test-uninstall perf lint strings bundle run stop demo dist notarize dmg reset-tcc icon twins clean
 
 build:
 	$(XCODEBUILD) -scheme Shot -configuration Debug $(DESTINATION) -quiet build $(ARGS)
@@ -68,6 +68,9 @@ reset-tcc:
 
 icon:
 	swift scripts/make-icon.swift .
+
+twins:
+	scripts/twins.sh $(if $(V),-v)
 
 clean:
 	rm -rf build
