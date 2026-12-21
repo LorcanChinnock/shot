@@ -14,3 +14,9 @@ Read this before changing `site/` or the user guide. Back to the [architecture i
 - Guide screenshots in `docs/media` are taken at 2×, so `mediaImage` in `site/src/lib/guide.ts` shows each at half its pixel width, the window's own size, which keeps it sharp on a Retina screen. A GIF whose name has a poster in `site/public/media` (`npm run media` makes one from the recording of the same name) plays as that looping clip instead; the Markdown keeps pointing at the GIF for GitHub.
 - Link to another page's section with just its id, `(#id)`, and the build points it at the right page.
 - A new file becomes a new page, and Pagefind indexes it for the guide's search after the build, so search works under `npm run preview` but not `npm run dev`. The changelog page and its feed are built from `CHANGELOG.md` by `site/src/lib/changelog.ts`. release-please ignores `site/`.
+
+## Decisions
+
+- **The guide's page list has room inside its edges.** It scrolls on its own, so it hides anything outside its box. The links hang 12 px to the left so their text lines up with the group names, and the padding, cancelled by an equal negative margin, keeps the highlight and the focus ring inside the box. (`.rooms` in `site/src/styles/pages.css`)
+- **Section links scroll smoothly on every page,** and jump under Reduce Motion. (`html` in `site/src/styles/site.css`)
+- **Yellow and white fills set their own ink text.** The page's text turns light in dark mode, and `.prose a` and the dark `.field button` would otherwise recolour the label on a fill that stays light. (`.prose .ask-chip` and `.ask .field button` in `site/src/styles/pages.css`)
