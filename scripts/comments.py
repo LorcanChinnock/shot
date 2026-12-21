@@ -183,6 +183,7 @@ def scan_hash(lines, path):
     shell = not yaml and not path.endswith(".py")
     quote = None
     block_quote = None
+    block_heredoc = None
     for i, line in enumerate(lines):
         stripped = line.strip()
         if heredoc is not None:
@@ -194,15 +195,23 @@ def scan_hash(lines, path):
             if block_indent is not None:
                 if stripped == "" or indent > block_indent:
                     if block_is_shell:
+                        if block_heredoc is not None:
+                            if stripped == block_heredoc:
+                                block_heredoc = None
+                            continue
                         if block_quote is None and stripped.startswith("#"):
                             spans.append((i, line.index("#"), len(line)))
-                        else:
-                            column, block_quote = inline_hash(line, block_quote, False)
-                            if column is not None:
-                                spans.append((i, column, len(line)))
+                            continue
+                        column, block_quote = inline_hash(line, block_quote, False)
+                        if column is not None:
+                            spans.append((i, column, len(line)))
+                        opener = HEREDOC.search(line[:column] if column is not None else line)
+                        if opener and block_quote is None:
+                            block_heredoc = opener.group(1)
                     continue
                 block_indent = None
                 block_quote = None
+                block_heredoc = None
             m = re.match(r"^(\s*)(-\s+)?([\w-]+):\s*[|>][-+]?\s*(#.*)?$", line)
             if m:
                 block_indent = len(m.group(1)) + (len(m.group(2)) if m.group(2) else 0)
@@ -212,7 +221,7 @@ def scan_hash(lines, path):
         if quote is None and stripped.startswith("#"):
             spans.append((i, line.index("#"), len(line)))
             continue
-        m = re.search(r"<<-?\s*['\"]?(\w+)['\"]?", line)
+        m = HEREDOC.search(line)
         if m and shell:
             heredoc = m.group(1)
             continue
@@ -223,6 +232,7 @@ def scan_hash(lines, path):
 
 
 YAML_SCALAR_STARTS = ":-[{,"
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
 
 
 def opens_yaml_quote(line, j):
