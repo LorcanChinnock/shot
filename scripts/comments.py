@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "scripts", "comments-baseline.txt")
 
 C_LIKE = {".jsonc", ".swift", ".ts", ".js", ".mjs", ".cjs", ".css", ".xcconfig"}
+JS_EXTENSIONS = (".ts", ".js", ".mjs", ".cjs")
 HASH = {".sh", ".py", ".yml", ".yaml", ".toml"}
 ASTRO = {".astro"}
 NAMED = {"Makefile": "hash", ".gitignore": "hash", ".gitattributes": "hash", ".gitmodules": "hash"}
@@ -74,7 +75,7 @@ def regex_end(line, j):
     return None
 
 
-def scan_c(lines, swift):
+def scan_c(lines, swift, js):
     spans = []
     state = None
     raw_hashes = 0
@@ -133,7 +134,7 @@ def scan_c(lines, swift):
             if (boundary or line[j - 1] in "({") and line.startswith("/*", j):
                 state = "block"
                 continue
-            if not swift and starts_regex(line, j):
+            if js and starts_regex(line, j):
                 end = regex_end(line, j)
                 if end is not None:
                     j = end
@@ -256,7 +257,7 @@ def scan_astro(lines):
     fence = [i for i, l in enumerate(lines) if l.strip() == "---"]
     front = (fence[0], fence[1]) if len(fence) >= 2 and fence[0] == 0 else None
     if front:
-        for (i, a, b) in scan_c(lines[front[0] + 1 : front[1]], False):
+        for (i, a, b) in scan_c(lines[front[0] + 1 : front[1]], False, True):
             spans.append((i + front[0] + 1, a, b))
     start = front[1] + 1 if front else 0
     region = None
@@ -274,7 +275,7 @@ def scan_astro(lines):
             continue
         if region is not None:
             if re.match(r"</(script|style)>", low):
-                for (k, a, b) in scan_c(lines[region_start:i], False):
+                for (k, a, b) in scan_c(lines[region_start:i], False, region == "script"):
                     spans.append((k + region_start, a, b))
                 region = None
             continue
@@ -309,7 +310,7 @@ def comment_spans(path):
         lines = f.read().split("\n")
     kind = kind_of(path)
     if kind == "c":
-        spans = scan_c(lines, path.endswith(".swift"))
+        spans = scan_c(lines, path.endswith(".swift"), path.endswith(JS_EXTENSIONS))
     elif kind == "hash":
         spans = scan_hash(lines, path)
     else:
