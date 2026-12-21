@@ -27,6 +27,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 | `e2e.sh` | drives ShotDev through `shot-dev://` links: a screenshot, the editor and a recording; refuses `Shot.app` outside GitHub's runners |
 | `smoke.sh` | launches a built app and fails if it exits early or leaves a crash report |
 | `perf.sh` | the timed paths and their budgets in [performance.md](../performance.md) |
+| `update-check.sh` | updates the previous release to the one being published, from a local copy of the new update file, before anything is published |
 | `notarize.sh`, `dmg.sh` | notarization and the disk image |
 | `live-check.sh` | installs the live release with the site's install command into a temporary folder and checks the update file, the checksums, the signatures and the notarization tickets, without opening the app |
 | `test-install.sh`, `test-uninstall.sh` | test `site/public/install.sh` and `uninstall.sh` against a fake release |

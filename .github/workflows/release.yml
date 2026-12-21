@@ -192,6 +192,9 @@ jobs:
         run: |
           scripts/ci-allow-screen-recording.sh dev.lorcan.Shot
           make e2e APP=build/finished/Shot.app
+      - name: Update the previous release to this one
+        timeout-minutes: 5
+        run: scripts/update-check.sh build/release
 
   publish:
     needs: [release-please, test, build, use-app]
