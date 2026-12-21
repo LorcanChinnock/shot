@@ -47,7 +47,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-behavior: smooth; }
 body {
   margin: 0;
   font: 400 17px/1.5 var(--body);
@@ -157,6 +157,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .hero { height: auto; }
   .hero-pin { position: relative; height: 100vh; }
   .plane, .field button, .download { transition: none; }
@@ -270,10 +271,8 @@ kbd.down, .cap.down { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); 
 .foot { position: relative; z-index: 3; padding: 0 var(--gutter) 40px; }
 .foot-inner { max-width: 1320px; margin: 0 auto; padding-top: 26px; border-top: 3px solid var(--edge); display: grid; grid-template-columns: auto 1fr; gap: 10px 32px; align-items: center; }
 .maker { margin: 0; }
-.maker a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 800; text-decoration: none; }
-.mark { font: 800 22px var(--display); letter-spacing: -0.02em; }
-.mark i { font-style: normal; }
-@media (prefers-color-scheme: dark) { .mark i { color: var(--yellow); } }
+.maker a { display: inline-flex; align-items: center; min-height: 44px; }
+.stamp .prints { fill: var(--head); }
 .note { margin: 0; font-size: 15px; font-weight: 600; }
 .foot nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .foot nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; }

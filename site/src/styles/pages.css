@@ -13,6 +13,7 @@
 .answer .chips, .lost .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .ask-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; font-weight: 800; color: var(--ink); background: #FFFFFF; border: 3px solid var(--ink); border-radius: 999px; text-decoration: none; }
 .ask-chip:hover { background: var(--yellow); }
+.prose .ask-chip { color: var(--ink); }
 .answer img { border-radius: 12px; }
 
 .mini-get { margin-top: 40px; padding: 26px; background: var(--ink); color: #F4F2EA; border-radius: 26px; }
@@ -65,7 +66,7 @@
 .lost p { font-size: 19px; }
 
 .manual { display: grid; grid-template-columns: 250px minmax(0, 1fr) 220px; gap: clamp(20px, 3vw, 44px); max-width: 1380px; margin: 0 auto; padding: 16px var(--gutter) 120px; align-items: start; }
-.rooms { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding-bottom: 20px; }
+.rooms { position: sticky; top: 16px; max-height: calc(100vh - 32px); margin: 0 -8px 0 -20px; padding: 0 8px 20px 20px; overflow: auto; }
 .rooms summary { display: none; }
 .rooms .group { margin-bottom: 18px; }
 .rooms .group > p { margin: 0 0 4px; font: 800 13px var(--body); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); }
@@ -109,14 +110,14 @@
 .on-this-page ul { list-style: none; margin: 0 0 14px; padding: 0; }
 .on-this-page a { display: block; padding: 5px 10px; margin-left: -10px; border-radius: 8px; text-decoration: none; font-weight: 600; line-height: 1.3; }
 .on-this-page a[aria-current] { background: var(--paper); color: var(--ink); font-weight: 800; }
-@media (prefers-color-scheme: dark) { .on-this-page a[aria-current] { background: rgb(255 212 59 / 0.16); } }
+@media (prefers-color-scheme: dark) { .on-this-page a[aria-current] { background: rgb(255 212 59 / 0.16); color: var(--yellow); } }
 .on-this-page .top { font-weight: 700; }
 .ask { position: sticky; bottom: 14px; grid-column: 2; z-index: 8; max-width: 560px; width: 100%; justify-self: center; padding: 6px; background: var(--ink); color: #F4F2EA; border-radius: 22px; box-shadow: 0 24px 40px -20px rgb(0 0 0 / 0.6); }
 .ask label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ask .field { padding: 4px 4px 4px 14px; background: #FFFFFF; color: var(--ink); box-shadow: none; }
 .ask input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: none; font: 600 16px var(--body); color: var(--ink); outline: none; }
 .ask .field:focus-within { box-shadow: 0 0 0 3px var(--yellow); }
-.ask .field button { background: var(--yellow); }
+.ask .field button { background: var(--yellow); color: var(--ink); }
 .results-panel { margin-top: 10px; }
 .results-panel .status { margin: 0 0 8px; color: #F4F2EA; }
 .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -138,7 +139,7 @@
 }
 @media (max-width: 900px) {
   .manual { grid-template-columns: 1fr; gap: 16px; padding-top: 4px; }
-  .rooms { position: static; max-height: none; overflow: visible; padding: 0; }
+  .rooms { position: static; max-height: none; margin: 0; overflow: visible; padding: 0; }
   .rooms details { background: var(--sheet); color: var(--sheet-text); border: 3px solid var(--edge); border-radius: 18px; }
   .rooms summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 18px; font-weight: 800; cursor: pointer; list-style: none; }
   .rooms summary::-webkit-details-marker { display: none; }

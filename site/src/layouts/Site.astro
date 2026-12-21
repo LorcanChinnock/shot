@@ -1,5 +1,6 @@
 ---
 import '../styles/site.css';
+import Stamp from '../components/Stamp.astro';
 
 interface Props {
   title?: string;
@@ -94,7 +95,7 @@ const footer = [
     </main>
     <footer class="foot">
       <div class="foot-inner">
-        <p class="maker"><a href="https://lorcanchinnock.com"><span class="mark" aria-hidden="true">LC<i>_</i></span><span>Made by Lorcan</span></a></p>
+        <p class="maker"><a href="https://lorcanwashere.com"><Stamp /></a></p>
         <p class="note">Shot is a free menu bar app for Mac. Not affiliated with Apple.</p>
         <nav aria-label="More">
           {footer.map(({ label, href }) => <a href={href}>{label}</a>)}
