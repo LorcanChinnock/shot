@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0-beta.110](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.109...v0.7.0-beta.110) (2026-12-21)
+
+
+### Features
+
+* **release:** notarize releases with Apple ([#1759](https://github.com/LorcanChinnock/shot/issues/1759)) ([134fa5d](https://github.com/LorcanChinnock/shot/commit/134fa5dc416c918a1c54dc0dd4d00c35277a8ce4))
+
+
+### Bug Fixes
+
+* ⌘Q closes Shot's windows instead of quitting ([#1771](https://github.com/LorcanChinnock/shot/issues/1771)) ([66c6afb](https://github.com/LorcanChinnock/shot/commit/66c6afb6c9f9daf0af879ba8c44e4a71ae21dc2f))
+* **core:** clear two compiler warnings in ShotCore ([#1775](https://github.com/LorcanChinnock/shot/issues/1775)) ([6103135](https://github.com/LorcanChinnock/shot/commit/610313538f33e3caa80ae451121f39061cebfc42))
+
 ## [0.7.0-beta.109](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.108...v0.7.0-beta.109) (2026-12-18)
 
 
