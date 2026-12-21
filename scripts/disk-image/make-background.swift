@@ -10,6 +10,7 @@ let fontURL = URL(fileURLWithPath: arguments[1])
 let output = URL(fileURLWithPath: arguments[2])
 
 let windowSize = CGSize(width: 640, height: 400)
+let iconCentreY: CGFloat = 186
 let appIconCentreX: CGFloat = 170
 let applicationsCentreX: CGFloat = 470
 let tileSize = CGSize(width: 152, height: 160)
@@ -84,7 +85,7 @@ func drawDropBox(in context: CGContext) {
 }
 
 func drawArrow(in context: CGContext) {
-    let y = tileRect(centreX: applicationsCentreX).midY
+    let y = fromTop(iconCentreY)
     let start = CGPoint(x: appIconCentreX + 98, y: y)
     let tip = CGPoint(x: applicationsCentreX - 98, y: y)
     let head: CGFloat = 21
