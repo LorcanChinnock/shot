@@ -28,6 +28,20 @@
   <img src="docs/media/hero.gif" width="720" alt="Capturing an order with ⇧⌘4, opening it from the Quick Access card, highlighting the discount and pointing an arrow at it, then pasting it into a chat">
 </p>
 
+## Install
+
+**Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: Shot is built for Intel but not tested on it, so please report anything that breaks.
+
+[Download Shot](https://shot.lorcanwashere.com/download), open **Shot.dmg** and drag Shot into the Applications folder, then open Shot from Applications. A short welcome window asks for the screen recording permission and sets up your shortcuts. [Get started](https://shot.lorcanwashere.com/docs/get-started/) walks through each step.
+
+**Or from Terminal:** paste this and press Return. It downloads the latest release, checks it against the release's checksum, copies Shot into Applications and opens it:
+
+```sh
+curl -fsSL https://shot.lorcanwashere.com/install.sh | bash
+```
+
+Shot updates itself once you allow it to. To uninstall, run `curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash`, or see [Removing Shot](https://shot.lorcanwashere.com/docs/removing-shot/) for the steps by hand and for clearing everything Shot keeps. If you installed Shot with Homebrew before, it keeps updating itself, and `brew uninstall --zap shot` still removes it.
+
 ## Features
 
 - **Capture:** an area on a frozen screen (with a magnifier if you want one), a window, or the whole screen, with a delay if you need one. Shot copies and saves it as soon as you let go.
@@ -56,20 +70,6 @@
 ### Trim and export to GIF
 
 <img src="docs/media/video-editor.png" width="720" alt="The video editor with the Export panel open on the right: the drawing tools beside the video, a star sticker, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button">
-
-## Install
-
-**Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: Shot is built for Intel but not tested on it, so please report anything that breaks.
-
-[Download Shot](https://shot.lorcanwashere.com/download), open **Shot.dmg** and drag Shot into the Applications folder, then open Shot from Applications. A short welcome window asks for the screen recording permission and sets up your shortcuts. [Get started](https://shot.lorcanwashere.com/docs/get-started/) walks through each step.
-
-**Or from Terminal:** paste this and press Return. It downloads the latest release, checks it against the release's checksum, copies Shot into Applications and opens it:
-
-```sh
-curl -fsSL https://shot.lorcanwashere.com/install.sh | bash
-```
-
-Shot updates itself once you allow it to. To uninstall, run `curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash`, or see [Removing Shot](https://shot.lorcanwashere.com/docs/removing-shot/) for the steps by hand and for clearing everything Shot keeps. If you installed Shot with Homebrew before, it keeps updating itself, and `brew uninstall --zap shot` still removes it.
 
 ## Quick start
 

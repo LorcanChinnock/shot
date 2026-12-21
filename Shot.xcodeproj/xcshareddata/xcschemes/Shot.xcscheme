@@ -64,7 +64,7 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "Quit every other ShotDev and the installed Shot"
-               scriptText = "# Only one ShotDev runs at a time, and the installed release registers the same global shortcuts. scripts/dev.sh stop reopens it.&#10;&quot;$SRCROOT/scripts/dev.sh&quot; prepare&#10;">
+               scriptText = "&quot;$SRCROOT/scripts/dev.sh&quot; prepare&#10;">
                <EnvironmentBuildable>
                   <BuildableReference
                      BuildableIdentifier = "primary"

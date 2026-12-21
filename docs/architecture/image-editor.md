@@ -1,6 +1,6 @@
 # Image editor
 
-Read this before changing annotations, their rendering or the editor's undo.
+Read this before changing annotations, their rendering or the editor's undo. Back to the [architecture index](../../AGENTS.md#architecture).
 
 - `EditorDocument` / `Annotation` (ShotCore) is the model.
 - `AnnotationRenderer` is shared by the on-screen canvas, flattened export, and the video compositors (`ProjectCompositor` via `AnnotationFrame`/`RenderCache`), so a rendering change affects them all.

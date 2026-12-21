@@ -1,6 +1,6 @@
 # Video editor and GIF export
 
-Read this before changing the timeline, trim, cuts, keyframes or GIF export.
+Read this before changing the timeline, trim, cuts, keyframes or GIF export. Back to the [architecture index](../../AGENTS.md#architecture).
 
 - `VideoEditorModel` keeps its undo steps in ShotCore's `VideoEditHistory`, which also decides which changes join the step before them. What crop mode shows and applies, what stays selected after an undo and how a cut selection is marked are `Project` and `TimelineSelection` extensions in `VideoEditing+Selection.swift`.
 - The timeline and composition logic is in ShotCore (`Timeline*`, `ProjectComposition`). So are keyframes, trim and cuts (`Keyframes`, `TrimRange`, and `CutList` in `VideoCuts.swift`).

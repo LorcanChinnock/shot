@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written from CLAUDE.md on 2026-12-16 without an interview. Lorcan reviews it in the website PR.
+Written from AGENTS.md on 2026-12-16 without an interview. Lorcan reviews it in the website PR.
 
 ## Platform
 

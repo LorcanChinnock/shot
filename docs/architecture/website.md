@@ -1,6 +1,6 @@
 # Website and user guide
 
-Read this before changing `site/` or the user guide.
+Read this before changing `site/` or the user guide. Back to the [architecture index](../../AGENTS.md#architecture).
 
 - `site/` is the Astro marketing site, built and deployed by Cloudflare Workers Builds (see `site/README.md`).
 - The site is Shot's job pulled apart: on the first screen the capture, the editor and the pasted result hang tilted on Shot yellow and press together as you scroll, with real footage of Shot below. [`site/DESIGN.md`](../../site/DESIGN.md) says how it works. The shared styles are in `site/src/styles/site.css`, and every page but the home page adds `site/src/styles/pages.css`. The layout is `site/src/layouts/Site.astro` and the pieces are in `site/src/components/site/`.

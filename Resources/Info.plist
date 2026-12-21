@@ -2,16 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Config/Shot.xcconfig sets these per build: ShotDev for every build but `make dist`, which builds Shot.
-	     There's no CFBundleName or CFBundleDisplayName: macOS and Sparkle use the app's file name, ShotDev or Shot,
-	     and Xcode would copy a name from here into InfoPlist.xcstrings, where it would override the other build's. -->
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
-	<!-- The languages Resources/*.xcstrings translate into, so macOS shows the app in the first one the user prefers. -->
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
@@ -38,8 +34,6 @@
 	<string>© 2026 Lorcan</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
-	<!-- Each capture frees several screen-sized buffers, and malloc's large-block cache kept them resident for minutes,
-	     about 580 MB after 20 captures. Shot makes few large allocations otherwise, so the cache only costs it (#276). -->
 	<key>LSEnvironment</key>
 	<dict>
 		<key>MallocLargeCache</key>
@@ -55,7 +49,6 @@
 	<string>Shot records your microphone during screen recordings when you turn it on.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Shot only uses the speech recognition that runs on your Mac, so your audio isn’t sent to Apple. It turns the speech in a video into captions.</string>
-	<!-- Empty in ShotDev, so the updater never starts and Sparkle can't replace a local build with a release. -->
 	<key>SUFeedURL</key>
 	<string>$(SHOT_FEED_URL)</string>
 	<key>SUPublicEDKey</key>
