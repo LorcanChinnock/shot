@@ -129,7 +129,7 @@ public enum StickerArt {
             guard CFGetTypeID(object) == CTFontGetTypeID() else {
                 return nil
             }
-            if CTFontCopyPostScriptName(unsafeBitCast(object, to: CTFont.self)) as String == "LastResort" {
+            if CTFontCopyPostScriptName(unsafeDowncast(object, to: CTFont.self)) as String == "LastResort" {
                 return nil
             }
         }

@@ -630,7 +630,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case let .arrow(from, to), let .line(from, to):
             let middle = curve.map { Self.curvePoint($0, at: 0.5) } ?? CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2)
             return [(.start, from), (.end, to), (.mid, middle)]
-        case .shape, .highlight, .pixelate, .blur, .spotlight, .note, .freehand, .marker, .text where textWidth != nil:
+        case .text where textWidth != nil, .shape, .highlight, .pixelate, .blur, .spotlight, .note, .freehand, .marker:
             let frame = bounds
             return AnnotationHandle.box.map { ($0, $0.point(in: frame)) } + (pointerTip.map { [(.tip, $0)] } ?? [])
         case let .image(_, rect):
