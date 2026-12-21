@@ -1,0 +1,26 @@
+move 640 1000 160
+wait 1625
+mark bar
+shell scripts/shotdev-open.sh 'shot-dev://capture-area'
+wait 1250
+key s
+wait 1000
+mark drag
+move 482 342 1120
+drag 1438 938 1600
+wait 1250
+move 940 720 960
+mark scroll
+scroll 430 1300
+wait 562
+scroll 430 1300
+wait 562
+scroll 430 1300
+wait 1375
+move 1693 740 1280
+wait 250
+click
+mark done
+wait 2000
+move 150 1110 1280
+wait 1625

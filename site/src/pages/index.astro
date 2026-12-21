@@ -1,19 +1,23 @@
 ---
-import Base from '../layouts/Base.astro';
-import Them from '../components/chat/Them.astro';
-import Me from '../components/chat/Me.astro';
-import Film from '../components/chat/Film.astro';
-import Reel from '../components/chat/Reel.astro';
-import InstallSteps from '../components/chat/InstallSteps.astro';
-import InstallBar from '../components/chat/InstallBar.astro';
-import PhoneSend from '../components/chat/PhoneSend.astro';
-import Copy from '../components/Copy.astro';
-import { install } from '../lib/install';
+import Site from '../layouts/Site.astro';
+import HeroStack from '../components/site/HeroStack.astro';
+import Feature from '../components/site/Feature.astro';
+import GetShot from '../components/site/GetShot.astro';
+import Question from '../components/site/Question.astro';
+import InstallField from '../components/site/InstallField.astro';
+import Download from '../components/site/Download.astro';
+import SendToMac from '../components/site/SendToMac.astro';
 import { latestRelease } from '../lib/release';
-import '../styles/chat.css';
+import { download } from '../lib/install';
 
 const release = await latestRelease();
-const marked = '/media/chat/marked.webp';
+
+const features = [
+  { id: 'record', side: 'right', title: 'Record your screen', text: 'Record the part that matters and talk them through it.', label: 'Shot recording an area of a revenue report, with the timer and Stop button showing', steps: [{ at: 0, label: 'Pick the area' }, { at: 2.95, label: 'Record' }, { at: 7.66, label: 'Copied' }] },
+  { id: 'trim', side: 'left', title: 'Mark up a recording, then send a GIF', text: 'Point things out, trim it and send it as a GIF.', label: 'The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export', steps: [{ at: 0, label: 'Draw' }, { at: 4.46, label: 'Trim' }, { at: 7.66, label: 'Play' }, { at: 9.45, label: 'GIF' }] },
+  { id: 'find', side: 'right', title: 'Find any capture again', text: 'Search for a word you can see in the picture.', label: 'The Shot library narrowing to four captures as SPRING20 is typed', steps: [{ at: 0, label: 'Library' }, { at: 1.34, label: 'Type' }, { at: 3.6, label: 'Found' }] },
+  { id: 'scroll', side: 'left', title: 'Capture a whole page', text: 'Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.', label: 'Shot stitching a help page into one tall screenshot while it is scrolled', steps: [{ at: 0, label: 'Pick' }, { at: 3.76, label: 'Scroll' }, { at: 9.98, label: 'Done' }] },
+] as const;
 
 const faq = [
   { id: 'free', question: 'Is it really free?', answer: '<p>Yes. It’s free and open source under the GPL-3.0 license, with no ads and no paid tier. If it saves you time, you can <a href="https://github.com/sponsors/LorcanChinnock">sponsor it</a>.</p>' },
@@ -33,7 +37,7 @@ const software = {
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'macOS 15 or later',
   softwareVersion: release.version,
-  downloadUrl: 'https://github.com/LorcanChinnock/shot/releases/latest',
+  downloadUrl: download,
   license: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE',
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -42,114 +46,67 @@ const software = {
 };
 ---
 
-<Base home chat>
+<Site kind="home">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(software)} />
 
-  <div class="thread">
-    <Film />
-
-    <Them who="S" colour="#bfe3f5" name="Sam" first><p class="said">Why is that discount failing? Got a screenshot?</p></Them>
-
-    <Them who="P" colour="#f9c6ce" ask id="features"><h2 class="said">How do I export the monthly report? I always get lost.</h2></Them>
-    <Me>
-      <div class="cinema">
-        <p>Record the part that matters and talk them through it.</p>
-        <Reel name="record" label="Shot recording an area of a revenue report, with the timer and Stop button showing" />
-      </div>
-    </Me>
-    <Me>
-      <div class="cinema">
-        <p>Then point things out, trim it and send it as a GIF.</p>
-        <Reel name="trim" label="The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export" />
-      </div>
-    </Me>
-
-    <Them who="A" colour="#dcd6f2" ask><h2 class="said">Where’s that screenshot from Tuesday?</h2></Them>
-    <Me>
-      <div class="cinema">
-        <p>Search for a word you can see in the picture.</p>
-        <Reel name="find" label="The Shot library narrowing to four captures as SPRING20 is typed" />
-      </div>
-    </Me>
-
-    <Them who="S" colour="#bfe3f5" ask><h2 class="said">Can you get the whole page in one picture?</h2></Them>
-    <Me>
-      <div class="cinema">
-        <p>Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.</p>
-        <Reel name="scroll" label="Shot stitching a help page into one tall screenshot while it is scrolled" />
-      </div>
-    </Me>
-
-    <Them who="J" colour="#ffd43b" ask><h2 class="said">Why isn’t this discount working? Can your AI tell?</h2></Them>
-    <Me>
-      <div class="cinema narrow-cinema">
-        <p>Blur what’s private, mark what matters, then paste it into Claude or ChatGPT.</p>
-        <img class="marked" src={marked} width="955" height="810" loading="lazy" alt="A support ticket with the email blurred, the discount line highlighted, a red arrow and a note" />
-      </div>
-    </Me>
-    <Them who="AI" colour="#e2e0da">
-      <p data-stream>I can see it: the code is listed, but the discount line is still −$0.00.</p>
-      <p class="fine">An example reply</p>
-    </Them>
-
-    <Them who="J" colour="#ffd43b" ask><h2 class="said">What’s the catch?</h2></Them>
-    <Me>
-      <p>No account, no cloud, no analytics, no paid tier. The <a href="https://github.com/LorcanChinnock/shot">code is public</a>.</p>
-      <p>One honest catch: Apple hasn’t notarized Shot, so install it with the command below. A copy downloaded in a browser makes macOS warn you.</p>
-    </Me>
-
-    <Them who="P" colour="#f9c6ce" ask id="install"><h2 class="said">Alright. How do I get it?</h2></Them>
-    <Me wide>
-      <InstallSteps />
-      <Copy command={install} />
-      <p>It downloads Shot, checks nobody has changed it on the way and copies it into Applications.</p>
-      <PhoneSend />
-      <p class="fine">Free · macOS 15 or later · Apple Silicon and Intel · <a href="/docs/troubleshooting/">Stuck?</a></p>
-    </Me>
-
-    <div class="copy-reply" aria-live="polite"></div>
-
-    <div class="faq" id="faq" aria-live="polite">
-      {faq.map(({ id, question, answer }) => (
-        <div class="faq-pair" id={`faq-${id}`}>
-          <Them who="J" colour="#ffd43b"><h2 class="said">{question}</h2></Them>
-          <Me><Fragment set:html={answer} /></Me>
-        </div>
-      ))}
-      <div class="msg them faq-chips" hidden>
-        <span class="who" style="--who: #ffd43b" aria-hidden="true">J</span>
-        <div class="chips">
-          {faq.map(({ id, question }) => <button type="button" class="ask-chip" data-ask={`faq-${id}`}>{question}</button>)}
+  <section class="hero" aria-labelledby="hero-title" data-hero>
+    <div class="hero-pin">
+      <div class="hero-copy">
+        <h1 id="hero-title">Grab it.<br />Mark it.<br />Paste it.</h1>
+        <div class="get">
+          <p class="lede"><strong>Free</strong> and open source screenshots for your Mac’s menu bar. Needs macOS 15 or later.</p>
+          <div class="desk-get">
+            <Download />
+            <p class="or-line">or paste this into Terminal</p>
+            <InstallField />
+          </div>
+          <details class="phone-get">
+            <summary>Get Shot, free</summary>
+            <div class="phone-steps">
+              <p>Shot is a Mac app. Send yourself a link, then open it on your Mac.</p>
+              <SendToMac>Send to my Mac</SendToMac>
+              <p>Or open shot.lorcanwashere.com on your Mac.</p>
+            </div>
+          </details>
         </div>
       </div>
+      <HeroStack />
     </div>
+  </section>
 
-    <div class="signoff">
-      <p class="said">Press <span class="combo"><span class="visually-hidden">Shift Command 4</span><span class="caps" aria-hidden="true"><kbd class="cap">⇧</kbd><kbd class="cap">⌘</kbd><kbd class="cap">4</kbd></span></span></p>
+  {features.map((feature) => <Feature {...feature} src={`/media/features/${feature.id}`} />)}
+
+  <section class="feature ai right" aria-labelledby="ai-title">
+    <div class="feature-copy">
+      <h2 id="ai-title">Ask an AI about your screen</h2>
+      <p>Blur what’s private, mark what matters, then paste it into Claude or ChatGPT.</p>
+      <div class="reply">
+        <p data-stream>I can see it: the code is listed, but the discount line is still −$0.00.</p>
+        <p class="fine">An example reply</p>
+      </div>
     </div>
-  </div>
+    <figure class="still">
+      <img src="/media/chat/marked.webp" width="955" height="810" decoding="async" alt="A support ticket with the email blurred, the discount line highlighted, a red arrow and a note" />
+    </figure>
+  </section>
 
-  <InstallBar slot="composer" />
-</Base>
+  <section class="catch" aria-labelledby="catch-title">
+    <h2 id="catch-title">What’s the catch?</h2>
+    <p class="big">No account, no cloud, no analytics, no paid tier. The <a href="https://github.com/LorcanChinnock/shot">code is public</a>.</p>
+  </section>
 
-<style>
-  .fine a { display: inline-block; margin-block: -13px; padding-block: 13px; }
-  .cinema { display: flex; flex-direction: column; gap: 10px; }
-  .cinema > p { padding: 10px 12px 2px; font-size: 20px; max-width: 34em; }
-  :global(.me .bubble:has(.cinema)) { width: min(100%, calc((100svh - 330px) * 1.6 + 24px)); max-width: 100%; padding: 12px 12px 14px; box-shadow: 0 34px 60px -30px rgb(22 22 26 / 0.6); }
-  :global(.me .bubble:has(.narrow-cinema)) { width: min(100%, 560px); }
-  .marked { display: block; width: 100%; height: auto; border-radius: 14px; }
-  .faq, .faq-pair { display: flex; flex-direction: column; gap: 16px; }
-  .faq [hidden] { display: none; }
-  @media (max-width: 620px) {
-    :global(.me .bubble:has(.cinema)) { width: 100%; padding: 8px 8px 10px; }
-    .cinema > p { font-size: 17px; }
-  }
-  @media (max-height: 600px) {
-    :global(.me .bubble:has(.cinema)) { width: 100%; }
-  }
-</style>
+  <GetShot />
+
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    {faq.map(({ id, question, answer }) => <Question id={`faq-${id}`} question={question}><Fragment set:html={answer} /></Question>)}
+  </section>
+
+  <section class="signoff" aria-label="Sign-off">
+    <p>It’s all on <span class="combo"><span class="visually-hidden">Shift Command 4</span><span class="caps" aria-hidden="true"><kbd class="cap">⇧</kbd><kbd class="cap">⌘</kbd><kbd class="cap">4</kbd></span></span></p>
+  </section>
+</Site>
 
 <script>
-  import '../scripts/chat.ts';
+  import '../scripts/home.ts';
 </script>

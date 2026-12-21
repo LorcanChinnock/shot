@@ -1,0 +1,15 @@
+shell scripts/shotdev-open.sh 'shot-dev://gallery'
+wait 1200
+wait 1750
+mark box
+move 1167 175 1280
+click
+wait 875
+mark type
+type 190 SPRING20
+wait 2000
+mark found
+move 690 330 1440
+wait 1125
+move 890 330 1280
+wait 1125

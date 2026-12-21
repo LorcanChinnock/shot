@@ -29,7 +29,7 @@ A menu bar app for screenshots, annotation, screen recording and GIF export. Fas
 
 ## Brand Commitments
 
-The name Shot, the logo and the yellow. The app follows its own design system (`docs/architecture/design-system.md`, `docs/redesign/spec.md`). The site follows `site/DESIGN.md`: one chat, where friends ask questions and Shot's screenshots and recordings answer them.
+The name Shot, the logo and the yellow. The app follows its own design system (`docs/architecture/design-system.md`, `docs/redesign/spec.md`). The site follows `site/DESIGN.md`: Shot's job pulled apart on yellow, with the capture, the editor and the pasted result pressing together as you scroll, and real footage of Shot below.
 
 ## Evidence on Hand
 

@@ -20,7 +20,7 @@ func glide(to end: CGPoint, ms: Double, type: CGEventType = .mouseMoved) {
     let began = Date()
     for step in 1...steps {
         let linear = Double(step) / Double(steps)
-        let eased = linear < 0.5 ? 4 * pow(linear, 3) : 1 - pow(-2 * linear + 2, 3) / 2
+        let eased = linear * linear * linear * (linear * (linear * 6 - 15) + 10)
         let arc = type == .mouseMoved ? sin(eased * .pi) * bend : 0
         mouse(type, CGPoint(x: start.x + (end.x - start.x) * eased, y: start.y + (end.y - start.y) * eased - arc))
         let due = began.addingTimeInterval(ms * linear / 1000).timeIntervalSinceNow
@@ -107,6 +107,12 @@ for line in script.split(separator: "\n") {
     case "key": press(words[1])
     case "type": type(words.dropFirst(2).joined(separator: " "), ms: numbers[0])
     case "scroll": scroll(Int(numbers[0]), ms: numbers[1])
+    case "shell":
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", words.dropFirst().joined(separator: " ")]
+        try? process.run()
+        process.waitUntilExit()
     case "mark": print("\(words[1]) \(String(format: "%.2f", Date().timeIntervalSince(started)))")
     default: print("unknown \(verb)")
     }

@@ -1,0 +1,9 @@
+---
+import { download } from '../../lib/install';
+
+interface Props {
+  class?: string;
+}
+---
+
+<a class:list={['download', Astro.props.class]} href={download}>Download Shot</a>
