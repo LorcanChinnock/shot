@@ -251,10 +251,7 @@ const whenVisitorActs = new Promise((resolve) => {
 function setupReel(reel: HTMLElement) {
   const screen = reel.querySelector<HTMLElement>('.screen')!;
   const video = reel.querySelector('video')!;
-  const steps = [...reel.querySelectorAll<HTMLElement>('.step')];
-  const starts = steps.map((step) => Number(step.dataset.at));
   let wanted = false;
-  let stopAt = Infinity;
 
   const prime = () => {
     const lazy = video.querySelectorAll<HTMLSourceElement>('source[data-src]');
@@ -266,33 +263,10 @@ function setupReel(reel: HTMLElement) {
   const play = () => { prime(); wanted = true; screen.setAttribute('aria-pressed', 'true'); video.play().catch(() => {}); };
   const halt = () => { wanted = false; screen.setAttribute('aria-pressed', 'false'); video.pause(); };
 
-  const paint = () => {
-    const time = video.currentTime;
-    const duration = video.duration || 0;
-    steps.forEach((step, index) => {
-      const begin = starts[index];
-      const end = starts[index + 1] ?? duration;
-      const on = time >= begin && time < end;
-      step.classList.toggle('on', on);
-      step.style.setProperty('--progress', on && end > begin ? ((time - begin) / (end - begin)).toFixed(3) : time >= end ? '1' : '0');
-    });
-    if (time >= stopAt) { halt(); stopAt = Infinity; }
-    if (!video.paused) requestAnimationFrame(paint);
-  };
-  video.addEventListener('playing', () => requestAnimationFrame(paint));
-  video.addEventListener('seeked', paint);
-
   screen.addEventListener('click', () => (wanted ? halt() : play()));
   screen.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); wanted ? halt() : play(); }
   });
-  steps.forEach((step, index) => step.addEventListener('click', () => {
-    prime();
-    video.currentTime = starts[index];
-    stopAt = reduceMotion.matches ? starts[index + 1] ?? Infinity : Infinity;
-    play();
-  }));
-
   new IntersectionObserver(([entry]) => {
     if (entry.intersectionRatio >= REEL_VISIBLE) {
       if (!reduceMotion.matches && !reel.dataset.stopped && visitorHasActed) play();

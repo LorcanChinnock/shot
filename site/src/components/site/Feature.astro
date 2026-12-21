@@ -8,9 +8,8 @@ interface Props {
   side: 'left' | 'right';
   src: string;
   label: string;
-  steps: { at: number; label: string }[];
 }
-const { id, title, text, side, src, label, steps } = Astro.props;
+const { id, title, text, side, src, label } = Astro.props;
 ---
 
 <section class={`feature ${side}`} aria-labelledby={`${id}-title`}>
@@ -22,8 +21,5 @@ const { id, title, text, side, src, label, steps } = Astro.props;
     <div class="screen" role="button" tabindex="0" aria-pressed="false" aria-label={`${label}. Press to stop or start it.`}>
       <Clip src={src} width={1600} height={1000} loop />
     </div>
-    <figcaption class="steps" aria-label="Steps">
-      {steps.map((step, index) => <button type="button" class="step" data-at={step.at}><b>{index + 1}</b><span>{step.label}</span><i aria-hidden="true"></i></button>)}
-    </figcaption>
   </figure>
 </section>

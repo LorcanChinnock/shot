@@ -13,10 +13,10 @@ import { download } from '../lib/install';
 const release = await latestRelease();
 
 const features = [
-  { id: 'record', side: 'right', title: 'Record your screen', text: 'Record the part that matters and talk them through it.', label: 'Shot recording an area of a revenue report, with the timer and Stop button showing', steps: [{ at: 0, label: 'Pick the area' }, { at: 2.95, label: 'Record' }, { at: 7.66, label: 'Copied' }] },
-  { id: 'trim', side: 'left', title: 'Mark up a recording, then send a GIF', text: 'Point things out, trim it and send it as a GIF.', label: 'The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export', steps: [{ at: 0, label: 'Draw' }, { at: 4.46, label: 'Trim' }, { at: 7.66, label: 'Play' }, { at: 9.45, label: 'GIF' }] },
-  { id: 'find', side: 'right', title: 'Find any capture again', text: 'Search for a word you can see in the picture.', label: 'The Shot library narrowing to four captures as SPRING20 is typed', steps: [{ at: 0, label: 'Library' }, { at: 1.34, label: 'Type' }, { at: 3.6, label: 'Found' }] },
-  { id: 'scroll', side: 'left', title: 'Capture a whole page', text: 'Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.', label: 'Shot stitching a help page into one tall screenshot while it is scrolled', steps: [{ at: 0, label: 'Pick' }, { at: 3.76, label: 'Scroll' }, { at: 9.98, label: 'Done' }] },
+  { id: 'record', side: 'right', title: 'Record your screen', text: 'Record the part that matters and talk them through it.', label: 'Shot recording an area of a revenue report, with the timer and Stop button showing' },
+  { id: 'trim', side: 'left', title: 'Mark up a recording, then send a GIF', text: 'Point things out, trim it and send it as a GIF.', label: 'The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export' },
+  { id: 'find', side: 'right', title: 'Find any capture again', text: 'Search for a word you can see in the picture.', label: 'The Shot library narrowing to four captures as SPRING20 is typed' },
+  { id: 'scroll', side: 'left', title: 'Capture a whole page', text: 'Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.', label: 'Shot stitching a help page into one tall screenshot while it is scrolled' },
 ] as const;
 
 const faq = [
