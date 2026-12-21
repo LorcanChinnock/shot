@@ -4,7 +4,8 @@ application = defines["app"]
 app_name = os.path.basename(application)
 here = os.path.dirname(os.path.abspath(defines["background"]))
 
-format = "UDZO"
+format = "ULFO"
+filesystem = "APFS"
 files = [application]
 symlinks = {"Applications": "/Applications"}
 background = defines["background"]
