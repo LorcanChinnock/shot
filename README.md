@@ -61,15 +61,13 @@
 
 **Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: Shot is built for Intel but not tested on it, so please report anything that breaks.
 
-Paste this into Terminal and press Return. It downloads the latest release, checks it against the release's checksum, and copies Shot into Applications:
+[Download Shot](https://shot.lorcanwashere.com/download), open **Shot.dmg** and drag Shot into the Applications folder, then open Shot from Applications. A short welcome window asks for the screen recording permission and sets up your shortcuts. [Get started](https://shot.lorcanwashere.com/docs/get-started/) walks through each step.
+
+**Or from Terminal:** paste this and press Return. It downloads the latest release, checks it against the release's checksum, copies Shot into Applications and opens it:
 
 ```sh
 curl -fsSL https://shot.lorcanwashere.com/install.sh | bash
 ```
-
-Shot opens straight away, and a short welcome window asks for the screen recording permission and sets up your shortcuts. [Get started](https://shot.lorcanwashere.com/docs/get-started/) walks through each step.
-
-**Or by hand:** download `Shot-v<version>.zip` from the [latest release](https://github.com/LorcanChinnock/shot/releases/latest), unzip it, and move **Shot.app** to Applications. Apple hasn't notarized Shot, and a browser download is checked by macOS, so the first time you open it macOS says it can't verify Shot. Click **Done**, then **Open Anyway** in **System Settings › Privacy & Security**. The command above skips this, because Terminal downloads aren't checked that way.
 
 Shot updates itself once you allow it to. To uninstall, run `curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash`, or see [Removing Shot](https://shot.lorcanwashere.com/docs/removing-shot/) for the steps by hand and for clearing everything Shot keeps. If you installed Shot with Homebrew before, it keeps updating itself, and `brew uninstall --zap shot` still removes it.
 
