@@ -116,6 +116,7 @@ Agents load only this file, so read an area's note before you change that area. 
 - On the site, no card has one thick coloured edge: `border-top-color` and its kin, or a colour on a one-edge border, are rejected (`site/DESIGN.md`).
 - No code comments (`scripts/comments.py --check`): name things so the code explains itself, and put the why in the area's note under `## Decisions` (else the PR). `scripts/comments-baseline.txt` only ever goes down; the `delete-comment` skill clears comments, moves each decision they held into its note and files issues for hacky code they excused. Tool directives (shebangs, `# shellcheck`, `# macOS:`, `x-release-please`) are exempt.
 - When `shellcheck` is installed, it checks the install and uninstall scripts and their tests.
+- When `actionlint` is installed, it checks the workflow files; the `linux` CI job always installs it.
 
 ## CI
 
