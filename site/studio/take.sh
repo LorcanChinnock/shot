@@ -10,7 +10,7 @@ rm -f "$takes/$name.mov" "$takes/$name.marks"
 "$tools/record" "$takes/$name.mov" --x "${REGION_X:-240}" --y "${REGION_Y:-200}" --width "${REGION_W:-1440}" --height "${REGION_H:-780}" &
 recorder=$!
 sleep 1.5
-"$tools/drive" "$here/takes/$script" | tee "$takes/$name.marks"
+(cd "$here/../.." && "$tools/drive" "$here/takes/$script") | tee "$takes/$name.marks"
 sleep 0.5
 kill -INT "$recorder"
 wait "$recorder" || true

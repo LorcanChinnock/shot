@@ -26,7 +26,7 @@ async function fetchLatest(): Promise<Release> {
   const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const release = await response.json();
-  const asset = release.assets?.find((a: { name: string }) => /^Shot-v.+\.zip$/.test(a.name));
+  const asset = release.assets?.find((a: { name: string }) => a.name === `Shot-${release.tag_name}.zip`);
   return {
     version: release.tag_name.replace(/^v/, ''),
     zip: asset?.browser_download_url ?? zipURL(release.tag_name),
