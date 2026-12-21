@@ -1,0 +1,2 @@
+INSTALL_PATH = /Applications // HIT after a path
+SDKROOT = /Library // HIT after another path

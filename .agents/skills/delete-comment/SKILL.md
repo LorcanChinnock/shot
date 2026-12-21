@@ -9,6 +9,8 @@ Shot bans code comments (`scripts/comments.py --check`, run by `make lint`). Cod
 
 `scripts/comments.py` is the one source of truth. Never hand-roll a grep for comments.
 
+If you change `comments.py`, add the case that prompted it to `scripts/comments-cases/` and mark each real comment line `HIT`. `scripts/comments-test.py`, which `make lint` runs, fails if any marked line is missed or any other line is counted.
+
 | Command | Does |
 | --- | --- |
 | `scripts/comments.py --count [paths]` | comment lines per file, then the total |

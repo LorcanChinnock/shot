@@ -12,7 +12,7 @@ JS_EXTENSIONS = (".ts", ".js", ".mjs", ".cjs")
 HASH = {".sh", ".py", ".yml", ".yaml", ".toml"}
 ASTRO = {".astro"}
 NAMED = {"Makefile": "hash", ".gitignore": "hash", ".gitattributes": "hash", ".gitmodules": "hash"}
-SKIPPED_PREFIXES = ("Vendor/",)
+SKIPPED_PREFIXES = ("Vendor/", "scripts/comments-cases/")
 
 DIRECTIVES = re.compile(
     r"^\s*(#!|#\s*shellcheck\b|#\s*macOS:|//\s*swift-tools-version|//\s*@ts-|/\*\s*eslint-|//\s*eslint-|///\s*<reference|#\s*-\*-|#\s*syntax=)|x-release-please-|@vite-ignore"
