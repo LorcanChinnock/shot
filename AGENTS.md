@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Instructions for any coding agent working in this repository (Claude Code, Codex, Cursor, Copilot and others). Skills, in the open Agent Skills format, live in `.agents/skills/`; Claude Code reads this file directly, and finds the skills through `.claude/skills`, which links there.
 
 Shot is a macOS 15+ menu bar app for screenshots, annotation, screen recording and GIF export. It's an Xcode project, `Shot.xcodeproj` (Swift 6 language mode, strict concurrency), whose only dependency is the Sparkle package.
 
@@ -51,7 +51,7 @@ make e2e                          # scripts/e2e.sh: run ShotDev and drive core j
 
 ## Running and testing locally
 
-Run ShotDev through Xcode, with the `run-shotdev` skill (`.claude/skills/run-shotdev/SKILL.md`): it uses the Xcode tools to build, run, read the console, debug and stop. The real installed version is `/Applications/Shot.app`, usually from the curl installer on the website. Never install over, rename or delete `Shot.app`; it is the copy the user relies on.
+Run ShotDev through Xcode, with the `run-shotdev` skill (`.agents/skills/run-shotdev/SKILL.md`): it uses the Xcode tools to build, run, read the console, debug and stop. The real installed version is `/Applications/Shot.app`, usually from the curl installer on the website. Never install over, rename or delete `Shot.app`; it is the copy the user relies on.
 
 - **Only one ShotDev runs at a time.** The Shot scheme's Run pre-action, `make run` and `scripts/perf.sh` all call `scripts/dev.sh prepare`, which quits every other ShotDev (another worktree's, an earlier run, one Xcode is debugging) and the installed Shot, whose global shortcuts would otherwise catch hotkeys, and notes that the release was running. Never start ShotDev any other way, such as `open` on a built app.
 - **Send links with `scripts/shotdev-open.sh 'shot-dev://pick-color'`,** never a plain `open 'shot-dev://…'`. LaunchServices answers a plain `open` with any ShotDev it has seen, such as a stale build in another checkout's DerivedData, and starts it if it isn't running. The script sends the link to the running copy and stops when none or several are running.

@@ -1441,7 +1441,7 @@ Every board on the canvas, the issue that builds it, and the files it touches. #
 | Board | Issue | Files | QA |
 | --- | --- | --- | --- |
 | Design language | #1068 tokens | `Design/ThemeStyle.swift`, `Design/GlassWindow.swift` (wash removed) | ☑ |
-| Design language | #1069 1.5 pt ink | `scripts/lint.sh`, `Design/ThemeStyle.swift` (`inkBorder`), `CLAUDE.md` | ☑ |
+| Design language | #1069 1.5 pt ink | `scripts/lint.sh`, `Design/ThemeStyle.swift` (`inkBorder`), `AGENTS.md` | ☑ |
 | Design language | #1074 motion | `Design/Motion.swift`, ShotCore `Moment`, `QuickAccess/QuickAccessView.swift` | ☑ |
 | Components › Buttons | #1070 | `Design/ThemeStyle.swift` (`ThemeButtonStyle`) and its call sites | ☑ |
 | Components › Choice | #1071 | `Design/ThemeControls.swift`, `Design/ThemeDropdown.swift` | ☑ |
