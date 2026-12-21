@@ -2,9 +2,7 @@
 
 The site is **Shot's job pulled apart**. On the first screen the capture overlay, the editor and the pasted result hang one behind the other on Shot yellow, and scrolling presses them back into one picture. Everything below is real footage of Shot, a few plain answers and the install steps.
 
-The styles are one file, `src/styles/site.css`, and the shared layout is `src/layouts/Site.astro`. The pieces are in `src/components/site/`.
-
-Until the second build PR lands, the guide, What's new, privacy, compare, press and not-found pages still use the old chat look (`layouts/Base.astro`, `styles/global.css`, `styles/chat.css`, `components/chat/`). Those files go once nothing uses them.
+The shared styles are `src/styles/site.css`, and every page but the home page adds `src/styles/pages.css`. The shared layout is `src/layouts/Site.astro`. The pieces are in `src/components/site/`.
 
 ## Mood
 
@@ -44,6 +42,18 @@ Until the second build PR lands, the guide, What's new, privacy, compare, press 
 - **Questions** (`Question.astro`): a `<details>` per question, so they work without script.
 - **Key caps**: every `kbd` in the questions, steps and sign-off presses as you hold its keys (`scripts/site.ts`).
 - **Footage source**: recorded from the made-up Acme Support app; [studio/README.md](studio/README.md) says how to re-shoot it.
+
+## The other pages
+
+- **Questions and answers** (`components/site/Talk.astro`, `Asked.astro`): privacy, compare and press open with the first question as a poster-size heading and its answer under it, then the rest of the questions on one white sheet with a 3px border. Each ends with a small ink box to get Shot (`MiniGet.astro`): Download Shot and the command, which hide on a phone, and "How to install it".
+- **What's new** (`pages/changelog/index.astro`, `components/ChangelogRelease.astro`): each release is a white card with its date, version and changes. A release with more than three changes opens with a line made from `CHANGELOG.md`, with the list folded under it, unless `src/data/changelog-highlights.ts` has a written one. Never type a summary into the page. Everything, New and Fixes are radio buttons in a pill that sticks to the top; CSS hides the rest, and a script only opens the folded lists. The eight newest releases show, and the rest open under "Show older releases".
+- **Guide** (`pages/docs/[page].astro`, `scripts/guide.ts`): the page list on the left, with the current page as an ink pill; the article on a white sheet; "On this page" on the right, its current section a white pill as you read. Below 1180px "On this page" goes, and below 900px the page list folds into "Guide pages". Numbered steps sit in yellow circles, code blocks are ink with a Copy button, and recordings play while on screen (`scripts/guide-clips.ts`). Code isn't colour-highlighted.
+- **Guide search**: "Ask the guide", stuck to the bottom of the article. `/` focuses it, results show above it, and Go or Return opens the first. It reads the Pagefind index built from the guide, and hides without script.
+- **404** (`pages/404.astro`): an outlined 404, "Nothing to capture here." and three ways out. It's `noindex`.
+
+## Social cards
+
+`npm run og` renders the cards with headless Chrome from the built site, so run `npm run build` first. Each card is the yellow and dot grid with a Bricolage headline on the left and footage tilted like the first screen on the right: the three planes on the home card (`node scripts/og.mjs --home` renders only that one), a guide page's first screenshot on its card, and one plane on What's new, privacy and compare.
 
 ## Motion
 

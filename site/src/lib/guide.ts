@@ -134,7 +134,7 @@ function rehypeCodeCopy() {
 
 const processor = await createMarkdownProcessor({
   rehypePlugins: [rehypeRepoLinks, rehypeCallouts, rehypeFigures, rehypeTables, rehypeCodeCopy],
-  shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
+  syntaxHighlight: false,
 });
 
 const rendered = await Promise.all(

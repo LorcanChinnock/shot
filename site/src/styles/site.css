@@ -203,7 +203,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
   --sheet-text: var(--ink);
   --edge: var(--ink);
   --soft: #4B4A44;
-  --rule: rgb(20 20 20 / 0.14);
+  --line: rgb(20 20 20 / 0.14);
   --tint: #FFF6CF;
 }
 @media (prefers-color-scheme: dark) {
@@ -212,7 +212,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
     --sheet-text: #EDEBE4;
     --edge: #4C493C;
     --soft: #B9B6AB;
-    --rule: rgb(237 235 228 / 0.14);
+    --line: rgb(237 235 228 / 0.14);
     --tint: #33301F;
   }
 }
