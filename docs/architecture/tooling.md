@@ -37,7 +37,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 
 ## CI and release
 
-- `ci.yml` runs on every PR. The required checks are `linux` (`scripts/lint.sh`) and `macos`. `macos` waits on `checks`, the one macOS job, and fails if it fails. `checks` is skipped, which counts as a pass, when the PR changes only `site/`, `docs/` or top-level Markdown files, except `install.sh` and `uninstall.sh`. Its steps run in order: build, strings check, ShotCore tests through `ci-test.sh`, installer tests, the smoke test, then `make e2e` on the app the smoke step built.
+- `ci.yml` runs on every PR. The required checks are `linux` (`scripts/lint.sh`) and `macos`. `macos` waits on `checks` and `other-macs`, and fails if either fails. `checks` is the one macOS job on an ordinary PR. On the release PR, and on PRs labelled `all-macs`, `other-macs` also runs `make e2e` with the app `checks` built on macOS 15, macOS 27 and Intel. The Intel run doesn't block. `checks` is skipped, which counts as a pass, when the PR changes only `site/`, `docs/` or top-level Markdown files, except `install.sh` and `uninstall.sh`. Its steps run in order: build, strings check, ShotCore tests through `ci-test.sh`, installer tests, the smoke test, then `make e2e` on the app the smoke step built.
 - `release.yml` runs release-please. On a release it tests the tagged commit, builds, signs and notarizes the app and the disk image, builds the update feed, checks the finished app with `make e2e` in a job with no secrets, then publishes. The release stays a draft until its assets are attached.
 - `live-check.yml` runs `scripts/live-check.sh` after each release and every Monday.
 - `scorecard.yml` runs OpenSSF Scorecard weekly. `dependabot-automerge.yml` merges Dependabot's patch and minor bumps once `linux` and `macos` pass. `claude.yml` and `claude-code-review.yml` run Claude on mentions and on each push to a PR.
@@ -52,6 +52,9 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 
 Code in Shot has no comments, so the reasons behind lines that aren't obvious live here. Each entry names where it applies. Keep an entry in step when you change that code, and delete it when the code goes.
 
+- **`other-macs` runs only on the release PR and PRs labelled `all-macs`.** The free plan runs 5 macOS jobs at once, so ordinary PRs keep to one. (`.github/workflows/ci.yml`)
+- **The Intel run of `other-macs` doesn't block.** Screenshots and recordings never finish on that runner, and Intel is best effort. Make it block again once the Intel runner bug is fixed. (`.github/workflows/ci.yml`)
+- **`actionlint.yaml` lists `xcode-27`.** It is GitHub's label for its macOS 27 runner, which actionlint 1.7.12 doesn't know. (`.github/actionlint.yaml`)
 - **The app has no `CFBundleName` or `CFBundleDisplayName`.** `Config/Shot.xcconfig` sets the bundle's identity per build: ShotDev for every build but `make dist`, which builds Shot. macOS and Sparkle use the app's file name, and Xcode would copy a name from `Info.plist` into `InfoPlist.xcstrings`, where it would override the other build's. (`Resources/Info.plist`, `Config/Shot.xcconfig`)
 - **`CFBundleLocalizations` lists the catalogs' languages.** It names the languages `Resources/*.xcstrings` translate into, so macOS shows the app in the first one the user prefers. (`Resources/Info.plist`)
 - **`MallocLargeCache` is 0.** Each capture frees several screen-sized buffers, and malloc's large-block cache kept them resident for minutes, about 580 MB after 20 captures. Shot makes few large allocations otherwise, so the cache only costs it (#276). (`Resources/Info.plist`, `LSEnvironment`)
