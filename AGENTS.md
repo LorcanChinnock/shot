@@ -29,7 +29,7 @@ What this means in practice:
 
 ```bash
 make test                         # ShotCoreTests, the unit tests (Swift Testing)
-make perf-app                     # make bundle, then scripts/perf.sh: launch, capture, memory, idle CPU of build/ShotDev.app
+make perf                         # make bundle, then scripts/perf.sh: launch, capture, memory, idle CPU of build/ShotDev.app
 make lint                         # scripts/lint.sh, which bans patterns that caused bugs (see below), then a debug build and scripts/strings.sh --check
 make strings                      # sync Resources/Localizable.xcstrings with the strings the build extracted
 make build                        # Debug build of the app, as Xcode's Build does
@@ -119,7 +119,7 @@ Read the note in `docs/architecture/` before changing the area it covers:
 The repository is public, so GitHub's runners are free, but the free plan runs only 5 macOS jobs at once, so macOS runs can queue (`.github/workflows/ci.yml`):
 - Every PR runs two required checks (`ci.yml`). `linux` runs `scripts/lint.sh`. `macos` waits on one `checks` job on a `macos-26` runner, so each PR takes one of the 5 macOS slots, and fails if it fails. When the PR changes only `site/`, `docs/` or top-level Markdown files, `checks` is skipped, which counts as a pass. Its steps run in order:
   - First it checks the code: a debug build, the strings catalog, the ShotCore tests, and `make test-install test-uninstall`.
-  - Then the smoke step checks that the app starts. It builds the universal release app as `make dist` does, so the Intel slice must compile. Then `scripts/smoke.sh` launches it and fails if it exits within 8 seconds or leaves a crash report, which catches a bad entitlement, a missing resource or a Sparkle misconfiguration that no unit test sees.
+  - Then the smoke step checks that the app starts. It builds the universal release app as `make dist` does, so the Intel slice must compile. Then `scripts/smoke.sh` launches it and fails if it exits within 8 seconds or leaves a crash report since that launch, which catches a bad entitlement, a missing resource or a Sparkle misconfiguration that no unit test sees.
   - Last, `make e2e` uses that same app: it takes screenshots, opens one in the editor and saves a recording, and fails if a file is missing or ShotDev logs an error. `scripts/ci-allow-screen-recording.sh` grants the permission first, and refuses to run outside GitHub's runners.
   - The tests run through `scripts/ci-test.sh`, which samples the test process when no test has started or ended for five minutes, prints crash reports when the run fails, and keeps the `.xcresult` as an artifact to open in Xcode. `release.yml` builds on the same image.
 - The repository has auto-merge turned on only for `dependabot-automerge.yml`, which enables it on Dependabot's patch and minor PRs (not major bumps or Sparkle) so they merge once `linux` and `macos` pass. An admin merges the release PR by hand once the gate has passed. If the gate fails, fix it in a normal PR. release-please updates the release PR only for commits that change the changelog, so after a `test:`, `ci:` or `docs:` fix, run `gh pr update-branch <release PR>` to gate it again.

@@ -2,29 +2,42 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-app=build/ShotDev.app
+app=${1:-build/ShotDev.app}
+name=$(basename "$app" .app)
 seconds=${SMOKE_SECONDS:-8}
 reports="$HOME/Library/Logs/DiagnosticReports"
 
-[ -d "$app" ] || { echo "error: $app not found; run make bundle first" >&2; exit 1; }
-pkill -x ShotDev 2>/dev/null || true
+[ -x "$app/Contents/MacOS/$name" ] || { echo "No executable at $app/Contents/MacOS/$name; run make bundle first." >&2; exit 1; }
+if pgrep -x "$name" >/dev/null; then
+    echo "$name is already running; quit it first." >&2
+    exit 1
+fi
 
-"$app/Contents/MacOS/ShotDev" &
+started=$(mktemp)
+trap 'rm -f "$started"; pkill -x "$name" 2>/dev/null || true' EXIT
+
+"$app/Contents/MacOS/$name" &
 pid=$!
 sleep "$seconds"
 
 if ! kill -0 "$pid" 2>/dev/null; then
-    echo "error: ShotDev exited within $seconds seconds" >&2
-    wait "$pid" || echo "exit status $?" >&2
-    cat "$reports"/ShotDev* 2>/dev/null || true
+    status=0
+    wait "$pid" || status=$?
+    echo "$name exited with status $status within ${seconds}s." >&2
+    sleep 5
+    for report in "$reports/$name"*.ips; do
+        [ -f "$report" ] && [ "$report" -nt "$started" ] && echo "Crash report: $report" >&2
+    done
     exit 1
 fi
 
+for report in "$reports/$name"*.ips; do
+    if [ -f "$report" ] && [ "$report" -nt "$started" ]; then
+        echo "$name left a crash report: $report" >&2
+        exit 1
+    fi
+done
+
 kill "$pid"
 wait "$pid" 2>/dev/null || true
-if ls "$reports"/ShotDev* >/dev/null 2>&1; then
-    echo "error: ShotDev left a crash report" >&2
-    cat "$reports"/ShotDev*
-    exit 1
-fi
-echo "ShotDev stayed up for $seconds seconds"
+echo "$name stayed up for ${seconds}s with no crash report."

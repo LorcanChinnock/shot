@@ -4,7 +4,7 @@ TEST_ACTION ?= test
 XCODEBUILD := scripts/xcodebuild.sh
 DESTINATION := -destination 'platform=macOS,arch=$(shell uname -m)'
 
-.PHONY: build build-tests test e2e test-install test-uninstall perf-app lint strings bundle run stop demo dist notarize dmg reset-tcc icon clean
+.PHONY: build build-tests test e2e test-install test-uninstall perf lint strings bundle run stop demo dist notarize dmg reset-tcc icon clean
 
 build:
 	$(XCODEBUILD) -scheme Shot -configuration Debug $(DESTINATION) -quiet build $(ARGS)
@@ -24,7 +24,7 @@ test-install:
 test-uninstall:
 	scripts/test-uninstall.sh
 
-perf-app: bundle
+perf: bundle
 	scripts/perf.sh
 
 lint:
