@@ -57,11 +57,11 @@ dist: bundle
 notarize:
 	scripts/notarize.sh build/Shot.app
 	ditto -c -k --keepParent build/Shot.app build/Shot.zip
-	scripts/make-dmg.sh build/Shot.app build/Shot.dmg
+	scripts/dmg.sh build/Shot.app build/Shot.dmg
 	scripts/notarize.sh build/Shot.dmg
 
 dmg:
-	scripts/make-dmg.sh build/Shot.app build/Shot.dmg
+	scripts/dmg.sh build/Shot.app build/Shot.dmg
 
 reset-tcc:
 	tccutil reset ScreenCapture dev.lorcan.Shot.dev
