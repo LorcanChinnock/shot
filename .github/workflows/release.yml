@@ -167,7 +167,7 @@ jobs:
     needs: [release-please, build]
     # macOS: opens the finished app, takes a screenshot and saves a recording before anything is published.
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     env:
@@ -193,7 +193,7 @@ jobs:
           scripts/ci-allow-screen-recording.sh dev.lorcan.Shot
           make e2e APP=build/finished/Shot.app
       - name: Update the previous release to this one
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: scripts/update-check.sh build/release
 
   publish:

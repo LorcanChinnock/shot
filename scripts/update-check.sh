@@ -10,8 +10,7 @@ fi
 name=Shot
 repository=https://github.com/LorcanChinnock/shot
 previous_feed=${UPDATE_CHECK_PREVIOUS_FEED:-$repository/releases/latest/download/appcast.xml}
-sparkle_version=2.10.1
-sparkle_sha256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+sparkle_commit=ab7d71291238df6e0492143b120c9b696a35f603
 port=8765
 work=$(mktemp -d)
 server=
@@ -23,10 +22,13 @@ feed_value() { sed -n "s/.*<sparkle:$2>\([^<]*\)<\/sparkle:$2>.*/\1/p" "$1" | he
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Contents/Info.plist" }
 fail() { print -u2 "error: $1"; exit 1 }
 
-fetch "https://github.com/sparkle-project/Sparkle/releases/download/$sparkle_version/Sparkle-$sparkle_version.tar.xz" -o "$work/sparkle.tar.xz"
-print "$sparkle_sha256  $work/sparkle.tar.xz" | shasum -a 256 -c - >/dev/null
 mkdir "$work/sparkle" "$work/installed" "$work/feed"
-tar -xf "$work/sparkle.tar.xz" -C "$work/sparkle"
+git -C "$work/sparkle" init -q
+git -C "$work/sparkle" fetch -q --depth 1 https://github.com/sparkle-project/Sparkle "$sparkle_commit"
+git -C "$work/sparkle" checkout -q FETCH_HEAD
+xcodebuild -project "$work/sparkle/Sparkle.xcodeproj" -scheme sparkle-cli -configuration Release -derivedDataPath "$work/build" -quiet build
+updater="$work/build/Build/Products/Release/sparkle.app/Contents/MacOS/sparkle"
+[[ -x $updater ]] || fail "Sparkle's updater didn't build"
 
 fetch "$previous_feed" -o "$work/previous.xml"
 fetch "$(enclosure "$work/previous.xml")" -o "$work/previous.zip"
@@ -44,9 +46,7 @@ python3 -m http.server $port --bind 127.0.0.1 --directory "$work/feed" >/dev/nul
 server=$!
 fetch --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/appcast.xml" -o /dev/null
 
-cli=$(find "$work/sparkle" -path '*/sparkle.app/Contents/MacOS/sparkle' | head -n 1)
-[[ -n $cli ]] || fail "Sparkle $sparkle_version has no command-line tool: $(find "$work/sparkle" -maxdepth 2)"
-"$cli" --feed-url "http://127.0.0.1:$port/appcast.xml" --check-immediately --grant-automatic-checks --verbose "$app"
+"$updater" --feed-url "http://127.0.0.1:$port/appcast.xml" --check-immediately --grant-automatic-checks --verbose "$app"
 
 [[ $(plist CFBundleVersion) == $new_build ]] || fail "the app is still build $(plist CFBundleVersion), not $new_build"
 codesign --verify --strict --deep "$app"
