@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 const repo = 'LorcanChinnock/shot';
 
@@ -13,7 +14,7 @@ let cached: Promise<Release> | undefined;
 export function latestRelease(): Promise<Release> {
   cached ??= fetchLatest().catch(async (error) => {
     console.warn(`[release] GitHub API unavailable (${error.message}); using .release-please-manifest.json`);
-    const manifest = JSON.parse(await readFile(new URL('../../../.release-please-manifest.json', import.meta.url), 'utf8'));
+    const manifest = JSON.parse(await readFile(resolve(process.cwd(), '../.release-please-manifest.json'), 'utf8'));
     const version = manifest['.'];
     return { version, zip: zipURL(`v${version}`) };
   });
