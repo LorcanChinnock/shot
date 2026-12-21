@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0-beta.111](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.110...v0.7.0-beta.111) (2026-12-21)
+
+
+### Features
+
+* **release:** ship Shot as a drag-to-Applications disk image ([#1780](https://github.com/LorcanChinnock/shot/issues/1780)) ([1e95572](https://github.com/LorcanChinnock/shot/commit/1e9557239131f342af6df6c659e5bec276cde647))
+
 ## [0.7.0-beta.110](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.109...v0.7.0-beta.110) (2026-12-21)
 
 
