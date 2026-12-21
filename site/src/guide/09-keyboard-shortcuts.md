@@ -174,7 +174,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 |---|---|
 | <kbd>⌘W</kbd> | Close the window. |
 | <kbd>⌘,</kbd> | Open Settings. |
-| <kbd>⌘Q</kbd> | Quit Shot. |
+| <kbd>⌘Q</kbd> | Close all of Shot's windows. Shot keeps running in the menu bar; to quit it, choose **Quit Shot** from its menu bar icon. |
 
 ## Actions without a shortcut
 

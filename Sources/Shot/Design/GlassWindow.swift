@@ -59,6 +59,12 @@ enum GlassWindow {
         }
     }
 
+    static func closeAll() {
+        for window in windows.allObjects where window.isVisible || window.isMiniaturized {
+            window.performClose(nil)
+        }
+    }
+
     static func showMostRecent() -> Bool {
         let open = windows.allObjects.filter { $0.isVisible || $0.isMiniaturized }
         let byRecency = NSApp.orderedWindows.filter { window in open.contains { $0 === window } }
