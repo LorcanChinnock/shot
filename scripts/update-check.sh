@@ -42,9 +42,11 @@ cp "$release/${new_url:t}" "$work/feed/"
 sed "s#${new_url:h}/#http://127.0.0.1:$port/#g" "$release/appcast.xml" > "$work/feed/appcast.xml"
 python3 -m http.server $port --bind 127.0.0.1 --directory "$work/feed" >/dev/null 2>&1 &
 server=$!
-fetch --retry-connrefused "http://127.0.0.1:$port/appcast.xml" -o /dev/null
+fetch --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/appcast.xml" -o /dev/null
 
-"$work/sparkle/sparkle.app/Contents/MacOS/sparkle" --feed-url "http://127.0.0.1:$port/appcast.xml" --check-immediately --grant-automatic-checks --verbose "$app"
+cli=$(find "$work/sparkle" -path '*/sparkle.app/Contents/MacOS/sparkle' | head -n 1)
+[[ -n $cli ]] || fail "Sparkle $sparkle_version has no command-line tool: $(find "$work/sparkle" -maxdepth 2)"
+"$cli" --feed-url "http://127.0.0.1:$port/appcast.xml" --check-immediately --grant-automatic-checks --verbose "$app"
 
 [[ $(plist CFBundleVersion) == $new_build ]] || fail "the app is still build $(plist CFBundleVersion), not $new_build"
 codesign --verify --strict --deep "$app"
