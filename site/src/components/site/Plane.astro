@@ -16,5 +16,4 @@ const { step, src, width, height, eager } = Astro.props;
     <Clip src={src} width={width} height={height} eager={eager} />
     <img class="reset" src={`${src}.webp`} alt="" />
   </div>
-  <figcaption class="call"><b>{step}</b><slot /></figcaption>
 </figure>
