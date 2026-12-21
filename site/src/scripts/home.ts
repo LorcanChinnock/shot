@@ -13,7 +13,7 @@ const COMPACT_DESKTOP_STAGE_LEFT = 0.47;
 const EDGE = 20;
 
 function visualBounds() {
-  const rects = rig.querySelectorAll('video, .call');
+  const rects = rig.querySelectorAll('video');
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (const element of rects) {
     const r = element.getBoundingClientRect();
@@ -116,10 +116,6 @@ function load(video: HTMLVideoElement) {
   video.load();
 }
 
-function show(index: number) {
-  planes.forEach((plane, i) => plane.classList.toggle('on', i === index));
-}
-
 function rewind(video: HTMLVideoElement): Promise<void> {
   if (video.currentTime < 0.05 || reduceMotion.matches) {
     video.currentTime = 0;
@@ -138,7 +134,6 @@ function rewind(video: HTMLVideoElement): Promise<void> {
 async function playFrom(index: number) {
   clearTimeout(holdTimer);
   current = index;
-  show(index);
   const video = videos[index];
   load(video);
   if (videos[index + 1]) load(videos[index + 1]);
@@ -170,7 +165,6 @@ function seekToStart(video: HTMLVideoElement): Promise<unknown> {
 }
 
 async function resetAndLoop() {
-  show(-1);
   const order = [...planes.keys()].reverse();
   order.forEach((index, step) => {
     const plane = planes[index];
@@ -198,7 +192,6 @@ function stop() {
   stage.setAttribute('aria-pressed', 'false');
   videos.forEach((video) => video.pause());
   planes.forEach((plane) => plane.classList.remove('hop', 'wiping'));
-  show(-1);
 }
 
 function toggle() {
