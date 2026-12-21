@@ -6015,6 +6015,7 @@
         }
       }
     },
+    "Close All Windows" : {},
     "Cut Selection" : {
       "localizations" : {
         "de" : {

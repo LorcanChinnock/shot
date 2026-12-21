@@ -174,7 +174,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let app = NSMenu(title: "Shot")
         app.addItem(withTitle: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         app.addItem(.separator())
-        app.addItem(withTitle: String(localized: "Quit Shot"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: String(localized: "Close All Windows"), action: #selector(closeAllWindows), keyEquivalent: "q").target = self
+        app.addItem(withTitle: String(localized: "Quit Shot"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         let appItem = NSMenuItem(title: "Shot", action: nil, keyEquivalent: "")
         appItem.submenu = app
 
@@ -223,5 +224,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() {
         MainWindowController.showSettings()
+    }
+
+    @objc private func closeAllWindows() {
+        GlassWindow.closeAll()
     }
 }
