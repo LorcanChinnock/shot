@@ -1,9 +1,7 @@
 ---
-import Base from '../../layouts/Base.astro';
-import GuideSearch from '../../components/GuideSearch.astro';
+import Site from '../../layouts/Site.astro';
 import { groups, pages } from '../../lib/guide';
-import '../../styles/chat.css';
-import '../../styles/guide.css';
+import '../../styles/pages.css';
 
 export function getStaticPaths() {
   return pages.map((page, i) => ({
@@ -21,54 +19,60 @@ const report = `${repo}/issues/new?title=${encodeURIComponent(`Guide: ${page.tit
 const edit = `${repo}/edit/main/site/src/guide/${page.file}`;
 ---
 
-<Base title={page.title} description={page.summary} image={`/og/${page.slug}.png`} imageAlt={`Shot user guide: ${page.title}`} guide>
+<Site kind="guide" title={page.title} description={page.summary} image={`/og/${page.slug}.png`} imageAlt={`Shot user guide: ${page.title}`}>
   <div class="manual">
     <nav class="rooms" aria-label="Guide pages">
-      <details open>
+      <details open data-rooms>
         <summary>Guide pages <span>{page.title}</span></summary>
         {groups.map((group) => (
           <div class="group">
             <p>{group}</p>
             <ul>
               {pages.filter((p) => p.group === group).map((p) => (
-                <li>
-                  <a href={`/docs/${p.slug}/`} aria-current={p === page ? 'page' : undefined}>{p.title}</a>
-                  {p === page && onPage.length > 0 && (
-                    <ul class="on-page" aria-label="On this page">
-                      {onPage.map((h) => <li class={h.depth === 3 ? 'sub' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>)}
-                    </ul>
-                  )}
-                </li>
+                <li><a href={`/docs/${p.slug}/`} aria-current={p === page ? 'page' : undefined}>{p.title}</a></li>
               ))}
             </ul>
           </div>
         ))}
       </details>
     </nav>
-
-    <div class="column">
-      <article class="prose article">
-        <div class="guide-body" data-pagefind-body>
-          <header>
-            <h1>{page.title}</h1>
-            <p class="lede">{page.summary}</p>
-            <p class="meta">{page.group} · {page.minutes} min read</p>
-          </header>
-          <Fragment set:html={page.html} />
-        </div>
-        <div class="after" data-pagefind-ignore>
-          <p>Something missing or wrong on this page? <a href={report}>Tell us on GitHub</a> or <a href={edit}>edit this page</a>.</p>
-          <nav class="pager" aria-label="Previous and next pages">
-            {previous ? <a class="ask-chip" href={`/docs/${previous.slug}/`}>← {previous.title}</a> : <span />}
-            {next && <a class="ask-chip" href={`/docs/${next.slug}/`}>{next.title} →</a>}
-          </nav>
-        </div>
-        <p class="visually-hidden" aria-live="polite" id="copy-status"></p>
-      </article>
-      <GuideSearch />
-    </div>
+    <article class="prose">
+      <div class="guide-body" data-pagefind-body>
+        <header class="guide-head">
+          <h1>{page.title}</h1>
+          <p class="lede">{page.summary}</p>
+          <p class="meta">{page.group} · {page.minutes} min read</p>
+        </header>
+        <Fragment set:html={page.html} />
+      </div>
+      <div class="after" data-pagefind-ignore>
+        <p>Something missing or wrong on this page? <a href={report}>Tell us on GitHub</a> or <a href={edit}>edit this page</a>.</p>
+        <nav class="pager" aria-label="Previous and next pages">
+          {previous ? <a class="ask-chip" href={`/docs/${previous.slug}/`}>← {previous.title}</a> : <span />}
+          {next && <a class="ask-chip" href={`/docs/${next.slug}/`}>{next.title} →</a>}
+        </nav>
+      </div>
+      <p class="visually-hidden" aria-live="polite" id="copy-status"></p>
+    </article>
+    <aside class="on-this-page" aria-labelledby="otp-title">
+      <p id="otp-title">On this page</p>
+      {onPage.length > 0 && (
+        <ul class="on-page">
+          {onPage.map((h) => <li class={h.depth === 3 ? 'sub' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ul>
+      )}
+      <a class="top" href="#main">Back to top</a>
+    </aside>
+    <form class="ask" role="search" hidden>
+      <label for="ask">Ask the guide</label>
+      <div class="field">
+        <input id="ask" type="search" placeholder="How do I blur something?" aria-keyshortcuts="/" aria-controls="guide-results" autocomplete="off" spellcheck="false" />
+        <button type="submit">Go</button>
+      </div>
+      <div class="results-panel" hidden><p class="status" aria-live="polite"></p><ul class="results" id="guide-results" aria-label="Search results"></ul></div>
+    </form>
   </div>
-</Base>
+</Site>
 
 <script>
   import '../../scripts/guide.ts';

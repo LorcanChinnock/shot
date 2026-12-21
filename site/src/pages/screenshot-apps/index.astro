@@ -1,25 +1,19 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Them from '../../components/chat/Them.astro';
-import Me from '../../components/chat/Me.astro';
-import InstallBar from '../../components/chat/InstallBar.astro';
-import Copy from '../../components/Copy.astro';
-import PhoneSend from '../../components/chat/PhoneSend.astro';
-import { install } from '../../lib/install';
-import '../../styles/chat.css';
-
-const asker = { who: 'A', colour: '#dcd6f2' };
+import Site from '../../layouts/Site.astro';
+import Talk from '../../components/site/Talk.astro';
+import Asked from '../../components/site/Asked.astro';
+import Download from '../../components/site/Download.astro';
+import InstallField from '../../components/site/InstallField.astro';
+import '../../styles/pages.css';
 ---
 
-<Base title="Shot and other screenshot apps" description="What Shot does and doesn't do, and when another Mac screenshot app is a better fit." image="/og/page-screenshot-apps.png" imageAlt="Shot and other screenshot apps, beside a support ticket with an order to capture." chat>
-  <div class="thread">
-    <Them {...asker}><h1 class="said">Is Shot the right screenshot app for me?</h1></Them>
-    <Me>
+<Site kind="talk" title="Shot and other screenshot apps" description="What Shot does and doesn't do, and when another Mac screenshot app is a better fit." image="/og/page-screenshot-apps.png" imageAlt="Shot and other screenshot apps, beside Shot's capture, editor and a pasted chat on yellow.">
+  <Talk question="Is Shot the right screenshot app for me?">
+    <Fragment slot="answer">
       <p>Depends what you need. Your Mac already takes screenshots, and several apps do more than Shot. Shot is a menu bar app for taking a screenshot, marking it up and pasting it. Here’s what that covers and what it doesn’t.</p>
-    </Me>
-
-    <Them {...asker}><h2 class="said">When should I pick Shot?</h2></Them>
-    <Me wide>
+    </Fragment>
+    <div class="sheet">
+      <Asked question="When should I pick Shot?">
       <p>If you want:</p>
       <ul>
         <li><strong>The keys you already know.</strong> <kbd>⇧⌘4</kbd> takes a screenshot, with Tab to switch between an area, a window and the whole screen, and <kbd>⇧⌘5</kbd> records. The picture is copied and saved the moment you let go.</li>
@@ -29,10 +23,8 @@ const asker = { who: 'A', colour: '#dcd6f2' };
         <li><strong>No account, no cloud, no analytics.</strong> Shot goes online only to check for updates, after it asks. See the <a href="/privacy/">privacy page</a>.</li>
         <li><strong>Free, open source software.</strong> The <a href="https://github.com/LorcanChinnock/shot">code is on GitHub</a> under the GPL-3.0 license, with no ads.</li>
       </ul>
-    </Me>
-
-    <Them {...asker}><h2 class="said">And when shouldn’t I?</h2></Them>
-    <Me wide>
+      </Asked>
+      <Asked question="And when shouldn’t I?">
       <p>Pick something else if you want:</p>
       <ul>
         <li><strong>Scrolling capture that scrolls for you.</strong> Shot builds the picture while you scroll, and never moves the page itself. <a href="https://cleanshot.com">CleanShot X</a> and <a href="https://shottr.cc">Shottr</a> can scroll some apps on their own, which needs the Accessibility permission.</li>
@@ -40,17 +32,15 @@ const asker = { who: 'A', colour: '#dcd6f2' };
         <li><strong>Only what macOS already does.</strong> The built-in Screenshot tool (<kbd>⇧⌘5</kbd>) takes screenshots and recordings, has a timer, and lets you mark up or trim from its thumbnail. If that’s enough, you don’t need another app. It has no GIF export.</li>
         <li><strong>An older macOS.</strong> Shot needs macOS 15 or later, and it runs only on the Mac.</li>
         <li><strong>An app that’s finished.</strong> Shot is in beta. It works, and it’s still being built.</li>
-        <li><strong>An app Apple has notarized.</strong> Shot isn’t notarized. The <a href="/#install">install command</a> avoids macOS’s first-open warning, but a zip downloaded in a browser still triggers it.</li>
       </ul>
       <p class="fine">These other apps change their features and prices, so check each one’s own site before you decide.</p>
-    </Me>
-
-    <Them {...asker}><h2 class="said">Fine, I’ll try it.</h2></Them>
-    <Me wide>
-      <p>Shot needs macOS 15 or later, on Apple Silicon or Intel. Paste this command into Terminal and press Return. <a href="/docs/get-started/">Get started</a> covers the first launch.</p>
-      <Copy command={install} />
-      <PhoneSend />
-    </Me>
-  </div>
-  <InstallBar slot="composer" />
-</Base>
+      </Asked>
+      <Asked question="Fine, I’ll try it.">
+        <p>Shot needs macOS 15 or later, on Apple Silicon or Intel. Download it, open <strong>Shot.dmg</strong> and drag Shot into Applications, or paste this command into Terminal and press Return. <a href="/docs/get-started/">Get started</a> covers the first launch.</p>
+        <Download />
+        <p class="or-line">or paste this into Terminal</p>
+        <InstallField />
+      </Asked>
+    </div>
+  </Talk>
+</Site>

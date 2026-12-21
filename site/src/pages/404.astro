@@ -1,28 +1,17 @@
 ---
-import Base from '../layouts/Base.astro';
-import Them from '../components/chat/Them.astro';
-import Me from '../components/chat/Me.astro';
-import InstallBar from '../components/chat/InstallBar.astro';
-import '../styles/chat.css';
+import Site from '../layouts/Site.astro';
+import '../styles/pages.css';
 ---
 
-<Base title="Not found" noindex chat>
-  <div class="thread">
-    <Them who="S" colour="#bfe3f5"><p class="said">Can you open this page for me?</p></Them>
-    <Me>
-      <h1 class="said">Nothing to capture here.</h1>
-      <p>That page doesn’t exist. The link may be old, or mistyped.</p>
-      <div class="chips">
-        <a class="ask-chip" href="/">Back home</a>
-        <a class="ask-chip" href="/docs/get-started/">Open the guide</a>
-        <a class="ask-chip" href="/changelog/">What’s new</a>
-      </div>
-    </Me>
-    <p class="failed">! Not delivered</p>
-  </div>
-  <InstallBar slot="composer" />
-</Base>
-
-<style>
-  .failed { align-self: flex-end; margin: 0; font-size: 14px; font-weight: 700; color: var(--red-text); }
-</style>
+<Site kind="lost-page" title="Not found" noindex>
+  <section class="lost">
+    <p class="lost-code" aria-hidden="true">404</p>
+    <h1>Nothing to capture here.</h1>
+    <p>That page doesn’t exist. The link may be old, or mistyped.</p>
+    <div class="chips">
+      <a class="ask-chip" href="/">Back home</a>
+      <a class="ask-chip" href="/docs/get-started/">Open the guide</a>
+      <a class="ask-chip" href="/changelog/">What’s new</a>
+    </div>
+  </section>
+</Site>

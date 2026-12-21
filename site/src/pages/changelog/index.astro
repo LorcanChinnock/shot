@@ -1,11 +1,10 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Them from '../../components/chat/Them.astro';
-import Me from '../../components/chat/Me.astro';
+import Site from '../../layouts/Site.astro';
+import Talk from '../../components/site/Talk.astro';
 import ChangelogRelease from '../../components/ChangelogRelease.astro';
 import { highlights } from '../../data/changelog-highlights';
 import { readChangelog } from '../../lib/changelog';
-import '../../styles/chat.css';
+import '../../styles/pages.css';
 
 const releases = await readChangelog();
 const shown = 8;
@@ -18,70 +17,46 @@ const filters = [
 ];
 ---
 
-<Base title="Changelog" description="What changed in each Shot release, newest first, with every new feature and fix." image="/og/page-changelog.png" imageAlt="Shot's changelog, beside a support ticket with an order to capture." chat>
-  <div class="thread changelog">
-    <Them who="S" colour="#bfe3f5"><h1 class="said">What’s new in Shot?</h1></Them>
-    <Me>
+<Site kind="talk" title="Changelog" description="What changed in each Shot release, newest first, with every new feature and fix." image="/og/page-changelog.png" imageAlt="Shot's changelog, beside Shot's editor tilted on yellow.">
+  <Talk question="What’s new in Shot?" class="changelog">
+    <Fragment slot="answer">
       <p>Every release, newest first. Shot updates itself once you allow it to.</p>
       <div class="chips"><a class="ask-chip" href="/changelog/rss.xml">RSS feed</a></div>
-    </Me>
-
-    {recent.map((release, i) => <ChangelogRelease release={release} latest={i === 0} highlight={highlights[release.version]} />)}
-    {older.length > 0 && (
-      <details class="older">
-        <summary class="ask-chip">
-          <span class="when-closed">Show {older.length} older releases</span>
-          <span class="when-open">Hide older releases</span>
-        </summary>
-        {older.map((release) => <ChangelogRelease release={release} highlight={highlights[release.version]} />)}
-      </details>
-    )}
-    <p class="changelog-empty">Nothing in these releases matches. Pick Everything to see them all.</p>
-  </div>
-
-  <fieldset class="composer show" slot="composer">
-    <legend class="visually-hidden">Show me</legend>
-    <p aria-hidden="true">Show me</p>
-    <div class="choices">
-      {filters.map((f, i) => (
-        <label>
-          <input class="visually-hidden" type="radio" name="show" value={f.id} id={`show-${f.id}`} checked={i === 0} />
-          {f.label}
-        </label>
-      ))}
+    </Fragment>
+    <fieldset class="filters">
+      <legend class="visually-hidden">Show me</legend>
+      <div class="choices">
+        {filters.map((f, i) => (
+          <label>
+            <input class="visually-hidden" type="radio" name="show" value={f.id} id={`show-${f.id}`} checked={i === 0} />
+            {f.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    <div class="releases">
+      {recent.map((release, i) => <ChangelogRelease release={release} latest={i === 0} highlight={highlights[release.version]} />)}
+      {older.length > 0 && (
+        <details class="older">
+          <summary class="ask-chip">
+            <span class="when-closed">Show {older.length} older releases</span>
+            <span class="when-open">Hide older releases</span>
+          </summary>
+          {older.map((release) => <ChangelogRelease release={release} highlight={highlights[release.version]} />)}
+        </details>
+      )}
     </div>
-  </fieldset>
-</Base>
-
-<style is:global>
-  .older { display: contents; }
-  .older > summary { align-self: center; margin-top: 12px; list-style: none; }
-  .older > summary::-webkit-details-marker { display: none; }
-  .older::details-content { display: flex; flex-direction: column; gap: 16px; }
-  .older:not([open])::details-content { display: none; }
-  .older .when-open, .older[open] .when-closed { display: none; }
-  .older[open] .when-open { display: inline; }
-
-  .show { margin: 0; border: 0; border-top: 1px solid var(--edge); justify-content: flex-start; }
-  .show .choices { display: flex; flex-wrap: wrap; gap: 8px; }
-  .show label { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; font-weight: 600; font-size: 15px; border: 1.5px solid var(--edge); border-radius: 22px; cursor: pointer; }
-  .show label:has(:checked) { color: var(--bg); background: var(--ink); border-color: var(--ink); }
-  .show label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
-
-  .sheet:has(#show-new:checked) :is(.entry:not(.is-new), .release:not(:has(.is-new)), .lead-line),
-  .sheet:has(#show-fixes:checked) :is(.entry:not(.is-fix), .release:not(:has(.is-fix)), .lead-line) { display: none; }
-  .sheet:has(#show-new:checked, #show-fixes:checked) .every { display: none; }
-  .sheet:has(#show-new:checked, #show-fixes:checked) .filtered { display: inline; }
-  .changelog-empty { display: none; align-self: center; margin: 0; color: var(--muted); }
-  .sheet:has(#show-new:checked) .changelog:not(:has(.is-new)) .changelog-empty,
-  .sheet:has(#show-fixes:checked) .changelog:not(:has(.is-fix)) .changelog-empty { display: block; }
-</style>
+    <p class="changelog-empty">Nothing in these releases matches. Pick Everything to see them all.</p>
+  </Talk>
+</Site>
 
 <script>
-  const releases = document.querySelectorAll<HTMLDetailsElement>('.thread .release details');
-  for (const choice of document.querySelectorAll<HTMLInputElement>('input[name="show"]')) {
+  const older = document.querySelector<HTMLDetailsElement>('.releases > details');
+  for (const choice of document.querySelectorAll<HTMLInputElement>('.filters input')) {
     choice.addEventListener('change', () => {
-      for (const details of releases) details.open = choice.value !== 'all';
+      const filtering = choice.value !== 'all';
+      for (const list of document.querySelectorAll<HTMLDetailsElement>('.release-card details')) list.open = filtering;
+      if (older && filtering) older.open = true;
     });
   }
 </script>

@@ -107,7 +107,7 @@
 .on-this-page > p { margin: 0 0 8px; font: 800 13px var(--body); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); }
 .on-this-page ul { list-style: none; margin: 0 0 14px; padding: 0; }
 .on-this-page a { display: block; padding: 5px 10px; margin-left: -10px; border-radius: 8px; text-decoration: none; font-weight: 600; line-height: 1.3; }
-.on-this-page a[aria-current] { background: rgb(20 20 20 / 0.09); font-weight: 800; }
+.on-this-page a[aria-current] { background: var(--paper); color: var(--ink); font-weight: 800; }
 @media (prefers-color-scheme: dark) { .on-this-page a[aria-current] { background: rgb(255 212 59 / 0.16); } }
 .on-this-page .top { font-weight: 700; }
 .ask { position: sticky; bottom: 14px; grid-column: 2; z-index: 8; max-width: 560px; width: 100%; justify-self: center; padding: 6px; background: var(--ink); color: #F4F2EA; border-radius: 22px; box-shadow: 0 24px 40px -20px rgb(0 0 0 / 0.6); }

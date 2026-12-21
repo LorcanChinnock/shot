@@ -6,7 +6,7 @@ group: Help
 
 ## macOS says it can't verify Shot
 
-Apple hasn't reviewed Shot yet, and macOS checks apps you download in a browser. Click **Done**, open **System Settings › Privacy & Security**, scroll down to the message about Shot, click **Open Anyway** and confirm. You only do this once. Installing with the command in [Get started](/docs/get-started/) avoids it.
+Copies of Shot from before 0.7.0-beta.110 aren't notarized by Apple, so macOS warns about them. [Download the latest Shot](/download) instead, which opens with no warning. To keep using an older copy, click **Done**, open **System Settings › Privacy & Security**, scroll down to the message about Shot, click **Open Anyway** and confirm.
 
 ## Captures fail after I turned on Screen Recording
 
