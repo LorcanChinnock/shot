@@ -51,7 +51,7 @@ The shared styles are `src/styles/site.css`, and every page but the home page ad
 - **Guide search**: "Ask the guide", stuck to the bottom of the article. `/` focuses it, results show above it, and Go or Return opens the first. It reads the Pagefind index built from the guide, and hides without script.
 - **404** (`pages/404.astro`): an outlined 404, "Nothing to capture here." and three ways out. It's `noindex`.
 
-## Social cards
+## Weight
 
 `npm run og` renders the cards with headless Chrome from the built site, so run `npm run build` first. Each card is the yellow and dot grid with a Bricolage headline on the left and footage tilted like the first screen on the right: the three planes on the home card (`node scripts/og.mjs --home` renders only that one), a guide page's first screenshot on its card, and one plane on What's new, privacy and compare.
 
