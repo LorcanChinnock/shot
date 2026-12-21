@@ -73,7 +73,7 @@ jobs:
     if: needs.release-please.outputs.release_created == 'true'
     # macOS: builds and signs the app, on the same image as CI's macos check so the SDK is the one the gate tested.
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 240
     environment: release
     permissions:
       contents: write

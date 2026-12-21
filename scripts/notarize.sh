@@ -12,7 +12,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 ditto -c -k --keepParent "$app" "$work/submission.zip"
-xcrun notarytool submit "$work/submission.zip" "${credentials[@]}" --wait --timeout 30m --output-format json > "$work/result.json" || true
+xcrun notarytool submit "$work/submission.zip" "${credentials[@]}" --wait --timeout 3h --output-format json > "$work/result.json" || true
 id="$(plutil -extract id raw "$work/result.json" 2>/dev/null || true)"
 status="$(plutil -extract status raw "$work/result.json" 2>/dev/null || true)"
 if [ "$status" != Accepted ]; then
