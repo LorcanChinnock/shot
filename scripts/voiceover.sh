@@ -15,9 +15,21 @@ mkdir -p "$out"
 
 ask() { perl -e 'alarm 15; exec @ARGV' osascript -e "$1" 2>&1; }
 under() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor'; }
+snapshot() { printf '%s|%s' "$(under)" "$(ask 'tell application "VoiceOver" to return content of last phrase')"; }
+await() {
+    local deadline=$((SECONDS + $1))
+    shift
+    until "$@"; do
+        [ "$SECONDS" -lt "$deadline" ] || return 1
+        sleep 0.2
+    done
+}
+changed_from() { [ "$(snapshot)" != "$1" ]; }
 press() {
+    local before
+    before=$(snapshot)
     ask "tell application \"System Events\" to key code $1 using {control down, option down${2:+, $2}}" >/dev/null
-    sleep "${3:-1}"
+    await "${3:-1}" changed_from "$before"
 }
 right() { press 124; }
 into() { press 125 'shift down' 2; }
@@ -41,6 +53,10 @@ walk() {
         right
     done
     picture "$name"
+    if sed -n "/^== $name\$/,\$p" "$transcript" | grep -qE '^[0-9]+\. Desktop'; then
+        tell "FAIL  $name: VoiceOver stayed on the desktop"
+        failures=$((failures + 1))
+    fi
     if [ "$silent" -gt 0 ]; then
         tell "FAIL  $name: $silent controls have no name"
         failures=$((failures + 1))
@@ -58,13 +74,26 @@ allow_scripting() {
     defaults write com.apple.HIToolbox AppleDictationAutoEnable -bool false
 }
 
-send() { open -a "$app" "shot-dev://$1"; sleep 6; }
+front_app() { ask 'tell application "System Events" to return name of first process whose frontmost is true'; }
+shot_in_front() { [ "$(front_app)" = ShotDev ]; }
+voiceover_answers() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor' >/dev/null; }
+send() {
+    open -a "$app" "shot-dev://$1"
+    sleep 2
+    ask 'tell application "System Events" to set frontmost of process "ShotDev" to true' >/dev/null
+    await 5 shot_in_front
+    tell "front app after $1: $(front_app)"
+    tell "windows: $(ask 'tell application "System Events" to return name of windows of process "ShotDev"')"
+}
 
 allow_scripting
 scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
 defaults write dev.lorcan.Shot.dev SUHasLaunchedBefore -bool true
 (/System/Library/CoreServices/VoiceOver.app/Contents/MacOS/VoiceOverStarter &) 2>/dev/null
-sleep 8
+await 20 voiceover_answers
+
+open "$app"
+await 20 pgrep -x ShotDev >/dev/null || { tell "FAIL  ShotDev didn't start"; exit 1; }
 
 image="$PWD/$out/sample.png"
 screencapture -x "$image"
