@@ -26,7 +26,7 @@ const KEY_NAMES: Record<string, string[]> = {
 const words = new Set(Object.values(KEY_NAMES).flat().filter((name) => name.length > 1));
 const caps = [...document.querySelectorAll<HTMLElement>('kbd.cap, .prose kbd, .answer kbd, .qa kbd, .install-steps kbd')].map((element) => {
   const label = (element.textContent ?? '').trim().toUpperCase();
-  return { element, keys: words.has(label) ? [label] : [...label].filter((character) => character.trim()) };
+  return { element, keys: label.split(/\s+/).filter(Boolean).flatMap((word) => (words.has(word) ? [word] : [...word])) };
 }).filter((cap) => cap.keys.length);
 const held = new Map<string, string[]>();
 function namesOf(event: KeyboardEvent) {
