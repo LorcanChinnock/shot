@@ -22,7 +22,7 @@ swiftc -O backdrop.swift -o ../../build/studio/backdrop
 ```
 
 - `record` records a region of the screen with ScreenCaptureKit into ProRes, at the display's full Retina size and 60 fps.
-- `drive` plays a script of `move`, `click`, `drag`, `key`, `type`, `scroll`, `wait`, `shell` and `mark` lines, gliding the pointer like a hand. `mark` prints the time since the start, and `shell` runs a command without waiting for it. `drive windows` lists windows and where they are.
+- `drive` plays a script of `move`, `click`, `drag`, `key`, `type`, `scroll`, `wait`, `shell` and `mark` lines, gliding the pointer like a hand. `mark` prints the time since the start, and `shell` runs a command and waits for it. `take.sh` runs the driver from the repository root, so a take's `shell` lines can use paths such as `scripts/shotdev-open.sh`. `drive windows` lists windows and where they are.
 - `backdrop` covers the desktop with a plain grey for the length of a take (600 seconds unless you give another number).
 
 ## Record

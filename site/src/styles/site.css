@@ -153,7 +153,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
   .nav nav { gap: 12px; }
   .nav nav a { font-size: 14px; }
   .hero-pin { margin-top: -64px; padding-top: 64px; }
-  .install, .download, .or-line { display: none; }
+  .desk-get { display: none; }
   .lede { font-size: 16px; }
   .phone-get { display: block; }
   .phone-get summary { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; background: var(--ink); color: #fff; font-weight: 800; font-size: 18px; border-radius: 999px; cursor: pointer; list-style: none; }
@@ -187,7 +187,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
   h1 { font-size: clamp(40px, 11vh, 60px); }
   .get { margin-top: 14px; }
   .lede { font-size: 15px; margin-bottom: 10px; }
-  .install, .download, .or-line { display: none; }
+  .desk-get { display: none; }
   .phone-get { display: block; }
   .phone-get summary { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; background: var(--ink); color: #fff; font-weight: 800; font-size: 17px; border-radius: 999px; cursor: pointer; list-style: none; }
   .phone-get summary::-webkit-details-marker { display: none; }
