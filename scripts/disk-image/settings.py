@@ -20,4 +20,4 @@ arrange_by = None
 icon_size = 112
 text_size = 13
 label_pos = "bottom"
-icon_locations = {app_name: (170, 214), "Applications": (470, 214)}
+icon_locations = {app_name: (170, 186), "Applications": (470, 186)}
