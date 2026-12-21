@@ -32,6 +32,9 @@ for file in "${files[@]}"; do
         printf '%-48s same\n' "$file"
     else
         printf '%-48s differs (%s lines)\n' "$file" "$changed"
-        [ "$verbose" = 1 ] && { diff -u --label "Shot $file" --label "Warble $file" "$file" "$swapped" || true; echo; }
+        if [ "$verbose" = 1 ]; then
+            diff -u --label "Shot $file" --label "Warble $file" "$file" "$swapped" || true
+            echo
+        fi
     fi
 done
