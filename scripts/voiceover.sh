@@ -34,6 +34,7 @@ press() {
 right() { press 124; }
 into() { press 125 'shift down' 2; }
 out_of() { press 126 'shift down' 2; }
+to_first_item() { press 115 '' 2; }
 picture() { screencapture -x "$out/$1.png"; }
 tell() { echo "$1" | tee -a "$transcript"; }
 
@@ -48,6 +49,7 @@ walk() {
     : > "$list"
     out_of
     out_of
+    to_first_item
     for step in $(seq 1 "$limit"); do
         heard=$(under)
         tell "$step. $heard"
@@ -120,12 +122,12 @@ sleep 3
 
 image="$PWD/$out/sample.png"
 screencapture -x "$image"
+send "annotate?path=$image"
+walk editor 80 Arrow Text Redact Crop Sticker Copy '^Canvas.*group'
+ask 'tell application "System Events" to keystroke "w" using command down' >/dev/null
+sleep 2
 send screenshot
 walk capture-bar 30 Area Window Ratio Magnifier Crosshair Size
-ask 'tell application "System Events" to key code 53' >/dev/null
-sleep 2
-send "annotate?path=$image"
-walk editor 60 Arrow Text Redact Crop Sticker
 
 pkill -x ShotDev
 ask 'tell application "VoiceOver" to quit' >/dev/null
