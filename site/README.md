@@ -7,7 +7,7 @@ cd site
 npm install
 npm run dev       # http://localhost:4321
 npm run build     # static site in dist/
-npm run preview   # build, then serve dist/ (Astro's server ignores `_redirects` and `_headers`)
+npm run preview   # build, then serve dist/ with wrangler dev, which applies `_redirects` and `_headers` as Cloudflare does
 ```
 
 - The user guide is `src/guide/`, one Markdown file per page at `/docs/<slug>/`, in file name order (`src/lib/guide.ts`). Front matter gives each page its `title`, `summary` and `group`. When a title changes, the old slug goes in an `aliases` list in front matter, and the build writes a 301 from `/docs/<old-slug>` to the page into `_redirects`; it fails if an alias is another page's address. A link to another page's section can use just its id, `(#id)`, and the build points it at the right page. GitHub alerts (`> [!TIP]`, `> [!NOTE]`, `> [!WARNING]`) become callouts, numbered lists become steps, tables scroll sideways when they're too wide, `<kbd>` becomes a key cap, and every code block gets a Copy button. Screenshots stay in `../docs/media/`, which the repo README uses too, and `/docs/` redirects to the start page. `/changelog/` and its feed are built from `CHANGELOG.md` by `src/lib/changelog.ts`, so they never drift from the repo. It turns release-please's headings into New, Fixed, Faster and Changed, and each `**scope:**` into a tag. Each release's summary line is made from its entries, unless `src/data/changelog-highlights.ts` has a written one, since the generated file has nowhere to put it.

@@ -2,9 +2,9 @@
 
 Shot is meant to be fast by default. Its worst regressions so far were power features leaking cost into the fast path or into idle time: #217 (closed windows kept animating, 10–65% CPU), #222 (every video frame redrew every annotation), #226, #228, #229, #230 and #231. Each path below has a budget and a check, so these regressions can't come back unnoticed.
 
-## Locally: `make perf-app`
+## Locally: `make perf`
 
-`scripts/perf.sh` drives a built Shot (`build/ShotDev.app` by default, or a path you pass) through its URL scheme, after quitting every other ShotDev and the installed Shot, which it reopens at the end. CI can't run it, because its runners can't grant the Screen Recording permission. Run it before each release with `make perf-app`, which archives `build/ShotDev.app` first.
+`scripts/perf.sh` drives a built Shot (`build/ShotDev.app` by default, or a path you pass) through its URL scheme, after quitting every other ShotDev and the installed Shot, which it reopens at the end. CI can't run it, because its runners can't grant the Screen Recording permission. Run it before each release with `make perf`, which archives `build/ShotDev.app` first.
 
 The app emits `OSSignposter` signposts under its bundle identifier, in category `perf`, which the script reads with `log show --signpost`. Instruments shows them too.
 
@@ -52,7 +52,7 @@ Memory after 20 captures was 577 MB before #276: macOS kept each capture's freed
 
 ## Reference Mac
 
-MacBook Air (Mac16,13), Apple M4, 16 GB, macOS 27.0.1, built-in display only. The `make perf-app` baselines come from the Release build `make bundle` archives.
+MacBook Air (Mac16,13), Apple M4, 16 GB, macOS 27.0.1, built-in display only. The `make perf` baselines come from the Release build `make bundle` archives.
 
 ## The redesign compared with `main`
 
