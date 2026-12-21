@@ -379,7 +379,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Sparkle's helpers keep the signature they shipped with when Xcode embeds the framework. Sign them, then the\n# framework, with the app's identity, inside-out as Sparkle's docs advise (never --deep), so an update installed\n# by the release keeps its Screen Recording permission. Xcode signs the app itself after this phase.\nset -eu\nsparkle=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/Sparkle.framework\"\nfor part in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do\n    codesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" --preserve-metadata=entitlements \"$sparkle/Versions/B/$part\"\ndone\ncodesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" \"$sparkle\"\n";
+			shellScript = "# Sparkle's helpers keep the signature they shipped with when Xcode embeds the framework. Sign them, then the\n# framework, with the app's identity, inside-out as Sparkle's docs advise (never --deep), so an update installed\n# by the release keeps its Screen Recording permission. Xcode signs the app itself after this phase.\nset -eu\nsparkle=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/Sparkle.framework\"\nfor part in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do\n    codesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" ${OTHER_CODE_SIGN_FLAGS:-} --preserve-metadata=entitlements \"$sparkle/Versions/B/$part\"\ndone\ncodesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" ${OTHER_CODE_SIGN_FLAGS:-} \"$sparkle\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */

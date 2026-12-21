@@ -4,7 +4,7 @@ TEST_ACTION ?= test
 XCODEBUILD := scripts/xcodebuild.sh
 DESTINATION := -destination 'platform=macOS,arch=$(shell uname -m)'
 
-.PHONY: build build-tests test e2e test-install test-uninstall perf-app lint strings bundle run stop demo dist reset-tcc icon clean
+.PHONY: build build-tests test e2e test-install test-uninstall perf-app lint strings bundle run stop demo dist notarize reset-tcc icon clean
 
 build:
 	$(XCODEBUILD) -scheme Shot -configuration Debug $(DESTINATION) -quiet build $(ARGS)
@@ -53,6 +53,10 @@ dist: bundle
 	ditto -c -k --keepParent build/Shot.app build/Shot.zip
 	ditto -c -k --norsrc --noextattr --keepParent build/Shot.xcarchive/dSYMs build/Shot-dSYMs.zip
 	@echo "Wrote build/Shot.zip and build/Shot-dSYMs.zip"
+
+notarize:
+	scripts/notarize.sh build/Shot.app
+	ditto -c -k --keepParent build/Shot.app build/Shot.zip
 
 reset-tcc:
 	tccutil reset ScreenCapture dev.lorcan.Shot.dev

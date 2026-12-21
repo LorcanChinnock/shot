@@ -18,6 +18,7 @@ SHOT_FEED_URL_YES = https:/$()/github.com/LorcanChinnock/shot/releases/latest/do
 
 INFOPLIST_FILE = Resources/Info.plist
 GENERATE_INFOPLIST_FILE = NO
+CODE_SIGN_ENTITLEMENTS = Config/Shot.entitlements
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 COMBINE_HIDPI_IMAGES = YES
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
