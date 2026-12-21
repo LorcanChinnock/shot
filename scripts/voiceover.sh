@@ -7,7 +7,7 @@ if [ "${GITHUB_ACTIONS:-}" != true ]; then
     exit 1
 fi
 
-app=${1:-build/DerivedData/Build/Products/Debug/ShotDev.app}
+app=$(cd "${1:-build/DerivedData/Build/Products/Debug/ShotDev.app}" && pwd) || exit 1
 out=${VOICEOVER_OUTPUT:-build/voiceover}
 transcript="$out/transcript.txt"
 failures=0
@@ -100,10 +100,9 @@ front_app() { ask 'tell application "System Events" to return name of first proc
 shot_in_front() { [ "$(front_app)" = ShotDev ]; }
 voiceover_answers() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor' >/dev/null; }
 send() {
-    open -a "$app" "shot-dev://$1"
-    sleep 2
-    ask 'tell application "System Events" to set frontmost of process "ShotDev" to true' >/dev/null
-    await 5 shot_in_front
+    open -a "$app" "shot-dev://$1" || { tell "FAIL  couldn't send $1 to ShotDev"; exit 1; }
+    await 5 shot_in_front || ask 'tell application "System Events" to set frontmost of process "ShotDev" to true' >/dev/null
+    sleep 1
     tell "front app after $1: $(front_app)"
     tell "windows: $(ask 'tell application "System Events" to return name of windows of process "ShotDev"')"
 }
@@ -117,6 +116,7 @@ await 20 voiceover_answers
 
 open "$app"
 await 20 pgrep -x ShotDev >/dev/null || { tell "FAIL  ShotDev didn't start"; exit 1; }
+sleep 3
 
 image="$PWD/$out/sample.png"
 screencapture -x "$image"
