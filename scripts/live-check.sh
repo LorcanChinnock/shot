@@ -69,3 +69,18 @@ exit(key.isValidSignature(signature, for: update) ? 0 : 1)
 SWIFT
 xcrun swift "$work/verify.swift" "$public_key" "$feed_signature" "$work/update.zip" || fail "installed copies would refuse the update, because its signature is wrong"
 echo "ok  installed copies can update to $name $version"
+
+fetch "$repository/releases/download/v$version/$name.dmg" -o "$work/$name.dmg" || fail "couldn't download $name.dmg"
+checksum="$(awk -v file="$name.dmg" '$2 == file { print $1 }' "$work/SHA256SUMS")"
+[ "$(shasum -a 256 "$work/$name.dmg" | cut -d ' ' -f 1)" = "$checksum" ] || fail "$name.dmg doesn't match its published checksum"
+spctl --assess --type open --context context:primary-signature "$work/$name.dmg" || fail "macOS won't open $name.dmg without a warning"
+hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$work/$name.dmg" > /dev/null || fail "couldn't open $name.dmg"
+in_dmg="$(plist CFBundleShortVersionString "$work/mount/$name.app/Contents/Info.plist" || true)"
+link="$(readlink "$work/mount/Applications" || true)"
+dmg_verdict="$(spctl --assess --type execute "$work/mount/$name.app" 2>&1 || true)"
+hdiutil detach "$work/mount" -quiet
+[ "$in_dmg" = "$version" ] || fail "$name.dmg holds $in_dmg, not $version"
+[ "$link" = /Applications ] || fail "$name.dmg has no Applications folder to drag $name into"
+[ -z "$dmg_verdict" ] || fail "macOS won't open the $name in $name.dmg: $dmg_verdict"
+fetch -o /dev/null "$repository/releases/latest/download/$name.dmg" || fail "the site's download link, releases/latest/download/$name.dmg, is broken"
+echo "ok  $name.dmg is notarized and holds $name $version"
