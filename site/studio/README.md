@@ -2,39 +2,48 @@
 
 The home page shows real recordings of Shot with the made-up Acme Support app (`../../docs/demo`). Nothing on it is drawn to look like Shot.
 
-| Clip | Driver script | Take | Shows |
-| --- | --- | --- | --- |
-| `hero` | `takes/hero.txt` | `take1.mov` | Capture, mark up, paste into a chat |
-| `record` | `takes/record.txt` | `take2.mov` | Record an area |
-| `trim` | `takes/trim.txt` | `take3b.mov` | Draw on a recording, trim, export a GIF |
-| `find` | `takes/find.txt` | `take4.mov` | Search the library |
-| `scroll` | `takes/scroll.txt`, `takes/scroll-done.txt` | `take5all.mov`, `long.png` | Scrolling capture |
+| Clip | Driver script | Take | Cut by | Shows |
+| --- | --- | --- | --- | --- |
+| `home/capture`, `home/editor`, `home/paste` | `takes/hero-smooth.txt` | `hero3.mov` | `planes.sh` | The three planes on the first screen: capture, mark up, paste into a chat |
+| `features/record` | `takes/record-smooth.txt` | `record4.mov` | `features.sh` | Record an area |
+| `features/trim` | `takes/trim-smooth.txt` | `trim4.mov` | `features.sh` | Draw on a recording, trim, export a GIF |
+| `features/find` | `takes/find-smooth.txt` | `find4.mov` | `features.sh` | Search the library |
+| `features/scroll` | `takes/scroll-smooth.txt`, `takes/scroll-done-smooth.txt` | `scroll5.mov`, `scroll5b.mov` | `features.sh` | Scrolling capture |
 
-`marked.webp` is the marked-up capture exported during the hero take.
+The takes live in `~/Movies/shot-site-takes` (set `SHOT_TAKES` to use another folder). `../public/media/chat/marked.webp` is the marked-up capture exported during the hero take.
+
+## Build the tools
+
+```sh
+mkdir -p ../../build/studio
+swiftc -O record.swift -o ../../build/studio/record
+swiftc -O drive.swift -o ../../build/studio/drive
+swiftc -O backdrop.swift -o ../../build/studio/backdrop
+```
+
+- `record` records a region of the screen with ScreenCaptureKit into ProRes, at the display's full Retina size and 60 fps.
+- `drive` plays a script of `move`, `click`, `drag`, `key`, `type`, `scroll`, `wait`, `shell` and `mark` lines, gliding the pointer like a hand. `mark` prints the time since the start, and `shell` runs a command without waiting for it. `drive windows` lists windows and where they are.
+- `backdrop` covers the desktop with a plain grey for the length of a take (600 seconds unless you give another number).
 
 ## Record
 
 1. Run ShotDev (`make run`) and the demo app (`cd docs/demo && swift run ShotDemo --scene ticket,chat --appearance light`; `--scene dashboard` for `record`, `--scene article` for `scroll`). Use a 1920 × 1243 pt display, as the driver scripts click fixed points.
-2. Build the driver with `swiftc -O drive.swift -o drive`. `./drive windows` lists windows and where they are.
-3. Start a screen recording with `screencapture -v take1.mov`, run `./drive takes/hero.txt`, then stop it. The driver prints the time of each `mark`.
-4. For `scroll`, record `scroll.txt` and `scroll-done.txt` as two files, join them into `take5all.mov` with `ffmpeg -f concat`, and save the scrolling capture Shot made as `long.png`.
+2. Start `../../build/studio/backdrop &` so nothing else on the desktop shows.
+3. Run `./take.sh hero3 hero-smooth.txt`. It starts the recorder, plays the script, stops the recorder, and saves `hero3.mov` and the marks to `hero3.marks`. `REGION_X`, `REGION_Y`, `REGION_W` and `REGION_H` set the recorded region in points (240, 200, 1440 by 780 unless set).
 
-## Render
-
-Put the takes, `long.png` and the built camera in one folder, then run the render script against it:
+## Cut
 
 ```sh
-swiftc -O camera.swift -o ~/takes/camera
-python3 render.py ~/takes          # every clip
-python3 render.py ~/takes trim     # one clip
+./planes.sh                        # the three planes, from hero3.mov
+./planes.sh ~/Movies/shot-site-takes/hero3.mov ../public/media/home editor   # one plane
+./features.sh                      # every feature clip
+./features.sh ../public/media/features trim                                   # one clip
 ```
 
-It writes the videos and stills to `../public/media/chat/` and the clips' step times to `../src/data/footage.json`. It needs `ffmpeg` and `cwebp`.
+`ramp.py` speeds the take up between actions: pointer travel runs 2.2 times as fast and pauses 3 times, while clicks, typing and drags stay at real speed. It reads the driver script and the take's marks to know which is which. Each cut is encoded as AV1, HEVC and H.264 at 1600px and 800px wide, with a WebP poster from its first frame. The scripts need `ffmpeg` with SVT-AV1 and x265, and `cwebp`.
 
-The camera moves are the `clips` table in `render.py`: for each shot, the source times, the speed, and where the frame is at each moment (in screen points), once for the wide clip and once for the tall one phones get. A new take lands at different times, so update `from`, `to` and the `marks` to match the driver's printed times.
-
-The dashed box on the first screen (`.target` in `src/components/chat/Film.astro`) is placed by hand over the order in `hero-rest.webp`. Check it still lines up.
+A new take lands at different times, so check the `from` and `to` times and crops in `planes.sh` and `features.sh` against the new marks. `features.sh` writes each clip's cut marks next to the takes (`record-cut.marks` and the rest): update the step chips' `at` times in `src/pages/index.astro` to match.
 
 ## Size budget
 
-Visitors download under 2 MB before they touch anything. Phones play the tall hero by themselves, so keep `hero-tall.mp4` under 1.4 MB.
+Visitors download under 2 MB before they touch anything. The first plane loads with the page and the feature clips wait for the visitor to act, so `home/capture` sets most of it: about 900 KB on a desktop and 630 KB on a phone, posters included.

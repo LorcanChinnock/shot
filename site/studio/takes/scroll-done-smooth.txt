@@ -1,0 +1,7 @@
+wait 625
+move 1693 756 960
+wait 250
+click
+wait 2375
+move 150 1110 1440
+wait 1125

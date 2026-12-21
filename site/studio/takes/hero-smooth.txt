@@ -1,0 +1,51 @@
+move 640 900 160
+wait 1875
+mark bar
+shell scripts/shotdev-open.sh 'shot-dev://capture-area'
+wait 1750
+move 736 474 1120
+mark drag
+drag 1221 751 1760
+mark shot
+wait 2750
+move 150 1110 1280
+wait 625
+move 288 1072 800
+mark open
+click
+wait 2000
+mark editor
+move 957 245 1120
+click
+wait 1125
+move 776 388 800
+drag 918 406 960
+mark blurred
+wait 1125
+move 896 245 960
+click
+wait 1125
+move 734 568 800
+drag 864 568 1120
+mark marked
+wait 1125
+move 679 245 960
+click
+wait 1125
+move 1030 596 800
+drag 872 570 1120
+mark arrowed
+wait 1500
+move 1463 245 1120
+click
+mark copied
+wait 1625
+move 1400 909 1280
+click
+wait 875
+key cmd+v
+wait 1125
+mark pasted
+key return
+mark sent
+wait 3500

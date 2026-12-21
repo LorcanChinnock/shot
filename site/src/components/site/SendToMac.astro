@@ -1,0 +1,10 @@
+---
+interface Props {
+  class?: string;
+}
+const subject = 'Get Shot';
+const body = `Shot is a free screenshot app for your Mac. Open this on your Mac to get it:\n\n${new URL('/#install', Astro.site)}`;
+const href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+---
+
+<a class:list={['send', Astro.props.class]} href={href}><slot /></a>

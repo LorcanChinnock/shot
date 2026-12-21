@@ -1,0 +1,13 @@
+---
+import { install } from '../../lib/install';
+
+const [host, file] = install.split(/(?<=\/)(?=install\.sh)/);
+---
+
+<div class:list={['install', Astro.props.class]} data-install>
+  <div class="field">
+    <code>{host}<wbr />{file}</code>
+    <button type="button" data-copy={install}>Copy</button>
+  </div>
+  <p class="status" aria-live="polite"></p>
+</div>

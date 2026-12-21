@@ -1,73 +1,63 @@
 # The site's design
 
-The website is **one chat**. Friends ask questions, and Shot's screenshots and recordings answer them. It keeps Shot's yellow and logo. The tokens are at the top of `src/styles/global.css`, and the chat's own styles are in `src/styles/chat.css`.
+The site is **Shot's job pulled apart**. On the first screen the capture overlay, the editor and the pasted result hang one behind the other on Shot yellow, and scrolling presses them back into one picture. Everything below is real footage of Shot, a few plain answers and the install steps.
 
-Every page is built this way, except that the guide is a manual you can ask: a page list, the article and a search box where the chat's install bar would be.
+The styles are one file, `src/styles/site.css`, and the shared layout is `src/layouts/Site.astro`. The pieces are in `src/components/site/`.
+
+Until the second build PR lands, the guide, What's new, privacy, compare, press and not-found pages still use the old chat look (`layouts/Base.astro`, `styles/global.css`, `styles/chat.css`, `components/chat/`). Those files go once nothing uses them.
 
 ## Mood
 
-**A lively conversation on yellow.** The page is a yellow field with one white column. Questions are grey bubbles on the left; answers are ink bubbles on the right that hold real footage of Shot. Nothing on the site is drawn to look like the app.
+**A cutting mat on yellow.** The ground is Shot yellow with a fine ink dot grid. Ink type, ink controls, and white call-out boxes with thick ink borders, numbered ink discs and real key caps. The footage floats over it with deep, soft shadows. Nothing is drawn to look like the app.
 
 ## Palette
 
 - Light and dark follow the system setting. There's no toggle.
-- Light: yellow ground (`#FFD43B`), white sheet, grey question bubbles (`#ECEAE4`), ink answer bubbles (`#16161A`).
-- Dark: near-black ground (`#141416`), `#222226` sheet, and the answer bubbles turn yellow (`#F2CC4A`) with ink text.
-- Yellow is the only accent. Text on it is near-black in both themes.
-- A command has its own ground, the reverse of what it sits on: ink on the sheet and in the guide, white in a light-theme answer bubble and ink in a dark one (`--command-bg`, `--command-text`).
-- Red (`#D92D23`) marks the box to drag over, like Shot's own markup.
+- Light: yellow ground `#FFD43B`, ink `#141414` for type and controls, white `#FFFFFF` for call-outs and cards, dots at 16% ink.
+- Dark: ground `#1B1A15`, text `#EDEBE4`, headings and controls turn yellow, dots at 13% yellow.
+- The install section is ink in both themes, with yellow headings and a yellow command field.
+- Yellow is the only accent.
 
 ## Type
 
-Headings and questions are **Gabarito 800**, self-hosted in `public/fonts/` under the SIL Open Font License. Body text is the system font at 16.5px. Code and commands are SF Mono. There's no other web font.
+- Headings are **Bricolage Grotesque 800**, self-hosted in `public/fonts/` under the SIL Open Font License (`BricolageGrotesque-OFL.txt`). The first screen's headline runs 64 to 120px with tight tracking.
+- Body text is the system font at 17px. Commands are SF Mono.
+- There's no other web font.
 
 ## Shape
 
-- The sheet has 28px top corners; bubbles 22px, with one small corner on the speaker's side.
-- Bubbles cast a soft, offset shadow. The hero and footage bubbles cast a deeper one.
-- The action buttons (Get Shot, Copy, Send to my Mac) are yellow pills with a 2px ink outline and a 4px drop that they press into.
-- Everything you can press is at least 44px tall.
-- Focus is a 3px outline in the surface's text colour (`--focus`), so it shows on white, ink and yellow in both themes.
+- Call-outs, step chips, questions and cards have 3px ink borders.
+- Controls are pills: the command field with its Copy button, Download Shot, and Get Shot, free on a phone.
+- The footage tilts in 3D: the first screen's planes at `rotateX(52deg) rotateZ(-34deg)`, the feature clips a few degrees towards the text.
+- Everything you can press is at least 44px tall, except links inside a sentence.
+- Focus is a 3px outline in the surface's text colour (`--focus`).
 
 ## The shared pieces
 
-- **Widths**: the home page is 1040px, so questions and footage share one column, the guide 1180px and every other page 880px.
-- **Header** (`layouts/Base.astro`): the logo and Guide, What's new, Compare and GitHub, sitting on the yellow. On a narrow screen the links wrap onto a second row; there's no menu button. There's no download button anywhere: Shot isn't notarized, so a browser download trips macOS's warning.
-- **Footer**: the maker's mark, "Not affiliated with Apple", and one row of links.
-- **Messages** (`components/chat/Them.astro`, `Me.astro`): a question and an answer. Only questions that start a new topic are headings. On the home page the first screen comes first in the page, so the H1 leads, and Sam's opening line is drawn above it.
-- **Install bar** (`InstallBar.astro`): stuck to the bottom of the sheet. "Get Shot, free" opens the three steps with the command; on a phone it offers Send to my Mac. It's a `<details>`, so it works without script.
-- **Install command** (`Copy.astro`): the command in a pill with Copy, which highlights the line and says what to do next, or selects it and says "Press ⌘C" when the clipboard is blocked.
-- **First screen** (`Film.astro`, `scripts/film.ts`): "A better ⇧⌘4" and Show me above a real screenshot with a dashed box, sized so all of it sits above the install bar. Dragging over the order, pressing Show me or clicking the key caps plays real footage of the capture, the markup and the paste, with a caption. While it plays, the button reads Start over and a tap on the footage holds it. Then Sam replies, once with a burst of stickers. On a phone it plays by itself.
-- **Clips** (`Reel.astro`, `scripts/reels.ts`): a looping recording with one button per step, each with its own progress line. There's no pause button: a tap on the clip, or on the step it's playing, stops it and another starts it again.
-- **Questions**: the FAQ is chips that send the question and get an answer. Without script, every question and answer is on the page.
-- **Footage**: recorded from the made-up demo app and rendered by `studio/render.py` ([re-shooting](studio/README.md)) into `public/media/chat/`, with a wide and a tall cut.
-- **The chat answers back**: a clip watched to the end gets a sticker reaction; the first paste gets "Read", a thank-you and a burst of stickers; the first copy of the install command gets a smaller burst and "Copied! See you at ⇧⌘4.". The page signs off with "Press ⇧⌘4", whose keys press as you hold them. Nothing waits for any of it.
-- **Weight**: under 2 MB before the visitor touches anything. A clip loads only when it's near the screen.
-
-## The other pages
-
-- **What's new** (`pages/changelog/index.astro`, `components/ChangelogRelease.astro`): a friend asks, and each release is an answer under its date. A release with more than three changes opens with a line made from `CHANGELOG.md` (how many new features and fixes, and where most of them are) with the list folded under it; a smaller one shows its changes. `src/data/changelog-highlights.ts` replaces the made line for the big releases. Never type a summary into the page. Everything, New and Fixes are radio buttons where the install bar would be; CSS hides the rest, and a script only opens the folded lists. The eight newest releases show, and the rest open under "Show older releases".
-- **Privacy, comparison and press**: questions and answers, with the install bar.
-- **404**: a request for a page, "Nothing to capture here.", three ways out and "Not delivered". It's `noindex`.
-- **Guide** (`pages/docs/[page].astro`, `styles/guide.css`): the page list on the left, grouped, with the current page as an answer bubble and its sections under it, marked as you read. The article is plain text on the sheet: screenshots with rounded corners, numbered steps in yellow circles, callouts as grey bubbles and key caps for keys. It ends with links to report or edit, and the previous and next pages. Under 860px the page list folds into "Guide pages".
-- **Guide search** (`components/GuideSearch.astro`): "Ask the guide", stuck to the bottom. Matches appear above it as chips. `/` focuses it, and Go or Return opens the first match. It reads the Pagefind index built from the guide, and hides without script.
-- **Guide clips** (`scripts/clip.ts`, shared with the home page's): a recording plays while it's on screen. A click, or Return on the focused clip, stops and starts it. Under Reduce Motion it waits for the click and says so.
+- **Header** (`Site.astro`): the logo and Guide, What's new, Compare and GitHub, on the yellow. Below 420px, Compare drops out; there's no menu button.
+- **Footer** (`Site.astro`): the LC_ mark and "Made by Lorcan", linking to lorcanchinnock.com, "Not affiliated with Apple", and one row of links.
+- **First screen** (`HeroStack.astro`, `Plane.astro`, `scripts/home.ts`): "Grab it. Mark it. Paste it.", the free line, Download Shot and the command. The three planes each carry a numbered call-out with the keys that do it. `fitRig()` scales the stack to fill the right of the screen on a desktop and the full width under the text on a phone, and on a sideways phone it sits beside the text. Scrolling presses the planes together over 140% of the screen height. A press on the stack stops or starts the footage.
+- **Footage on the first screen**: the first clip loads with the page, and each next one loads while the one before plays. After the last, the planes hop 3, 2, 1 and fade back to their first frames, then it plays again. Under Reduce Motion it doesn't start by itself and plays once when pressed.
+- **Feature clips** (`Feature.astro`): a tilted, looping recording with one chip per step, each with its own progress line. Clips load only after the visitor scrolls, touches or presses a key, and play while on screen. There's no pause button: a press on the clip stops or starts it, and a chip jumps to its step.
+- **Clips** (`Clip.astro`): AV1, then HEVC, then H.264, at 1600px on a desktop and 800px under 900px wide, with a WebP poster.
+- **Install section** (`GetShot.astro`): Download Shot, a zip of the latest release (`Download.astro`, from `lib/release.ts`), then Terminal as the second option with the command (`InstallField.astro`). Copy highlights the line and says what to do next, or selects it and says "Press ⌘C" when the clipboard is blocked. On a phone, the download and the command hide and "Send it to your Mac" opens a mail with the site's link (`SendToMac.astro`).
+- **Questions** (`Question.astro`): a `<details>` per question, so they work without script.
+- **Key caps**: every `kbd` in the questions, steps and sign-off presses as you hold its keys (`scripts/site.ts`).
+- **Footage source**: recorded from the made-up Acme Support app; [studio/README.md](studio/README.md) says how to re-shoot it.
 
 ## Motion
 
-- A message arrives with a small spring as you scroll to it, the example AI reply types itself in once, and key caps press under your fingers.
-- Play once: the shutter flash when you capture, the sticker bursts after your first paste and first copy, and each clip's reaction.
-- Page transitions are the browser's own cross-document view transitions.
-- Guide pages have no motion of their own beyond their clips and key caps.
-- **Reduce Motion** stops all of it: no clip plays until you press a step, a step plays once, and the phone's first screen waits for Show me.
+- One authored moment: the planes pressing together as you scroll, and their 3, 2, 1 hop between loops.
+- The example AI reply types itself in once, and key caps press under your fingers.
+- **Reduce Motion** stops all of it: the planes stay apart and still, and no clip plays until it's pressed.
 
-## Social cards
+## Weight
 
-`npm run og` renders the cards with headless Chrome. The home card is "A better ⇧⌘4" on the yellow, beside the first screen's real screenshot (`node scripts/og.mjs --home` renders only that one). Guide and page cards are yellow too, with the title on the left and a white card showing what the page is about.
+Under 2 MB before the visitor touches anything, in Chrome and in WebKit. The home page loads about 900 KB on a desktop and 630 KB on a phone. Measure with `scripts/check.mjs` (headless Chrome at six sizes, light, dark and Reduce Motion: weight, errors, other hosts, sideways scroll and small tap targets) and `scripts/webkit.swift` (weight and playing clips in WebKit). [README.md](README.md) has the commands.
 
 ## Rules
 
-- One yellow action per screen area: Get Shot, Go in the guide, or Copy beside a command.
+- One yellow action per screen area.
 - Real footage of Shot only. Never draw an imitation of the app.
 - No pause buttons.
 - No invented claims. The AI reply stays labelled as an example.
@@ -75,5 +65,6 @@ Headings and questions are **Gabarito 800**, self-hosted in `public/fonts/` unde
 - No gradient washes behind the page.
 - No script where CSS will do.
 - No analytics or third-party requests, so the Content-Security-Policy in `public/_headers` stays at `'self'`. Fonts are self-hosted.
-- Phone width works: no sideways scrolling.
-- Copy speaks to the quick sharer first. Technical words stay in the reference pages.
+- Phone width works: no sideways scrolling. The stage clips its planes so Safari can't scroll sideways.
+- "Free" is on the first screen.
+- Plain headings. Copy speaks to the quick sharer first; technical words stay in the reference pages.
