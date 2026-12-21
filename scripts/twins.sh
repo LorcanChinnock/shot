@@ -26,6 +26,10 @@ for file in "${files[@]}"; do
         printf '%-48s missing in Warble\n' "$file"
         continue
     fi
+    if [ ! -f "$file" ]; then
+        printf '%-48s missing in Shot\n' "$file"
+        continue
+    fi
     sed -e 's/Warble/Shot/g' -e 's/warble/shot/g' -e 's/WARBLE/SHOT/g' "$warble/$file" > "$swapped"
     changed="$(diff "$file" "$swapped" | grep -c '^[<>]' || true)"
     if [ "$changed" = 0 ]; then

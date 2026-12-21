@@ -41,7 +41,7 @@ scripts/shotdev-open.sh 'shot-dev://gallery'   # send a link to the one running 
 make demo                         # build and open the MugCo sample app (Samples/MugCo): fake data, fixed size, for QA runs and screenshots
 cd site && npm run dev            # the marketing site (see site/README.md)
 make test ONLY='ShotCoreTests/hitTestFilledKinds()'   # one test or suite
-make twins                        # scripts/twins.sh: compare the scripts and workflows Shot shares with Warble's checkout (WARBLE=path, default ~/dev/warble; -v shows the diffs). Run by hand in audits, not in CI
+make twins                        # scripts/twins.sh: compare the scripts and workflows Shot shares with Warble's checkout (WARBLE=path, default ~/dev/warble; V=1 shows the diffs). Run by hand in audits, not in CI
 make e2e                          # scripts/e2e.sh: run ShotDev and drive core journeys through shot-dev:// links (macOS, needs Screen Recording); APP=build/ShotDev.app tests a built bundle. It refuses `Shot.app` outside GitHub's runners
 ```
 

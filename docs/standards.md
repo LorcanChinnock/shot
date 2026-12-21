@@ -23,7 +23,7 @@ The same job has the same name in both, so a script written for one reads in the
 - **Scripts:** `dev.sh`, `xcodebuild.sh`, `ci-test.sh`, `crash-reports.sh`, `notarize.sh`, `bundle.sh`, `live-check.sh`, `test-install.sh`, `test-uninstall.sh`, `strings.sh`, `make-dev-cert.sh`, `e2e.sh`, `lint.sh`, `dmg.sh`, `smoke.sh`, `comments.py`, `comments-test.py`.
 - **Workflows:** `ci.yml` (required checks `linux` and `macos`), `release.yml`, `live-check.yml`, `scorecard.yml`, `claude.yml`, `claude-code-review.yml`, `dependabot-automerge.yml`, plus `.github/dependabot.yml` and `release-please-config.json`.
 
-Run `make twins` in Shot to see which shared files have drifted. It compares them with Warble's copies, with Warble, warble and WARBLE swapped for Shot, shot and SHOT. It prints `same`, `differs (N lines)` or `missing in Warble` for each file, and `-v` (`scripts/twins.sh -v`) shows the differences. It is for audits by hand and isn't part of CI or `make lint`. Some differences are right, because the apps differ; the lists below say where.
+Run `make twins` in Shot to see which shared files have drifted. It compares them with Warble's copies, with Warble, warble and WARBLE swapped for Shot, shot and SHOT. It prints `same`, `differs (N lines)`, `missing in Warble` or `missing in Shot` for each file, and `make twins V=1` (or `scripts/twins.sh -v`) shows the differences. It is for audits by hand and isn't part of CI or `make lint`. Some differences are right, because the apps differ; the lists below say where.
 
 ## Shot only
 
