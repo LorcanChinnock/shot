@@ -8,9 +8,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "scripts", "comments-baseline.txt")
 
 C_LIKE = {".jsonc", ".swift", ".ts", ".js", ".mjs", ".cjs", ".css", ".xcconfig"}
-HASH = {".sh", ".py", ".yml", ".yaml"}
+HASH = {".sh", ".py", ".yml", ".yaml", ".toml"}
 ASTRO = {".astro"}
-NAMED = {"Makefile": "hash"}
+NAMED = {"Makefile": "hash", ".gitignore": "hash", ".gitattributes": "hash", ".gitmodules": "hash"}
+SKIPPED_PREFIXES = ("Vendor/",)
 
 DIRECTIVES = re.compile(
     r"^\s*(#!|#\s*shellcheck\b|#\s*macOS:|//\s*swift-tools-version|//\s*@ts-|/\*\s*eslint-|//\s*eslint-|///\s*<reference|#\s*-\*-|#\s*syntax=)|x-release-please-|@vite-ignore"
@@ -35,7 +36,7 @@ def kind_of(path):
 
 def tracked_files():
     out = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True)
-    return [p for p in out.split("\n") if p and kind_of(p) and os.path.isfile(os.path.join(ROOT, p))]
+    return [p for p in out.split("\n") if p and not p.startswith(SKIPPED_PREFIXES) and kind_of(p) and os.path.isfile(os.path.join(ROOT, p))]
 
 
 def scan_c(lines, swift):
@@ -140,6 +141,7 @@ def scan_hash(lines, path):
     block_is_shell = False
     shell = not yaml and not path.endswith(".py")
     quote = None
+    block_quote = None
     for i, line in enumerate(lines):
         stripped = line.strip()
         if heredoc is not None:
@@ -150,14 +152,22 @@ def scan_hash(lines, path):
             indent = len(line) - len(line.lstrip())
             if block_indent is not None:
                 if stripped == "" or indent > block_indent:
-                    if block_is_shell and stripped.startswith("#"):
-                        spans.append((i, line.index("#"), len(line)))
+                    if block_is_shell:
+                        if block_quote is None and stripped.startswith("#"):
+                            spans.append((i, line.index("#"), len(line)))
+                        else:
+                            column, block_quote = inline_hash(line, block_quote, False)
+                            if column is not None:
+                                spans.append((i, column, len(line)))
                     continue
                 block_indent = None
+                block_quote = None
             m = re.match(r"^(\s*)(-\s+)?([\w-]+):\s*[|>][-+]?\s*(#.*)?$", line)
             if m:
                 block_indent = len(m.group(1)) + (len(m.group(2)) if m.group(2) else 0)
                 block_is_shell = m.group(3) == "run"
+        if not shell:
+            quote = None
         if quote is None and stripped.startswith("#"):
             spans.append((i, line.index("#"), len(line)))
             continue
@@ -165,20 +175,40 @@ def scan_hash(lines, path):
         if m and shell:
             heredoc = m.group(1)
             continue
-        if not shell:
-            quote = None
-        for j, ch in enumerate(line):
-            if quote:
-                if ch == "\\" and quote == '"':
-                    continue
-                if ch == quote:
-                    quote = None
-            elif ch in ("'", '"'):
-                quote = ch
-            elif ch == "#" and j > 0 and line[j - 1] in " \t" and (j < 2 or line[j - 2] != "$"):
-                spans.append((i, j, len(line)))
-                break
+        column, quote = inline_hash(line, quote, yaml)
+        if column is not None:
+            spans.append((i, column, len(line)))
     return spans
+
+
+YAML_SCALAR_STARTS = ":-[{,"
+
+
+def opens_yaml_quote(line, j):
+    before = line[:j].rstrip()
+    return before == "" or before[-1] in YAML_SCALAR_STARTS
+
+
+def inline_hash(line, quote, yaml):
+    j = 0
+    n = len(line)
+    while j < n:
+        ch = line[j]
+        if quote:
+            if ch == "\\" and quote == '"':
+                j += 2
+                continue
+            if ch == quote:
+                quote = None
+        elif ch == "\\" and not yaml:
+            j += 2
+            continue
+        elif ch in ("'", '"') and (not yaml or opens_yaml_quote(line, j)):
+            quote = ch
+        elif ch == "#" and j > 0 and line[j - 1] in " \t" and (j < 2 or line[j - 2] != "$"):
+            return j, quote
+        j += 1
+    return None, quote
 
 
 def scan_astro(lines):
@@ -341,7 +371,7 @@ def main(argv):
     over = [p for p, n in counts.items() if n > base.get(p, 0)]
     under = [p for p, n in base.items() if counts.get(p, 0) < n]
     if over:
-        print("Shot bans code comments: name things so the code explains itself, and put the why in the PR. These files have comments over the baseline:")
+        print("Shot bans code comments: name things so the code explains itself, and put the why in the feature's docs/architecture note (see the delete-comment skill). These files have comments over the baseline:")
         for p in over:
             print(f"  {p}: {counts[p]} (allowed {base.get(p, 0)})")
         print("List them with: scripts/comments.py --list <path>")
