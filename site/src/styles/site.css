@@ -47,7 +47,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-behavior: smooth; }
 body {
   margin: 0;
   font: 400 17px/1.5 var(--body);
@@ -157,6 +157,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .hero { height: auto; }
   .hero-pin { position: relative; height: 100vh; }
   .plane, .field button, .download { transition: none; }

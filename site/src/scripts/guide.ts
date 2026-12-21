@@ -33,7 +33,10 @@ if (headings.length) {
     const line = innerHeight * 0.3;
     let active = headings[0];
     for (const heading of headings) if (heading.getBoundingClientRect().top < line) active = heading;
-    tocLinks.forEach((link) => link.toggleAttribute('aria-current', link.hash === `#${active.id}`));
+    for (const link of tocLinks) {
+      if (link.hash === `#${active.id}`) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
   };
   let queued = false;
   addEventListener('scroll', () => {
