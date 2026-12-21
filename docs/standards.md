@@ -32,7 +32,6 @@ Run `make twins` in Shot to see which shared files have drifted. It compares the
 - `make perf`, which measures the real app with `scripts/perf.sh`. CI can't run it, because it needs Screen Recording.
 - Screen Recording permission: `make reset-tcc`, `scripts/ci-allow-screen-recording.sh`, and `e2e.sh` taking real screenshots and recordings.
 - ScrollLab (`scripts/scroll-lab`), the scrolling-capture test tool.
-- The comment checker is `scripts/comments.py`.
 
 ## Warble only
 
@@ -42,8 +41,7 @@ Run `make twins` in Shot to see which shared files have drifted. It compares the
 - `warm-cache.yml`, which saves the Linux build cache on main.
 - PerfTests, which run in CI on the release PR and on PRs labelled `performance`, and `make perf`.
 - `make coverage`, and the `docs/demo` stand-in music player.
-- The comment checker is `scripts/comments.sh`.
 
 ## lorcanwashere.com
 
-The homepage is a Vite and Cloudflare Worker site with no app, release or strings catalog. It shares the issue, no-comments, no-flags and docs rules above. Its rules are in its own CLAUDE.md and `docs/PRD.md`.
+The homepage is a Vite and Cloudflare Worker site with no app, release or strings catalog. It shares the issue, no-comments, no-flags and docs rules above. Its rules are in its own AGENTS.md and `docs/PRD.md`.
