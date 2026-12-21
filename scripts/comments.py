@@ -39,6 +39,41 @@ def tracked_files():
     return [p for p in out.split("\n") if p and not p.startswith(SKIPPED_PREFIXES) and kind_of(p) and os.path.isfile(os.path.join(ROOT, p))]
 
 
+REGEX_PRECEDERS = "(,=:[!&|?{};"
+REGEX_KEYWORDS = ("return", "typeof", "case", "in", "of")
+
+
+def starts_regex(line, j):
+    if line[j] != "/" or line.startswith(("//", "/*"), j):
+        return False
+    before = line[:j].rstrip()
+    if before == "" or before[-1] in REGEX_PRECEDERS:
+        return True
+    return re.search(r"\b(" + "|".join(REGEX_KEYWORDS) + r")$", before) is not None
+
+
+def regex_end(line, j):
+    k = j + 1
+    in_class = False
+    while k < len(line):
+        ch = line[k]
+        if ch == "\\":
+            k += 2
+            continue
+        if in_class:
+            if ch == "]":
+                in_class = False
+        elif ch == "[":
+            in_class = True
+        elif ch == "/":
+            k += 1
+            while k < len(line) and line[k].isalpha():
+                k += 1
+            return k
+        k += 1
+    return None
+
+
 def scan_c(lines, swift):
     spans = []
     state = None
@@ -98,6 +133,11 @@ def scan_c(lines, swift):
             if (boundary or line[j - 1] in "({") and line.startswith("/*", j):
                 state = "block"
                 continue
+            if not swift and starts_regex(line, j):
+                end = regex_end(line, j)
+                if end is not None:
+                    j = end
+                    continue
             if swift and ch == "#":
                 k = j
                 while k < n and line[k] == "#":
