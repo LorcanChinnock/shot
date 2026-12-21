@@ -11,7 +11,7 @@ files=(
     scripts/dev.sh scripts/xcodebuild.sh scripts/ci-test.sh scripts/crash-reports.sh
     scripts/notarize.sh scripts/bundle.sh scripts/live-check.sh scripts/test-install.sh
     scripts/test-uninstall.sh scripts/strings.sh scripts/make-dev-cert.sh scripts/e2e.sh
-    scripts/lint.sh scripts/smoke.sh scripts/comments.py
+    scripts/lint.sh scripts/smoke.sh scripts/comments.py scripts/comments-test.py scripts/dmg.sh
     .github/workflows/ci.yml .github/workflows/release.yml .github/workflows/live-check.yml
     .github/workflows/scorecard.yml .github/workflows/claude.yml
     .github/workflows/claude-code-review.yml .github/workflows/dependabot-automerge.yml

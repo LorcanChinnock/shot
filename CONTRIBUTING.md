@@ -37,7 +37,7 @@ Only one ShotDev runs at a time. Xcode's Run and `make run` both go through `scr
 | `make test` | Run the unit tests in `Tests/ShotCoreTests` (`ONLY='ShotCoreTests/hitTestFilledKinds()'` runs one) |
 | `make lint` | Check for code patterns that have caused bugs (`scripts/lint.sh`) and that the string catalog is up to date |
 | `make strings` | Add new strings to `Resources/Localizable.xcstrings` and drop unused ones |
-| `make perf-app` | Archive `build/ShotDev.app`, then measure its launch, capture, memory and idle CPU against the budgets |
+| `make perf` | Archive `build/ShotDev.app`, then measure its launch, capture, memory and idle CPU against the budgets |
 | `make bundle` | Archive a universal Release `build/ShotDev.app`, as Product › Archive does, and keep the archive with its dSYMs |
 | `make dist` | Build a universal (Apple Silicon and Intel) `build/Shot.zip`, as the release workflow does |
 | `make icon` | Regenerate the app icon in `Resources/Assets.xcassets` from `scripts/make-icon.swift` |
@@ -127,7 +127,7 @@ By contributing, you agree that your contributions are licensed under the projec
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please). Don't create tags or edit the version by hand.
 
-Before a release, run `make perf-app`, which CI can't run because it needs the Screen Recording permission. It exits non-zero if anything is over budget. See [docs/performance.md](docs/performance.md).
+Before a release, run `make perf`, which CI can't run because it needs the Screen Recording permission. It exits non-zero if anything is over budget. See [docs/performance.md](docs/performance.md).
 
 1. When `main` gets a `feat:` or `fix:` commit, release-please opens or updates a release pull request. It bumps the version in `Resources/Info.plist` and `.release-please-manifest.json`, and adds the changes to `CHANGELOG.md`. While Shot is in beta, each release only bumps the beta number, for example `0.7.0-beta.35` to `0.7.0-beta.36`, whether it has features or only fixes. Changes under `site/` never trigger one. Other types such as `docs`, `chore`, `ci`, `refactor`, and `build` appear in the history but don't trigger a release.
 2. The release pull request's CI is the release gate: it runs the checks every pull request gets. It runs again on every push to the pull request, and the pull request can't merge until it passes.

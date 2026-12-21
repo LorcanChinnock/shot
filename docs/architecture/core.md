@@ -12,4 +12,4 @@ ShotCore calls Apple's frameworks directly, with no protocol in between:
 - Annotation outlines are `CGPath`s, hit-tested by Core Graphics. Filters are `CoreImageEffects`, text is `CoreTextShaper`, OCR is Vision.
 - Video goes through `AVVideoReader`, `AVVideoAssembler` and `AVVideoWriter`.
 
-If logic can be tested without a window, it goes in ShotCore with a test. The one test target is `Tests/ShotCoreTests`, mostly top-level `@Test func`s with sentence-style names. Launch time, memory and idle CPU are measured on the built app by `make perf-app`, not in the tests.
+If logic can be tested without a window, it goes in ShotCore with a test. The one test target is `Tests/ShotCoreTests`, mostly top-level `@Test func`s with sentence-style names. Launch time, memory and idle CPU are measured on the built app by `make perf`, not in the tests.

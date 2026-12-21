@@ -10,7 +10,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 - Build settings live in `Config/*.xcconfig`, never in the project file. `Shared.xcconfig` holds the version, signing and Swift settings. `Debug.xcconfig` and `Release.xcconfig` hold the configuration's own. `Shot.xcconfig`, `ShotCore.xcconfig`, `ShotCoreTests.xcconfig` and `ScrollLab.xcconfig` are one per target. `Config/Local.xcconfig`, which git ignores, takes personal overrides.
 - The `make` targets call `scripts/xcodebuild.sh`, which builds into `build/DerivedData` and signs with `SHOT_SIGN_IDENTITY` when set, else the `Shot Dev` certificate from `scripts/make-dev-cert.sh`, else ad hoc with a warning. Afterwards it unregisters every app it built from Launch Services.
 - `make bundle` (`scripts/bundle.sh`) archives a universal Release build as `build/ShotDev.app`. With `SHOT_RELEASE=1`, which `make dist` sets, it builds `build/Shot.app` instead, with the Sparkle feed, `-onlyUsePackageVersionsFromResolvedFile` and a required non-ad-hoc signing identity. It sets the build number to the commit count.
-- `make dist` zips `Shot.app` and the debug symbols. `make notarize` notarizes the app, rezips it, builds the disk image with `scripts/make-dmg.sh` and notarizes that too.
+- `make dist` zips `Shot.app` and the debug symbols. `make notarize` notarizes the app, rezips it, builds the disk image with `scripts/dmg.sh` and notarizes that too.
 
 ## Scripts
 
@@ -27,7 +27,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 | `e2e.sh` | drives ShotDev through `shot-dev://` links: a screenshot, the editor and a recording; refuses `Shot.app` outside GitHub's runners |
 | `smoke.sh` | launches a built app and fails if it exits early or leaves a crash report |
 | `perf.sh` | the timed paths and their budgets in [performance.md](../performance.md) |
-| `notarize.sh`, `make-dmg.sh` | notarization and the disk image |
+| `notarize.sh`, `dmg.sh` | notarization and the disk image |
 | `live-check.sh` | installs the live release with the site's install command into a temporary folder and checks the update file, the checksums, the signatures and the notarization tickets, without opening the app |
 | `test-install.sh`, `test-uninstall.sh` | test `site/public/install.sh` and `uninstall.sh` against a fake release |
 | `demo.sh` | builds and opens the MugCo sample app |
@@ -46,7 +46,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 ## Tests
 
 - `Tests/ShotCoreTests` is the one test target, run by the `Shot` scheme through `Tests/Shot.xctestplan`, which runs in English. The app has no tests. What a test must and mustn't do is in AGENTS.md › Architecture.
-- `make e2e` and `make perf-app` cover what unit tests can't: the real app, with Screen Recording.
+- `make e2e` and `make perf` cover what unit tests can't: the real app, with Screen Recording.
 
 ## Decisions
 
