@@ -29,6 +29,10 @@ def timeline(script, marks, offset):
             length, speed = (160 + numbers[2] + 220) / 1000, ACTION_SPEED
         elif verb in ('click', 'key'):
             length, speed = 0.12, ACTION_SPEED
+        elif verb == 'type':
+            length, speed = float(words[1]) * len(' '.join(words[2:])) / 1000, ACTION_SPEED
+        elif verb == 'scroll':
+            length, speed = max(2, int(float(words[2]) / 16)) * 0.016, ACTION_SPEED
         else:
             continue
         steps.append((clock + offset, clock + offset + length, speed))
