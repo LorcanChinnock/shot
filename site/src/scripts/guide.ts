@@ -2,7 +2,11 @@ import './guide-clips';
 
 const roomsAreFolded = matchMedia('(max-width: 900px)');
 const rooms = document.querySelector<HTMLDetailsElement>('[data-rooms]');
-if (rooms && roomsAreFolded.matches) rooms.open = false;
+if (rooms) {
+  const fit = () => { rooms.open = !roomsAreFolded.matches; };
+  fit();
+  roomsAreFolded.addEventListener('change', fit);
+}
 
 const copyStatus = document.getElementById('copy-status');
 for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-code')) {
