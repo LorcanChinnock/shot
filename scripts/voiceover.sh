@@ -17,7 +17,7 @@ ask() { perl -e 'alarm 15; exec @ARGV' osascript -e "$1" 2>&1; }
 under() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor'; }
 snapshot() { printf '%s|%s' "$(under)" "$(ask 'tell application "VoiceOver" to return content of last phrase')"; }
 await() {
-    local deadline=$((SECONDS + $1))
+    local deadline=$((SECONDS + $1 + 1))
     shift
     until "$@"; do
         [ "$SECONDS" -lt "$deadline" ] || return 1
@@ -33,30 +33,52 @@ press() {
 }
 right() { press 124; }
 into() { press 125 'shift down' 2; }
+out_of() { press 126 'shift down' 2; }
 picture() { screencapture -x "$out/$1.png"; }
 tell() { echo "$1" | tee -a "$transcript"; }
 
 unnamed='^(button|pop up button|menu button|image|slider|check ?box|radio button|toggle button|group|unknown)?$'
 
+container='(group|toolbar|scroll area)$'
+
 walk() {
-    local name=$1 heard previous="" step silent=0
+    local name=$1 limit=$2 heard after step depth=0 silent=0 entered="" list="$out/$1.txt" control
+    shift 2
     tell "== $name"
-    into
-    for step in $(seq 1 "${2:-20}"); do
+    : > "$list"
+    out_of
+    out_of
+    for step in $(seq 1 "$limit"); do
         heard=$(under)
         tell "$step. $heard"
+        echo "$heard" >> "$list"
         if printf '%s' "$heard" | grep -qiE "$unnamed"; then
             silent=$((silent + 1))
         fi
-        [ "$heard" != "$previous" ] || break
-        previous=$heard
+        if printf '%s' "$heard" | grep -qiE "$container" && ! printf '%s' "$entered" | grep -qxF "$heard"; then
+            entered="$entered$heard
+"
+            into
+            [ "$(under)" = "$heard" ] || { depth=$((depth + 1)); continue; }
+        fi
         right
+        after=$(under)
+        while [ "$after" = "$heard" ] && [ "$depth" -gt 0 ]; do
+            out_of
+            depth=$((depth - 1))
+            heard=$(under)
+            right
+            after=$(under)
+        done
+        [ "$after" != "$heard" ] || break
     done
     picture "$name"
-    if sed -n "/^== $name\$/,\$p" "$transcript" | grep -qE '^[0-9]+\. Desktop'; then
-        tell "FAIL  $name: VoiceOver stayed on the desktop"
-        failures=$((failures + 1))
-    fi
+    for control in "$@"; do
+        if ! grep -qE "$control" "$list"; then
+            tell "FAIL  $name: never heard $control"
+            failures=$((failures + 1))
+        fi
+    done
     if [ "$silent" -gt 0 ]; then
         tell "FAIL  $name: $silent controls have no name"
         failures=$((failures + 1))
@@ -89,6 +111,7 @@ send() {
 allow_scripting
 scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
 defaults write dev.lorcan.Shot.dev SUHasLaunchedBefore -bool true
+defaults write dev.lorcan.Shot.dev onboarding -string done
 (/System/Library/CoreServices/VoiceOver.app/Contents/MacOS/VoiceOverStarter &) 2>/dev/null
 await 20 voiceover_answers
 
@@ -98,11 +121,11 @@ await 20 pgrep -x ShotDev >/dev/null || { tell "FAIL  ShotDev didn't start"; exi
 image="$PWD/$out/sample.png"
 screencapture -x "$image"
 send screenshot
-walk capture-bar
+walk capture-bar 30 Area Window Ratio Magnifier Crosshair Size
 ask 'tell application "System Events" to key code 53' >/dev/null
 sleep 2
 send "annotate?path=$image"
-walk editor 40
+walk editor 60 Arrow Text Redact Crop Sticker
 
 pkill -x ShotDev
 ask 'tell application "VoiceOver" to quit' >/dev/null
