@@ -33,7 +33,7 @@ The shared styles are `src/styles/site.css`, and every page but the home page ad
 ## The shared pieces
 
 - **Header** (`Site.astro`): the logo and Guide, What's new, Compare and GitHub, on the yellow. Below 420px, Compare drops out; there's no menu button.
-- **Footer** (`Site.astro`): the LC_ mark and "Made by Lorcan", linking to lorcanchinnock.com, "Not affiliated with Apple", and one row of links.
+- **Footer** (`Site.astro`): the Lorcan was here stamp (`Stamp.astro`), linking to lorcanwashere.com, "Not affiliated with Apple", and one row of links. The stamp is the block letters from lorcanwashere.com in the text colour, with two footprints in the heading colour. Screen readers hear "Made by Lorcan".
 - **First screen** (`HeroStack.astro`, `Plane.astro`, `scripts/home.ts`): "Grab it. Mark it. Paste it.", the free line, Download Shot and the command. The three planes carry no labels. `fitRig()` scales the stack to fill the right of the screen on a desktop and the full width under the text on a phone, and on a sideways phone it sits beside the text. Scrolling presses the planes together over 140% of the screen height. A press on the stack stops or starts the footage.
 - **Footage on the first screen**: the first clip loads with the page, and each next one loads while the one before plays. After the last, the planes hop 3, 2, 1 and fade back to their first frames, then it plays again. Under Reduce Motion it doesn't start by itself and plays once when pressed.
 - **Feature clips** (`Feature.astro`): a tilted, looping recording with nothing under it. Clips load only after the visitor scrolls, touches or presses a key, and play while on screen. There's no pause button: a press on the clip stops or starts it.
