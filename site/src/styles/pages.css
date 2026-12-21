@@ -35,6 +35,7 @@
 .releases > details > summary { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; font-weight: 800; border: 3px solid var(--ink); border-radius: 999px; background: #FFFFFF; color: var(--ink); cursor: pointer; list-style: none; }
 .releases > details > summary::-webkit-details-marker { display: none; }
 .releases > details[open] { display: grid; gap: 18px; }
+.releases > details > .release + .release { margin-top: 18px; }
 .release-card { padding: clamp(18px, 3vw, 28px); background: var(--sheet); color: var(--sheet-text); border: 3px solid var(--edge); border-radius: 22px; }
 .release-card .stamp { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--soft); }
 .release-card .version { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font: 800 28px var(--display); letter-spacing: -0.02em; }
