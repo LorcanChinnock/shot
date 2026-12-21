@@ -8,6 +8,7 @@ import InstallField from '../components/site/InstallField.astro';
 import Download from '../components/site/Download.astro';
 import SendToMac from '../components/site/SendToMac.astro';
 import { latestRelease } from '../lib/release';
+import { download } from '../lib/install';
 
 const release = await latestRelease();
 
@@ -36,7 +37,7 @@ const software = {
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'macOS 15 or later',
   softwareVersion: release.version,
-  downloadUrl: release.zip,
+  downloadUrl: download,
   license: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE',
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
