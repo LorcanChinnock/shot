@@ -91,6 +91,16 @@ jobs:
         run: |
           scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
           make e2e APP=build/ShotDev.app
+      - name: Pack the app for the other Macs
+        if: ${{ startsWith(github.head_ref, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'all-macs') }}
+        run: ditto -c -k --keepParent build/ShotDev.app "$RUNNER_TEMP/ShotDev.zip"
+      - name: Keep the app for the other Macs
+        if: ${{ startsWith(github.head_ref, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'all-macs') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}/ShotDev.zip
+          retention-days: 1
       - name: Keep the crash reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -108,18 +118,62 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  macos:
+  other-macs:
     needs: checks
+    if: ${{ !cancelled() && needs.checks.result == 'success' && (startsWith(github.head_ref, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'all-macs')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, xcode-27, macos-15-intel]
+    # macOS: opens the app built above and takes a screenshot and a recording on the other Macs Shot supports.
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.runner == 'macos-15-intel' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}
+      - name: Unpack the app
+        run: ditto -x -k "$RUNNER_TEMP/ShotDev.zip" build
+      - name: Take a screenshot and a recording
+        timeout-minutes: 8
+        run: |
+          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
+          make e2e APP=build/ShotDev.app
+      - name: Collect the crash reports
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/crash-reports"
+          cp ~/Library/Logs/DiagnosticReports/ShotDev*.ips "$RUNNER_TEMP/crash-reports/" 2>/dev/null || true
+      - name: Keep the crash reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crash-reports-${{ matrix.runner }}
+          path: ${{ runner.temp }}/crash-reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+  macos:
+    needs: [checks, other-macs]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Check the macOS job
         env:
-          RESULT: ${{ needs.checks.result }}
+          CHECKS: ${{ needs.checks.result }}
+          OTHER_MACS: ${{ needs.other-macs.result }}
         run: |
-          echo "checks: $RESULT"
-          case "$RESULT" in
-            success|skipped) ;;
-            *) echo "::error::checks ended as $RESULT, not success. Re-run it if it was abandoned or cancelled while queued."; exit 1 ;;
-          esac
+          for job in "checks $CHECKS" "other-macs $OTHER_MACS"; do
+            read -r name result <<< "$job"
+            echo "$name: $result"
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::$name ended as $result, not success. Re-run it if it was abandoned or cancelled while queued."; exit 1 ;;
+            esac
+          done
