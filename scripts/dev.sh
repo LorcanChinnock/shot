@@ -3,7 +3,6 @@ set -eu
 cd "$(dirname "$0")/.."
 
 release=/Applications/Shot.app
-legacy=/Applications/ShotDev.app
 debug_app=build/DerivedData/Build/Products/Debug/ShotDev.app
 state="/tmp/shot-dev-$(id -u)"
 marker="$state/release-was-running"
@@ -46,10 +45,6 @@ prepare() {
         quit ShotDev
         echo "Quit the ShotDev that was already running."
     fi
-    if [ -d "$legacy" ]; then
-        rm -rf "$legacy"
-        echo "Removed $legacy, left by an older make run."
-    fi
 }
 
 stop() {
@@ -91,7 +86,12 @@ case "$command" in
     stop) stop ;;
     status) status ;;
     *)
-        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2
+        cat >&2 <<'USAGE'
+Usage: scripts/dev.sh prepare            quit every ShotDev and the release, before a launch
+       scripts/dev.sh run [app arguments] build Debug as Xcode's Run does, then launch it
+       scripts/dev.sh stop               quit ShotDev and reopen the release if prepare quit it
+       scripts/dev.sh status             show which copies of ShotDev and Shot are running
+USAGE
         exit 2
         ;;
 esac
