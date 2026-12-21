@@ -236,12 +236,6 @@ kbd.down, .cap.down { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); 
 .feature.left .screen { transform: rotateY(9deg) rotateX(5deg); transform-origin: 40% 50%; }
 .reel:hover .screen, .screen:focus-visible { transform: rotateY(0) rotateX(0); }
 .screen video, .still img { width: 100%; height: auto; border-radius: 16px; background: #d8d6d0; box-shadow: 0 50px 80px -36px rgb(60 40 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.08); }
-.steps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-.step { position: relative; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 6px 14px 6px 6px; font: 800 16px var(--body); color: var(--ink); background: #FFFFFF; border: 3px solid var(--ink); border-radius: 12px; cursor: pointer; overflow: hidden; }
-.step b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #FFFFFF; font-size: 14px; transition: background 300ms var(--ease-out), color 300ms var(--ease-out); }
-.step i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--yellow); transform-origin: left; transform: scaleX(var(--progress, 0)); }
-.step.on b { background: var(--yellow); color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
-.step:hover { transform: translateY(-1px); }
 
 .still { margin: 0; perspective: 2200px; }
 .still img { transform: rotateY(-8deg) rotateX(4deg); }
@@ -302,15 +296,13 @@ kbd.down, .cap.down { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); 
   .foot-inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
-  .steps { gap: 8px; }
-  .step { font-size: 14.5px; min-height: 44px; }
   .install-steps { font-size: 17px; }
   .get-shot .field { flex-wrap: wrap; border-radius: 22px; padding: 12px; }
   .get-shot .field code { white-space: normal; word-break: break-all; }
   .get-shot .field button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .screen, .step b, .qa summary svg, kbd, .cap { transition: none; }
+  .screen, .qa summary svg, kbd, .cap { transition: none; }
   .reel:hover .screen { transform: rotateY(-9deg) rotateX(5deg); }
   .feature.left .reel:hover .screen { transform: rotateY(9deg) rotateX(5deg); }
 }
