@@ -58,7 +58,7 @@ The shared styles are `src/styles/site.css`, and every page but the home page ad
 ## Motion
 
 - One authored moment: the planes pressing together as you scroll, and their 3, 2, 1 hop between loops.
-- The example AI reply types itself in once, and key caps press under your fingers.
+- Key caps press under your fingers.
 - **Reduce Motion** stops all of it: the planes stay apart and still, and no clip plays until it's pressed.
 
 ## Weight
@@ -70,7 +70,7 @@ Under 2 MB before the visitor touches anything, in Chrome and in WebKit. The hom
 - One yellow action per screen area.
 - Real footage of Shot only. Never draw an imitation of the app.
 - No pause buttons.
-- No invented claims. The AI reply stays labelled as an example.
+- No invented claims. Nothing suggests Shot has its own AI: it marks up a capture, and the visitor pastes it into their own assistant.
 - No cards with one thick coloured edge. `scripts/lint.sh` rejects them.
 - No gradient washes behind the page.
 - No script where CSS will do.
