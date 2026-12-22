@@ -97,7 +97,7 @@ public enum AVVideoAssembler {
         let writer = try AVAssetWriter(outputURL: output, fileType: fileType)
         let videoAsset = AVURLAsset(url: video)
         let duration = try await videoAsset.load(.duration)
-        var copies: [(reader: AVAssetReader, output: AVAssetReaderTrackOutput, input: AVAssetWriterInput)] = []
+        var copies: [SampleCopy] = []
         for (asset, type) in [(videoAsset, AVMediaType.video), (AVURLAsset(url: audio), .audio)] {
             guard let track = try await asset.loadTracks(withMediaType: type).first else {
                 throw VideoTrimmer.TrimError.exportFailed
@@ -110,16 +110,45 @@ public enum AVVideoAssembler {
             let input = AVAssetWriterInput(mediaType: type, outputSettings: nil, sourceFormatHint: formats.first)
             input.transform = transform
             writer.add(input)
-            copies.append((reader, trackOutput, input))
+            copies.append(try SampleCopy(trackOutput, from: reader, to: input))
         }
+        try await run(copies, into: writer, duration: duration, progress: progress, isCancelled: isCancelled)
+    }
+
+    struct SampleCopy {
+        let input: AVAssetWriterInput
+        let next: () throws -> CMSampleBuffer?
+
+        init(to input: AVAssetWriterInput, next: @escaping () throws -> CMSampleBuffer?) {
+            self.input = input
+            self.next = next
+        }
+
+        init(_ output: AVAssetReaderOutput, from reader: AVAssetReader, to input: AVAssetWriterInput) throws {
+            guard reader.startReading() else {
+                throw reader.error ?? VideoTrimmer.TrimError.exportFailed
+            }
+            self.init(to: input) {
+                if let sample = output.copyNextSampleBuffer() {
+                    return sample
+                }
+                if reader.status == .failed {
+                    throw reader.error ?? VideoTrimmer.TrimError.exportFailed
+                }
+                return nil
+            }
+        }
+    }
+
+    static func run(
+        _ copies: [SampleCopy], into writer: AVAssetWriter, duration: CMTime, progress: @escaping @Sendable (Double) -> Void,
+        isCancelled: @escaping @Sendable () -> Bool = { false }
+    ) async throws {
         guard writer.startWriting() else {
             throw writer.error ?? VideoTrimmer.TrimError.exportFailed
         }
         writer.startSession(atSourceTime: .zero)
         do {
-            for copy in copies where !copy.reader.startReading() {
-                throw copy.reader.error ?? VideoTrimmer.TrimError.exportFailed
-            }
             nonisolated(unsafe) let (pending, sharedWriter) = (copies, writer)
             let cancelled = Mutex(false)
             try await withTaskCancellationHandler {
@@ -148,7 +177,7 @@ public enum AVVideoAssembler {
     }
 
     private static func copySamples(
-        _ copies: [(reader: AVAssetReader, output: AVAssetReaderTrackOutput, input: AVAssetWriterInput)], into writer: AVAssetWriter,
+        _ copies: [SampleCopy], into writer: AVAssetWriter,
         duration: Double, progress: (Double) -> Void, isCancelled: () -> Bool
     ) throws {
         var copies = copies
@@ -159,7 +188,7 @@ public enum AVVideoAssembler {
             }
             var appended = false
             for index in copies.indices.reversed() where copies[index].input.isReadyForMoreMediaData {
-                if let buffer = copies[index].output.copyNextSampleBuffer() {
+                if let buffer = try copies[index].next() {
                     guard copies[index].input.append(buffer) else {
                         throw writer.error ?? VideoTrimmer.TrimError.exportFailed
                     }
@@ -172,9 +201,6 @@ public enum AVVideoAssembler {
                         }
                     }
                 } else {
-                    if copies[index].reader.status == .failed {
-                        throw copies[index].reader.error ?? VideoTrimmer.TrimError.exportFailed
-                    }
                     copies[index].input.markAsFinished()
                     copies.remove(at: index)
                 }
