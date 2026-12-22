@@ -99,10 +99,10 @@
 .callout { margin: 20px 0; padding: 16px 18px; border: 2px solid var(--edge); border-radius: 16px; background: var(--tint); }
 .callout p:last-child { margin-bottom: 0; }
 .callout-warning { border-color: #D92D23; }
-.code { position: relative; margin: 18px 0; }
-.code pre { margin: 0; padding: 16px 92px 16px 18px; overflow-x: auto; background: var(--ink); color: #F4F2EA; border-radius: 14px; font: 14px/1.55 var(--mono); }
+.code { display: flex; align-items: flex-start; margin: 18px 0; background: var(--ink); border-radius: 14px; }
+.code pre { flex: 1; min-width: 0; margin: 0; padding: 16px 0 16px 18px; overflow-x: auto; color: #F4F2EA; font: 14px/1.55 var(--mono); }
 .code pre code { background: none; padding: 0; }
-.copy-code { position: absolute; top: 8px; right: 8px; min-height: 36px; padding: 0 14px; font: 800 14px var(--body); color: var(--ink); background: var(--yellow); border: 0; border-radius: 999px; cursor: pointer; }
+.copy-code { flex: none; margin: 8px 8px 8px 12px; min-height: 36px; padding: 0 14px; font: 800 14px var(--body); color: var(--ink); background: var(--yellow); border: 0; border-radius: 999px; cursor: pointer; }
 .after { margin-top: 50px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 15px; }
 .pager { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 .on-this-page { position: sticky; top: 16px; font-size: 14.5px; }
