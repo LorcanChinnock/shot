@@ -1,63 +1,11 @@
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 900px)');
-const sideways = matchMedia('(max-height: 520px) and (min-width: 560px) and (max-width: 1000px)');
 
 const hero = document.querySelector<HTMLElement>('[data-hero]')!;
 const stage = document.querySelector<HTMLElement>('[data-stage]')!;
 const rig = document.querySelector<HTMLElement>('[data-rig]')!;
 const planes = [...document.querySelectorAll<HTMLElement>('[data-plane]')];
 const videos = planes.map((plane) => plane.querySelector('video')!);
-
-const DESKTOP_STAGE_LEFT = 0.4;
-const COMPACT_DESKTOP_STAGE_LEFT = 0.47;
-const EDGE = 20;
-
-function visualBounds() {
-  const rects = rig.querySelectorAll('video');
-  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  for (const element of rects) {
-    const r = element.getBoundingClientRect();
-    left = Math.min(left, r.left); top = Math.min(top, r.top);
-    right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
-  }
-  return { left, top, width: right - left, height: bottom - top, cx: (left + right) / 2, cy: (top + bottom) / 2 };
-}
-
-function fitRig() {
-  const keep = rig.style.getPropertyValue('--p');
-  rig.style.setProperty('--p', '0');
-  rig.style.setProperty('--s', '1');
-  rig.style.setProperty('--dx', '0px');
-  rig.style.setProperty('--dy', '0px');
-  const stageBox = stage.getBoundingClientRect();
-  const origin = { x: stageBox.left + stageBox.width / 2, y: stageBox.top + stageBox.height / 2 };
-  const bounds = visualBounds();
-  let target: { x: number; y: number; scale: number };
-  if (narrow.matches) {
-    const width = stageBox.width - EDGE;
-    const tallest = sideways.matches ? innerHeight - 56 - EDGE : Infinity;
-    const scale = Math.min(1, width / bounds.width, tallest / bounds.height);
-    const height = bounds.height * scale;
-    stage.style.setProperty('--stage-h', String(Math.round(height + EDGE * 2)));
-    const fresh = stage.getBoundingClientRect();
-    origin.x = fresh.left + fresh.width / 2;
-    origin.y = fresh.top + fresh.height / 2;
-    target = { x: origin.x, y: origin.y, scale };
-  } else {
-    const nav = 76;
-    const left = innerWidth * (innerWidth < 1200 ? COMPACT_DESKTOP_STAGE_LEFT : DESKTOP_STAGE_LEFT);
-    const width = innerWidth - left - EDGE;
-    const height = innerHeight - nav - EDGE;
-    const scale = Math.min(1.1, width / bounds.width, height / bounds.height);
-    target = { x: left + width / 2, y: nav + height / 2, scale };
-  }
-  const dx = target.x - origin.x - target.scale * (bounds.cx - origin.x);
-  const dy = target.y - origin.y - target.scale * (bounds.cy - origin.y);
-  rig.style.setProperty('--s', target.scale.toFixed(4));
-  rig.style.setProperty('--dx', `${dx.toFixed(1)}px`);
-  rig.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-  rig.style.setProperty('--p', keep || '0');
-}
 
 const SCROLL_EASE = 0.14;
 let shown = 0;
@@ -220,13 +168,10 @@ function startNow() {
   if (!reduceMotion.matches) start();
 }
 
-fitRig();
 assemble({ jump: true });
-document.fonts?.ready.then(() => { fitRig(); assemble({ jump: true }); });
-addEventListener('resize', () => { fitRig(); assemble({ jump: true }); });
+addEventListener('resize', () => assemble({ jump: true }));
 addEventListener('scroll', onScroll, { passive: true });
-narrow.addEventListener('change', () => { fitRig(); assemble(); });
-sideways.addEventListener('change', () => { fitRig(); assemble(); });
+narrow.addEventListener('change', () => assemble());
 reduceMotion.addEventListener('change', assemble);
 startNow();
 
