@@ -49,8 +49,12 @@ const HOP_MS = 760;
 const HOP_STAGGER_MS = 170;
 const WIPE_AT_MS = 260;
 const REWIND_FADE_MS = 260;
+const HOLD_BEFORE_CAPTURE_MS = 900;
+const CAPTURE_DIMS_AT_S = 0.5;
 let current = -1;
 let running = false;
+let onScreen = true;
+let opening = false;
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 
 function load(video: HTMLVideoElement) {
@@ -79,6 +83,19 @@ function rewind(video: HTMLVideoElement): Promise<void> {
   }, REWIND_FADE_MS));
 }
 
+videos[0].addEventListener('timeupdate', () => {
+  if (!opening && videos[0].currentTime >= CAPTURE_DIMS_AT_S) planes[0].classList.remove('opening');
+});
+
+function openCapture() {
+  opening = true;
+  planes[0].classList.add('opening');
+  holdTimer = setTimeout(() => {
+    opening = false;
+    if (onScreen) videos[0].play().catch(() => {});
+  }, HOLD_BEFORE_CAPTURE_MS);
+}
+
 async function playFrom(index: number) {
   clearTimeout(holdTimer);
   current = index;
@@ -86,7 +103,9 @@ async function playFrom(index: number) {
   load(video);
   if (videos[index + 1]) load(videos[index + 1]);
   await rewind(video);
-  if (running && current === index) video.play().catch(() => {});
+  if (!running || current !== index) return;
+  if (index === 0) openCapture();
+  else video.play().catch(() => {});
 }
 
 videos.forEach((video, index) => {
@@ -136,10 +155,11 @@ function start() {
 
 function stop() {
   running = false;
+  opening = false;
   clearTimeout(holdTimer);
   stage.setAttribute('aria-pressed', 'false');
   videos.forEach((video) => video.pause());
-  planes.forEach((plane) => plane.classList.remove('hop', 'wiping'));
+  planes.forEach((plane) => plane.classList.remove('hop', 'wiping', 'opening'));
 }
 
 function toggle() {
@@ -156,6 +176,8 @@ stage.addEventListener('keydown', (event) => {
 });
 
 const offscreen = new IntersectionObserver(([entry]) => {
+  onScreen = entry.isIntersecting;
+  if (opening) return;
   if (!entry.isIntersecting && running) {
     videos[current]?.pause();
   } else if (entry.isIntersecting && running) {
