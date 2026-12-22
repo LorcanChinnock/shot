@@ -198,6 +198,47 @@ func writeTimedRecording(to url: URL, seconds: Int, width: Int = 320, height: In
     #expect(writer.status == .completed)
 }
 
+func centreGray(of image: CGImage) throws -> Int {
+    var gray: UInt8 = 0
+    let context = try #require(CGContext(
+        data: &gray, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+    ))
+    context.draw(image, in: CGRect(x: -image.width / 2, y: -image.height / 2, width: image.width, height: image.height))
+    return Int(gray)
+}
+
+func writeTone(to url: URL, sampleRate: Double, seconds: Double) throws {
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1))
+    let file = try AVAudioFile(forWriting: url, settings: format.settings)
+    let count = AVAudioFrameCount(sampleRate * seconds)
+    let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count))
+    buffer.frameLength = count
+    let samples = try #require(buffer.floatChannelData)[0]
+    for index in 0..<Int(count) {
+        samples[index] = Float(0.2 * sin(Double(index) * 2 * .pi * 440 / sampleRate))
+    }
+    try file.write(from: buffer)
+}
+
+func damageFrames(of url: URL, from start: Double) throws {
+    var data = try Data(contentsOf: url)
+    var offset = 0
+    while offset + 16 <= data.count {
+        func integer(_ range: Range<Int>) -> Int { data[range].reduce(0) { $0 << 8 | Int($1) } }
+        let isLong = integer(offset..<offset + 4) == 1
+        let length = isLong ? integer(offset + 8..<offset + 16) : integer(offset..<offset + 4)
+        if data[offset + 4..<offset + 8] == Data("mdat".utf8) {
+            let frames = offset + (isLong ? 16 : 8)..<offset + length
+            let first = frames.lowerBound + Int(Double(frames.count) * start)
+            data.replaceSubrange(first..<frames.upperBound, with: repeatElement(0xFF, count: frames.upperBound - first))
+            try data.write(to: url)
+            return
+        }
+        offset += length
+    }
+    Issue.record("no frames found in \(url.lastPathComponent)")
+}
+
 func writeScreenRecording(to url: URL, seconds: Int, audio: Bool, video hasVideo: Bool = true) async throws {
     let width = 640, height = 400, fps = 30, sampleRate = 44100
     let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
