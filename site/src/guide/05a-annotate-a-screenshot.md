@@ -44,6 +44,8 @@ Press a tool's key, or click it in the group of tools in the middle of the title
 
 After a divider, beside **Crop**, **Add an image** (<kbd>⇧⌘I</kbd>) places another picture beside your screenshot. See [Combine images](#combine-images).
 
+After **Add an image** comes **Sticker** (<kbd>E</kbd>), for emoji and Shot's own stickers. See [Add stickers and emoji](#add-stickers-and-emoji).
+
 The keys work whenever you aren't typing text. The editor remembers the last drawing tool, so a new window starts with it, or with the arrow.
 
 ## Draw
@@ -66,6 +68,39 @@ With the text tool:
 
 The hint at the bottom right of the canvas tells you what the tool does, or what you've selected, with the keys that change it. With an arrow selected it reads "Arrow selected · ⌫ delete · ⇧ snap 45°". It shows for a few seconds each time you pick a tool or select something, then fades so it doesn't cover the screenshot. It and the zoom control also fade while you drag. With VoiceOver on, the hint stays and is read out when it changes.
 
+## Add stickers and emoji
+
+Click **Sticker**, or press <kbd>E</kbd>, to open the sticker picker. It shows your recent stickers first, then Shot's own 48 in four sets, then a set of emoji.
+
+![The sticker picker open over a support ticket with a click pointer, a NEW label and a tick placed on it, the NEW label selected with Edge and Shadow in the bar above it](../../../docs/media/editor-stickers.png)
+
+| Set | What's in it |
+| --- | --- |
+| **Status** | Tick, cross, warning, info, question, done, blocked, in progress, waiting, padlock, bug and pin |
+| **Point & do** | Pointer, click, double-click, drag, scroll, tap and the keys <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>⌃</kbd> <kbd>↩</kbd> <kbd>Esc</kbd> |
+| **Labels** | New, Fixed, Beta, Pro, Before, After, Soon, Sale, Example, Tip, Draft, and one for your own word |
+| **Reactions** | Thumbs up and down, heart, star, fire, eyes, oops, party, smile, sad, rocket and idea |
+
+- Type to search, for example *check*, *scroll*, *keyboard* or *heart*. Use the arrow keys to move through the stickers, and the list scrolls to follow, then <kbd>Return</kbd> to place one.
+- Click a sticker to place it in the middle of what you can see, already selected so you can drag it where you want it. If a sticker is already there, the new one lands a little below and to the right of it, so it never hides one you placed.
+- <kbd>Shift</kbd>-click to place several without the picker closing.
+- Drag a sticker from the picker onto the screenshot to put it exactly there.
+- **All Emoji…** opens the macOS Character Viewer. The emoji you pick there is placed as a sticker. With nothing selected, you can also type an emoji with <kbd>Fn</kbd>/<kbd>🌐</kbd>-<kbd>E</kbd> and it's placed the same way.
+
+A sticker is a picture, so it keeps its shape: corners stretch it evenly. To tilt one, drag the round handle above it; hold <kbd>Shift</kbd> to turn in 15° steps. Select one to style it in the bar above the canvas: pick a **Fill** colour for Shot's stickers, or any colour from the custom colour button at the end of the row (emoji keep their own colours), and turn its white **Edge** and soft **Shadow** on or off.
+
+For a word Shot doesn't have, such as **WIP** or **READY**, place the **YOUR TEXT** label, then double-click it, or press <kbd>Return</kbd> while it's selected, and type. The other labels, such as **NEW** or **FIXED**, change the same way: double-click, type, then press <kbd>Return</kbd>. Clear the text to go back to the label it came with, or press <kbd>Esc</kbd> to leave it as it was.
+
+### Your own stickers
+
+Keep a logo, an avatar or a product shot as a sticker, so it's one click away in every screenshot:
+
+- Right-click a placed image, on the canvas or in the layers, and choose **Save as Sticker**.
+- To keep just the person, pet or product in a photo, right-click it and choose **Lift Subject**. Shot cuts the subject out on your Mac, with no internet connection and no permission to give, and saves it to your stickers. If it can't find a subject, it tells you and changes nothing.
+- Or click **Add from File…** in the picker and pick a picture or a GIF. It's kept and placed. PDF and SVG files stay sharp at any size. An animated GIF has a **GIF** badge and [plays on a video](#add-a-gif); on a screenshot it shows its first frame.
+
+Your stickers appear under **Yours** in the picker, newest first, once you've saved one. Shot trims see-through margins and keeps each one in its own folder, as a PNG, or as a PDF if you added a PDF or SVG (only a PDF's first page is used). An animated GIF is kept beside its PNG. The folder is `~/Library/Application Support/dev.lorcan.Shot/Stickers`. They're called Sticker 1, Sticker 2 and so on, in the order you added them. To take one out, right-click it in the picker and choose **Remove**. It goes to the Trash, so you can put it back. A screenshot that already uses it keeps showing it.
+
 ## Hide private details (blur)
 
 To hide an email address, a name, a card number or anything else you don't want to share:
@@ -87,7 +122,8 @@ The colours are on the left, with a rainbow swatch at the end that picks any col
 - **Highlight:** the colour and the width.
 - **Shape:** the colour, **Outline** or **Filled**, the width, the five shapes (a rectangle, ellipse, triangle, diamond or star) and **Glow**. Picking another with a shape selected changes that shape. A shape you saved with two colours in an earlier version keeps them until you click a colour, **Outline** or **Filled** on it.
 - **Text:** the colour, the text size, and left, centre or right alignment.
-- **Sticky note and Callout:** the colour of the paper. The text is black or white, whichever reads better on the paper. If you gave a note its own text colour in an earlier version, it keeps it until you change its paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
+- **Sticky note:** the colour of the paper. The text is black or white, whichever reads better on the paper. If you gave a note its own text colour in an earlier version, it keeps it until you change its paper. On the right are the text size, the alignment, and whether the text sits at the top, middle or bottom of a tall note.
+- **Callout:** the colour of the bubble, in full strength so it stands out like an arrow. The text is black or white, whichever reads better. **Outline** adds a line round the bubble and its pointer in the colour you pick, which helps a bubble stand out on a busy screenshot. It starts at None. The text size and alignment are the same as a sticky note's.
 - **Counter:** the colour of the circle behind the number, its size, and the **Glow** button.
 - **Redact:** **Blur** or **Pixelate**, and how strong it is.
 - **Spotlight:** a rectangle or an ellipse, **Darken** or **Blur** for everything outside it, how strongly, and how soft its edge is. Every spotlight in the screenshot shares one dim, so the effect and strength apply to all of them.
@@ -113,7 +149,7 @@ What you've just drawn stays selected, so you can fix its colour, width or fill 
 - **Bend** an arrow or line by dragging its middle handle.
 - **Aim a callout** by dragging the round handle at its tip. Dragging the bubble leaves the tip where it is, so it still points at the right thing. The arrow keys move both.
 - **Round the corners** of a shape with the small round handles inside them, up to a pill on a rectangle.
-- **Edit text** in a text box, sticky note or callout by double-clicking it.
+- **Edit text** in a text box, sticky note or callout by double-clicking it. With the Sticky note or Callout tool, one click on the words is enough. Click the rest of the note or bubble, such as its edge or pointer, to select it and change its colour, outline or size.
 - **Delete** it with <kbd>Delete</kbd>. <kbd>Esc</kbd> deselects.
 - **Copy, paste and duplicate** it with <kbd>⌘C</kbd>, <kbd>⌘V</kbd> and <kbd>⌘D</kbd>, even into another editor window.
 

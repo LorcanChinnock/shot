@@ -102,10 +102,14 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Nudge the selection 1 pixel (10 with <kbd>⇧</kbd>). |
 | <kbd>↑</kbd> <kbd>↓</kbd> on a slider or colour field | Step it by 1% (10% with <kbd>⇧</kbd>), stopping at the slider's notch on the way past. A held key is one undo step. <kbd>Tab</kbd> reaches sliders when Keyboard navigation is on in **System Settings › Keyboard**. |
 | <kbd>⌘C</kbd> | Copy the selected annotation, or the whole image. |
+| <kbd>⌘X</kbd> | Cut the selected annotation. |
 | <kbd>⌘V</kbd> | Paste an annotation or an image. |
+| <kbd>⌘A</kbd> | Select every mark that isn't hidden or locked. |
 | <kbd>⌘D</kbd> | Duplicate the selection. |
 | <kbd>⌥⌘C</kbd> / <kbd>⌥⌘V</kbd> | Copy / paste a style. |
 | <kbd>⇧⌘I</kbd> | Add an image: a recent capture or a file. |
+| <kbd>E</kbd> | Open the sticker picker. Type to search, then <kbd>Return</kbd> places the highlighted sticker. |
+| <kbd>Return</kbd> on a label sticker | Edit the words on the selected **YOUR TEXT**, **NEW**, **FIXED** or other label. |
 | <kbd>⌘L</kbd> | Show or hide the layers. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> in the layers | Select the layer above or below, and pick its tool. The Frame row, at the top while the image has a crop, takes up the crop tool. |
 | <kbd>Return</kbd> in the layers | Rename the selected layer, or on the Frame row, hand the keys to the crop. |
@@ -134,6 +138,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 | <kbd>⌥⌘I</kbd> | Show or hide the Inspector. |
 | <kbd>C</kbd> | Crop the selected clip, or the frame with nothing selected. |
 | <kbd>Return</kbd> | Apply the crop. |
+| <kbd>Return</kbd> on a label sticker | Edit the words on the selected label, while it shows at the playhead. |
 | <kbd>Delete</kbd> | Take away the selected keyframe, section, or clip or annotation; in crop mode, show everything again. |
 | <kbd>Esc</kbd> | Cancel a crop or an export, clear the selected section, deselect, stop annotating, or close the Export panel. |
 | <kbd>⌘]</kbd> / <kbd>⌘[</kbd> | Move the selected annotation or clip a lane up / down. |
@@ -169,7 +174,7 @@ These work while the content's app has the keyboard, so you can keep scrolling w
 |---|---|
 | <kbd>⌘W</kbd> | Close the window. |
 | <kbd>⌘,</kbd> | Open Settings. |
-| <kbd>⌘Q</kbd> | Quit Shot. |
+| <kbd>⌘Q</kbd> | Close all of Shot's windows. Shot keeps running in the menu bar; to quit it, choose **Quit Shot** from its menu bar icon. |
 
 ## Actions without a shortcut
 

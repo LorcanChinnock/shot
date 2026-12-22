@@ -9,13 +9,13 @@ group: Help
 Paste this line into Terminal and press Return. It quits Shot and moves it to the Trash, and leaves your settings, your permissions and the saved versions of edited screenshots in place, so installing Shot again picks up where you left off:
 
 ```sh
-curl -fsSL https://shot.lorcanchinnock.com/uninstall.sh | bash
+curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash
 ```
 
 To remove everything Shot keeps as well, use this line instead:
 
 ```sh
-curl -fsSL https://shot.lorcanchinnock.com/uninstall.sh | bash -s -- --everything
+curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash -s -- --everything
 ```
 
 That deletes the saved versions in Application Support, so screenshots you saved edits over can no longer be reverted. Your captures stay in your save folder either way.

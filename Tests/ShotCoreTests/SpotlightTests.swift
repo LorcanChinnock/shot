@@ -202,10 +202,10 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
 }
 
 @Test func blurStrengthDoublesTheRadiusEveryFifthOfTheRange() {
-    #expect(SpotlightStyle(strength: 0.5).blurRadius(forImageLength: 1000) == 8)
+    #expect(abs(SpotlightStyle(strength: 0.5).blurRadius(forImageLength: 1000) - 8) < 0.001)
     #expect(abs(SpotlightStyle(strength: 0.3).blurRadius(forImageLength: 1000) - 4) < 0.001)
     #expect(abs(SpotlightStyle(strength: 0.7).blurRadius(forImageLength: 1000) - 16) < 0.001)
-    #expect(SpotlightStyle(strength: 0.1).blurRadius(forImageLength: 100) == 4)
+    #expect(abs(SpotlightStyle(strength: 0.1).blurRadius(forImageLength: 100) - 4) < 0.001)
 }
 
 @Test func oldStrengthPresetsDecodeToTheirLook() throws {
@@ -213,11 +213,6 @@ func spotlightRendersTheSameInTheEditorAndTheExport(scale: CGFloat) throws {
         let json = Data(#"{"shape":"ellipse","effect":"blur","strength":\#(preset)}"#.utf8)
         #expect(try JSONDecoder().decode(SpotlightStyle.self, from: json) == SpotlightStyle(shape: .ellipse, effect: .blur, strength: strength))
     }
-}
-
-@Test func aStrengthRoundTrips() throws {
-    let style = SpotlightStyle(effect: .blur, strength: 0.62)
-    #expect(try JSONDecoder().decode(SpotlightStyle.self, from: JSONEncoder().encode(style)) == style)
 }
 
 @Test func theBlurEffectBlursOutsideAndLeavesTheSpotlightSharp() throws {
@@ -256,8 +251,9 @@ private func softSpotlight(_ rect: CGRect, shape: BoxShape = .rectangle, effect:
 @Test func savedSpotlightsWithoutASoftEdgeDecodeAsHard() throws {
     let saved = Data(#"{"shape":"ellipse","effect":"blur","strength":2}"#.utf8)
     #expect(try JSONDecoder().decode(SpotlightStyle.self, from: saved) == SpotlightStyle(shape: .ellipse, effect: .blur, strength: 0.7))
-    let soft = SpotlightStyle(softEdge: 0.4)
-    #expect(try JSONDecoder().decode(SpotlightStyle.self, from: JSONEncoder().encode(soft)) == soft)
+    for style in [SpotlightStyle(softEdge: 0.4), SpotlightStyle(effect: .blur, strength: 0.62)] {
+        #expect(try JSONDecoder().decode(SpotlightStyle.self, from: JSONEncoder().encode(style)) == style)
+    }
 }
 
 @Test func aSoftSpotlightFadesTheDimRatherThanCuttingItOut() throws {

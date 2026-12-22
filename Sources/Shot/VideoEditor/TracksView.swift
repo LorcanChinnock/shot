@@ -20,6 +20,7 @@ struct TracksView: View {
         case move(UUID, grab: Double)
         case trim(UUID, TrimHandle)
         case keyframe(UUID, time: Double)
+        case edgeLength(UUID, AnimationEdge)
         case ignored
     }
 
@@ -39,7 +40,6 @@ struct TracksView: View {
     @State private var pinchStart: Double?
     @State private var hoveredTrack: Int?
     @FocusState private var focusedSwitch: LaneSwitch?
-    @State private var hoveredAnnotation: UUID?
     @State private var renaming: UUID?
     @Environment(\.textSize) private var textSize
 
@@ -66,16 +66,17 @@ struct TracksView: View {
                         if case .active(let point) = phase {
                             let track = layout.lane(at: point.y)?.track
                             hoveredTrack = track
-                            let time = Double((point.x - originX) / pointsPerSecond)
-                            let tracks = model.timelineProject.tracks
-                            hoveredAnnotation = track.flatMap { tracks.indices.contains($0) ? tracks[$0].annotations.first { time >= $0.start && time <= $0.end }?.id : nil }
                         } else {
                             hoveredTrack = nil
-                            hoveredAnnotation = nil
                         }
                     }
                     .gesture(drag(timeline, layout: layout, originX: originX))
-                    .contextMenu { laneMenu }
+                    .overlay {
+                        RightClickMenu { point in
+                            menu(at: point, layout: layout, originX: originX, pointsPerSecond: pointsPerSecond)
+                        }
+                        .accessibilityHidden(true)
+                    }
                     .task(id: thumbnailRequests(width: width)) {
                         try? await Task.sleep(for: VideoEditorPacing.thumbnailRequestsSettle)
                         guard !Task.isCancelled else {
@@ -146,6 +147,12 @@ struct TracksView: View {
                         .opacity(model.laneDrop?.clip == clip.id ? 0.4 : 1)
                 }
             }
+            ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
+                ForEach(project.tracks[lane.track].clips.filter(\.animatesAtItsEnds)) { clip in
+                    edgeRamps(ofClip: clip.id, from: 0, height: lane.height, pointsPerSecond: pointsPerSecond)
+                        .offset(y: lane.y)
+                }
+            }
             if let take = model.liveTake, let index = project.voiceoverTrackIndex, let lane = layout.lane(ofTrack: index) {
                 LiveTakeBand(model: model, take: take, height: lane.height, pointsPerSecond: pointsPerSecond)
                     .offset(x: CGFloat(take.start) * pointsPerSecond + Self.clipGap, y: lane.y)
@@ -204,8 +211,60 @@ struct TracksView: View {
                 .offset(y: Self.rulerHeight - 6)
                 .modifier(TimelineAccessibility(model: model, label: Text("Playhead")))
                 .accessibilitySortPriority(1)
+            ForEach(layout.lanes.filter { project.tracks.indices.contains($0.track) }, id: \.track) { lane in
+                ForEach(animatedItems(on: project.tracks[lane.track]), id: \.self) { id in
+                    ForEach(project.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), id: \.edge) { wedge in
+                        edgeControl(wedge, ofClip: id, in: lane)
+                    }
+                }
+            }
         }
     }
+
+    private func animatedItems(on track: Track) -> [UUID] {
+        track.clips.filter(\.animatesAtItsEnds).map(\.id) + track.annotations.filter(\.animatesAtItsEnds).map(\.id)
+    }
+
+    private func edgeRamps(ofClip id: UUID, from originX: CGFloat, height: CGFloat, pointsPerSecond: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(model.timelineProject.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), id: \.edge) { wedge in
+                let ramp = EdgeRamp(rising: wedge.edge == .entrance)
+                ramp.fill(Color.black.opacity(0.3))
+                    .overlay { ramp.slope.stroke(Color.white.opacity(0.85), lineWidth: 1) }
+                    .frame(width: width(of: wedge), height: height)
+                    .offset(x: min(wedge.outerX, wedge.handleX) - originX)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func width(of wedge: EdgeWedge) -> CGFloat {
+        max(1, abs(wedge.handleX - wedge.outerX))
+    }
+
+    private func edgeControl(_ wedge: EdgeWedge, ofClip id: UUID, in lane: LaneLayout.Lane) -> some View {
+        Color.clear
+            .frame(width: width(of: wedge), height: lane.height)
+            .offset(x: min(wedge.outerX, wedge.handleX), y: lane.y)
+            .allowsHitTesting(false)
+            .overlay(alignment: .topLeading) {
+                if model.selectedClipID == id {
+                    Circle().fill(Theme.selection)
+                        .inkBorder(Circle(), width: 1.5, color: .white)
+                        .frame(width: Self.edgeHandleSize, height: Self.edgeHandleSize)
+                        .offset(x: wedge.handleX - Self.edgeHandleSize / 2, y: lane.y - Self.edgeHandleSize / 2 + 2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(wedge.edge == .entrance ? Text("In animation") : Text("Out animation"))
+            .accessibilityValue(Text(verbatim: VideoInspectorPanel.lengthLabel(wedge.length)))
+            .accessibilityAdjustableAction { model.nudgeEdge(wedge.edge, ofClip: id, by: $0 == .increment ? Self.edgeNudge : -Self.edgeNudge) }
+    }
+
+    private static let edgeHandleSize: CGFloat = 10
+    private static let edgeNudge = 0.1
 
     private func pauseMarker(_ index: Int, _ pause: Range<Double>, preview: PausePreview, timeline: TrimTimeline, layout: LaneLayout) -> some View {
         let from = timeline.x(for: pause.lowerBound), to = timeline.x(for: pause.upperBound)
@@ -252,37 +311,36 @@ struct TracksView: View {
         }
     }
 
-    @ViewBuilder
-    private var laneMenu: some View {
-        let hovered = hoveredTrack.flatMap { model.timelineProject.tracks.indices.contains($0) ? model.timelineProject.tracks[$0] : nil }
-        if let id = hoveredAnnotation, model.timelineProject.annotationClip(id) != nil {
-            if hovered?.isCaptions == true {
-                Button("Edit Caption") {
-                    model.selectClip(id)
-                    renaming = id
-                }
-            } else {
-                Button("Rename") {
-                    model.selectClip(id)
-                    renaming = id
-                }
-            }
-            Divider()
+    private func menu(at point: CGPoint, layout: LaneLayout, originX: CGFloat, pointsPerSecond: CGFloat) -> NSMenu? {
+        let project = model.timelineProject
+        guard let index = layout.lane(at: point.y)?.track, project.tracks.indices.contains(index) else {
+            return nil
         }
-        if let index = hoveredTrack, model.timelineProject.tracks.indices.contains(index) {
-            let track = model.timelineProject.tracks[index]
-            if track.isCaptions {
-                Button("Save Caption File…") { model.saveCaptionFile() }
-                Divider()
-            }
-            ForEach(LaneControl.allCases.filter { $0.applies(to: track.kind) }, id: \.self) { control in
-                Button(control.menuTitle(isOn: track[keyPath: control.flag])) { model.toggle(control.flag, ofTrack: index) }
-            }
-            if track.kind == .overlay {
-                Divider()
-                Button("Delete Track") { model.deleteTrack(index) }
-            }
+        let track = project.tracks[index]
+        let time = Double((point.x - originX) / pointsPerSecond)
+        let onNames = point.x - scrollX < LaneLayout.labelWidth
+        let note = onNames ? nil : track.annotations.first { time >= $0.start && time <= $0.end }?.id
+        let id = note ?? (onNames ? nil : track.clips.first { time >= $0.start && time <= $0.end }?.id)
+        if let id {
+            model.selectClip(id)
         }
+        let menu = NSMenu.editor(onNames ? [] : model.timelineMenuGroups(for: id, at: time)) { command in
+            guard command == .rename || command == .editCaption else {
+                model.perform(command, on: id, at: time)
+                return
+            }
+            renaming = id
+        }
+        if track.isCaptions {
+            menu.addGroup([ClosureMenuItem(String(localized: "Save Caption File…")) { model.saveCaptionFile() }])
+        }
+        menu.addGroup(LaneControl.allCases.filter { $0.applies(to: track.kind) }.map { control in
+            ClosureMenuItem(String(localized: control.menuTitle(isOn: track[keyPath: control.flag]))) { model.toggle(control.flag, ofTrack: index) }
+        })
+        if track.kind == .overlay {
+            menu.addGroup([ClosureMenuItem(String(localized: "Delete Track")) { model.deleteTrack(index) }])
+        }
+        return menu
     }
 
     private func laneNames(_ layout: LaneLayout) -> some View {
@@ -482,6 +540,9 @@ struct TracksView: View {
         .foregroundStyle(selected ? Color.white : annotationText)
         .padding(.horizontal, 8)
         .frame(width: width, height: height, alignment: .leading)
+        .background(alignment: .topLeading) {
+            edgeRamps(ofClip: clip.id, from: CGFloat(clip.start) * pointsPerSecond + Self.clipGap, height: height, pointsPerSecond: pointsPerSecond)
+        }
         .background(selected ? Theme.selection : annotationFill, in: clipShape())
         .clipShape(clipShape())
         .inkBorder(clipShape(), width: selected ? 1.5 : 1, color: selected ? .white : Color(light: Theme.line.opacity(0.1), dark: .white.opacity(0.14)))
@@ -560,6 +621,8 @@ struct TracksView: View {
                     model.trimClip(id, handle, toTimeline: time, snapThreshold: reach)
                 case .keyframe(let id, let original):
                     model.moveKeyframe(id, from: original, toTimeline: time)
+                case .edgeLength(let id, let edge):
+                    model.dragEdge(edge, ofClip: id, toTimeline: time)
                 case .ignored:
                     break
                 }
@@ -568,6 +631,10 @@ struct TracksView: View {
                 switch gesture?.kind {
                 case .select, .ignored:
                     gesture = nil
+                    return
+                case .edgeLength(_, let edge):
+                    gesture = nil
+                    model.setDraggingEdgeLength(false, on: edge)
                     return
                 default:
                     break
@@ -592,6 +659,10 @@ struct TracksView: View {
         }
         model.beginDrag()
         model.clearSelection()
+        if let id = model.selectedClipID, let selected = layout.lane(ofTrack: trackIndex(of: id)),
+           let edge = EdgeWedge.grabbed(among: project.edgeWedges(ofClip: id, pointsPerSecond: pointsPerSecond), at: point.x, belowTop: point.y - selected.y) {
+            return .edgeLength(id, edge)
+        }
         if let id = model.selectedClipID, let animation = model.selectedAnimation, let start = project.clipStart(id), let keyed = layout.lane(ofTrack: trackIndex(of: id)) {
             for time in animation.times where abs(point.x - timeline.x(for: start + time)) <= 8 && abs(point.y - (keyed.y + keyed.height)) <= 9 {
                 model.selectKeyframe(time)
@@ -646,6 +717,30 @@ struct TracksView: View {
             return .trim(id, .end)
         }
         return .move(id, grab: time - start)
+    }
+}
+
+private struct EdgeRamp: Shape {
+    let rising: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = slope.path(in: rect)
+        path.addLine(to: CGPoint(x: rising ? rect.minX : rect.maxX, y: rect.minY))
+        path.closeSubpath()
+        return path
+    }
+
+    var slope: EdgeSlope { EdgeSlope(rising: rising) }
+}
+
+private struct EdgeSlope: Shape {
+    let rising: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rising ? rect.minX : rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rising ? rect.maxX : rect.minX, y: rect.minY))
+        return path
     }
 }
 

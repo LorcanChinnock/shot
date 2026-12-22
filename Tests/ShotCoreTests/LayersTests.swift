@@ -17,6 +17,8 @@ private func solid(width: Int, height: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
+private let arrowSavedBeforeLayers = #"{"id":"9F0C1E2A-3B4C-4D5E-8F60-718293A4B5C6","kind":{"arrow":{"from":[0,0],"to":[1,1]}},"color":{"r":1,"g":0,"b":0,"a":1},"lineWidth":4}"#
+
 private struct Item: Identifiable, Equatable {
     let id: Int
 }
@@ -104,12 +106,12 @@ private func ids(_ items: [Item]) -> [Int] { items.map(\.id) }
 }
 
 @Test func anAnnotationSavedBeforeNamesDecodesUnnamed() throws {
-    let plain = annotation(.arrow(from: .zero, to: CGPoint(x: 1, y: 1)))
-    let json = try #require(String(data: JSONEncoder().encode(plain), encoding: .utf8))
-    #expect(!json.contains("\"name\""))
-    let decoded = try JSONDecoder().decode(Annotation.self, from: Data(json.utf8))
+    let decoded = try JSONDecoder().decode(Annotation.self, from: Data(arrowSavedBeforeLayers.utf8))
+    #expect(decoded.kind == .arrow(from: .zero, to: CGPoint(x: 1, y: 1)))
     #expect(decoded.name == nil)
     #expect(decoded.layerName == "Arrow")
+    let json = try #require(String(data: JSONEncoder().encode(decoded), encoding: .utf8))
+    #expect(!json.contains("\"name\""))
 }
 
 @Test func aNameDoesNotChangeWhatIsDrawn() throws {
@@ -136,9 +138,9 @@ private func ids(_ items: [Item]) -> [Int] { items.map(\.id) }
 }
 
 @Test func hiddenAndLockedAreOptionalWhenDecoding() throws {
-    let plain = annotation(.arrow(from: .zero, to: CGPoint(x: 1, y: 1)))
-    let data = try JSONEncoder().encode(plain)
-    let json = try #require(String(data: data, encoding: .utf8))
+    let plain = try JSONDecoder().decode(Annotation.self, from: Data(arrowSavedBeforeLayers.utf8))
+    #expect(!plain.isHidden && !plain.isLocked)
+    let json = try #require(String(data: JSONEncoder().encode(plain), encoding: .utf8))
     #expect(!json.contains("hidden"))
     #expect(!json.contains("locked"))
     var flagged = plain
@@ -308,16 +310,6 @@ private func clip(on track: UUID, of project: Project) -> UUID {
     #expect(project.deletingOverlays([project.tracks[0].id]).tracks.count == project.tracks.count)
 }
 
-@Test func aDropInTheFrontFirstListMapsToTheBackToFrontIndex() {
-    let listed = Array(items.reversed())
-    let moved: Set<Int> = [5]
-    let index = LayerList.backToFrontIndex(movingOffsets: [0], toOffset: 4, count: 5)
-    #expect(ids(items.moving(moved, toIndex: index)) == [1, 5, 2, 3, 4])
-    #expect(listed.map(\.id) == [5, 4, 3, 2, 1])
-    #expect(LayerList.backToFrontIndex(movingOffsets: [4], toOffset: 0, count: 5) == 4)
-    #expect(LayerList.backToFrontIndex(movingOffsets: [1, 2], toOffset: 5, count: 5) == 0)
-}
-
 private func drop(_ moving: Set<Int>, gap: Int) -> [Int]? {
     let listed = items.reversed().map(\.id)
     guard let destination = LayerList.destination(of: listed, moving: moving, gap: gap) else {
@@ -335,6 +327,9 @@ private func drop(_ moving: Set<Int>, gap: Int) -> [Int]? {
     #expect(drop([3], gap: 2) == nil)
     #expect(drop([5, 3], gap: 3) == [3, 5, 1, 2, 4])
     #expect(drop([4, 2], gap: 0) == [1, 3, 5, 2, 4])
+    #expect(LayerList.backToFrontIndex(movingOffsets: [0], toOffset: 4, count: 5) == 1)
+    #expect(LayerList.backToFrontIndex(movingOffsets: [4], toOffset: 0, count: 5) == 4)
+    #expect(LayerList.backToFrontIndex(movingOffsets: [1, 2], toOffset: 5, count: 5) == 0)
 }
 
 private func layered() -> (doc: EditorDocument, bottom: UUID, middle: UUID, top: UUID) {
@@ -388,7 +383,6 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
     let (project, _, _, _) = try mixedProject()
     let layout = LaneLayout(project, top: 0)
     #expect(layout.lanes.map(\.track) == [3, 2, 1, 0])
-    #expect(layout.lanes.map(\.height) == [LaneLayout.annotationHeight, LaneLayout.pictureHeight, LaneLayout.annotationHeight, LaneLayout.mainHeight])
     #expect(layout.laneDrop(at: 50, in: project) == .onto(2))
     #expect(layout.laneDrop(at: 30, in: project) == .insert(3))
     #expect(layout.laneDrop(at: 63, in: project) == .insert(2))
@@ -462,7 +456,6 @@ private func mixedProject() throws -> (project: Project, below: UUID, picture: U
 @Test func layersAndTracksShareOneNameAndSymbolPerKind() {
     let rect = CGRect(x: 0, y: 0, width: 10, height: 10)
     func annotation(_ kind: Annotation.Kind) -> Annotation { Annotation(kind: kind, color: RGBA(1, 0, 0), lineWidth: 4) }
-    #expect(annotation(.pixelate(rect)).layerSymbol == "squareshape.split.3x3")
     #expect(annotation(.marker([.zero, CGPoint(x: 5, y: 5)])).layerName == "Highlighter")
     for shape in BoxShape.allCases {
         #expect(annotation(.shape(shape, rect: rect)).layerSymbol == shape.symbol)

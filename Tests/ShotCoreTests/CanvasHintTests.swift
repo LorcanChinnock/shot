@@ -74,18 +74,15 @@ private let arrow = mark(.arrow(from: .zero, to: CGPoint(x: 100, y: 60)))
 
 @Test func plusAndMinusStopAtTheEndsOfTheSteps() {
     #expect(ZoomControl.canZoomIn(1))
-    #expect(!ZoomControl.canZoomIn(8))
+    #expect(!ZoomControl.canZoomIn(Viewport.maxZoom))
     #expect(ZoomControl.canZoomOut(1))
-    #expect(!ZoomControl.canZoomOut(0.1))
-    #expect(!ZoomControl.canZoomOut(0.05))
+    #expect(!ZoomControl.canZoomOut(Viewport.minZoom))
+    #expect(!ZoomControl.canZoomOut(Viewport.minZoom / 2))
 }
 
-@Test func hintShowsOnlyWhileFreshAndNotDragging() {
-    #expect(CanvasHint.isShown(isFresh: true, isDragging: false, voiceOver: false))
-    #expect(!CanvasHint.isShown(isFresh: false, isDragging: false, voiceOver: false))
-    #expect(!CanvasHint.isShown(isFresh: true, isDragging: true, voiceOver: false))
-}
-
-@Test func hintStaysForVoiceOver() {
-    #expect(CanvasHint.isShown(isFresh: false, isDragging: true, voiceOver: true))
+@Test(arguments: [
+    (true, false, false, true), (false, false, false, false), (true, true, false, false), (false, true, true, true),
+])
+func hintShowsOnlyWhileFreshAndNotDraggingButStaysForVoiceOver(isFresh: Bool, isDragging: Bool, voiceOver: Bool, shown: Bool) {
+    #expect(CanvasHint.isShown(isFresh: isFresh, isDragging: isDragging, voiceOver: voiceOver) == shown)
 }

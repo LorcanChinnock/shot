@@ -32,23 +32,19 @@ struct ToastLayoutTests {
         #expect(frame.minX == 0)
     }
 
-    @Test func growsAwayFromTheLeftSide() {
-        let frame = ToastLayout.resized(CGRect(x: 30, y: 70, width: 260, height: 36), to: CGSize(width: 400, height: 36), side: .left)
-        #expect(frame == CGRect(x: 30, y: 70, width: 400, height: 36))
+    @Test(arguments: [true, false])
+    func growsAwayFromItsSide(left: Bool) {
+        let start = CGRect(x: left ? 30 : 1150, y: 70, width: 260, height: 36)
+        let frame = ToastLayout.resized(start, to: CGSize(width: 400, height: 36), side: left ? .left : .right)
+        #expect(frame.size == CGSize(width: 400, height: 36))
+        #expect(frame.minY == start.minY)
+        #expect(left ? frame.minX == start.minX : frame.maxX == start.maxX)
     }
 
-    @Test func growsAwayFromTheRightSide() {
-        let frame = ToastLayout.resized(CGRect(x: 1150, y: 70, width: 260, height: 36), to: CGSize(width: 400, height: 36), side: .right)
-        #expect(frame == CGRect(x: 1010, y: 70, width: 400, height: 36))
-    }
-
-    @Test func aToastWithAButtonStaysAtLeastFiveSeconds() {
+    @Test func onlyAToastWithAButtonStaysAtLeastFiveSeconds() {
         #expect(ToastLayout.duration(.seconds(1.5), hasAction: true) == .seconds(5))
         #expect(ToastLayout.duration(.seconds(8), hasAction: true) == .seconds(8))
         #expect(ToastLayout.duration(nil, hasAction: true) == nil)
-    }
-
-    @Test func aToastWithoutAButtonKeepsItsDuration() {
         #expect(ToastLayout.duration(.seconds(1.5), hasAction: false) == .seconds(1.5))
     }
 }

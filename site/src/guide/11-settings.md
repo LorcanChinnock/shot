@@ -4,7 +4,7 @@ summary: "What each part of Settings controls."
 group: Reference
 ---
 
-![Settings › General in light mode, with the sidebar listing every section and the Behaviour and Files groups: Play capture sound is on](../../../docs/media/settings.png)
+![Settings › General in light mode, with the sidebar listing every section and the Behaviour and Files groups: Show icon in menu bar and Play capture sound are on](../../../docs/media/settings.png)
 
 ## Open Settings
 

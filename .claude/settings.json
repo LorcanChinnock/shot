@@ -1,9 +1,26 @@
 {
   "permissions": {
     "allow": [
+      "Bash(make lint)",
+      "Bash(make test)",
       "Bash(make stop)",
+      "Bash(make twins)",
       "Bash(scripts/dev.sh status)",
-      "Bash(scripts/dev.sh stop)"
+      "Bash(scripts/dev.sh stop)",
+      "Bash(scripts/twins.sh *)",
+      "Bash(defaults read *)",
+      "Bash(log show *)",
+      "Bash(lsappinfo info *)",
+      "Bash(lsappinfo front)",
+      "Bash(gh run watch *)",
+      "Bash(security find-identity *)",
+      "Bash(log stream *)",
+      "Bash(gh label list *)",
+      "Bash(brew list *)",
+      "Bash(plutil -p *)",
+      "Bash(mdfind *)",
+      "Bash(system_profiler *)",
+      "Bash(ffprobe *)"
     ]
   }
 }

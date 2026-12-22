@@ -27,22 +27,26 @@ public enum OverlayBarPlacement: Sendable, Equatable {
         }
     }
 
-    public static func placement(for size: CGSize, visible: CGRect, avoiding aim: Aim?, dragging: Bool, current: Self, pointerOnBar: Bool) -> Self {
+    public static func placement(for size: CGSize, visible: CGRect, avoiding aim: Aim?, camera: CGRect? = nil, dragging: Bool, current: Self, pointerOnBar: Bool) -> Self {
         if dragging {
             return .hidden
         }
         if pointerOnBar, current != .hidden {
             return current
         }
-        guard let aim else {
-            return .bottom
-        }
-        for edge in [Self.bottom, .top] {
-            if let frame = edge.frame(of: size, visible: visible), !blocks(frame.insetBy(dx: -clearance, dy: -clearance), aim) {
-                return edge
+        let clearOfAim = [Self.bottom, .top].filter { edge in
+            guard let frame = edge.frame(of: size, visible: visible) else {
+                return false
             }
+            return aim.map { !blocks(frame.insetBy(dx: -clearance, dy: -clearance), $0) } ?? true
         }
-        return .hidden
+        let clearOfCamera = clearOfAim.first { edge in
+            guard let camera, let frame = edge.frame(of: size, visible: visible) else {
+                return true
+            }
+            return !frame.insetBy(dx: -clearance, dy: -clearance).intersects(camera)
+        }
+        return clearOfCamera ?? clearOfAim.first ?? .hidden
     }
 
     private static func blocks(_ frame: CGRect, _ aim: Aim) -> Bool {

@@ -271,6 +271,8 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             model.step(1)
         case .delete, .forwardDelete:
             return model.deleteSelectedKeyframe() || model.cutSelection() || model.deleteSelectedClip()
+        case .returnKey, .keypadEnter:
+            return !event.isARepeat && model.editSelectedStickerText()
         case .s:
             return model.split()
         case .k:
@@ -287,6 +289,22 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             return false
         }
         return true
+    }
+
+    @objc func bringToFront(_ sender: Any?) {
+        _ = model.moveSelectedClip(.toFront)
+    }
+
+    @objc func bringForward(_ sender: Any?) {
+        _ = model.moveSelectedClip(.forward)
+    }
+
+    @objc func sendBackward(_ sender: Any?) {
+        _ = model.moveSelectedClip(.backward)
+    }
+
+    @objc func sendToBack(_ sender: Any?) {
+        _ = model.moveSelectedClip(.toBack)
     }
 
     @objc func copyStyle(_ sender: Any?) {
@@ -322,6 +340,8 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         switch menuItem.action {
         case #selector(trimIdleTime(_:)): model.canTrimIdleTime
         case #selector(copyStyle(_:)): model.targetStyleKind != nil
+        case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
+            model.canArrange(model.selectedClipID) && model.editingText == nil
         case #selector(pasteStyle(_:)): model.canPasteStyle
         case #selector(resetStyle(_:)): model.annotationTool != nil && !model.isCropping && model.canResetToolOptions
         case #selector(flatten(_:)): model.version != nil

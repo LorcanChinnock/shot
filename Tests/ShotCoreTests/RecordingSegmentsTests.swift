@@ -10,66 +10,47 @@ private func audio(_ name: String) -> VideoConcatenator.SegmentAudio {
     VideoConcatenator.SegmentAudio(system: url("\(name)-system.mov"), microphone: url("\(name)-microphone.mov"))
 }
 
-@Test func segmentsKeepTheirOrder() {
+@Test(arguments: [([true, true], true), ([true, false], false), ([false], false)])
+func audioIsJoinedOnlyWhenEverySegmentHasSome(hasAudio: [Bool], joins: Bool) {
     var segments = RecordingSegments()
-    segments.append(url("a.mp4"), audio: nil)
-    segments.append(url("b.mp4"), audio: nil)
-    #expect(segments.videos == [url("a.mp4"), url("b.mp4")])
+    let names = hasAudio.indices.map { "segment\($0)" }
+    for (name, withAudio) in zip(names, hasAudio) {
+        segments.append(url("\(name).mp4"), audio: withAudio ? audio(name) : nil)
+    }
+    #expect(segments.videos == names.map { url("\($0).mp4") })
+    #expect(segments.joinableAudio.map(\.system) == (joins ? names.map { url("\($0)-system.mov") } : []))
 }
 
-@Test func audioIsJoinedWhenEverySegmentHasSome() {
-    var segments = RecordingSegments()
-    segments.append(url("a.mp4"), audio: audio("a"))
-    segments.append(url("b.mp4"), audio: audio("b"))
-    #expect(segments.joinableAudio.map(\.system) == [url("a-system.mov"), url("b-system.mov")])
-}
-
-@Test func audioIsLeftOutWhenASegmentHasNone() {
-    var segments = RecordingSegments()
-    segments.append(url("a.mp4"), audio: audio("a"))
-    segments.append(url("b.mp4"), audio: nil)
-    #expect(segments.joinableAudio.isEmpty)
-}
-
-@Test func segmentsWithoutAudioJoinNoAudio() {
-    var segments = RecordingSegments()
-    segments.append(url("a.mp4"), audio: nil)
-    #expect(segments.joinableAudio.isEmpty)
-}
-
-@Test func removingTheLastSegmentTakesItsAudioToo() {
-    var segments = RecordingSegments()
-    segments.append(url("a.mp4"), audio: audio("a"))
-    segments.append(url("b.mp4"), audio: audio("b"))
-    let removed = segments.removeLast()
+@Test func removingTheLastSegmentTakesOnlyItsOwnAudio() {
+    var withAudio = RecordingSegments()
+    withAudio.append(url("a.mp4"), audio: audio("a"))
+    withAudio.append(url("b.mp4"), audio: audio("b"))
+    let removed = withAudio.removeLast()
     #expect(removed?.video == url("b.mp4"))
     #expect(removed?.audio?.microphone == url("b-microphone.mov"))
-    #expect(segments.videos == [url("a.mp4")])
-    #expect(segments.audio.count == 1)
+    #expect(withAudio.videos == [url("a.mp4")])
+    #expect(withAudio.audio.count == 1)
+
+    var lastSilent = RecordingSegments()
+    lastSilent.append(url("a.mp4"), audio: audio("a"))
+    lastSilent.append(url("b.mp4"), audio: nil)
+    let silent = lastSilent.removeLast()
+    #expect(silent?.video == url("b.mp4"))
+    #expect(silent?.audio == nil)
+    #expect(lastSilent.audio.count == 1)
+
+    var empty = RecordingSegments()
+    #expect(empty.removeLast() == nil)
 }
 
-@Test func removingTheLastSegmentLeavesEarlierAudioWhenItHasNone() {
-    var segments = RecordingSegments()
-    segments.append(url("a.mp4"), audio: audio("a"))
-    segments.append(url("b.mp4"), audio: nil)
-    let removed = segments.removeLast()
-    #expect(removed?.video == url("b.mp4"))
-    #expect(removed?.audio == nil)
-    #expect(segments.audio.count == 1)
-}
-
-@Test func removingFromNoSegmentsReturnsNothing() {
-    var segments = RecordingSegments()
-    #expect(segments.removeLast() == nil)
-}
-
-@Test func aSegmentGetsSeparateAudioFilesOnlyWithTheMicrophoneAndSystemAudioBoth() {
+@Test(arguments: [(true, true, true), (true, false, false), (false, true, false), (false, false, false)])
+func aSegmentGetsSeparateAudioFilesOnlyWithTheMicrophoneAndSystemAudioBoth(microphone: Bool, systemAudio: Bool, separate: Bool) {
     let folder = URL(fileURLWithPath: "/tmp/segments")
-    let both = RecordingSegments.files(in: folder, id: "x", microphone: true, systemAudio: true)
-    #expect(both.video == folder.appendingPathComponent("x.mp4"))
-    #expect(both.audio?.system == folder.appendingPathComponent("x-system.mov"))
-    #expect(both.audio?.microphone == folder.appendingPathComponent("x-microphone.mov"))
-    #expect(RecordingSegments.files(in: folder, id: "x", microphone: true, systemAudio: false).audio == nil)
-    #expect(RecordingSegments.files(in: folder, id: "x", microphone: false, systemAudio: true).audio == nil)
-    #expect(RecordingSegments.files(in: folder, id: "x", microphone: false, systemAudio: false).audio == nil)
+    let files = RecordingSegments.files(in: folder, id: "x", microphone: microphone, systemAudio: systemAudio)
+    #expect(files.video == folder.appendingPathComponent("x.mp4"))
+    #expect((files.audio != nil) == separate)
+    if separate {
+        #expect(files.audio?.system == folder.appendingPathComponent("x-system.mov"))
+        #expect(files.audio?.microphone == folder.appendingPathComponent("x-microphone.mov"))
+    }
 }

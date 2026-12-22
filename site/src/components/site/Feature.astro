@@ -1,0 +1,25 @@
+---
+import Clip from './Clip.astro';
+
+interface Props {
+  id: string;
+  title: string;
+  text: string;
+  side: 'left' | 'right';
+  src: string;
+  label: string;
+}
+const { id, title, text, side, src, label } = Astro.props;
+---
+
+<section class={`feature ${side}`} aria-labelledby={`${id}-title`}>
+  <div class="feature-copy">
+    <h2 id={`${id}-title`}>{title}</h2>
+    <p>{text}</p>
+  </div>
+  <figure class="reel" data-reel>
+    <div class="screen" role="button" tabindex="0" aria-pressed="false" aria-label={`${label}. Press to stop or start it.`}>
+      <Clip src={src} width={1600} height={1000} loop />
+    </div>
+  </figure>
+</section>

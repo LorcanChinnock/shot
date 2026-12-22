@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import * as pagefind from 'pagefind';
 import { readGuide } from './src/lib/guide-files.ts';
 import { rehypeRepoLinks } from './src/lib/rehype.ts';
+import { download } from './src/lib/install.ts';
 
 const repo = 'https://github.com/LorcanChinnock/shot';
 
@@ -17,6 +18,7 @@ function redirects() {
           `/github ${repo} 302`,
           '/sponsor https://github.com/sponsors/LorcanChinnock 302',
           `/releases ${repo}/releases 302`,
+          `/download ${download} 302`,
           ...readGuide().flatMap((page) => page.aliases.map((alias) => `/docs/${alias} /docs/${page.slug}/ 301`)),
         ];
         await writeFile(new URL('_redirects', dir), lines.join('\n') + '\n');
@@ -41,13 +43,13 @@ function search() {
 }
 
 export default defineConfig({
-  site: 'https://shot.lorcanchinnock.com',
+  site: 'https://shot.lorcanwashere.com',
   trailingSlash: 'ignore',
   redirects: { '/docs': '/docs/get-started/' },
   integrations: [redirects(), search()],
   markdown: {
     rehypePlugins: [rehypeRepoLinks],
-    shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
+    syntaxHighlight: false,
   },
   vite: {
     server: { fs: { allow: ['..'] } },

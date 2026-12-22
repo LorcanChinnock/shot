@@ -33,10 +33,10 @@ struct LayersPanel: View {
     let onHide: (Set<UUID>, Bool) -> Void
     let onLock: (Set<UUID>, Bool) -> Void
     let onRename: (UUID, String) -> Void
-    let onDuplicate: (Set<UUID>) -> Void
+    let menuGroups: (Set<UUID>) -> [[EditorMenuItem]]
+    let onMenu: (EditorMenuCommand, Set<UUID>) -> Void
     let onDelete: (Set<UUID>) -> Void
     let onCropImage: (UUID) -> Void
-    let onResetImageCrop: (UUID) -> Void
     let onSelectFrame: (Bool) -> Void
     let onHideFrame: (Bool) -> Void
     let onDeleteFrame: () -> Void
@@ -240,31 +240,14 @@ struct LayersPanel: View {
         .zIndex(lifted ? 1 : 0)
     }
 
-    @ViewBuilder
     private func menu(for ids: Set<UUID>) -> some View {
-        let chosen = rows.filter { ids.contains($0.id) }
-        if !chosen.isEmpty {
-            if chosen.count == 1 {
-                Button("Rename") {
-                    selection = ids
-                    renaming = chosen[0].id
-                }
-                .keyboardShortcut(.return, modifiers: [])
+        EditorMenuContent(groups: menuGroups(ids)) { command in
+            if command == .rename {
+                selection = ids
+                renaming = ids.first
+            } else {
+                onMenu(command, ids)
             }
-            if chosen.count == 1, chosen[0].isImage, !chosen[0].isLocked {
-                Button("Crop Image") { onCropImage(chosen[0].id) }
-                if chosen[0].isCropped {
-                    Button("Reset Crop") { onResetImageCrop(chosen[0].id) }
-                }
-                Divider()
-            }
-            Button("Duplicate") { onDuplicate(ids) }
-            Button("Delete") { onDelete(ids) }
-            Divider()
-            let lock = !chosen.allSatisfy(\.isLocked)
-            Button(lock ? "Lock" : "Unlock") { onLock(ids, lock) }
-            let hide = !chosen.allSatisfy(\.isHidden)
-            Button(hide ? "Hide" : "Show") { onHide(ids, hide) }
         }
     }
 

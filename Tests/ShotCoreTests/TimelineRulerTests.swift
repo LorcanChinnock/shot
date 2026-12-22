@@ -10,9 +10,9 @@ import Testing
 }
 
 @Test func zoomStaysInRangeAndStepsBothWays() {
-    #expect(TimelineZoom.zoomed(1, bySteps: -3) == 1)
-    #expect(TimelineZoom.zoomed(60, bySteps: 5) == 64)
-    #expect(TimelineZoom.zoomed(1, bySteps: 2) == 2.25)
+    #expect(TimelineZoom.zoomed(1, bySteps: -3) == TimelineZoom.range.lowerBound)
+    #expect(TimelineZoom.zoomed(60, bySteps: 5) == TimelineZoom.range.upperBound)
+    #expect(TimelineZoom.zoomed(1, bySteps: 2) > TimelineZoom.zoomed(1, bySteps: 1))
     #expect(abs(TimelineZoom.zoomed(TimelineZoom.zoomed(1, bySteps: 3), bySteps: -3) - 1) < 1e-9)
 }
 

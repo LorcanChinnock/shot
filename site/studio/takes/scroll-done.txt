@@ -1,0 +1,7 @@
+wait 500
+move 1693 756 600
+wait 200
+click
+wait 1900
+move 150 1110 900
+wait 900

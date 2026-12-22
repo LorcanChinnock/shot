@@ -4,7 +4,7 @@ summary: "Trim, cut, split, crop and add clips to a recording, then save it."
 group: Edit a recording
 ---
 
-![The video editor timeline with a Best day label and an arrow on their own lanes above the clip, and the mark where a 4-second cut was made](../../../docs/media/video-timeline.png)
+![The video editor timeline with a star sticker, a Best day label and an arrow on their own lanes above the clip, the sticker's In and Out wedges, and the mark where a cut was made](../../../docs/media/video-timeline.png)
 
 ## The short version
 
@@ -91,6 +91,14 @@ Skip through a slow part, such as a page loading or a long form being filled in,
 - **Split** (<kbd>S</kbd>) splits the clips under the playhead.
 - **Cut** (<kbd>⌫</kbd>) cuts out the selected section, or else the selected clip, and closes the gap.
 - **Snap** (<kbd>N</kbd>), the button with two arrows beside zoom, snaps the playhead, and clips you drag or trim, to clip edges and the playhead.
+
+Right-click the timeline to work on what's under the pointer:
+
+- **A clip:** **Split Here** splits at the spot you clicked, **Delete Clip** removes it, and **Copy Style** and **Paste Style** carry its look to another.
+- **An annotation:** **Rename** (or **Edit Caption**), **Delete**, **Arrange**, **Copy Style** and **Paste Style**. Right-click it in the preview for **Edit Text** in place of **Rename**.
+- **The selected section:** **Cut Selection** is added to the menu.
+
+Each menu also has the lane's options, such as **Lock Track** and **Mute Track**.
 
 Clips that meet, after a split or a cut, show a small gap between them. The selected clip has a blue outline.
 

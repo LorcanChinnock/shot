@@ -1,0 +1,109 @@
+---
+import '../styles/site.css';
+import Stamp from '../components/Stamp.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+  kind: 'home' | 'guide' | 'talk' | 'lost-page';
+}
+
+const {
+  title,
+  description = 'A screenshot, annotation and screen recording app for the Mac menu bar. Free and open source.',
+  image = '/og.png',
+  imageAlt = 'Shot: Grab it. Mark it. Paste it. Beside the headline, Shot’s capture, editor and a pasted chat, tilted on yellow. Free screenshots for your Mac’s menu bar.',
+  noindex = false,
+  kind,
+} = Astro.props;
+const fullTitle = title ? `${title} · Shot` : 'Shot: screenshots and screen recording for macOS';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(image, Astro.site);
+const path = Astro.url.pathname;
+const current = (href: string) => {
+  if (href.startsWith('http')) return undefined;
+  const section = href.split('/')[1];
+  return path.startsWith(`/${section}/`) ? 'page' : undefined;
+};
+const nav = [
+  { label: 'Guide', href: '/docs/get-started/' },
+  { label: 'What’s new', href: '/changelog/' },
+  { label: 'Compare', href: '/screenshot-apps/' },
+  { label: 'GitHub', href: 'https://github.com/LorcanChinnock/shot' },
+];
+const footer = [
+  { label: 'Compare apps', href: '/screenshot-apps/' },
+  { label: 'Privacy', href: '/privacy/' },
+  { label: 'Press kit', href: '/press/' },
+  { label: 'Troubleshooting', href: '/docs/troubleshooting/' },
+  { label: 'Removing Shot', href: '/docs/removing-shot/' },
+  { label: 'Report a bug', href: 'https://github.com/LorcanChinnock/shot/issues' },
+  { label: 'Sponsor', href: 'https://github.com/sponsors/LorcanChinnock' },
+  { label: 'Licence', href: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE' },
+  { label: 'Warble, by the same maker', href: 'https://warble.lorcanwashere.com' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FFD43B" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1B1A15" media="(prefers-color-scheme: dark)" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shot" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="alternate" type="application/rss+xml" title="Shot releases" href="/changelog/rss.xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <slot name="head" />
+  </head>
+  <body class={kind}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="nav">
+      <a class="logo" href="/"><img src="/icon-64.png" srcset="/icon-64.png 2x, /icon-256.png 4x" alt="" width="32" height="32" />Shot</a>
+      <nav aria-label="Site">
+        {nav.map(({ label, href }) => <a href={href} aria-current={current(href)}>{label}</a>)}
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="foot-inner">
+        <p class="maker"><a href="https://lorcanwashere.com"><Stamp /></a></p>
+        <p class="note">Shot is a free menu bar app for Mac. Not affiliated with Apple.</p>
+        <nav aria-label="More">
+          {footer.map(({ label, href }) => <a href={href}>{label}</a>)}
+        </nav>
+      </div>
+    </footer>
+    <script>
+      import '../scripts/site.ts';
+    </script>
+  </body>
+</html>

@@ -20,6 +20,8 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private var pressedText: Annotation?
     private var pressedTextWasSelected = false
     private var textField: RunsTextField?
+    private var stickerTextField: StickerTextField?
+    private var relabellingID: UUID?
     private var editingText: Annotation? {
         get { model.editingText }
         set { model.editingText = newValue }
@@ -52,8 +54,17 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     init(model: EditorModel) {
         self.model = model
         super.init(frame: .zero)
-        registerForDraggedTypes([NSPasteboard.PasteboardType.fileURL] + NSImage.imageTypes.map { NSPasteboard.PasteboardType($0) })
+        registerForDraggedTypes([NSPasteboard.PasteboardType.fileURL, .shotSticker] + NSImage.imageTypes.map { NSPasteboard.PasteboardType($0) })
         model.commitPendingText = { [weak self] in self?.commitText() }
+        model.editTextOnCanvas = { [weak self] in self?.editText(of: $0) }
+        model.visibleImageRect = { [weak self] in self?.visibleImageRect }
+        model.showCharacterPalette = { [weak self] in
+            guard let self else {
+                return
+            }
+            window?.makeFirstResponder(self)
+            NSApp.orderFrontCharacterPalette(self)
+        }
         observe()
     }
 
@@ -100,6 +111,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
 
     private var displayDocument: EditorDocument {
         var doc = model.previewDocument
+        if let relabellingID, let index = doc.annotations.firstIndex(where: { $0.id == relabellingID }) {
+            doc.annotations[index] = doc.annotations[index].withoutStickerLabel
+        }
         for pending in [draft, editingPaper].compactMap({ $0 }) {
             doc.grow(toFit: pending, margin: model.canvasMargin)
         }
@@ -253,11 +267,16 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
 
         for other in model.document.annotations where model.selectedIDs.count > 1 && model.selectedIDs.contains(other.id) {
-            SelectionStyle.outline(viewRect(other.bounds.insetBy(dx: -other.lineWidth, dy: -other.lineWidth).union(other.paintedBounds)))
+            outlineSelection(of: other)
         }
         if selectionShowsHandles(hoveredAt: hoverPoint), let selected = model.selection, selected.id != editingText?.id {
-            SelectionStyle.outline(viewRect(selected.bounds.insetBy(dx: -selected.lineWidth, dy: -selected.lineWidth).union(selected.paintedBounds)))
+            outlineSelection(of: selected)
             if editingText == nil, !selected.isLocked {
+                if let stem = selected.turnStem(tolerance: handleTolerance) {
+                    SelectionStyle.stem(
+                        from: viewRect(CGRect(origin: stem.from, size: .zero)).origin, to: viewRect(CGRect(origin: stem.to, size: .zero)).origin
+                    )
+                }
                 for handle in selected.handles {
                     SelectionStyle.handle(at: viewRect(CGRect(origin: handle.point, size: .zero)).origin, round: handle.handle == .tip)
                 }
@@ -275,6 +294,14 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         if model.tool == .crop, let cropDraft = model.cropDraft {
             drawCrop(viewRect(cropDraft), over: viewRect(cropBounds), in: ctx)
+        }
+    }
+
+    private func outlineSelection(of annotation: Annotation) {
+        if annotation.isTurned {
+            SelectionStyle.outline(through: annotation.turnedCorners.map { viewRect(CGRect(origin: $0, size: .zero)).origin })
+        } else {
+            SelectionStyle.outline(viewRect(annotation.selectionBounds))
         }
     }
 
@@ -358,6 +385,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         let point = viewport.imagePoint(viewPoint)
         let hit = model.document.annotations.topmostIndex(at: point, tolerance: handleTolerance).map { model.document.annotations[$0] }
         hoveredImageID = hit?.imageFullRect != nil ? hit?.id : nil
+        if model.tool.placesNotes, textField == nil, !spaceHeld {
+            (hit?.clickEditsText(at: point) == true ? NSCursor.iBeam : restingCursor).set()
+        }
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -604,7 +634,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             } else if event.clickCount == 2, let hit, case let .text(_, origin, _) = hit.kind {
                 model.selectedID = nil
                 beginText(at: origin, editing: hit)
-            } else if event.clickCount == 2, let hit, case .image = hit.kind, !hit.isLocked {
+            } else if event.clickCount == 2, let hit, hit.takesStickerText {
+                beginStickerText(hit)
+            } else if event.clickCount == 2, let hit, hit.isCroppableImage, !hit.isLocked {
                 dragStart = nil
                 model.cropImage(hit.id)
             } else if let selected = model.selection, !selected.isLocked, let handle = selected.handle(at: point, tolerance: handleTolerance) {
@@ -624,9 +656,16 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             beginCropDrag(at: point)
         case .note, .callout:
             pressedText = textOrNote(at: point)
-            pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
-            if let pressedText {
-                model.selectedID = pressedText.id
+            if let pressedText, case .note = pressedText.kind {
+                pressedTextWasSelected = pressedText.clickEditsText(at: point)
+                if !pressedTextWasSelected {
+                    model.selectedID = pressedText.id
+                }
+            } else {
+                pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
+                if let pressedText, !finishedTyping {
+                    model.selectedID = pressedText.id
+                }
             }
         case .counter:
             let counter = Annotation(kind: .counter(model.document.annotations.nextCounterNumber, center: point), color: model.nextColor, lineWidth: model.lineWidth)
@@ -635,7 +674,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         case .text:
             pressedText = textOrNote(at: point)
             pressedTextWasSelected = finishedTyping || pressedText?.id == selectedBeforePress
-            if let pressedText {
+            if let pressedText, !finishedTyping {
                 model.selectedID = pressedText.id
             }
         default:
@@ -656,8 +695,15 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             guard movedSinceMouseDown || hypot(point.x - start.x, point.y - start.y) >= Self.dragThreshold / viewScale else {
                 return
             }
+            if let pressedText, model.selectedID != pressedText.id {
+                model.selectedID = pressedText.id
+            }
             dragSelection(to: point, from: last, modifiers: event.modifierFlags)
             lastPoint = point
+            return
+        }
+        if model.tool == .callout, draft == nil, resizeHandle == nil, !movingSelection,
+           hypot(point.x - start.x, point.y - start.y) < Self.dragThreshold / viewScale {
             return
         }
         defer { lastPoint = point }
@@ -736,9 +782,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             } else if pressedTextWasSelected {
                 model.selectedID = nil
                 if case .note = pressedText.kind {
-                    beginNote(pressedText)
+                    beginNote(pressedText, caretAt: event.locationInWindow)
                 } else if case let .text(_, origin, _) = pressedText.kind {
-                    beginText(at: origin, editing: pressedText)
+                    beginText(at: origin, editing: pressedText, caretAt: event.locationInWindow)
                 }
             }
             return
@@ -754,7 +800,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         if model.tool == .callout, resizeHandle == nil, let start = dragStart {
             beginNote(AnnotationDraft.callout(
-                id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: imagePoint(event), clickPlacesIn: canvasRect, style: model.draftStyle
+                id: draft?.id ?? UUID(), pointingAt: start, bubbleAt: draft == nil ? start : imagePoint(event), clickPlacesIn: canvasRect, style: model.draftStyle
             ))
             return
         }
@@ -794,51 +840,81 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard model.tool != .crop, textField == nil else {
+        guard model.tool != .crop, textField == nil, stickerTextField == nil else {
             return nil
         }
+        window?.makeFirstResponder(self)
         let point = imagePoint(event)
-        guard let index = model.document.annotations.topmostIndex(at: point, tolerance: 6 / viewScale) else {
-            return nil
+        let annotations = model.document.annotations
+        let hit = annotations.topmostIndex(at: point, tolerance: 6 / viewScale, includingLocked: true).map { annotations[$0].id }
+        if let hit, !model.selectedIDs.contains(hit) {
+            model.selectLayers([hit])
+        } else if hit == nil {
+            model.selectedID = nil
         }
-        let hit = model.document.annotations[index]
-        guard hit.imageFullRect != nil, !hit.isLocked else {
-            return nil
+        let ids = hit == nil ? [] : model.selectedIDs
+        let groups = hit == nil
+            ? EditorMenu.canvas(hasMarks: !model.selectableIDs.isEmpty, canPaste: Clipboard.canPaste, isZoomed: zoomedViewport != nil)
+            : model.menuGroups(for: ids, on: .canvas)
+        return .editor(groups) { [weak self] command in
+            guard let self else {
+                return
+            }
+            guard command != .zoomToFit else {
+                zoomToFit()
+                return
+            }
+            model.perform(command, on: ids, at: point)
+            if command == .cropImage {
+                window?.makeFirstResponder(self)
+            }
         }
-        model.selectedIDs = [hit.id]
-        let menu = NSMenu()
-        let crop = NSMenuItem(title: String(localized: "Crop Image"), action: #selector(cropImageFromMenu(_:)), keyEquivalent: "")
-        crop.target = self
-        crop.representedObject = hit.id
-        menu.addItem(crop)
-        if hit.imageCrop != nil {
-            let reset = NSMenuItem(title: String(localized: "Reset Crop"), action: #selector(resetImageCropFromMenu(_:)), keyEquivalent: "")
-            reset.target = self
-            reset.representedObject = hit.id
-            menu.addItem(reset)
-        }
-        return menu
     }
 
-    @objc private func cropImageFromMenu(_ item: NSMenuItem) {
-        guard let id = item.representedObject as? UUID else {
+    private func editText(of id: UUID) {
+        guard textField == nil, let annotation = model.document.annotations.first(where: { $0.id == id }) else {
             return
         }
-        model.cropImage(id)
-        window?.makeFirstResponder(self)
-    }
-
-    @objc private func resetImageCropFromMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? UUID {
-            model.resetImageCrop(id)
+        switch annotation.kind {
+        case .note:
+            model.selectedID = nil
+            beginNote(annotation)
+        case let .text(_, origin, _):
+            model.selectedID = nil
+            beginText(at: origin, editing: annotation)
+        case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .counter, .freehand, .marker, .image:
+            _ = editStickerText(of: id)
         }
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        Clipboard.hasImages(on: sender.draggingPasteboard) ? .copy : []
+        draggedSticker(sender) != nil || Clipboard.hasImages(on: sender.draggingPasteboard) ? .copy : []
+    }
+
+    private func draggedSticker(_ sender: NSDraggingInfo) -> Sticker.Source? {
+        let pasteboard = sender.draggingPasteboard
+        let token = pasteboard.string(forType: .shotSticker) ?? pasteboard.data(forType: .shotSticker).flatMap { String(data: $0, encoding: .utf8) }
+        return token.flatMap(Sticker.Source.init(token:))
+    }
+
+    private var visibleImageRect: CGRect? {
+        let top = styleBarTop, foot = model.tool == .crop ? 0 : model.canvasFootHeight
+        let shown = CGRect(x: 0, y: top, width: bounds.width, height: max(1, bounds.height - top - foot))
+        let viewport = viewport
+        let corner = viewport.imagePoint(shown.origin), far = viewport.imagePoint(CGPoint(x: shown.maxX, y: shown.maxY))
+        let visible = Geometry.normalized(from: corner, to: far).intersection(canvasRect)
+        return visible.isNull || visible.isEmpty ? nil : visible
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let sticker = draggedSticker(sender) {
+            if textField != nil {
+                commitText()
+            }
+            model.placeSticker(sticker, at: viewport.imagePoint(convert(sender.draggingLocation, from: nil)))
+            window?.makeFirstResponder(self)
+            return true
+        }
         let images = Clipboard.images(on: sender.draggingPasteboard)
         guard !images.isEmpty else {
             return false
@@ -886,6 +962,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 break
             }
         }
+        if event.key == .returnKey || event.key == .keypadEnter, event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+           !event.isARepeat, let id = model.selectedID, editStickerText(of: id) {
+            return
+        }
         if event.key?.isDelete == true {
             model.deleteSelection()
             return
@@ -903,6 +983,10 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option])
         if modifiers.isEmpty, model.selectedID != nil, let key = event.key, let direction = Self.nudgeDirections[key] {
             model.nudgeSelection(direction, large: event.modifierFlags.contains(.shift), repeated: event.isARepeat)
+            return
+        }
+        if modifiers.isEmpty, EditorToolbarLayout.opensStickers(event.charactersIgnoringModifiers) {
+            model.openStickerPicker()
             return
         }
         if modifiers.isEmpty, let tool = event.charactersIgnoringModifiers.flatMap(EditorTool.init(key:)) {
@@ -971,6 +1055,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
                 self?.model.selectLayers([id])
             }
             element.setAccessibilityParent(self)
+            element.setAccessibilityCustomActions(annotation.takesStickerText ? [NSAccessibilityCustomAction(name: String(localized: "Edit Text")) { [weak self] in
+                self?.editStickerText(of: annotation.id) ?? false
+            }] : [])
             element.setAccessibilityLabel(annotation.layerName)
             element.setAccessibilityRoleDescription(annotation.accessibilityKind)
             element.setAccessibilityValue(Self.accessibilityText(of: annotation))
@@ -1078,7 +1165,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
             model.isCanvasDragging = dragging
         }
         let mark = (editingPaper ?? editedText ?? model.selection).flatMap { annotation -> CGRect? in
-            let bounds = annotation.boundsWithPointer
+            let bounds = annotation.handleReach(tolerance: handleTolerance)
             guard !bounds.isNull else {
                 return nil
             }
@@ -1101,7 +1188,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         return textBox(from: start, to: end)
     }
 
-    private func beginText(at point: CGPoint, box: CGSize? = nil, editing existing: Annotation? = nil) {
+    private func beginText(at point: CGPoint, box: CGSize? = nil, editing existing: Annotation? = nil, caretAt click: CGPoint? = nil) {
         if let existing {
             editingText = existing
         } else {
@@ -1131,6 +1218,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         textField = field
         layoutTextField()
         window?.makeFirstResponder(field)
+        if let click {
+            field.placeCaret(at: click)
+        }
         syncEditing()
     }
 
@@ -1199,6 +1289,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     var isEditingText: Bool { textField != nil }
 
     private func commitText() {
+        stickerTextField?.commitNow()
         guard let edited = editedText else {
             return
         }
@@ -1224,10 +1315,52 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
         var paper = Annotation(id: note.id, kind: .note("", rect: frame), color: note.color, lineWidth: note.lineWidth)
         paper.pointerTip = note.pointerTip
+        paper.calloutOutline = note.calloutOutline
         return paper
     }
 
-    private func beginNote(_ note: Annotation) {
+    private func beginStickerText(_ annotation: Annotation) {
+        guard let sticker = annotation.sticker, case let .shot(shot) = sticker.source, let label = sticker.label else {
+            return
+        }
+        dragStart = nil
+        model.selectedID = annotation.id
+        let id = annotation.id
+        let field = StickerTextField(
+            text: label, placeholder: shot.defaultLabel,
+            place: { [weak self] typed in
+                guard let self, let shown = StickerArt.label(of: sticker, showing: typed, in: annotation.bounds) else {
+                    return nil
+                }
+                return (shown, self.viewRect(shown.box))
+            },
+            commit: { [weak self] typed in self?.model.setStickerText(typed, of: id) },
+            close: { [weak self] in self?.endStickerText() }
+        )
+        addSubview(field)
+        stickerTextField = field
+        relabellingID = id
+        needsDisplay = true
+        field.begin(in: window)
+    }
+
+    private func editStickerText(of id: UUID) -> Bool {
+        guard textField == nil, stickerTextField == nil, let annotation = model.document.annotations.first(where: { $0.id == id }), annotation.takesStickerText else {
+            return false
+        }
+        beginStickerText(annotation)
+        return true
+    }
+
+    private func endStickerText() {
+        stickerTextField?.removeFromSuperview()
+        stickerTextField = nil
+        relabellingID = nil
+        needsDisplay = true
+        window?.makeFirstResponder(self)
+    }
+
+    private func beginNote(_ note: Annotation, caretAt click: CGPoint? = nil) {
         guard case .note = note.kind, note.noteLayout != nil else {
             return
         }
@@ -1246,6 +1379,9 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         textField = field
         layoutNoteField()
         window?.makeFirstResponder(field)
+        if let click {
+            field.placeCaret(at: click)
+        }
         syncEditing()
     }
 
@@ -1295,6 +1431,40 @@ extension NSView {
         NSBezierPath(roundedRect: chip, xRadius: 4, yRadius: 4).fill()
         text.draw(at: CGPoint(x: chip.minX + 6, y: chip.minY + 3))
     }
+}
+
+extension NSPasteboard.PasteboardType {
+    static let shotSticker = NSPasteboard.PasteboardType("dev.lorcan.shot.sticker")
+}
+
+extension EditorCanvasView: @preconcurrency NSTextInputClient {
+    func insertText(_ string: Any, replacementRange: NSRange) {
+        let text = (string as? NSAttributedString)?.string ?? string as? String ?? ""
+        guard textField == nil, let sticker = Sticker.Source.emoji(typed: text) else {
+            return
+        }
+        model.placeSticker(sticker)
+    }
+
+    func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {}
+
+    func unmarkText() {}
+
+    func selectedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
+
+    func markedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
+
+    func hasMarkedText() -> Bool { false }
+
+    func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?) -> NSAttributedString? { nil }
+
+    func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+
+    func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+        window?.convertToScreen(convert(bounds, to: nil)) ?? .zero
+    }
+
+    func characterIndex(for point: NSPoint) -> Int { NSNotFound }
 }
 
 private final class AnnotationAccessibilityElement: NSAccessibilityElement {

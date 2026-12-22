@@ -40,16 +40,43 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     public var cornerRadius: CGFloat? {
         get { kind.isImage ? imageRadius : boxRadius }
         set {
-            if kind.isImage { imageRadius = newValue } else { boxRadius = newValue }
+            if kind.isImage { imageRadius = isSticker ? nil : newValue } else { boxRadius = newValue }
         }
     }
     private var imageRadius: CGFloat?
     private var boxRadius: CGFloat?
     public var imageCrop: ImageCrop? {
         get { crop }
-        set { crop = kind.isImage && newValue?.isEmpty == false ? newValue : nil }
+        set { crop = kind.isImage && !isSticker && newValue?.isEmpty == false ? newValue : nil }
     }
     private var crop: ImageCrop?
+    public var sticker: Sticker? {
+        get { kind.isImage ? stickerSource : nil }
+        set {
+            stickerSource = kind.isImage ? newValue : nil
+            if stickerSource != nil {
+                crop = nil
+                imageRadius = nil
+            }
+        }
+    }
+    private var stickerSource: Sticker?
+    public var isSticker: Bool { sticker != nil }
+    public var turn: CGFloat {
+        get { kind.isImage ? angle ?? 0 : 0 }
+        set {
+            let wrapped = remainder(newValue, 2 * .pi)
+            angle = kind.isImage && abs(wrapped) > Self.straightTurn ? wrapped : nil
+        }
+    }
+    private var angle: CGFloat?
+    static let straightTurn: CGFloat = 1e-4
+    public var withStoredPicture: Annotation {
+        var stored = self
+        stored.stickerSource = nil
+        return stored
+    }
+    public var isCroppableImage: Bool { kind.isImage && !isSticker }
     public var textWidth: CGFloat? {
         get { wrapWidth }
         set { wrapWidth = kind.isText ? newValue : nil }
@@ -71,6 +98,11 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     }
     private var calloutTip: CGPoint?
     public var isCallout: Bool { calloutTip != nil }
+    public var calloutOutline: RGBA? {
+        get { outlineInk }
+        set { outlineInk = kind.isNote ? newValue.flatMap { $0.a > 0 ? $0 : nil } : nil }
+    }
+    private var outlineInk: RGBA?
     private var sizeRuns: [ScaledRun]?
 
     private struct ScaledRun: Equatable, Sendable, Codable {
@@ -87,8 +119,11 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case id, kind, color, fill, lineWidth, bend, textAlign, textVerticalAlign, hidden, locked, objectStyle, boxRadius, crop, wrapWidth, boxHeight, sizeRuns, dash
         case noteInk = "noteTextColor"
         case calloutTip = "pointerTip"
+        case outlineInk = "calloutOutline"
+        case stickerSource = "sticker"
         case imageRadius = "cornerRadius"
         case customName = "name"
+        case angle = "turn"
     }
 
     public init(from decoder: Decoder) throws {
@@ -112,6 +147,13 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         boxHeight = kind.isText ? try container.decodeIfPresent(CGFloat.self, forKey: .boxHeight) : nil
         noteInk = kind.isNote ? try container.decodeIfPresent(RGBA.self, forKey: .noteInk) : nil
         calloutTip = kind.isNote ? (try? container.decodeIfPresent(CGPoint.self, forKey: .calloutTip)) ?? nil : nil
+        outlineInk = kind.isNote ? (try? container.decodeIfPresent(RGBA.self, forKey: .outlineInk)) ?? nil : nil
+        stickerSource = kind.isImage ? (try? container.decodeIfPresent(Sticker.self, forKey: .stickerSource)) ?? nil : nil
+        angle = kind.isImage ? (try? container.decodeIfPresent(CGFloat.self, forKey: .angle)) ?? nil : nil
+        if stickerSource != nil {
+            crop = nil
+            imageRadius = nil
+        }
         sizeRuns = try container.decodeIfPresent([ScaledRun].self, forKey: .sizeRuns)
         if let runs = sizeRuns, runs.count < 2 || runs.contains(where: { $0.length <= 0 || !($0.scale > 0) })
             || runs.reduce(0, { $0 + $1.length }) != text?.utf16.count {
@@ -222,7 +264,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
     }
 
     public var takesCornerRadius: Bool {
-        styleKind?.takesCorners == true || roundsShape
+        (styleKind?.takesCorners == true && !isSticker) || roundsShape
     }
 
     public var takesLineDash: Bool {
@@ -333,7 +375,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         guard case let .note(string, rect) = kind else {
             return nil
         }
-        return NoteLayout(string: string, rect: rect, fontSize: noteFontSize, color: color, textColor: noteTextColor, verticalAlignment: verticalAlignment, runs: mixedRuns)
+        return NoteLayout(
+            string: string, rect: rect, fontSize: noteFontSize, color: color, textColor: noteTextColor, verticalAlignment: verticalAlignment, runs: mixedRuns,
+            bubble: isCallout
+        )
     }
 
     public var textSize: CGFloat? {
@@ -417,9 +462,13 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
 
     public var paintedBounds: CGRect {
         guard styleKind != nil else {
-            return plainPaintedBounds()
+            return plainPaintedBounds().turnedBox(by: turn)
         }
-        return style.paintedRect(around: plainPaintedBounds())
+        return style.paintedRect(around: plainPaintedBounds(), turn: turn)
+    }
+
+    public var selectionBounds: CGRect {
+        bounds.insetBy(dx: -lineWidth, dy: -lineWidth).union(plainPaintedBounds())
     }
 
     static let textBoxPadding = (horizontal: 0.4, vertical: 0.2)
@@ -481,8 +530,10 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             return (textBox ?? bounds).insetBy(dx: -tolerance, dy: -tolerance).contains(point)
         case .note:
             return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point) || hitsPointer(point, tolerance: tolerance)
-        case .highlight, .pixelate, .blur, .spotlight, .image:
+        case .highlight, .pixelate, .blur, .spotlight:
             return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point)
+        case .image:
+            return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(unturned(point))
         case let .counter(_, center):
             return hypot(point.x - center.x, point.y - center.y) <= counterRadius + tolerance
         case let .freehand(points):
@@ -579,11 +630,11 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         case let .arrow(from, to), let .line(from, to):
             let middle = curve.map { Self.curvePoint($0, at: 0.5) } ?? CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2)
             return [(.start, from), (.end, to), (.mid, middle)]
-        case .shape, .highlight, .pixelate, .blur, .spotlight, .note, .freehand, .marker, .text where textWidth != nil:
+        case .text where textWidth != nil, .shape, .highlight, .pixelate, .blur, .spotlight, .note, .freehand, .marker:
             let frame = bounds
             return AnnotationHandle.box.map { ($0, $0.point(in: frame)) } + (pointerTip.map { [(.tip, $0)] } ?? [])
         case let .image(_, rect):
-            return AnnotationHandle.corners.map { ($0, $0.point(in: rect)) }
+            return AnnotationHandle.corners.map { ($0, $0.point(in: rect).turned(around: rect.centre, by: turn)) }
         case .text, .counter:
             return []
         }
@@ -629,11 +680,12 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         func isGrabbable(_ handle: AnnotationHandle, at handlePoint: CGPoint) -> Bool {
             switch handle {
             case .mid: bendable
-            case .tip: true
+            case .tip, .turn: true
             default: distance(handlePoint) < centre
             }
         }
-        return (handles + radiusHandles(tolerance: tolerance))
+        let turnKnob = turnStem(tolerance: tolerance).map { [(handle: AnnotationHandle.turn, point: $0.to)] } ?? []
+        return (handles + radiusHandles(tolerance: tolerance) + turnKnob)
             .filter { abs(point.x - $0.point.x) <= tolerance && abs(point.y - $0.point.y) <= tolerance && isGrabbable($0.handle, at: $0.point) }
             .min { distance($0.point) < distance($1.point) }?
             .handle
@@ -649,6 +701,12 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         }
         if handle == .tip {
             pointerTip = pointerTip == nil ? nil : point
+            return
+        }
+        if handle == .turn {
+            if takesTurn {
+                turn(towards: point, snaps: constrain)
+            }
             return
         }
         func corners(_ rect: CGRect) -> (min: CGPoint, max: CGPoint) {
@@ -694,8 +752,20 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
             let (min, max) = corners(rect)
             kind = .marker(Freehand.scaled(points, from: rect, min: min, max: max))
         case let (.image(image, rect), _):
-            kind = .image(image, rect: Self.resizedImageRect(rect, handle: handle, to: point, free: constrain, fromCenter: fromCenter))
+            let local = unturned(point)
+            let resized = Self.resizedImageRect(rect, handle: handle, to: local, free: constrain && !isSticker, fromCenter: fromCenter)
+            let shaped = isSticker ? Self.squared(resized, handle: handle, fromCenter: fromCenter) : resized
+            let placed = reanchored(shaped, from: rect, handle: handle, fromCenter: fromCenter)
+            kind = .image(image, rect: placed)
+            keepEdgeInProportion(from: rect.size, to: placed.size)
         }
+    }
+
+    private mutating func keepEdgeInProportion(from old: CGSize, to new: CGSize) {
+        guard style.border == Sticker.edgeBorder(side: min(old.width, old.height)) else {
+            return
+        }
+        style.border = Sticker.edgeBorder(side: min(new.width, new.height))
     }
 
     private static func boxCorners(of rect: CGRect, handle: AnnotationHandle, to point: CGPoint, constrain: Bool, fromCenter: Bool) -> (min: CGPoint, max: CGPoint) {
@@ -756,6 +826,18 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         return CGRect(x: handle.dx < 0 ? anchor.x - width : anchor.x, y: handle.dy < 0 ? anchor.y - height : anchor.y, width: width, height: height)
     }
 
+    private static func squared(_ rect: CGRect, handle: AnnotationHandle, fromCenter: Bool) -> CGRect {
+        guard handle.dx != 0, handle.dy != 0, rect.width != rect.height else {
+            return rect
+        }
+        let side = max(rect.width, rect.height)
+        if fromCenter {
+            return CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side)
+        }
+        let anchor = handle.opposite.point(in: rect)
+        return CGRect(x: handle.dx < 0 ? anchor.x - side : anchor.x, y: handle.dy < 0 ? anchor.y - side : anchor.y, width: side, height: side)
+    }
+
     private mutating func resizeNote(_ string: String, rect: CGRect, handle: AnnotationHandle, to point: CGPoint) {
         guard let layout = noteLayout else {
             return
@@ -777,7 +859,7 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
         let resized: CGRect
         switch handle.dy {
         case -1:
-            let textHeight = NoteLayout(string: string, rect: CGRect(x: minX, y: 0, width: width, height: 0), fontSize: layout.fontSize, color: color, runs: mixedRuns).frame.height
+            let textHeight = NoteLayout(string: string, rect: CGRect(x: minX, y: 0, width: width, height: 0), fontSize: layout.fontSize, color: color, runs: mixedRuns, bubble: isCallout).frame.height
             let minY = min(point.y, frame.maxY - textHeight)
             resized = CGRect(x: minX, y: minY, width: width, height: frame.maxY - minY)
         case 1:
@@ -831,8 +913,8 @@ public struct Annotation: Identifiable, Equatable, Sendable, Codable {
 }
 
 extension Array where Element == Annotation {
-    public func topmostIndex(at point: CGPoint, tolerance: CGFloat) -> Int? {
-        indices.reversed().first { !self[$0].isHidden && !self[$0].isLocked && self[$0].hitTest(point, tolerance: tolerance) }
+    public func topmostIndex(at point: CGPoint, tolerance: CGFloat, includingLocked: Bool = false) -> Int? {
+        indices.reversed().first { !self[$0].isHidden && (includingLocked || !self[$0].isLocked) && self[$0].hitTest(point, tolerance: tolerance) }
     }
 
     public var spotlightStyle: SpotlightStyle? {
@@ -856,6 +938,7 @@ public enum AnnotationHandle: Hashable, Sendable {
     case start, end
     case mid
     case tip
+    case turn
     case radius(Int)
 
     public static let box: [AnnotationHandle] = [.topLeft, .topRight, .bottomRight, .bottomLeft, .top, .right, .bottom, .left]
@@ -873,7 +956,7 @@ public enum AnnotationHandle: Hashable, Sendable {
         case .left: .right
         case .start: .end
         case .end: .start
-        case .mid, .tip, .radius: self
+        case .mid, .tip, .turn, .radius: self
         }
     }
 
@@ -917,6 +1000,7 @@ extension Annotation {
         case let .note(string, _) where isCallout: Self.firstWords(of: string).map { String(localized: "Callout \($0)") } ?? kindTitle
         case let .note(string, _): Self.firstWords(of: string) ?? kindTitle
         case let .counter(number, _): String(localized: "Step \(number)")
+        case .image where isSticker: sticker?.name ?? kindTitle
         case .arrow, .line, .shape, .highlight, .pixelate, .blur, .spotlight, .freehand, .marker, .image: kindTitle
         }
     }
@@ -936,6 +1020,7 @@ extension Annotation {
         case .counter: String(localized: "Step")
         case .freehand: String(localized: "Pen")
         case .marker: String(localized: "Highlighter")
+        case .image where isSticker: String(localized: "Sticker")
         case .image: String(localized: "Image")
         }
     }

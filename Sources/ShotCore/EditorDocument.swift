@@ -115,8 +115,9 @@ public struct EditorDocument: @unchecked Sendable {
         if case .spotlight = annotation.kind {
             return
         }
-        let shape = annotation.boundsWithPointer
-        let painted = annotation.paintedBounds.insetBy(dx: -margin, dy: -margin)
+        let reach = annotation.canvasReach
+        let shape = reach.shape
+        let painted = reach.painted.insetBy(dx: -margin, dy: -margin)
         var minX = contentRect.minX, minY = contentRect.minY, maxX = contentRect.maxX, maxY = contentRect.maxY
         if shape.minX < minX { minX = painted.minX }
         if shape.minY < minY { minY = painted.minY }
@@ -133,14 +134,14 @@ public struct EditorDocument: @unchecked Sendable {
         let shapes = annotations.filter { annotation in
             if case .spotlight = annotation.kind { return false }
             return true
-        }.map { (annotation: $0, bounds: $0.boundsWithPointer) }
+        }.map { $0.canvasReach }
         let capture = capturePaintedBounds
         func edge(_ current: CGFloat, image imageEdge: CGFloat, reaches: ((CGRect) -> Bool), painted paintedEdge: ((CGRect) -> CGFloat), outward: CGFloat) -> CGFloat {
             guard (current - imageEdge) * outward > 0 else {
                 return current
             }
-            let needed = shapes.filter { reaches($0.bounds) }
-                .map { paintedEdge($0.annotation.paintedBounds.insetBy(dx: -margin, dy: -margin)) }
+            let needed = shapes.filter { reaches($0.shape) }
+                .map { paintedEdge($0.painted.insetBy(dx: -margin, dy: -margin)) }
                 .reduce(paintedEdge(capture)) { outward > 0 ? max($0, $1) : min($0, $1) }
             return outward > 0 ? min(current, needed) : max(current, needed)
         }
@@ -157,7 +158,7 @@ public struct EditorDocument: @unchecked Sendable {
             if case .spotlight = annotation.kind {
                 return canvas
             }
-            return canvas.union(annotation.paintedBounds.insetBy(dx: -margin, dy: -margin))
+            return canvas.union(annotation.canvasReach.painted.insetBy(dx: -margin, dy: -margin))
         }.integral
         clampCrop()
     }
@@ -444,6 +445,13 @@ extension EditorDocument {
 
 extension EditorDocument {
     @discardableResult
+    public mutating func paste(_ annotation: Annotation, centeredAt point: CGPoint, margin: CGFloat) -> UUID {
+        var moved = annotation
+        moved.offset(by: CGVector(dx: point.x - annotation.bounds.midX, dy: point.y - annotation.bounds.midY))
+        return paste(moved, step: 0, margin: margin)
+    }
+
+    @discardableResult
     public mutating func paste(_ annotation: Annotation, step: CGFloat, margin: CGFloat) -> UUID {
         var copy = annotation.withNewID()
         copy.isHidden = false
@@ -516,5 +524,31 @@ extension EditorDocument {
         annotations.append(annotation)
         grow(toFit: annotation, margin: margin)
         return annotation.id
+    }
+
+    @discardableResult
+    public mutating func addSticker(_ sticker: Sticker, side: CGFloat, centeredAt point: CGPoint, scale: CGFloat = 1, margin: CGFloat = 0) -> UUID? {
+        guard let annotation = Annotation.placing(sticker, side: side, centeredAt: point, scale: scale) else {
+            return nil
+        }
+        annotations.append(annotation)
+        grow(toFit: annotation, margin: margin)
+        return annotation.id
+    }
+
+    public mutating func setStickerTint(_ tint: RGBA?, of id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }), !annotations[index].isLocked,
+              let tinted = annotations[index].tintingSticker(tint) else {
+            return
+        }
+        annotations[index] = tinted
+    }
+
+    public mutating func setStickerText(_ text: String?, of id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }), !annotations[index].isLocked,
+              let relabeled = annotations[index].relabelingSticker(text) else {
+            return
+        }
+        annotations[index] = relabeled
     }
 }

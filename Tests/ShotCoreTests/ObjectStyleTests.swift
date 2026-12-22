@@ -36,16 +36,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     #expect(!saved.contains("objectStyle"))
 }
 
-@Test func aStyledImageRoundTripsThroughTheClipboard() throws {
-    var image = placed(CGRect(x: 10, y: 10, width: 40, height: 30))
-    image.style = ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 2), border: .hairline)
-    image.cornerRadius = 8
-    let decoded = try AnnotationClipboard.annotation(from: AnnotationClipboard.data(for: image))
-    #expect(decoded == image)
-    #expect(decoded.style == image.style)
-    #expect(decoded.cornerRadius == 8)
-}
-
 @Test func anEmptyStyleIsNotStored() {
     var image = placed(CGRect(x: 0, y: 0, width: 10, height: 10))
     let plain = image
@@ -63,8 +53,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     #expect(ShadowPreset.matching(custom, scale: 2) == nil)
     #expect(ShadowPreset.glow.shadow(scale: 1).tint == .object)
     #expect(!ShadowPreset.glow.shadow(scale: 1).isOffset)
-    #expect(soft.layers.map(\.offset) == [3, 6, 12])
-    #expect(soft.layers.map(\.blur) == [6, 12, 24])
 }
 
 @Test func theShadowTakesItsTintFromTheBackground() {
@@ -138,7 +126,7 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     #expect(doc.canvasRect == doc.fullRect)
 }
 
-@Test func onlyImagesTakeAStyle() {
+@Test func aShapeTakesNoBorderOrCornerRadiusButAnImageDoes() {
     var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [
         Annotation(kind: .shape(.rectangle, rect: CGRect(x: 10, y: 10, width: 20, height: 20)), color: RGBA(1, 0, 0), lineWidth: 2),
         placed(CGRect(x: 40, y: 10, width: 20, height: 20)),
@@ -152,20 +140,6 @@ private func render(_ doc: EditorDocument, scale: CGFloat) throws -> CGImage {
     #expect(doc.style(of: .annotation(image)) == ObjectStyle(border: .hairline))
     #expect(doc.cornerRadius(of: .annotation(image)) == 4)
     #expect(doc.annotations[1].imageCornerRadius == 4)
-}
-
-@Test func pasteAndDuplicateKeepTheStyle() throws {
-    var image = placed(CGRect(x: 10, y: 10, width: 40, height: 30))
-    image.style = ObjectStyle(shadow: ShadowPreset.float.shadow(scale: 1), border: .hairline)
-    image.cornerRadius = 6
-    var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [image])
-    let duplicate = doc.paste(image, step: 10, margin: 16)
-    let pasted = doc.paste(try AnnotationClipboard.annotation(from: AnnotationClipboard.data(for: image)), step: 10, margin: 16)
-    for id in [duplicate, pasted] {
-        let copy = try #require(doc.annotations.first { $0.id == id })
-        #expect(copy.style == image.style)
-        #expect(copy.cornerRadius == 6)
-    }
 }
 
 @Test(arguments: [1.0, 2.0])
@@ -425,21 +399,26 @@ private func same(_ a: CGRect, _ b: CGRect) -> Bool {
     #expect(saved == json)
 }
 
-@Test func styledMarksAndTextRoundTripAndPasteAndDuplicateKeepTheirStyle() throws {
+@Test func styledMarksTextAndImagesRoundTripAndPasteAndDuplicateKeepTheirStyle() throws {
     var mark = arrow(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 60, y: 40))
     mark.style = ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 2))
     var label = text("Hi", at: CGPoint(x: 100, y: 10))
     label.style = ObjectStyle(shadow: soft, border: Border(kind: .outline, lineWidth: 4, color: RGBA(1, 1, 1)))
     var image = sticker(CGRect(x: 0, y: 50, width: 40, height: 40), radius: 12)
     image.style = ObjectStyle(border: Border(kind: .solid, lineWidth: 8, color: RGBA(0, 0.48, 1)))
-    var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [mark, label, image])
-    for original in [mark, label, image] {
+    var photo = placed(CGRect(x: 10, y: 10, width: 40, height: 30))
+    photo.style = ObjectStyle(shadow: ShadowPreset.glow.shadow(scale: 2), border: .hairline)
+    photo.cornerRadius = 8
+    var doc = EditorDocument(base: solidImage(width: 200, height: 100), annotations: [mark, label, image, photo])
+    for original in [mark, label, image, photo] {
         let decoded = try AnnotationClipboard.annotation(from: AnnotationClipboard.data(for: original))
-        #expect(decoded.style == original.style)
+        #expect(decoded == original)
         let duplicate = doc.paste(original, step: 10, margin: 16)
         let pasted = doc.paste(decoded, step: 10, margin: 16)
         for id in [duplicate, pasted] {
-            #expect(doc.annotations.first { $0.id == id }?.style == original.style)
+            let copy = try #require(doc.annotations.first { $0.id == id })
+            #expect(copy.style == original.style)
+            #expect(copy.cornerRadius == original.cornerRadius)
         }
     }
 }

@@ -34,11 +34,14 @@ public enum PreferenceKey {
     public static let isolateVoiceover = "isolateVoiceover"
     public static let showRecordingBorder = "showRecordingBorder"
     public static let copyAfterRecording = "copyAfterRecording"
+    public static let openEditorAfterRecording = "openEditorAfterRecording"
     public static let recordCamera = "recordCamera"
     public static let adjustBeforeRecording = "adjustBeforeRecording"
     public static let cameraDeviceID = "cameraDeviceID"
     public static let cameraDeviceName = "cameraDeviceName"
     public static let cameraSize = "cameraSize"
+    public static let cameraPlaceX = "cameraPlaceX"
+    public static let cameraPlaceY = "cameraPlaceY"
     public static let replacesSystemScreenshots = "replacesSystemScreenshots"
     public static let videoExportFormat = "videoExportFormat"
     public static let gifFrameRate = "gifFrameRate"
@@ -61,6 +64,7 @@ public enum PreferenceKey {
     public static let editorNoteAlignment = "editorNoteAlignment"
     public static let editorVerticalAlignment = "editorNoteVerticalAlignment"
     public static let editorPenLine = "editorPenLine"
+    public static let editorCalloutOutline = "editorCalloutOutline"
     public static let editorObjectStyles = "editorObjectStyles"
     public static let editorCropAspect = "editorCropAspect"
     public static let newCaptureStyle = "newCaptureStyle"
@@ -68,6 +72,7 @@ public enum PreferenceKey {
     public static let captureSubfolder = "captureSubfolder"
     public static let galleryShowsSidebar = "galleryShowsSidebar"
     public static let galleryFolderSidebarWidth = "galleryFolderSidebarWidth"
+    public static let editorRecentStickers = "editorRecentStickers"
     public static let appSidebarWidth = "appSidebarWidth"
     public static let textSize = "textSize"
     public static let appearance = "appearance"
@@ -125,11 +130,14 @@ public struct Preferences {
             PreferenceKey.isolateVoiceover: true,
             PreferenceKey.showRecordingBorder: true,
             PreferenceKey.copyAfterRecording: true,
+            PreferenceKey.openEditorAfterRecording: false,
             PreferenceKey.recordCamera: false,
             PreferenceKey.adjustBeforeRecording: false,
             PreferenceKey.cameraDeviceID: "",
             PreferenceKey.cameraDeviceName: "",
             PreferenceKey.cameraSize: CameraBubbleSize.medium.rawValue,
+            PreferenceKey.cameraPlaceX: Double(CameraBubblePlace.bottomLeft.x),
+            PreferenceKey.cameraPlaceY: Double(CameraBubblePlace.bottomLeft.y),
             PreferenceKey.textSize: TextSize.standard.rawValue,
             PreferenceKey.appearance: AppearanceMode.system.rawValue,
             PreferenceKey.screenshotTarget: CaptureTarget.area.rawValue,
@@ -154,12 +162,14 @@ public struct Preferences {
             PreferenceKey.editorNoteAlignment: EditorStyle().noteAlignment.rawValue,
             PreferenceKey.editorVerticalAlignment: EditorStyle().verticalAlignment.rawValue,
             PreferenceKey.editorPenLine: EditorStyle().penLine.rawValue,
+            PreferenceKey.editorCalloutOutline: Data(),
             PreferenceKey.editorObjectStyles: Data(),
             PreferenceKey.newCaptureStyle: Data(),
             PreferenceKey.galleryTileSize: Gallery.defaultTileSize,
             PreferenceKey.captureSubfolder: "",
             PreferenceKey.galleryShowsSidebar: true,
             PreferenceKey.galleryFolderSidebarWidth: 220.0,
+            PreferenceKey.editorRecentStickers: "",
             PreferenceKey.appSidebarWidth: 228.0,
         ]
         for action in ShotAction.allCases {
@@ -309,6 +319,9 @@ public struct Preferences {
         if changed(\.penLine) {
             store.set(style.penLine.rawValue, forKey: PreferenceKey.editorPenLine)
         }
+        if changed(\.calloutOutline) {
+            store.set(style.calloutOutline.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: PreferenceKey.editorCalloutOutline)
+        }
         if changed(\.objectStyles) {
             store.set(try? JSONEncoder().encode(style.objectStyles), forKey: PreferenceKey.editorObjectStyles)
         }
@@ -370,6 +383,7 @@ public struct Preferences {
     public var isolateVoiceover: Bool { store.bool(forKey: PreferenceKey.isolateVoiceover) }
     public var showRecordingBorder: Bool { store.bool(forKey: PreferenceKey.showRecordingBorder) }
     public var copyAfterRecording: Bool { store.bool(forKey: PreferenceKey.copyAfterRecording) }
+    public var openEditorAfterRecording: Bool { store.bool(forKey: PreferenceKey.openEditorAfterRecording) }
 
     public var recordCamera: Bool { store.bool(forKey: PreferenceKey.recordCamera) }
     public var adjustBeforeRecording: Bool { store.bool(forKey: PreferenceKey.adjustBeforeRecording) }
@@ -398,7 +412,7 @@ public struct Preferences {
             (store.object(forKey: key) as? Int).flatMap { range.contains($0) ? $0 : nil } ?? value
         }
         func decoded<T: Decodable>(_ key: String, as type: T.Type = T.self) -> T? {
-            guard let data = store.data(forKey: key) else { return nil }
+            guard let data = store.data(forKey: key), !data.isEmpty else { return nil }
             do {
                 return try JSONDecoder().decode(type, from: data)
             } catch {
@@ -438,6 +452,7 @@ public struct Preferences {
             noteAlignment: TextAlign(rawValue: store.string(forKey: PreferenceKey.editorNoteAlignment) ?? "") ?? defaults.noteAlignment,
             verticalAlignment: VerticalTextAlign(rawValue: store.string(forKey: PreferenceKey.editorVerticalAlignment) ?? "") ?? defaults.verticalAlignment,
             penLine: PenLine(rawValue: store.string(forKey: PreferenceKey.editorPenLine) ?? "") ?? defaults.penLine,
+            calloutOutline: store.data(forKey: PreferenceKey.editorCalloutOutline).flatMap { $0.isEmpty ? nil : decoded(PreferenceKey.editorCalloutOutline, as: RGBA.self) },
             objectStyles: decoded(PreferenceKey.editorObjectStyles) ?? defaults.objectStyles
         )
     }
@@ -485,6 +500,14 @@ public struct Preferences {
 
     public var cameraSize: CameraBubbleSize {
         CameraBubbleSize(rawValue: store.string(forKey: PreferenceKey.cameraSize) ?? "") ?? .medium
+    }
+
+    public var cameraPlace: CameraBubblePlace {
+        get { CameraBubblePlace(x: store.double(forKey: PreferenceKey.cameraPlaceX), y: store.double(forKey: PreferenceKey.cameraPlaceY)) }
+        nonmutating set {
+            store.set(Double(newValue.x), forKey: PreferenceKey.cameraPlaceX)
+            store.set(Double(newValue.y), forKey: PreferenceKey.cameraPlaceY)
+        }
     }
 
     public func hotkey(for action: ShotAction) -> KeyCombo? {

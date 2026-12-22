@@ -43,18 +43,19 @@ private func expectFixturePicture(_ annotation: Annotation?) throws {
     #expect(try ProjectEntry.encoder().encode(project) == fixture("project.json"))
 }
 
-@Test func anEarlierCopiedAnnotationPastesAndCopiesTheSame() throws {
+@Test func anEarlierCopiedAnnotationPastesAndCopiesTheSameThroughEitherCoder() throws {
     let copied = try fixture("annotation.json")
     let annotation = try AnnotationClipboard.annotation(from: copied)
     try expectFixturePicture(annotation)
     let again = try AnnotationClipboard.data(for: annotation)
     #expect(try JSONSerialization.jsonObject(with: again) as? NSDictionary == JSONSerialization.jsonObject(with: copied) as? NSDictionary)
-}
+    let pasted = try AnnotationClipboard.annotation(from: again)
+    #expect(pasted == annotation)
+    try expectFixturePicture(pasted)
 
-@Test func aPlacedImageEncodesAndDecodesWithAPlainJSONCoder() throws {
-    let picture = try JSONDecoder().decode(Annotation.self, from: fixture("annotation.json"))
-    try expectFixturePicture(picture)
-    #expect(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(picture)) == picture)
+    let plain = try JSONDecoder().decode(Annotation.self, from: copied)
+    try expectFixturePicture(plain)
+    #expect(try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(plain)) == plain)
 }
 
 @Test func aPlacedImagesPixelsSurviveTheProjectStore() throws {
@@ -69,13 +70,6 @@ private func expectFixturePicture(_ annotation: Annotation?) throws {
     let layers = try #require(store.project(for: file, as: EditorSnapshot.self)?.document)
     #expect(layers == picture)
     try expectFixturePicture(layers.annotations.first { $0.id == imageID })
-}
-
-@Test func aPlacedImagesPixelsSurviveTheClipboard() throws {
-    let picture = try AnnotationClipboard.annotation(from: fixture("annotation.json"))
-    let pasted = try AnnotationClipboard.annotation(from: AnnotationClipboard.data(for: picture))
-    #expect(pasted == picture)
-    try expectFixturePicture(pasted)
 }
 
 private enum Clearing: String, CaseIterable {

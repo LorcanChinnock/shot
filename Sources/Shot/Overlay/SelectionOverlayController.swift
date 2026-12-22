@@ -51,7 +51,12 @@ final class SelectionOverlayController {
     private(set) var scrolling = false
     let windows: [WindowInfo]
     let isLive: Bool
-    private(set) var hoveredWindow: WindowInfo?
+    private(set) var hoveredWindow: WindowInfo? {
+        didSet { measureHoveredCorners() }
+    }
+    private var measuredCorners: [UInt32: CornerRadii] = [:]
+    private var cornerTasks: [UInt32: Task<Void, Never>] = [:]
+    private static let cornersUntilMeasured = CornerRadii.uniform(Theme.Radius.panel)
     private(set) var hoveredPage: CGRect?
     var areaShape = AreaShape() {
         didSet {
@@ -75,6 +80,9 @@ final class SelectionOverlayController {
     private(set) var barOpacity: CGFloat = 1
     private(set) var devices: RecordingDevices
     private(set) var blockedDevice: RecordingDevice?
+    private(set) var cameraProblem: String?
+    private var pointedDisplay = 0
+    private static let cameraLevel = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
     private var askingForAccess = false
     private var barTimer: Task<Void, Never>?
     private static let barLinger: Duration = .seconds(4)
@@ -117,6 +125,9 @@ final class SelectionOverlayController {
             }
         }
         controller.magnifierTask?.cancel()
+        for task in controller.cornerTasks.values {
+            task.cancel()
+        }
         controller.barTimer?.cancel()
         withExtendedLifetime(controller) {}
         return OverlayResult(
@@ -159,6 +170,7 @@ final class SelectionOverlayController {
         }
         let pointer = NSEvent.mouseLocation
         let keyPanel = panels.first { NSMouseInRect(pointer, $0.frame, false) } ?? panels.first
+        pointedDisplay = panels.firstIndex { $0 === keyPanel } ?? 0
         if let keyPanel {
             keyPanel.makeKey()
             keyPanel.makeFirstResponder(views.first { $0.window === keyPanel })
@@ -166,6 +178,66 @@ final class SelectionOverlayController {
         updateHover(redraw: true)
         SelectionOverlayView.cursor.set()
         revealBar()
+        if recording {
+            CameraBubble.shared.showsHandle = true
+            CameraBubble.shared.onChange = { [weak self] in self?.redrawAll() }
+            updateCamera()
+        }
+    }
+
+    func pointerEntered(display index: Int) {
+        guard index != pointedDisplay else {
+            return
+        }
+        pointedDisplay = index
+        updateCamera()
+    }
+
+    func updateCamera() {
+        guard recording, continuation != nil else {
+            return
+        }
+        let bubble = CameraBubble.shared
+        guard devices.isOn(.camera, for: target), cameraProblem == nil, Self.access(to: .camera) == .granted, let region = cameraRegion else {
+            bubble.hide()
+            return
+        }
+        guard !bubble.isOpen else {
+            bubble.follow(region, level: Self.cameraLevel)
+            return
+        }
+        let opening = bubble.open(in: region, level: Self.cameraLevel)
+        Task { [weak self] in
+            do {
+                try await opening.value
+            } catch is CancellationError {
+                return
+            } catch {
+                log.error("Camera preview failed: \(error.localizedDescription, privacy: .public)")
+                self?.cameraFailed(error)
+            }
+        }
+    }
+
+    private func cameraFailed(_ error: any Error) {
+        guard continuation != nil else {
+            return
+        }
+        cameraProblem = error.localizedDescription
+        CameraBubble.shared.hide()
+        redrawAll()
+    }
+
+    private var cameraRegion: CGRect? {
+        guard views.indices.contains(pointedDisplay) else {
+            return nil
+        }
+        let view = views[pointedDisplay]
+        let display = view.display.frame
+        if let selection = view.selection {
+            return selection.offsetBy(dx: display.minX, dy: display.minY)
+        }
+        return NSScreen.screens.first { $0.frame == display }?.fullCaptureFrame ?? display
     }
 
     private static func autoHideDockIfShowing() -> (screen: CGRect, height: CGFloat)? {
@@ -279,6 +351,7 @@ final class SelectionOverlayController {
         for view in views {
             view.targetChanged()
         }
+        updateCamera()
         updateHover(redraw: true)
     }
 
@@ -374,6 +447,9 @@ final class SelectionOverlayController {
             return
         }
         blockedDevice = nil
+        if device == .camera {
+            cameraProblem = nil
+        }
         switch devices.flip(device, for: target, access: Self.access(to: device)) {
         case .turnOff:
             devices[device] = false
@@ -384,6 +460,7 @@ final class SelectionOverlayController {
         case .blocked:
             blockedDevice = device
         }
+        updateCamera()
         redrawAll()
     }
 
@@ -413,6 +490,7 @@ final class SelectionOverlayController {
         } else {
             blockedDevice = device
         }
+        updateCamera()
         revealBar()
     }
 
@@ -483,6 +561,28 @@ final class SelectionOverlayController {
         views.first?.announceWindow()
     }
 
+    func corners(of window: WindowInfo) -> CornerRadii {
+        measuredCorners[window.windowID] ?? Self.cornersUntilMeasured
+    }
+
+    private func measureHoveredCorners() {
+        guard let id = hoveredWindow?.windowID, cornerTasks[id] == nil else {
+            return
+        }
+        cornerTasks[id] = Task { [weak self] in
+            do {
+                let corners = try await WindowCapturer.corners(windowID: id)
+                guard let self, !Task.isCancelled else {
+                    return
+                }
+                measuredCorners[id] = corners
+                redrawAll()
+            } catch {
+                log.debug("Couldn't measure the corners of window \(id): \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
     private func pageRect(of window: WindowInfo) -> CGRect? {
         guard Permissions.hasAccessibility else {
             return nil
@@ -524,6 +624,12 @@ final class SelectionOverlayController {
         }
         self.continuation = nil
         endModifiers = modifiers
+        if recording {
+            CameraBubble.shared.onChange = {}
+            if selection == nil {
+                CameraBubble.shared.hide()
+            }
+        }
         permissionCard?.orderOut(nil)
         permissionCard = nil
         for panel in panels {

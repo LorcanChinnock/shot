@@ -1,0 +1,25 @@
+move 640 900 100
+wait 1500
+mark bar
+key cmd+shift+5
+wait 1400
+move 683 363 700
+mark drag
+drag 1429 723 1100
+mark rec
+wait 1400
+key cmd+r
+wait 1800
+move 760 660 700
+move 1049 566 800
+wait 700
+move 1377 546 900
+wait 1100
+mark stop
+move 1171 768 700
+wait 300
+click
+mark card
+wait 1800
+move 150 1110 800
+wait 1500

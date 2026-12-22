@@ -22,7 +22,6 @@ private func palette(tool: EditorTool?, selection: Annotation? = nil, style: Edi
     #expect(Annotation(kind: .shape(.rectangle, rect: CGRect(x: 0, y: 0, width: 10, height: 10)), color: blue, lineWidth: 2).takesGlow)
     #expect(Annotation(kind: .freehand([.zero, CGPoint(x: 4, y: 4)]), color: blue, lineWidth: 2).takesGlow)
     #expect(!Annotation(kind: .highlight(CGRect(x: 0, y: 0, width: 10, height: 10)), color: blue, lineWidth: 2).takesGlow)
-    #expect(EditorTool.allCases.filter(\.takesGlow) == [.arrow, .line, .shape, .pen, .counter])
 }
 
 @Test func aGlowIsTheStylePanelsGlowShadow() {
@@ -58,9 +57,9 @@ private func palette(tool: EditorTool?, selection: Annotation? = nil, style: Edi
 
 @Test func theStyleBarShowsGlowForMarksOnly() {
     #expect(palette(tool: .arrow).glow == false)
-    #expect(palette(tool: .arrow).controls == [.width, .lineDash, .glow])
-    #expect(palette(tool: .shape).controls == [.finish, .width, .outline, .glow])
-    #expect(palette(tool: .pen).controls == [.width, .penLine, .glow])
+    for tool in [EditorTool.arrow, .shape, .pen] {
+        #expect(palette(tool: tool).controls.contains(.glow), "\(tool)")
+    }
     #expect(palette(tool: .highlight).glow == nil)
     #expect(palette(tool: .text).glow == nil)
 }

@@ -16,7 +16,7 @@ final class RunsTextField: NSTextField {
 
     init(annotation: Annotation) {
         super.init(frame: .zero)
-        bold = if case .note = annotation.kind { false } else { true }
+        bold = if case .note = annotation.kind { annotation.isCallout } else { true }
         emptySize = annotation.textSize ?? emptySize
         allowsEditingTextAttributes = true
         importsGraphics = false
@@ -94,6 +94,14 @@ final class RunsTextField: NSTextField {
         if let editor, let selected, NSMaxRange(selected) <= (editor.string as NSString).length {
             editor.setSelectedRange(selected)
         }
+    }
+
+    func placeCaret(at windowPoint: CGPoint) {
+        guard let editor else {
+            return
+        }
+        let index = editor.characterIndexForInsertion(at: editor.convert(windowPoint, from: nil))
+        editor.setSelectedRange(NSRange(location: min(index, (editor.string as NSString).length), length: 0))
     }
 
     func perform(_ command: Selector, in textView: NSTextView) -> Bool {

@@ -1,6 +1,6 @@
 # ShotCore
 
-Read this before moving logic between ShotCore and the app, or changing how images and drawing are handled.
+Read this before moving logic between ShotCore and the app, or changing how images and drawing are handled. Back to the [architecture index](../../AGENTS.md#architecture).
 
 `Sources/ShotCore` holds everything that needs no window, display or permission: the undo stack, keyframes, cut list and trim range, hotkeys (`ShotAction`, `KeyCombo`), layout math, text wrapping and the sizes of parts of a text (`TextLayout`, `NoteLayout`, `TextRuns`), the annotation model and renderer, the timeline and composition, GIF export, preferences, file naming and the gallery. It imports no AppKit, SwiftUI or Cocoa (`make lint` checks).
 
@@ -12,4 +12,4 @@ ShotCore calls Apple's frameworks directly, with no protocol in between:
 - Annotation outlines are `CGPath`s, hit-tested by Core Graphics. Filters are `CoreImageEffects`, text is `CoreTextShaper`, OCR is Vision.
 - Video goes through `AVVideoReader`, `AVVideoAssembler` and `AVVideoWriter`.
 
-If logic can be tested without a window, it goes in ShotCore with a test. The one test target is `Tests/ShotCoreTests`, mostly top-level `@Test func`s with sentence-style names. Launch time, memory and idle CPU are measured on the built app by `make perf-app`, not in the tests.
+If logic can be tested without a window, it goes in ShotCore with a test. The one test target is `Tests/ShotCoreTests`, mostly top-level `@Test func`s with sentence-style names. Launch time, memory and idle CPU are measured on the built app by `make perf`, not in the tests.

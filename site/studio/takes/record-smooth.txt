@@ -1,0 +1,25 @@
+move 640 900 160
+wait 1875
+mark bar
+shell scripts/shotdev-open.sh 'shot-dev://record'
+wait 1750
+move 683 363 1120
+mark drag
+drag 1429 723 1760
+mark rec
+wait 1750
+key cmd+r
+wait 2250
+move 760 660 1120
+move 1049 566 1280
+wait 875
+move 1377 546 1440
+wait 1375
+mark stop
+move 1171 768 1120
+wait 375
+click
+mark card
+wait 2250
+move 150 1110 1280
+wait 1875

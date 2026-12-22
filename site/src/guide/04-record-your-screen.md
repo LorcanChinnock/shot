@@ -19,7 +19,15 @@ To wait first, click **Delay** (the timer) on the bar or press <kbd>D</kbd> to s
 
 The bar has a **Microphone** and a **Camera** switch while you're in Record mode. They start as you set them in **Settings › Recording**, and one that's off has its icon struck through. Click one to change it for this recording only, and Settings stays as it was. The first time you turn one on, macOS asks if Shot may use it. There's no Camera switch when you record a single window, since a window recording has no camera bubble.
 
-With the camera on, point at its switch and the bar reminds you to hold <kbd>⌥</kbd> as you pick, to place the camera bubble. The cursor, **Mac sound** and frame rate are set in **Settings › Recording**, or in the check step below.
+With the camera on, your live picture shows on the screen before you pick, at the size it will be in the recording:
+
+- **Move it:** drag it where you want it. When you drag out an area, it keeps the same spot inside it, so bottom right stays bottom right. In a full screen recording, it stays exactly where you see it.
+- **Resize it:** drag the small round handle on its edge, or double-click it. It shrinks to fit a small area, and goes away if there's no room for it.
+- **From the keyboard:** press <kbd>⌘</kbd> with the arrow keys to move it, and ⌘+ or ⌘− to resize it.
+
+Shot remembers where you put it for next time. The camera is on only while your picture shows, so it's off for a window recording or a screenshot.
+
+The cursor, **Mac sound** and frame rate are set in **Settings › Recording**, or in the check step below.
 
 ## Check everything before you start
 
@@ -61,7 +69,7 @@ In **Settings › Recording**:
 - **Mac sound** records the sound from other apps. Shot's own sounds are left out.
 - **Camera bubble** adds a round webcam view to the recording. Pick the camera and size, and press **Preview** on the dark card above them to check your framing.
 
-The camera bubble is a round view of your camera with a white edge, and it starts in the bottom-left corner of the recorded area and stays inside it. Drag it to move it, and double-click it to step through small, medium and large. While you check before recording, it has a small round handle on its lower edge: drag the handle to resize it, or press ⌘+ and ⌘− instead, and press <kbd>⌘</kbd> with the arrow keys to move it (add <kbd>Shift</kbd> for a point at a time). VoiceOver can move it and change its size at any time, from the bubble's actions. The size you pick becomes the default. An area too small for the bubble records without it.
+The camera bubble is a round view of your camera with a white edge, and it starts in the bottom-left corner of the recorded area the first time, then wherever you last left it. It always stays inside the area. Drag it to move it, and double-click it to step through small, medium and large. Until recording starts, it has a small round handle on its lower edge: drag the handle to resize it, or press ⌘+ and ⌘− instead, and press <kbd>⌘</kbd> with the arrow keys to move it (add <kbd>Shift</kbd> for a point at a time). VoiceOver can move it and change its size at any time, from the bubble's actions. The size you pick becomes the default. An area too small for the bubble records without it.
 
 macOS asks for microphone and camera access the first time Shot uses them. To allow both up front, click **Allow…** beside each in **Settings › About**.
 
@@ -75,7 +83,9 @@ Also in **Settings › Recording**:
 
 ## When you stop
 
-Shot saves the recording to your save folder, copies it to the clipboard, and shows it in [Quick Access](#quick-access), where **Edit Video** opens it in the [video editor](#edit-a-recording). It never opens the editor by itself.
+Shot saves the recording to your save folder, copies it to the clipboard, and shows it in [Quick Access](#quick-access), where **Edit Video** opens it in the [video editor](#edit-a-recording).
+
+To go straight to the video editor instead of the Quick Access card, turn on **Open in editor** in **Settings › Recording**.
 
 To stop copying recordings, turn off **Copy to clipboard** in **Settings › Recording**. To skip the card, turn off **Show Quick Access** in **Settings › Capture**.
 

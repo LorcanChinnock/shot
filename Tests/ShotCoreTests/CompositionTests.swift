@@ -56,30 +56,18 @@ extension CompositingMediaTests {
         #expect(try await pixel(in: output, at: 3.5, x: 0.5, y: 0.5).isNear(.red), "after the overlay")
     }
 
-    @Test func a60FpsRetinaRecordingExportsAsHEVCAtEveryFrame() async throws {
+    @Test(arguments: [(Int32(60), false), (Int32(120), true)])
+    func aFastRetinaRecordingExportsAsHEVCAtEveryFrame(fps: Int32, recordedAsHEVC: Bool) async throws {
         let source = temp("source.mp4"), output = temp("out.mp4")
         defer { [source, output].forEach { try? FileManager.default.removeItem(at: $0) } }
         let size = CGSize(width: 3024, height: 1964)
-        try await writeSyntheticVideo(to: source, seconds: 1, fps: 60, width: Int(size.width), height: Int(size.height))
+        try await writeSyntheticVideo(to: source, seconds: 1, fps: fps, width: Int(size.width), height: Int(size.height), codec: recordedAsHEVC ? .hevc : .h264)
         try await ProjectExporter.export(Project(source: source, duration: 1, canvasSize: size, hasAudio: false), to: output)
 
         let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .video).first)
         let format = try #require(try await track.load(.formatDescriptions).first)
         #expect(CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_HEVC)
-        #expect(abs(try await track.load(.nominalFrameRate) - 60) < 1)
-    }
-
-    @Test func a120FpsRetinaRecordingExportsAsHEVCAtEveryFrame() async throws {
-        let source = temp("source.mp4"), output = temp("out.mp4")
-        defer { [source, output].forEach { try? FileManager.default.removeItem(at: $0) } }
-        let size = CGSize(width: 3024, height: 1964)
-        try await writeSyntheticVideo(to: source, seconds: 1, fps: 120, width: Int(size.width), height: Int(size.height), codec: .hevc)
-        try await ProjectExporter.export(Project(source: source, duration: 1, canvasSize: size, hasAudio: false), to: output)
-
-        let track = try #require(try await AVURLAsset(url: output).loadTracks(withMediaType: .video).first)
-        let format = try #require(try await track.load(.formatDescriptions).first)
-        #expect(CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_HEVC)
-        #expect(abs(try await track.load(.nominalFrameRate) - 120) < 1)
+        #expect(abs(try await track.load(.nominalFrameRate) - Float(fps)) < 1)
     }
 
     @Test func anImportPastTheEndExtendsTheVideoOverBlack() async throws {
@@ -262,7 +250,12 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: top, color: .blue, size: canvas, seconds: 3)
         let (imported, id) = try #require(Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false)
             .importing(ImportedMedia(source: top, duration: 3, size: canvas, hasAudio: false), at: 0))
-        let faded = try #require(imported.applying(.fadeIn, toClip: id))
+        var faded = imported
+        for track in faded.tracks.indices {
+            for index in faded.tracks[track].clips.indices where faded.tracks[track].clips[index].id == id {
+                faded.tracks[track].clips[index].animation.opacity = [Keyframe(time: 0, value: 0, easing: .easeOut), Keyframe(time: 0.5, value: 1)]
+            }
+        }
         try await ProjectExporter.export(faded, to: output)
         let start = try await pixel(in: output, at: 0.02, x: 0.5, y: 0.5)
         #expect(start.isNear(.red, tolerance: 70), "starts as the recording, got \(start)")
@@ -389,7 +382,7 @@ extension CompositingMediaTests {
         try await writeSolidVideo(to: base, color: gray, size: canvas, seconds: 3)
         let line = Annotation(kind: .line(from: CGPoint(x: 40, y: 180), to: CGPoint(x: 600, y: 180)), color: RGBA(1, 0, 0), lineWidth: 20)
         var (project, id) = Project(source: base, duration: 3, canvasSize: canvas, hasAudio: false).adding(annotation: line, at: 0, duration: 3)
-        project = try #require(project.applying(.drawOn, toClip: id))
+        project = try #require(project.setting(EdgeAnimation(preset: .drawOn, length: 1.8), on: .entrance, ofClip: id))
         try await ProjectExporter.export(project, to: output)
 
         #expect(try await pixel(in: output, at: 0, x: 0.5, y: 0.5).isNear(gray), "nothing at first")

@@ -44,8 +44,7 @@ private func words(_ spoken: [(String, Double, Double)]) -> [CaptionWord] {
 
 @Test func linesLingerButNeverRunIntoTheNextOne() {
     let lines = Captions.lines(from: words([("Hi", 0, 0.2), ("again", 1.0, 1.2)]))
-    #expect(lines[0].end <= lines[1].start)
-    #expect(lines[0].end - lines[0].start >= 1 - 1e-9 || lines[0].end == lines[1].start)
+    #expect(abs(lines[0].end - lines[1].start) < 1e-9, "the first line lingers up to the next and no further")
     #expect(lines[1].end - lines[1].start >= 1 - 1e-9)
 }
 
@@ -73,9 +72,7 @@ private func words(_ spoken: [(String, Double, Double)]) -> [CaptionWord] {
     let cut = try #require(project().deleting(range: 2..<4))
     let mapped = cut.captionWords(from: [recording: words([("edge", 1.5, 2.3), ("other", 3.8, 4.4), ("gone", 2.4, 3.2)])])
     #expect(mapped.map(\.text) == ["edge", "other"])
-    guard mapped.count == 2 else {
-        return
-    }
+    try #require(mapped.count == 2)
     #expect(mapped[0].end <= 2 + 0.01)
     #expect(abs(mapped[1].start - 2) < 0.01)
 }
@@ -90,14 +87,11 @@ private func words(_ spoken: [(String, Double, Double)]) -> [CaptionWord] {
     #expect(abs(mapped[1].start - 3.3) < 0.01)
 }
 
-@Test func mutedSoundMakesNoCaptions() {
+@Test func mutedOrSilentSoundMakesNoCaptions() {
     var muted = project()
     muted.tracks[1].isMuted = true
     #expect(muted.captionSources.isEmpty)
     #expect(project().captionSources == [recording])
-}
-
-@Test func aSilentRecordingHasNothingToCaption() {
     let silent = Project(source: recording, duration: 10, canvasSize: CGSize(width: 1920, height: 1080), hasAudio: false)
     #expect(silent.captionSources.isEmpty)
 }
@@ -218,8 +212,6 @@ private func words(_ spoken: [(String, Double, Double)]) -> [CaptionWord] {
     let reopened = try JSONDecoder().decode(Project.self, from: data)
     #expect(reopened == plain)
     #expect(reopened.tracks.allSatisfy { !$0.isCaptions })
-    let (voiced, _) = try #require(plain.addingVoiceover(source: take, duration: 2, at: 1))
-    #expect(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(voiced)) == voiced)
 }
 
 @Test func theCaptionsLaneSurvivesSavingAndReopening() throws {

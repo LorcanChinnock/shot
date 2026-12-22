@@ -3,6 +3,7 @@ import AVFoundation
 import Observation
 import os
 import ShotCore
+import UniformTypeIdentifiers
 
 private let log = Logger.shot("video-editor")
 
@@ -109,9 +110,13 @@ final class VideoEditorModel {
         didSet { UserDefaults.standard.set(cropAspect.rawValue, forKey: PreferenceKey.editorCropAspect) }
     }
     var annotationStyle = Preferences().editorStyle
+    var showsStickerPicker = false
+    @ObservationIgnored @Setting(PreferenceKey.editorRecentStickers) private var storedRecentStickers: String
     var editingText: Annotation?
+    @ObservationIgnored var editingClipID: UUID?
     var editingSelection: Range<Int>?
     @ObservationIgnored var commitPendingText: (() -> Void)?
+    @ObservationIgnored var editStickerTextInCanvas: ((UUID) -> Bool)?
     @ObservationIgnored var onLayoutChanged: (() -> Void)?
     var stylePreview: ObjectStyle? {
         didSet {
@@ -124,6 +129,9 @@ final class VideoEditorModel {
     private(set) var lastBorderColor: RGBA?
 
     @ObservationIgnored private var dragOrigin: Project?
+    @ObservationIgnored private var pendingEdgePreview: EdgePreview?
+    @ObservationIgnored private var edgePreview: EdgePreview?
+    private static let edgePreviewStopSlack = 1.0 / 30
     private(set) var laneDrop: LaneDropPreview?
     @ObservationIgnored private var rebuildTask: Task<Void, Never>?
     @ObservationIgnored private var importTask: Task<Void, Never>?
@@ -141,6 +149,7 @@ final class VideoEditorModel {
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
                 self?.currentTime = time.seconds
+                self?.endEdgePreview(reaching: time.seconds)
             }
         }
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
@@ -378,8 +387,8 @@ final class VideoEditorModel {
     }
 
     @discardableResult
-    func split() -> Bool {
-        guard !isExporting, let split = project.splitting(at: playhead) else {
+    func split(at time: Double? = nil) -> Bool {
+        guard !isExporting, let split = project.splitting(at: time ?? playhead) else {
             return false
         }
         replaceProject(with: split)
@@ -437,6 +446,17 @@ final class VideoEditorModel {
         replaceProject(with: cut)
         seekTimeline(to: min(joinedAt, project.duration))
         return true
+    }
+
+    func addDropped(_ urls: [URL]) {
+        let gifs = urls.filter { $0.isFileURL && UTType(filenameExtension: $0.pathExtension)?.conforms(to: .gif) == true }
+        for url in gifs where !isExporting {
+            addImage(from: url)
+        }
+        let others = urls.filter { !gifs.contains($0) }
+        if !others.isEmpty {
+            importMedia(others)
+        }
     }
 
     func importMedia(_ urls: [URL], appendToMain: Bool = false) {
@@ -740,6 +760,7 @@ final class VideoEditorModel {
                 seekTimeline(to: min(resume, built.duration))
                 liveState = ([], [])
                 compositeLive = built.live
+                playPendingEdgePreview()
             } catch {
                 log.error("Could not build the composite: \(error.localizedDescription, privacy: .public)")
                 Toast.error("Couldn't show the edit: \(error.localizedDescription)")
@@ -795,6 +816,7 @@ final class VideoEditorModel {
             toggleVoiceover()
             return
         }
+        edgePreview = nil
         if isPlaying {
             player.pause()
             return
@@ -999,6 +1021,7 @@ final class VideoEditorModel {
     }
 
     func seekTimeline(to time: Double) {
+        edgePreview = nil
         seek(to: itemIsComposite ? time : project.sourceTime(atTimeline: time))
     }
 
@@ -1362,7 +1385,7 @@ extension VideoEditorModel {
             color: nextColor, fill: style.fill, noteColor: style.noteColor, lineWidth: lineWidth, shape: style.shape,
             redaction: style.redaction, redactionAmount: style.redactionAmount, spotlight: nextSpotlightStyle, alignment: style.alignment, noteAlignment: style.noteAlignment,
             verticalAlignment: style.verticalAlignment, lineDash: style.lineDash, penLine: style.penLine,
-            glow: style.glow ? style.objectStyle(for: .mark, scale: styleScale).shadow : nil
+            glow: style.glow ? style.objectStyle(for: .mark, scale: styleScale).shadow : nil, calloutOutline: style.calloutOutline
         )
     }
 
@@ -1383,7 +1406,7 @@ extension VideoEditorModel {
 
     private var palette: ShotCore.AnnotationPalette {
         ShotCore.AnnotationPalette(
-            style: annotationStyle, editingText: editingText, editingTextIsNew: editingText.map { project.annotationClip($0.id) == nil } ?? false,
+            style: annotationStyle, editingText: editingText, editingTextIsNew: editingText != nil && editingClipID == nil,
             editingSelection: editingSelection, selection: selectedAnnotation?.annotation, tool: annotationTool, scale: styleScale,
             imageLength: max(project.canvasSize.width, project.canvasSize.height),
             sharedSpotlight: project.annotationClips.map(\.annotation).spotlightStyle
@@ -1446,6 +1469,15 @@ extension VideoEditorModel {
     func setGlow(_ on: Bool) {
         var changed = palette
         changed.setGlow(on)
+        adopt(changed)
+    }
+
+    var paletteOffersCalloutOutline: Bool { palette.offersCalloutOutline }
+    var paletteCalloutOutline: RGBA? { palette.calloutOutline }
+
+    func setCalloutOutline(_ outline: RGBA?) {
+        var changed = palette
+        changed.setCalloutOutline(outline)
         adopt(changed)
     }
 
@@ -1562,7 +1594,7 @@ extension VideoEditorModel {
         }
     }
 
-    func previewAnnotation(_ annotation: Annotation?, replacing id: UUID? = nil) {
+    func previewAnnotation(_ annotation: Annotation?, replacing id: UUID? = nil, keepingTransform: Bool = true) {
         guard let annotation else {
             liveState = ([], [])
             compositeLive?.clear()
@@ -1570,7 +1602,14 @@ extension VideoEditorModel {
             return
         }
         let existing = id.flatMap(project.annotationClip)
-        let clip = AnnotationClip(id: id ?? UUID(), annotation: annotation, start: existing?.start ?? playhead, duration: existing?.duration ?? AnnotationClip.defaultDuration)
+        let kept = keepingTransform ? existing : nil
+        var clip = AnnotationClip(
+            id: id ?? UUID(), annotation: annotation, start: existing?.start ?? playhead, duration: existing?.duration ?? AnnotationClip.defaultDuration,
+            transform: kept?.transform ?? .identity, reveal: kept?.reveal ?? 1, animation: kept?.animation ?? ClipAnimation()
+        )
+        clip.entrance = kept?.entrance
+        clip.exit = kept?.exit
+        clip.playedBeforeStart = existing?.playedBeforeStart ?? 0
         liveState = (id.map { [$0] } ?? [], [clip])
         compositeLive?.set(hidden: liveState.hidden, drawn: liveState.drawn)
         refreshFrame()
@@ -1647,15 +1686,19 @@ extension VideoEditorModel {
     }
 
     func addImage(from url: URL) {
-        guard let data = try? Data(contentsOf: url), let image = ImageCodec.image(from: data) else {
+        guard let data = try? Data(contentsOf: url), let picture = AnnotationImage(fileData: data) else {
             Toast.error("Can't open \(url.lastPathComponent): it isn't an image Shot can read")
             return
         }
+        if AnimatedPicture.isTooBig(data) {
+            Toast.error("\(url.lastPathComponent) is over 20 MB, so only its first frame shows")
+        }
+        let image = picture.image
         let frame = shownFrame
         let scale = min(1, frame.width / 2 / CGFloat(image.width), frame.height / 2 / CGFloat(image.height))
         let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
         let rect = CGRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2, width: size.width, height: size.height)
-        addAnnotation(Annotation(kind: .image(AnnotationImage(image), rect: rect), color: annotationStyle.color, lineWidth: lineWidth))
+        addAnnotation(Annotation(kind: .image(picture, rect: rect), color: annotationStyle.color, lineWidth: lineWidth))
     }
 }
 
@@ -1841,11 +1884,94 @@ extension VideoEditorModel {
         }
     }
 
-    func applyPreset(_ preset: AnimationPreset) {
-        guard !isExporting, let id = selectedClipID, let changed = project.applying(preset, toClip: id), changed != project else {
+    func setEdgePreset(_ preset: EdgeAnimation.Preset?, on edge: AnimationEdge) {
+        guard let id = selectedClipID else {
             return
         }
-        replaceProject(with: changed)
+        let current = project.edgeAnimation(edge, ofClip: id)
+        var animation = current
+        if let preset {
+            animation = EdgeAnimation(preset: preset, length: current?.length ?? EdgeAnimation.defaultLength, side: current?.side ?? .left)
+        } else {
+            animation = nil
+        }
+        setEdge(animation, on: edge, ofClip: id)
+    }
+
+    func setEdgeSide(_ side: EdgeAnimation.Side, on edge: AnimationEdge) {
+        guard let id = selectedClipID, var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.side = side
+        setEdge(animation, on: edge, ofClip: id)
+    }
+
+    func setEdgeLength(_ length: Double, on edge: AnimationEdge) {
+        guard let id = selectedClipID, var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.length = length
+        if let changed = project.setting(animation, on: edge, ofClip: id) {
+            replaceProject(with: changed, coalescing: "edgeLength-\(edge)-\(id)")
+        }
+    }
+
+    func setDraggingEdgeLength(_ dragging: Bool, on edge: AnimationEdge) {
+        let before = dragOrigin
+        setDraggingStyle(dragging)
+        if !dragging, let id = selectedClipID, before?.edgeAnimation(edge, ofClip: id) != project.edgeAnimation(edge, ofClip: id) {
+            previewEdge(edge, ofClip: id)
+        }
+    }
+
+    func dragEdge(_ edge: AnimationEdge, ofClip id: UUID, toTimeline time: Double) {
+        if let changed = dragOrigin?.draggingEdge(edge, ofClip: id, toTimeline: time) {
+            project = changed
+        }
+    }
+
+    func nudgeEdge(_ edge: AnimationEdge, ofClip id: UUID, by seconds: Double) {
+        guard var animation = project.edgeAnimation(edge, ofClip: id) else {
+            return
+        }
+        animation.length += seconds
+        setEdge(animation, on: edge, ofClip: id)
+    }
+
+    private func setEdge(_ animation: EdgeAnimation?, on edge: AnimationEdge, ofClip id: UUID) {
+        guard !isExporting, let changed = project.setting(animation, on: edge, ofClip: id), replaceProject(with: changed) else {
+            return
+        }
+        previewEdge(edge, ofClip: id)
+    }
+
+    private func previewEdge(_ edge: AnimationEdge, ofClip id: UUID) {
+        player.pause()
+        edgePreview = nil
+        pendingEdgePreview = project.edgePreview(edge, ofClip: id)
+    }
+
+    private func playPendingEdgePreview() {
+        guard let preview = pendingEdgePreview else {
+            return
+        }
+        pendingEdgePreview = nil
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            seekTimeline(to: preview.rest)
+            return
+        }
+        edgePreview = preview
+        seek(to: preview.plays.lowerBound)
+        player.play()
+    }
+
+    private func endEdgePreview(reaching time: Double) {
+        guard let preview = edgePreview, time >= preview.plays.upperBound - Self.edgePreviewStopSlack else {
+            return
+        }
+        edgePreview = nil
+        player.pause()
+        seek(to: preview.rest)
     }
 
     func selectKeyframe(_ time: Double?) {
@@ -1950,6 +2076,11 @@ extension VideoEditorModel: StyleEditing {
         guard let kind = targetStyleKind else {
             return
         }
+        if let sticker = selectedAnnotation?.annotation, sticker.isSticker, let defaults = sticker.editorDefaultStyle(scale: scale) {
+            restyleTarget(defaults, cornerRadius: nil)
+            stylePreview = nil
+            return
+        }
         restyleTarget(kind.defaultStyle.scaled(by: scale), cornerRadius: kind.takesCorners ? kind.defaultCornerRadius * scale : nil)
         stylePreview = nil
     }
@@ -2015,7 +2146,9 @@ extension VideoEditorModel: StyleEditing {
                 annotation.cornerRadius = cornerRadius == 0 ? nil : cornerRadius
             }
             commitAnnotation(annotation, id: note.id, coalescing: key)
-            rememberStyle(annotation.style, of: kind)
+            if !annotation.isSticker {
+                rememberStyle(annotation.style, of: kind)
+            }
             refreshFrame()
         } else if let id = selectedClipID, var changed = project.setting(style: style, of: id) {
             if let cornerRadius {
@@ -2105,3 +2238,104 @@ struct LaneDropPreview {
     let drop: LaneDrop
     let result: Project
 }
+
+extension VideoEditorModel {
+    var recentStickers: [Sticker.Source] { StickerRecents.decode(storedRecentStickers) }
+
+    func openStickerPicker() {
+        guard !isExporting else {
+            return
+        }
+        commitPendingText?()
+        showsStickerPicker = true
+    }
+
+    func placeSticker(_ source: Sticker.Source, keepsPickerOpen: Bool = false) {
+        guard !isExporting else {
+            return
+        }
+        commitPendingText?()
+        if isCropping {
+            applyCrop()
+        }
+        guard let added = project.adding(sticker: Sticker(source), at: playhead, in: shownFrame, scale: styleScale) else {
+            Toast.error("Couldn't place that sticker")
+            return
+        }
+        storedRecentStickers = StickerRecents.adding(source, to: storedRecentStickers)
+        if annotationTool != .select {
+            setAnnotationTool(.select)
+        }
+        replaceProject(with: added.project)
+        selectedClipID = added.clip
+        refreshFrame()
+        if !keepsPickerOpen {
+            showsStickerPicker = false
+        }
+    }
+
+    var paletteSticker: StickerStyleState? {
+        guard let annotation = selectedAnnotation?.annotation, editingText == nil else {
+            return nil
+        }
+        return annotation.stickerStyle
+    }
+
+    func setStickerColor(_ color: RGBA) {
+        tintSticker(color)
+    }
+
+    func pickStickerCustom(_ color: RGBA) {
+        guard let note = selectedAnnotation, paletteSticker?.takesTint == true else {
+            return
+        }
+        tintSticker(color, coalescing: "\(note.id)-custom")
+        let slot = palette.customSlot
+        annotationStyle.customColors[slot] = color
+        Preferences.changeEditorStyle { $0.customColors[slot] = color }
+    }
+
+    private func tintSticker(_ color: RGBA, coalescing key: String? = nil) {
+        guard let note = selectedAnnotation, paletteSticker?.takesTint == true, let tinted = note.annotation.tintingSticker(Sticker.storedTint(for: color)) else {
+            return
+        }
+        commitAnnotation(tinted, id: note.id, coalescing: key)
+        refreshFrame()
+    }
+
+    func editSelectedStickerText() -> Bool {
+        guard !isExporting, let id = selectedClipID else {
+            return false
+        }
+        return editStickerTextInCanvas?(id) ?? false
+    }
+
+    func setStickerText(_ typed: String, of id: UUID) {
+        guard let annotation = project.annotationClip(id)?.annotation, let relabeled = annotation.relabelingSticker(Sticker.storedText(for: typed)) else {
+            return
+        }
+        commitAnnotation(relabeled, id: id)
+        refreshFrame()
+    }
+
+    func setStickerEdge(_ on: Bool) {
+        guard let note = selectedAnnotation, paletteSticker != nil else {
+            return
+        }
+        var annotation = note.annotation
+        annotation.style = annotation.styleWithEdge(on, scale: styleScale)
+        commitAnnotation(annotation, id: note.id)
+        refreshFrame()
+    }
+
+    func setStickerShadow(_ on: Bool) {
+        guard let note = selectedAnnotation, paletteSticker?.isSticker == true else {
+            return
+        }
+        var annotation = note.annotation
+        annotation.style = annotation.styleWithShadow(on, scale: styleScale)
+        commitAnnotation(annotation, id: note.id)
+        refreshFrame()
+    }
+}
+

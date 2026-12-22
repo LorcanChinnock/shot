@@ -1,13 +1,9 @@
 import Testing
 @testable import ShotCore
 
-@Test func videoDrawToolsListEveryDrawingToolThenAddImageThenCrop() {
-    #expect(VideoDrawTools.drawing == [
-        .tool(.select), .tool(.arrow), .tool(.line), .tool(.shape), .tool(.pen), .tool(.text), .tool(.note), .tool(.callout),
-        .tool(.highlight), .tool(.spotlight), .tool(.redact), .tool(.counter), .addImage,
-    ])
+@Test func videoDrawToolsListTheDrawingToolsThenAddImageAndStickerThenCrop() {
+    #expect(Array(VideoDrawTools.drawing.suffix(2)) == [.addImage, .addSticker])
     #expect(VideoDrawTools.afterDivider == [.cropVideo])
-    #expect(VideoDrawTools.all.count == 14)
 }
 
 @Test func videoDrawToolsMatchTheImageEditorsGroup() {

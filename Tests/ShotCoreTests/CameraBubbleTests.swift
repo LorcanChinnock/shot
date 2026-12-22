@@ -5,7 +5,7 @@ import Testing
 
 @Test func bubbleStartsInsideRegionBottomLeft() {
     let region = CGRect(x: -1920, y: -180, width: 1920, height: 1080)
-    let frame = CameraBubbleLayout.initialFrame(in: region, diameter: 220, inset: 24)
+    let frame = CameraBubblePlace.bottomLeft.circle(diameter: 220, in: region, inset: 24)
     #expect(frame == CGRect(x: -1896, y: -156, width: 220, height: 220))
     #expect(region.contains(frame))
 }
@@ -58,13 +58,6 @@ import Testing
     #expect(CameraBubbleSize.nearest(toDiameter: 900) == .large)
 }
 
-@Test func bubbleStartsEighteenPointsIn() {
-    let region = CGRect(x: 0, y: 0, width: 1000, height: 800)
-    let frame = CameraBubbleLayout.initialFrame(in: region, diameter: 160, inset: CameraBubbleStyle.inset)
-    #expect(frame.origin == CGPoint(x: 18, y: 18))
-    #expect(CameraBubbleStyle.margin == 4)
-}
-
 @Test func handleFacesTheMiddleOfTheArea() {
     let region = CGRect(x: 0, y: 0, width: 1000, height: 800)
     let left = CGRect(x: 18, y: 18, width: 160, height: 160)
@@ -88,4 +81,31 @@ import Testing
     let short = CGRect(x: 0, y: 0, width: 1000, height: 230)
     #expect(CameraBubbleLayout.resizeTarget(pointer: CGPoint(x: center.x + 150, y: center.y), circle: circle, region: short, inset: 18) == .small)
     #expect(CameraBubbleLayout.resizeTarget(pointer: center, circle: circle, region: CGRect(x: 0, y: 0, width: 150, height: 150), inset: 18) == nil)
+}
+
+@Test func placeKeepsItsCornerInAnotherArea() {
+    let screen = CGRect(x: -1920, y: -180, width: 1920, height: 1080)
+    let bottomRight = CGRect(x: -238, y: -162, width: 220, height: 220)
+    let place = CameraBubblePlace.bottomLeft.moved(to: bottomRight, in: screen, inset: 18)
+    #expect(place == CameraBubblePlace(x: 1, y: 0))
+    let area = CGRect(x: 100, y: 50, width: 400, height: 300)
+    #expect(place.circle(diameter: 160, in: area, inset: 18) == CGRect(x: 322, y: 68, width: 160, height: 160))
+}
+
+@Test func placeRoundTripsThroughItsOwnArea() {
+    let region = CGRect(x: 40, y: 60, width: 1000, height: 800)
+    let circle = CGRect(x: 300, y: 410, width: 220, height: 220)
+    let again = CameraBubblePlace.bottomLeft.moved(to: circle, in: region, inset: 18).circle(diameter: 220, in: region, inset: 18)
+    #expect(abs(again.minX - circle.minX) < 0.001)
+    #expect(abs(again.minY - circle.minY) < 0.001)
+}
+
+@Test func placeKeepsAnAxisWithNoRoomToMove() {
+    let short = CGRect(x: 0, y: 0, width: 1000, height: 196)
+    let circle = CGRect(x: 822, y: 18, width: 160, height: 160)
+    #expect(CameraBubblePlace(x: 0, y: 0.75).moved(to: circle, in: short, inset: 18) == CameraBubblePlace(x: 1, y: 0.75))
+}
+
+@Test func placeStaysInsideTheArea() {
+    #expect(CameraBubblePlace(x: -2, y: 4) == CameraBubblePlace(x: 0, y: 1))
 }

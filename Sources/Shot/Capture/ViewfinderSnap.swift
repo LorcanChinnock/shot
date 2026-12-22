@@ -10,7 +10,7 @@ enum ViewfinderSnap {
     private static let spread: CGFloat = 14
     private static let hold: TimeInterval = 0.18
 
-    static func play(over frame: CGRect) {
+    static func play(over frame: CGRect, corners: CornerRadii, beneath cover: NSWindow? = nil) {
         guard let screen = NSScreen.screens.max(by: { area($0.frame.intersection(frame)) < area($1.frame.intersection(frame)) }) else {
             return
         }
@@ -24,8 +24,13 @@ enum ViewfinderSnap {
         let panel = makePanel(frame: visible.insetBy(dx: -margin, dy: -margin))
         self.panel = panel
         let capture = CGRect(origin: CGPoint(x: margin, y: margin), size: visible.size)
-        let length = panel.contentView.map { animate(in: $0, capture: capture, reduced: reduced) } ?? 0
-        panel.orderFrontRegardless()
+        let length = panel.contentView.map { animate(in: $0, capture: capture, corners: corners.clipped(from: frame, to: visible), reduced: reduced) } ?? 0
+        if let cover {
+            panel.level = cover.level
+            panel.order(.below, relativeTo: cover.windowNumber)
+        } else {
+            panel.orderFrontRegardless()
+        }
         closeTask = Task {
             try? await Task.sleep(for: .seconds(length + 0.05))
             guard !Task.isCancelled else {
@@ -57,7 +62,7 @@ enum ViewfinderSnap {
         return panel
     }
 
-    private static func animate(in view: NSView, capture: CGRect, reduced: Bool) -> TimeInterval {
+    private static func animate(in view: NSView, capture: CGRect, corners: CornerRadii, reduced: Bool) -> TimeInterval {
         guard let root = view.layer else {
             return 0
         }
@@ -67,9 +72,11 @@ enum ViewfinderSnap {
         let length = arrive + hold + fade
         let scale = view.window?.backingScaleFactor ?? 2
 
-        let flash = CALayer()
-        flash.frame = capture
-        flash.backgroundColor = NSColor.white.cgColor
+        let flash = CAShapeLayer()
+        flash.frame = root.bounds
+        flash.path = corners.outline(of: capture)
+        flash.fillColor = NSColor.white.cgColor
+        flash.contentsScale = scale
         flash.opacity = 0
         root.addSublayer(flash)
 
@@ -78,18 +85,9 @@ enum ViewfinderSnap {
         brackets.opacity = 0
         root.addSublayer(brackets)
 
-        let arm = min(28, min(capture.width, capture.height) * 0.25)
-        let corners: [(CGPoint, CGFloat, CGFloat)] = [
-            (CGPoint(x: capture.minX, y: capture.minY), 1, 1),
-            (CGPoint(x: capture.maxX, y: capture.minY), -1, 1),
-            (CGPoint(x: capture.minX, y: capture.maxY), 1, -1),
-            (CGPoint(x: capture.maxX, y: capture.maxY), -1, -1),
-        ]
-        for (corner, dx, dy) in corners {
-            let path = CGMutablePath()
-            path.move(to: CGPoint(x: corner.x, y: corner.y + dy * arm))
-            path.addLine(to: corner)
-            path.addLine(to: CGPoint(x: corner.x + dx * arm, y: corner.y))
+        for corner in CornerRadii.Corner.allCases {
+            let path = corners.bracket(at: corner, of: capture)
+            let inward = corner.inward
             let bracket = CALayer()
             bracket.frame = root.bounds
             for (color, width) in [(NSColor.white.withAlphaComponent(0.9), CGFloat(7)), (NSColor(white: 0.086, alpha: 1), CGFloat(4))] {
@@ -110,7 +108,7 @@ enum ViewfinderSnap {
             }
             let snapIn = CAKeyframeAnimation(keyPath: "transform")
             snapIn.values = [-spread, 2, 0].map { inset in
-                NSValue(caTransform3D: CATransform3DMakeTranslation(dx * inset, dy * inset, 0))
+                NSValue(caTransform3D: CATransform3DMakeTranslation(inward.dx * inset, inward.dy * inset, 0))
             }
             snapIn.keyTimes = [0, 0.6, 1]
             snapIn.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeInEaseOut)]

@@ -1,0 +1,15 @@
+---
+import MiniGet from './MiniGet.astro';
+
+interface Props {
+  question: string;
+  class?: string;
+}
+const { question } = Astro.props;
+---
+
+<div class:list={['sheet-wrap', Astro.props.class]}>
+  <header class="page-head"><h1>{question}</h1><div class="answer"><slot name="answer" /></div></header>
+  <slot />
+  <MiniGet />
+</div>

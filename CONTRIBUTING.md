@@ -37,7 +37,7 @@ Only one ShotDev runs at a time. Xcode's Run and `make run` both go through `scr
 | `make test` | Run the unit tests in `Tests/ShotCoreTests` (`ONLY='ShotCoreTests/hitTestFilledKinds()'` runs one) |
 | `make lint` | Check for code patterns that have caused bugs (`scripts/lint.sh`) and that the string catalog is up to date |
 | `make strings` | Add new strings to `Resources/Localizable.xcstrings` and drop unused ones |
-| `make perf-app` | Archive `build/ShotDev.app`, then measure its launch, capture, memory and idle CPU against the budgets |
+| `make perf` | Archive `build/ShotDev.app`, then measure its launch, capture, memory and idle CPU against the budgets |
 | `make bundle` | Archive a universal Release `build/ShotDev.app`, as Product › Archive does, and keep the archive with its dSYMs |
 | `make dist` | Build a universal (Apple Silicon and Intel) `build/Shot.zip`, as the release workflow does |
 | `make icon` | Regenerate the app icon in `Resources/Assets.xcassets` from `scripts/make-icon.swift` |
@@ -103,11 +103,18 @@ Shot logs to the unified log under its bundle identifier. File paths are redacte
 log stream --predicate 'subsystem == "dev.lorcan.Shot.dev"'   # ShotDev; a release logs under dev.lorcan.Shot
 ```
 
-The `shot://` [URL scheme](https://shot.lorcanchinnock.com/docs/automation-reference/#url-scheme) drives every action without a keyboard, which helps when you reproduce a bug.
+The `shot://` [URL scheme](https://shot.lorcanwashere.com/docs/automation-reference/#url-scheme) drives every action without a keyboard, which helps when you reproduce a bug.
+
+A release's crash report has no symbols, since the app ships stripped. Each release attaches `Shot-<tag>-dSYMs.zip` with the debug symbols for that build. Unzip it and pass the binary's load address from the report to `atos`:
+
+```bash
+atos -arch arm64 -o dSYMs/Shot.app.dSYM/Contents/Resources/DWARF/Shot -l <load address> <frame address>
+```
 
 ## Sending a change
 
 - Keep each pull request focused on one change, and match the style of the surrounding code.
+- Every pull request links an issue: put `Closes #N` in its description, or `Part of #N` when it doesn't finish the issue.
 - Run `make lint` and `make test`, then run the app and try your change. CI runs the same checks on macOS, but running them first saves a round trip.
 - Use a [Conventional Commits](https://www.conventionalcommits.org) title for the pull request, such as `fix(recording): …` or `feat(editor): …`. Pull requests are squash-merged, so the title becomes the commit on `main`, and release notes are generated from it.
 - Use `site: …` for website changes (the Astro site and the user guide in `site/`). release-please ignores that type, so it makes no changelog entry and no new app version. If the same change also alters what the app does, split it, and give the app change its own `fix:` or `feat:` title.
@@ -116,37 +123,11 @@ Everyone taking part in the project follows the [Code of Conduct](CODE_OF_CONDUC
 
 By contributing, you agree that your contributions are licensed under the project's [GPL-3.0 license](LICENSE).
 
-## The redesign branch
-
-The redesign is built on a long-lived `redesign` branch and lands on `main` in one final pull request. Until then:
-
-- Open redesign pull requests against `redesign`. They get the same `linux` and `macos` checks as any pull request, and are squash-merged like the rest.
-- Close issues as you go. Put `Closes #N` in each pull request body as usual. GitHub only closes issues for pull requests into `main`, so the Redesign close issues workflow (`.github/workflows/redesign-close-issues.yml`) closes them when the pull request merges into `redesign`. The redesign epic (#1050) is the one issue that stays open: the final `redesign` → `main` pull request closes it.
-- Merge `main` into `redesign` by hand when the redesign needs something from it, and before the final pull request, so that one stays small. Resolve any conflicts on the redesign side, so `main` never changes:
-
-  ```bash
-  git fetch origin
-  git switch -c chore/merge-main-into-redesign origin/redesign
-  git merge origin/main      # resolve any conflicts, then commit
-  git push -u origin chore/merge-main-into-redesign
-  ```
-
-  Then open a pull request into `redesign` titled `chore: merge main into redesign`, so CI checks the merge. Once `linux` and `macos` pass, land it by pushing the merge commit straight onto `redesign`, which fast-forwards the branch and marks the pull request merged:
-
-  ```bash
-  git push origin chore/merge-main-into-redesign:redesign
-  git push origin --delete chore/merge-main-into-redesign
-  ```
-
-  Never squash it: a squash leaves main's commits out of the branch's history, so the next sync conflicts on the same lines again. The merge button can't keep the merge commit either, because the repository only allows squash merges.
-
-An admin can protect `redesign` under Settings › Rules › Rulesets with a branch ruleset that blocks deletion and force pushes. It mustn't require a pull request, or the sync push above is refused.
-
 ## Releases
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please). Don't create tags or edit the version by hand.
 
-Before a release, run `make perf-app`, which CI can't run because it needs the Screen Recording permission. It exits non-zero if anything is over budget. See [docs/performance.md](docs/performance.md).
+Before a release, run `make perf`, which CI can't run because it needs the Screen Recording permission. It exits non-zero if anything is over budget. See [docs/performance.md](docs/performance.md).
 
 1. When `main` gets a `feat:` or `fix:` commit, release-please opens or updates a release pull request. It bumps `MARKETING_VERSION` in `Config/Shared.xcconfig` and `.release-please-manifest.json`, and adds the changes to `CHANGELOG.md`. A release with only fixes bumps the patch version, for example `1.0.0` to `1.0.1`, one with a `feat:` bumps the minor version, to `1.1.0`, and a breaking change (`feat!:` or a `BREAKING CHANGE:` footer) bumps the major version. Changes under `site/` never trigger one. Other types such as `docs`, `chore`, `ci`, `refactor`, and `build` appear in the history but don't trigger a release.
 2. The release pull request's CI is the release gate: it runs the checks every pull request gets. It runs again on every push to the pull request, and the pull request can't merge until it passes.
@@ -158,15 +139,18 @@ To force a particular version, add a `Release-As: X.Y.Z` line to the body of a c
 
 ### Release secrets
 
-The release workflow needs three secrets, which belong in a GitHub Environment named `release` so no other workflow or branch can read them. Create them once, and keep a backup of each somewhere safe: if you lose the Sparkle key, installed copies can't verify updates and you have to ship a new key by hand.
+The release workflow needs six secrets, which belong in a GitHub Environment named `release` so no other workflow or branch can read them. Create them once, and keep a backup of each somewhere safe: if you lose the Sparkle key, installed copies can't verify updates and you have to ship a new key by hand.
 
 | Secret | What it is |
 |---|---|
 | `SPARKLE_PRIVATE_KEY` | The EdDSA key that signs updates. Its public half is `SUPublicEDKey` in `Resources/Info.plist`. |
-| `SHOT_SIGNING_CERT_P12` | A base64 `.p12` of the self-signed `Shot Release` code-signing certificate. Every release signs with it, so macOS keeps the Screen Recording permission across updates. |
-| `SHOT_SIGNING_CERT_PASSWORD` | The password for that `.p12`. |
+| `DEVELOPER_ID_CERT_P12` | A base64 `.p12` of the Developer ID Application certificate and its private key. Every release signs with it, so macOS keeps the Screen Recording permission across updates. |
+| `DEVELOPER_ID_CERT_PASSWORD` | The password for that `.p12`. |
+| `NOTARY_API_KEY` | The contents of the App Store Connect API key (`.p8`) that submits each release to Apple's notary service. |
+| `NOTARY_KEY_ID` | That key's ID. |
+| `NOTARY_ISSUER_ID` | The issuer ID shown above the list of keys. |
 
-Set the environment up once under Settings › Environments › `release`: limit deployment branches and tags to `main` and `v*`, and store the three secrets there instead of at repository level (`gh secret set --env release NAME`). Add a ruleset for `v*` tags that blocks deletion, updates and non-fast-forward pushes. The release build fails if the `Shot Release` signing identity is missing, rather than signing ad hoc.
+Set the environment up once under Settings › Environments › `release`: limit deployment branches and tags to `main` and `v*`, and store the six secrets there instead of at repository level (`gh secret set --env release NAME`). Add a ruleset for `v*` tags that blocks deletion, updates and non-fast-forward pushes. The release build fails if the Developer ID certificate is missing or Apple rejects the app, and prints Apple's log.
 
 release-please opens the release pull request as a GitHub App rather than with the workflow's own token, because GitHub holds the workflows on a pull request from `github-actions[bot]` until someone approves them. Create a private GitHub App once (Settings › Developer settings › GitHub Apps) with no webhook and these repository permissions: Contents, Pull requests and Issues set to read and write. Install it on this repository only. Then store its client ID as a repository variable and a private key as a repository secret. The release-please job runs on every push to `main`, outside the `release` environment, so these two can't live there:
 
@@ -177,16 +161,20 @@ gh secret set RELEASE_APP_PRIVATE_KEY < shot-release.private-key.pem
 
 Each release also attaches `SHA256SUMS` and a build provenance attestation. To check a direct download, run `shasum -a 256 -c SHA256SUMS` and `gh attestation verify Shot-vX.Y.Z.zip -R LorcanChinnock/shot`.
 
+The certificate and the API key come from an Apple Developer Program membership, and Shot and Warble share them. Create the Developer ID Application certificate in Xcode (Settings › Apple Accounts › Manage Certificates), then export it from Keychain Access as `developer-id.p12`. Create the API key in App Store Connect under Users and Access › Integrations, with the Developer role. Apple lets you download the `.p8` once, so back it up.
+
 ```bash
 make build                                                     # fetches Sparkle's tools
 build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys     # prints the public key for SUPublicEDKey
 build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle.key
 gh secret set SPARKLE_PRIVATE_KEY < sparkle.key
 
-scripts/make-dev-cert.sh "Shot Release" release.p12            # prints the .p12 password
-base64 -i release.p12 | gh secret set SHOT_SIGNING_CERT_P12
-gh secret set SHOT_SIGNING_CERT_PASSWORD                       # paste the password
+base64 -i developer-id.p12 | gh secret set --env release DEVELOPER_ID_CERT_P12
+gh secret set --env release DEVELOPER_ID_CERT_PASSWORD         # paste the password
+gh secret set --env release NOTARY_API_KEY < AuthKey_XXXXXXXXXX.p8
+gh secret set --env release NOTARY_KEY_ID                      # paste the key ID
+gh secret set --env release NOTARY_ISSUER_ID                   # paste the issuer ID
 
-rm sparkle.key release.p12                                     # both stay in your login keychain
+rm sparkle.key developer-id.p12                                # both stay in your login keychain
 
 ```

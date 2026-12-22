@@ -85,10 +85,11 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         reply?(proceed)
     }
 
-    static func open(_ url: URL, newCaptureStyle: CopiedStyle? = nil, flat: Bool = false) {
+    @discardableResult
+    static func open(_ url: URL, newCaptureStyle: CopiedStyle? = nil, flat: Bool = false) -> NSWindow? {
         if let existing = open.first(where: { $0.opened == url || $0.model.version == url }) {
             existing.show()
-            return
+            return existing.window
         }
         let opening = Perf.begin("Window open")
         let saved = flat ? nil : VersionWriter.savedLayers(of: url, in: .app)
@@ -96,7 +97,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         guard let image = saved?.image ?? ImageCodec.image(at: url) else {
             let reason = FileManager.default.fileExists(atPath: url.path) ? String(localized: "it isn't an image Shot can read") : String(localized: "it doesn't exist")
             Toast.error("Can't open \(url.lastPathComponent): \(reason)")
-            return
+            return nil
         }
         let model = EditorModel(
             fileURL: file, image: image, scale: ImageCodec.scale(ofFileAt: file), windowShadow: ImageCodec.hasWindowShadow(ofFileAt: file),
@@ -107,6 +108,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
         controller.show()
         Perf.measureWindowOpen("editor", since: opening)
         log.notice("Editor opened: \(url.path)\(saved == nil ? "" : " with its layers")")
+        return controller.window
     }
 
     private init(model: EditorModel, opened: URL) {
@@ -163,6 +165,10 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
             }
         case "v":
             return model.paste()
+        case "x":
+            return model.cutAnnotation()
+        case "a":
+            return model.selectAllMarks()
         case "d":
             return model.duplicateSelection()
         case "=", "+":
@@ -189,6 +195,30 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
             return false
         }
         return true
+    }
+
+    @objc func cut(_ sender: Any?) {
+        _ = model.cutAnnotation()
+    }
+
+    @objc func selectAll(_ sender: Any?) {
+        _ = model.selectAllMarks()
+    }
+
+    @objc func bringToFront(_ sender: Any?) {
+        model.moveSelectedLayers(.toFront)
+    }
+
+    @objc func bringForward(_ sender: Any?) {
+        model.moveSelectedLayers(.forward)
+    }
+
+    @objc func sendBackward(_ sender: Any?) {
+        model.moveSelectedLayers(.backward)
+    }
+
+    @objc func sendToBack(_ sender: Any?) {
+        model.moveSelectedLayers(.toBack)
     }
 
     @objc func copyStyle(_ sender: Any?) {
@@ -274,6 +304,10 @@ final class EditorWindowController: NSObject, NSWindowDelegate, NSMenuItemValida
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(copyStyle(_:)): model.styleTarget != nil
+        case #selector(cut(_:)): model.selection?.isLocked == false
+        case #selector(selectAll(_:)): !model.selectableIDs.isEmpty
+        case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
+            !model.selectedIDs.isEmpty && model.editingText == nil
         case #selector(pasteStyle(_:)), #selector(applyStyleToAllImages(_:)): model.canPasteStyle && model.editingText == nil
         case #selector(resetStyle(_:)): model.styleBarContent != nil && model.canResetToolOptions
         case #selector(flatten(_:)): model.version != nil

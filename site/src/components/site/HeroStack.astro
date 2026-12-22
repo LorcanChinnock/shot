@@ -1,0 +1,12 @@
+---
+import Plane from './Plane.astro';
+---
+
+<div class="stage" data-stage role="button" tabindex="0" aria-pressed="false"
+     aria-label="Footage of Shot: a support ticket is captured, marked up with a blur, a highlight and an arrow, then pasted into a chat. Press to stop or start it.">
+  <div class="rig" data-rig>
+    <Plane step={1} src="/media/home/capture" width={1600} height={1024} eager />
+    <Plane step={2} src="/media/home/editor" width={1600} height={720} />
+    <Plane step={3} src="/media/home/paste" width={760} height={1200} />
+  </div>
+</div>

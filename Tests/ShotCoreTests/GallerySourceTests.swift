@@ -10,20 +10,6 @@ private func item(_ name: String, folder: String = "", bytes: Int = 10) -> Galle
     return GalleryItem(url: URL(fileURLWithPath: path), kind: kind, date: now, bytes: bytes, folder: folder)
 }
 
-@Test func gallerySourceSetsOneScopeAtATime() {
-    #expect(GallerySource.all.filter == .all)
-    #expect(GallerySource.all.folder == nil)
-    #expect(GallerySource.all.tags.isEmpty)
-    #expect(GallerySource.library(.gifs).filter == .gifs)
-    #expect(GallerySource.library(.gifs).folder == nil)
-    #expect(GallerySource.folder("Bugs").filter == .all)
-    #expect(GallerySource.folder("Bugs").folder == "Bugs")
-    #expect(GallerySource.folder("").folder == "")
-    #expect(GallerySource.tag("Docs").tags == ["Docs"])
-    #expect(GallerySource.tag("Docs").filter == .all)
-    #expect(GallerySource.tag("Docs").folder == nil)
-}
-
 @Test func gallerySourceScopeMatchesWhatTheGridShows() {
     let items = [item("a.png"), item("b.mp4", folder: "Bugs"), item("c.gif", folder: "Bugs/Old")]
     let tags = [items[0].url: ["Docs"], items[2].url: ["docs"]]
@@ -53,13 +39,8 @@ private func item(_ name: String, folder: String = "", bytes: Int = 10) -> Galle
     #expect(counts.count(ofTag: "bug") == 1)
     #expect(counts.count(ofTag: "Shipped") == 0)
     #expect(counts.bytes == 1155)
-}
-
-@Test func galleryCountsStartAtZeroForAnEmptyLibrary() {
-    let counts = GalleryCounts([], tagsOf: [:])
-    #expect(counts.count(of: .all) == 0)
-    #expect(counts.count(of: .library(.gifs)) == 0)
-    #expect(counts.bytes == 0)
+    let none = GalleryCounts([], tagsOf: [:])
+    #expect(none.count(of: .all) == 0 && none.count(of: .library(.gifs)) == 0 && none.bytes == 0)
     #expect(GalleryCounts.empty.count(of: .all) == 0)
 }
 

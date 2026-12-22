@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WelcomeWindow.loadProgress()
         Preferences.keepEarlierSelectionAids(saved: saved)
         Preferences.registerDefaults()
+        StickerArt.library = StickerLibrary.app
         applyAppearance()
         SystemShortcuts.giveBackTextCaptureKeyIfNeeded()
         SystemShortcuts.giveBackFullScreenKeyIfNeeded()
@@ -173,7 +174,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let app = NSMenu(title: "Shot")
         app.addItem(withTitle: String(localized: "Settings…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         app.addItem(.separator())
-        app.addItem(withTitle: String(localized: "Quit Shot"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: String(localized: "Close All Windows"), action: #selector(closeAllWindows), keyEquivalent: "q").target = self
+        app.addItem(withTitle: String(localized: "Quit Shot"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         let appItem = NSMenuItem(title: "Shot", action: nil, keyEquivalent: "")
         appItem.submenu = app
 
@@ -191,6 +193,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edit.addItem(withTitle: String(localized: "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: String(localized: "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(.separator())
+        let arrange = NSMenu(title: EditorMenuCommand.arrange.title)
+        let moves: [(LayerMove, Selector, String, NSEvent.ModifierFlags)] = [
+            (.toFront, #selector(EditorWindowController.bringToFront(_:)), "]", [.command, .option]),
+            (.forward, #selector(EditorWindowController.bringForward(_:)), "]", .command),
+            (.backward, #selector(EditorWindowController.sendBackward(_:)), "[", .command),
+            (.toBack, #selector(EditorWindowController.sendToBack(_:)), "[", [.command, .option]),
+        ]
+        for (move, action, key, modifiers) in moves {
+            arrange.addItem(withTitle: EditorMenuCommand.move(move).title, action: action, keyEquivalent: key).keyEquivalentModifierMask = modifiers
+        }
+        edit.addItem(withTitle: EditorMenuCommand.arrange.title, action: nil, keyEquivalent: "").submenu = arrange
         edit.addItem(.separator())
         edit.addItem(withTitle: String(localized: "Copy Style"), action: #selector(EditorWindowController.copyStyle(_:)), keyEquivalent: "c").keyEquivalentModifierMask = [.command, .option]
         edit.addItem(withTitle: String(localized: "Paste Style"), action: #selector(EditorWindowController.pasteStyle(_:)), keyEquivalent: "v").keyEquivalentModifierMask = [.command, .option]
@@ -210,5 +224,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() {
         MainWindowController.showSettings()
+    }
+
+    @objc private func closeAllWindows() {
+        GlassWindow.closeAll()
     }
 }

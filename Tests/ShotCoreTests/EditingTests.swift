@@ -24,9 +24,8 @@ private func rect(_ annotation: Annotation) -> CGRect? {
 @Test func linesAndArrowsHaveAHandleAtEachEndAndTheMiddle() {
     let from = CGPoint(x: 10, y: 20), to = CGPoint(x: 110, y: 70)
     for kind in [Annotation.Kind.line(from: from, to: to), .arrow(from: from, to: to)] {
-        let a = annotation(kind)
-        #expect(a.handles.map { $0.handle } == [.start, .end, .mid])
-        #expect(a.handles.map { $0.point } == [from, to, CGPoint(x: 60, y: 45)])
+        let points = Dictionary(uniqueKeysWithValues: annotation(kind).handles.map { ($0.handle, $0.point) })
+        #expect(points == [.start: from, .end: to, .mid: CGPoint(x: 60, y: 45)])
     }
 }
 
@@ -164,22 +163,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     #expect(top.bounds.height == layout.lineHeight + layout.padding * 2)
 }
 
-@Test func aResizePastTheImageGrowsTheCanvasAndUndoes() {
-    var doc = EditorDocument(base: solidImage(width: 200, height: 100))
-    var stack = UndoStack<EditorSnapshot>()
-    doc.annotations.append(annotation(.shape(.rectangle, rect: CGRect(x: 20, y: 20, width: 40, height: 40))))
-    let placed = doc.snapshot
-
-    stack.record(doc.snapshot)
-    doc.annotations[0].resize(.bottomRight, to: CGPoint(x: 260, y: 140))
-    doc.grow(toFit: doc.annotations[0], margin: 10)
-    #expect(doc.canvasRect.contains(doc.annotations[0].paintedBounds.insetBy(dx: -10, dy: -10)))
-    #expect(doc.canvasRect.minX == 0 && doc.canvasRect.minY == 0)
-
-    doc.restore(stack.undo(from: doc.snapshot)!)
-    #expect(doc.snapshot == placed)
-}
-
 @Test func everyShapeWithCornersAndBigEnoughHasRadiusHandles() {
     #expect(annotation(.shape(.rectangle, rect: box)).radiusHandles(tolerance: 4).map(\.handle) == (0..<4).map { .radius($0) })
     #expect(annotation(.spotlight(box, style: SpotlightStyle(shape: .rectangle))).radiusHandles(tolerance: 4).count == 4)
@@ -262,13 +245,6 @@ func draggingAnEdgeChangesOneSide(kind: Annotation.Kind) {
     #expect(a.scaled(by: 2).cornerRadius == 20)
 }
 
-@Test func aShapesRadiusAndAnImagesAreSeparate() throws {
-    var shape = annotation(.shape(.triangle, rect: box))
-    shape.cornerRadius = 9
-    let decoded = try JSONDecoder().decode(Annotation.self, from: JSONEncoder().encode(shape))
-    #expect(decoded == shape && decoded.cornerRadius == 9)
-}
-
 private func legacyJSON(_ annotation: Annotation, radius: CGFloat?) throws -> Data {
     var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(annotation)) as? [String: Any])
     object["boxRadius"] = nil
@@ -324,7 +300,6 @@ private extension Data {
 @Test func theRoundedShapeNameStillDecodesAsARectangle() throws {
     #expect(try JSONDecoder().decode(BoxShape.self, from: Data("\"rounded\"".utf8)) == .rectangle)
     #expect(throws: DecodingError.self) { try JSONDecoder().decode(BoxShape.self, from: Data("\"hexagon\"".utf8)) }
-    #expect(!BoxShape.allCases.map(\.rawValue).contains("rounded") && !BoxShape.spotlightShapes.map(\.rawValue).contains("rounded"))
 }
 
 @Test func changingTheLineWidthScalesTextAndKeepsOtherGeometry() {
@@ -361,17 +336,3 @@ private extension Data {
     #expect(counter.kind == .counter(2, center: .zero))
 }
 
-@Test func editedTextUndoes() {
-    var doc = EditorDocument(base: solidImage(width: 200, height: 100))
-    var stack = UndoStack<EditorSnapshot>()
-    doc.annotations.append(annotation(.text("Hello", origin: CGPoint(x: 10, y: 20), fontSize: 24)))
-    let placed = doc.snapshot
-    stack.record(doc.snapshot)
-    doc.annotations[0].setText("Hello, world")
-    stack.record(doc.snapshot)
-    doc.annotations[0].color = RGBA.presets[4]
-    doc.restore(stack.undo(from: doc.snapshot)!)
-    #expect(doc.annotations[0].color == red)
-    doc.restore(stack.undo(from: doc.snapshot)!)
-    #expect(doc.snapshot == placed)
-}

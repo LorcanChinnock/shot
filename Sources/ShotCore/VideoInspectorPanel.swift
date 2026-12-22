@@ -100,6 +100,10 @@ public enum VideoInspectorPanel {
         }
     }
 
+    public static func lengthLabel(_ seconds: Double) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.seconds], width: .narrow, fractionalPart: .show(length: 1)))
+    }
+
     public static func dropLabel(_ drop: Double) -> String {
         percent(drop)
     }

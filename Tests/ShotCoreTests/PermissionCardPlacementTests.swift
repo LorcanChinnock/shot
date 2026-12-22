@@ -6,21 +6,19 @@ struct PermissionCardPlacementTests {
     let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
     let card = CGSize(width: 300, height: 180)
 
-    @Test func sitsAboveABarAtTheBottom() {
-        let bar = CGRect(x: 520, y: 40, width: 400, height: 34)
-        let origin = PermissionCardPlacement.origin(for: card, bar: bar, screen: screen)
-        #expect(origin == CGPoint(x: 570, y: 90))
-    }
-
-    @Test func sitsBelowABarAtTheTop() {
-        let bar = CGRect(x: 520, y: 820, width: 400, height: 34)
-        let origin = PermissionCardPlacement.origin(for: card, bar: bar, screen: screen)
-        #expect(origin == CGPoint(x: 570, y: 624))
+    @Test(arguments: [(40.0, true), (820.0, false)] as [(CGFloat, Bool)])
+    func sitsAboveABarAtTheBottomAndBelowABarAtTheTopCentredOnIt(barY: CGFloat, above: Bool) {
+        let bar = CGRect(x: 520, y: barY, width: 400, height: 34)
+        let placed = CGRect(origin: PermissionCardPlacement.origin(for: card, bar: bar, screen: screen), size: card)
+        #expect(!placed.intersects(bar))
+        #expect(above ? placed.minY > bar.maxY : placed.maxY < bar.minY)
+        #expect(placed.midX == bar.midX)
+        #expect(screen.contains(placed))
     }
 
     @Test func centresOnTheScreenWithoutABar() {
-        let origin = PermissionCardPlacement.origin(for: card, bar: nil, screen: screen)
-        #expect(origin == CGPoint(x: 570, y: 360))
+        let placed = CGRect(origin: PermissionCardPlacement.origin(for: card, bar: nil, screen: screen), size: card)
+        #expect(placed.midX == screen.midX && placed.midY == screen.midY)
     }
 
     @Test func staysOnTheScreen() {

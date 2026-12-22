@@ -111,6 +111,9 @@ final class EditorModel {
     var penLine: PenLine {
         didSet { rememberStyle { $0.penLine = penLine } }
     }
+    var calloutOutline: RGBA? {
+        didSet { rememberStyle { $0.calloutOutline = calloutOutline } }
+    }
     var glow: Bool {
         get { EditorStyle(objectStyles: objectStyles).glow }
         set {
@@ -142,12 +145,24 @@ final class EditorModel {
     var revealedID: UUID?
     private(set) var showsLayers = false
     var showsImagePicker = false
+    var showsStickerPicker = false {
+        didSet {
+            if showsStickerPicker, !oldValue {
+                lastStickerCenter = nil
+            }
+        }
+    }
+    @ObservationIgnored private var lastStickerCenter: CGPoint?
+    @ObservationIgnored @Setting(PreferenceKey.editorRecentStickers) private var storedRecentStickers: String
+    @ObservationIgnored var visibleImageRect: (() -> CGRect?)?
+    @ObservationIgnored var showCharacterPalette: (() -> Void)?
     private(set) var showsStylePanel = false
     var editingText: Annotation?
     var editingSelection: Range<Int>?
     var isDirty: Bool { history.isDirty }
     @ObservationIgnored private var isSaving = false
     let confirmations = ActionConfirmations<EditorButton>()
+    @ObservationIgnored var editTextOnCanvas: ((UUID) -> Void)?
     var commitPendingText: (() -> Void)?
     var zoom: CGFloat = 1
     var styleBarMark: CGRect?
@@ -190,6 +205,7 @@ final class EditorModel {
         noteAlignment = style.noteAlignment
         verticalAlignment = style.verticalAlignment
         penLine = style.penLine
+        calloutOutline = style.calloutOutline
         customColors = style.customColors
         width = style.width
         objectStyles = style.objectStyles
@@ -216,7 +232,7 @@ final class EditorModel {
 
     var layerRows: [LayerRow] {
         layers.map {
-            LayerRow(id: $0.id, name: $0.layerName, symbol: $0.layerSymbol, isHidden: $0.isHidden, isLocked: $0.isLocked, isImage: $0.imageFullRect != nil, isCropped: $0.imageCrop != nil)
+            LayerRow(id: $0.id, name: $0.layerName, symbol: $0.layerSymbol, isHidden: $0.isHidden, isLocked: $0.isLocked, isImage: $0.isCroppableImage, isCropped: $0.imageCrop != nil)
         }
     }
 
@@ -337,7 +353,8 @@ final class EditorModel {
         EditorStyle(
             tool: tool, color: color, noteColor: noteColor, highlightColor: highlightColor, fill: fill, width: width,
             lineDash: lineDash, customColors: customColors, shape: shape, redaction: redaction, redactionAmount: redactionAmount, spotlight: spotlight,
-            alignment: alignment, noteAlignment: noteAlignment, verticalAlignment: verticalAlignment, penLine: penLine, objectStyles: objectStyles
+            alignment: alignment, noteAlignment: noteAlignment, verticalAlignment: verticalAlignment, penLine: penLine,
+            calloutOutline: calloutOutline, objectStyles: objectStyles
         )
     }
 
@@ -363,6 +380,7 @@ final class EditorModel {
         if next.noteAlignment != noteAlignment { noteAlignment = next.noteAlignment }
         if next.verticalAlignment != verticalAlignment { verticalAlignment = next.verticalAlignment }
         if next.penLine != penLine { penLine = next.penLine }
+        if next.calloutOutline != calloutOutline { calloutOutline = next.calloutOutline }
         if next.glow != glow { glow = next.glow }
         for (slot, colour) in next.customColors where customColors[slot] != colour {
             customColors[slot] = colour
@@ -384,7 +402,56 @@ final class EditorModel {
     var showsStyle: Bool { palette.showsStyle }
 
     var styleBarContent: StyleBarContent? {
-        StyleBarContent.content(showsStyle: showsStyle, tool: tool, showsRedaction: paletteRedaction != nil, showsSpotlight: paletteSpotlight != nil)
+        StyleBarContent.content(
+            showsStyle: showsStyle, tool: tool, showsRedaction: paletteRedaction != nil, showsSpotlight: paletteSpotlight != nil,
+            showsSticker: paletteSticker != nil
+        )
+    }
+
+    var paletteSticker: StickerStyleState? {
+        guard let selection, !selection.isLocked else {
+            return nil
+        }
+        return selection.stickerStyle
+    }
+
+    func setStickerColor(_ color: RGBA) {
+        tintSticker(color)
+    }
+
+    func pickStickerCustom(_ color: RGBA) {
+        guard let id = selection?.id, paletteSticker?.takesTint == true else {
+            return
+        }
+        tintSticker(color, coalescing: "\(id)-custom")
+        let slot = palette.customSlot
+        customColors[slot] = color
+        rememberStyle { $0.customColors[slot] = color }
+    }
+
+    private func tintSticker(_ color: RGBA, coalescing key: String? = nil) {
+        guard let id = selection?.id, paletteSticker?.takesTint == true else {
+            return
+        }
+        edit(coalescing: key) { $0.setStickerTint(Sticker.storedTint(for: color), of: id) }
+    }
+
+    func setStickerText(_ typed: String, of id: UUID) {
+        edit { $0.setStickerText(Sticker.storedText(for: typed), of: id) }
+    }
+
+    func setStickerEdge(_ on: Bool) {
+        guard let selection, paletteSticker != nil else {
+            return
+        }
+        edit { $0.setStyle(selection.styleWithEdge(on, scale: scale), of: .annotation(selection.id), margin: canvasMargin) }
+    }
+
+    func setStickerShadow(_ on: Bool) {
+        guard let selection, paletteSticker != nil else {
+            return
+        }
+        edit { $0.setStyle(selection.styleWithShadow(on, scale: scale), of: .annotation(selection.id), margin: canvasMargin) }
     }
 
     var sizesText: Bool { palette.sizesText }
@@ -418,6 +485,15 @@ final class EditorModel {
     func setGlow(_ on: Bool) {
         var changed = palette
         changed.setGlow(on)
+        adopt(changed)
+    }
+
+    var paletteOffersCalloutOutline: Bool { palette.offersCalloutOutline }
+    var paletteCalloutOutline: RGBA? { palette.calloutOutline }
+
+    func setCalloutOutline(_ outline: RGBA?) {
+        var changed = palette
+        changed.setCalloutOutline(outline)
         adopt(changed)
     }
 
@@ -505,6 +581,24 @@ final class EditorModel {
         styleTarget.map { document.hasTransparency(of: $0) } ?? false
     }
 
+    private var targetAnnotation: Annotation? {
+        guard case let .annotation(id)? = styleTarget else {
+            return nil
+        }
+        return document.annotations.first { $0.id == id }
+    }
+
+    private var targetSticker: Annotation? {
+        targetAnnotation.flatMap { $0.isSticker ? $0 : nil }
+    }
+
+    var targetTakesCorners: Bool {
+        guard case let .annotation(id)? = styleTarget else {
+            return true
+        }
+        return document.annotations.first { $0.id == id }?.isSticker != true
+    }
+
     var targetHasWindowShadow: Bool {
         styleTarget == .capture && document.usesWindowShadow
     }
@@ -538,7 +632,7 @@ final class EditorModel {
             return
         }
         stylePreview = nil
-        let style = kind.editorDefaultStyle.scaled(by: scale)
+        let style = targetSticker?.editorDefaultStyle(scale: scale) ?? kind.editorDefaultStyle.scaled(by: scale)
         let radius = kind.defaultCornerRadius * scale
         let background = EditorDocument.defaultBackground(for: ImageFormat(fileExtension: fileURL.pathExtension))
         edit {
@@ -552,7 +646,7 @@ final class EditorModel {
                 $0.frame = .none
             }
         }
-        if kind != .capture {
+        if kind != .capture, targetAnnotation?.isSticker != true {
             objectStyles[kind] = nil
             rememberStyle { $0.objectStyles[kind] = nil }
         }
@@ -605,7 +699,7 @@ final class EditorModel {
         var style = document.style(of: styleTarget)
         change(&style)
         edit(coalescing: isDraggingStyle || !whileDragging ? key.map { "\(styleTarget)-\($0)" } : nil) { $0.setStyle(style, of: styleTarget, margin: canvasMargin) }
-        if kind != .capture {
+        if kind != .capture, targetAnnotation?.isSticker != true {
             let remembered = document.style(of: styleTarget).scaled(by: 1 / scale)
             objectStyles[kind] = remembered
             rememberStyle { $0.objectStyles[kind] = remembered }
@@ -632,7 +726,11 @@ final class EditorModel {
     }
 
     func copyStyle() {
-        guard let styleTarget, let copied = document.copyStyle(of: styleTarget, scale: scale) else {
+        copyStyle(of: styleTarget)
+    }
+
+    func copyStyle(of target: StyleTarget?) {
+        guard let target, let copied = document.copyStyle(of: target, scale: scale) else {
             Toast.error("Select an image, shape, arrow or text to copy its style")
             return
         }
@@ -725,7 +823,7 @@ final class EditorModel {
             color: nextColor, fill: fill, noteColor: noteColor, lineWidth: lineWidth, shape: shape,
             redaction: redaction, redactionAmount: redactionAmount, spotlight: nextSpotlightStyle, alignment: alignment, noteAlignment: noteAlignment,
             verticalAlignment: verticalAlignment, lineDash: lineDash, penLine: penLine,
-            glow: glow ? startingStyle(for: .mark).shadow : nil
+            glow: glow ? startingStyle(for: .mark).shadow : nil, calloutOutline: calloutOutline
         )
     }
     var canvasMargin: CGFloat { 16 * scale }
@@ -752,7 +850,7 @@ final class EditorModel {
     }
 
     private var croppableSelection: UUID? {
-        selection.flatMap { $0.imageFullRect != nil && !$0.isLocked ? $0.id : nil }
+        selection.flatMap { $0.isCroppableImage && !$0.isLocked ? $0.id : nil }
     }
 
     var cropImageFullRect: CGRect? {
@@ -760,7 +858,7 @@ final class EditorModel {
     }
 
     func cropImage(_ id: UUID) {
-        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.imageFullRect != nil, !annotation.isLocked else {
+        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.isCroppableImage, !annotation.isLocked else {
             return
         }
         if tool == .crop {
@@ -768,6 +866,22 @@ final class EditorModel {
         }
         pendingCropImage = id
         tool = .crop
+    }
+
+    func saveAsSticker(_ id: UUID) {
+        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.isCroppableImage,
+              case let .image(image, _) = annotation.kind else {
+            return
+        }
+        _ = StickerShelf.shared.save(image.cropped(annotation.imageCrop))
+    }
+
+    func liftSubject(_ id: UUID) {
+        guard let annotation = document.annotations.first(where: { $0.id == id }), annotation.isCroppableImage,
+              case let .image(image, _) = annotation.kind else {
+            return
+        }
+        StickerShelf.shared.liftSubject(from: image.cropped(annotation.imageCrop))
     }
 
     func resetImageCrop(_ id: UUID) {
@@ -955,7 +1069,7 @@ final class EditorModel {
         guard let kind = targetStyleKind else {
             return true
         }
-        let style = kind.isEditorDefault(style: targetStyle, cornerRadius: targetCornerRadius, scale: scale)
+        let style = targetSticker?.hasEditorDefaultStyle(scale: scale) ?? kind.isEditorDefault(style: targetStyle, cornerRadius: targetCornerRadius, scale: scale)
         guard kind == .capture else {
             return style
         }
@@ -1016,9 +1130,11 @@ final class EditorModel {
         edit(coalescing: "\(selectedID)-nudge") { $0.move(selectedID, by: direction.offset(large: large), margin: canvasMargin) }
     }
 
-    private func insertCopy(of annotation: Annotation) {
+    private func insertCopy(of annotation: Annotation, at point: CGPoint? = nil) {
         var id: UUID?
-        edit { id = $0.paste(annotation, step: pasteStep, margin: canvasMargin) }
+        edit { doc in
+            id = point.map { doc.paste(annotation, centeredAt: $0, margin: canvasMargin) } ?? doc.paste(annotation, step: pasteStep, margin: canvasMargin)
+        }
         tool = .select
         selectedID = id
     }
@@ -1031,7 +1147,7 @@ final class EditorModel {
         return true
     }
 
-    func paste() -> Bool {
+    func paste(at point: CGPoint? = nil) -> Bool {
         let annotation: Annotation?
         do {
             annotation = try Clipboard.annotation()
@@ -1044,10 +1160,10 @@ final class EditorModel {
             guard !images.isEmpty else {
                 return false
             }
-            addImages(images, at: nil)
+            addImages(images, at: point)
             return true
         }
-        insertCopy(of: annotation)
+        insertCopy(of: annotation, at: point)
         return true
     }
 
@@ -1077,6 +1193,42 @@ final class EditorModel {
         addImages(urls.compactMap { try? Data(contentsOf: $0) }, at: nil)
     }
 
+    var recentStickers: [Sticker.Source] { StickerRecents.decode(storedRecentStickers) }
+
+    func openStickerPicker() {
+        commitPendingText?()
+        showsImagePicker = false
+        showsStickerPicker = true
+    }
+
+    func placeSticker(_ source: Sticker.Source, keepsPickerOpen: Bool = false, at point: CGPoint? = nil) {
+        commitPendingText?()
+        let visible = visibleImageRect?() ?? document.canvasRect
+        let side = Sticker.placementSide(visible: visible.size, documentScale: scale)
+        let taken = document.annotations.filter(\.isSticker).map { CGPoint(x: $0.bounds.midX, y: $0.bounds.midY) }
+        let center = point ?? StickerPickerGrid.center(
+            after: lastStickerCenter, visible: visible, documentScale: scale, staggers: keepsPickerOpen, taken: taken
+        )
+        var added: UUID?
+        edit { added = $0.addSticker(Sticker(source), side: side, centeredAt: center, scale: scale, margin: canvasMargin) }
+        guard let added else {
+            Toast.error("Couldn't place that sticker")
+            return
+        }
+        lastStickerCenter = center
+        storedRecentStickers = StickerRecents.adding(source, to: storedRecentStickers)
+        tool = .select
+        selectedID = added
+        if !keepsPickerOpen {
+            showsStickerPicker = false
+        }
+    }
+
+    func showAllEmoji() {
+        showsStickerPicker = false
+        showCharacterPalette?()
+    }
+
     func deleteSelection() {
         deleteLayers(selectedIDs)
     }
@@ -1096,6 +1248,21 @@ final class EditorModel {
             do {
                 try await Clipboard.copy(annotation: selection)
                 Toast.done("Copied annotation")
+            } catch {
+                Toast.error("Couldn't copy: \(error.localizedDescription)")
+            }
+        }
+        return true
+    }
+
+    func cutAnnotation() -> Bool {
+        guard let selection, !selection.isLocked else {
+            return false
+        }
+        Task {
+            do {
+                try await Clipboard.copy(annotation: selection)
+                deleteLayers([selection.id])
             } catch {
                 Toast.error("Couldn't copy: \(error.localizedDescription)")
             }

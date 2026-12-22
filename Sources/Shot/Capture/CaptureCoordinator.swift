@@ -168,7 +168,7 @@ final class CaptureCoordinator {
         guard let image = frozen.image.cropping(to: pixels) else {
             throw CaptureError.encodingFailed
         }
-        try await finish(image: image, scale: frozen.scale, from: screen.fullCaptureFrame)
+        try await finish(image: image, scale: frozen.scale, from: screen.fullCaptureFrame, screenCorners: screen.fullCaptureCorners)
     }
 
     private func capture(_ action: ShotAction, target: CaptureTarget?) async throws {
@@ -219,7 +219,7 @@ final class CaptureCoordinator {
             return nil
         }
         let picked = try await picture(of: selection, frozen: frozen, windowShadow: result.windowShadow)
-        try await finish(image: picked.image, scale: picked.scale, from: picked.frame, windowShadow: picked.windowShadow)
+        try await finish(image: picked.image, scale: picked.scale, from: picked.frame, windowShadow: picked.windowShadow, screenCorners: picked.screenCorners)
         return nil
     }
 
@@ -247,13 +247,13 @@ final class CaptureCoordinator {
             try await finish(image: image, scale: fresh.scale, from: rect.offsetBy(dx: fresh.frame.minX, dy: fresh.frame.minY))
         case .window, .page:
             let picked = try await picture(of: selection, frozen: frozen, windowShadow: windowShadow)
-            try await finish(image: picked.image, scale: picked.scale, from: picked.frame, windowShadow: picked.windowShadow)
+            try await finish(image: picked.image, scale: picked.scale, from: picked.frame, windowShadow: picked.windowShadow, screenCorners: picked.screenCorners)
         case .fullDisplay:
             try await captureScreen(screen)
         }
     }
 
-    private func picture(of selection: OverlaySelection, frozen: [FrozenDisplay], windowShadow: Bool) async throws -> (image: CGImage, scale: CGFloat, frame: CGRect, windowShadow: Bool) {
+    private func picture(of selection: OverlaySelection, frozen: [FrozenDisplay], windowShadow: Bool) async throws -> (image: CGImage, scale: CGFloat, frame: CGRect, windowShadow: Bool, screenCorners: CornerRadii?) {
         switch selection {
         case let .area(index, rect, _):
             let display = frozen[index]
@@ -261,24 +261,24 @@ final class CaptureCoordinator {
             guard let cropped = display.image.cropping(to: pixels) else {
                 throw CaptureError.encodingFailed
             }
-            return (cropped, display.scale, rect.offsetBy(dx: display.frame.minX, dy: display.frame.minY), false)
+            return (cropped, display.scale, rect.offsetBy(dx: display.frame.minX, dy: display.frame.minY), false, nil)
         case let .window(info):
             let result = try await WindowCapturer.capture(windowID: info.windowID, includeShadow: windowShadow)
-            return (result.image, result.scale, Geometry.flip(info.frame, primaryHeight: NSScreen.screens.first?.frame.height ?? 0), windowShadow)
+            return (result.image, result.scale, Geometry.flip(info.frame, primaryHeight: NSScreen.screens.first?.frame.height ?? 0), windowShadow, nil)
         case let .page(info, insets):
             let page = try await WindowCapturer.capturePage(of: info, insets: insets)
-            return (page.image, page.scale, Geometry.flip(insets.page(in: info.frame), primaryHeight: NSScreen.screens.first?.frame.height ?? 0), false)
+            return (page.image, page.scale, Geometry.flip(insets.page(in: info.frame), primaryHeight: NSScreen.screens.first?.frame.height ?? 0), false, nil)
         case let .fullDisplay(index):
             let display = frozen[index]
             guard let screen = NSScreen.screens.first(where: { $0.frame == display.frame }) else {
-                return (display.image, display.scale, display.frame, false)
+                return (display.image, display.scale, display.frame, false, nil)
             }
             let visible = screen.fullCaptureFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
             let pixels = Geometry.pixelRect(forViewRect: visible, viewHeight: display.frame.height, scale: display.scale)
             guard let cropped = display.image.cropping(to: pixels) else {
                 throw CaptureError.encodingFailed
             }
-            return (cropped, display.scale, screen.fullCaptureFrame, false)
+            return (cropped, display.scale, screen.fullCaptureFrame, false, screen.fullCaptureCorners)
         }
     }
 
@@ -392,7 +392,9 @@ final class CaptureCoordinator {
             }
         case let .toast(message):
             Toast.done(message)
-        case .editor, .nothing:
+        case .editor:
+            VideoEditorWindowController.open(url)
+        case .nothing:
             break
         }
     }
@@ -434,7 +436,7 @@ final class CaptureCoordinator {
         }
     }
 
-    func finish(image original: CGImage, scale originalScale: CGFloat, from frame: CGRect, windowShadow: Bool = false) async throws {
+    func finish(image original: CGImage, scale originalScale: CGFloat, from frame: CGRect, windowShadow: Bool = false, screenCorners: CornerRadii? = nil) async throws {
         let prefs = Preferences()
         if prefs.playSound {
             Sound.capture()
@@ -449,7 +451,9 @@ final class CaptureCoordinator {
             Clipboard.copy(png: png)
             endCaptureInterval("copied")
         }
-        Task { ViewfinderSnap.play(over: frame) }
+        if plan.next != .editor {
+            playSnap(over: frame, capture: original, scale: originalScale, screenCorners: screenCorners)
+        }
         var savedURL: URL?
         var thumbnail: CGImage?
         if plan.writesFile {
@@ -461,9 +465,8 @@ final class CaptureCoordinator {
         var card: URL?
         switch plan.next {
         case .editor:
-            if let savedURL {
-                EditorWindowController.open(savedURL, newCaptureStyle: newCaptureStyle(opening: savedURL))
-            }
+            let editor = savedURL.flatMap { EditorWindowController.open($0, newCaptureStyle: newCaptureStyle(opening: $0)) }
+            playSnap(over: frame, capture: original, scale: originalScale, screenCorners: screenCorners, beneath: editor)
         case .quickAccess:
             if let savedURL {
                 let size = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
@@ -482,6 +485,19 @@ final class CaptureCoordinator {
             )
         }
         WelcomeWindow.captureFinished()
+    }
+
+    private func playSnap(over frame: CGRect, capture: CGImage, scale: CGFloat, screenCorners: CornerRadii?, beneath cover: NSWindow? = nil) {
+        let picture = SendableImage(capture)
+        Task {
+            let corners: CornerRadii
+            if let screenCorners {
+                corners = screenCorners
+            } else {
+                corners = await Task.detached { CornerRadii.measured(in: picture.image, scale: scale) }.value
+            }
+            ViewfinderSnap.play(over: frame, corners: corners, beneath: cover)
+        }
     }
 
     private struct EncodedCapture {

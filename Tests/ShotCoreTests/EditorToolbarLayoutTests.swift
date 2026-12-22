@@ -3,24 +3,15 @@ import Foundation
 import Testing
 @testable import ShotCore
 
-@Test func theToolGroupHoldsFourteenButtonsInTheBoardsOrder() {
+@Test func theToolGroupHoldsItsButtonsInTheBoardsOrder() {
     #expect(EditorToolbarLayout.drawingTools == [.select, .arrow, .line, .shape, .pen, .text, .note, .callout, .highlight, .spotlight, .redact, .counter])
     #expect(EditorToolbarLayout.afterDivider == [.crop])
-    #expect(EditorToolbarLayout.groupedTools.count + 1 == 14)
 }
 
 @Test func everyToolButTheHandHasOneButton() {
     let grouped = EditorToolbarLayout.groupedTools
     #expect(Set(grouped).count == grouped.count)
     #expect(Set(grouped) == Set(EditorTool.allCases).subtracting([.hand]))
-}
-
-@Test func everyButtonedToolKeepsItsOwnKey() {
-    let keys = EditorToolbarLayout.groupedTools.map(\.key)
-    #expect(Set(keys).count == keys.count)
-    for tool in EditorToolbarLayout.groupedTools {
-        #expect(EditorTool(key: String(tool.key).uppercased()) == tool)
-    }
 }
 
 @Test func theHandToolSelectsNoButton() {

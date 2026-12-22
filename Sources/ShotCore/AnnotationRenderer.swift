@@ -291,7 +291,9 @@ public enum AnnotationRenderer {
                 drawUpright(blurred.image, in: blurred.frame, ctx: ctx)
             }
         case let .image(image, rect):
-            drawImage(image.cropped(annotation.imageCrop), in: pixelAligned(rect), cornerRadius: annotation.imageCornerRadius, style: annotation.style, shadowBackground: look.background, ctx: ctx)
+            let shown = pixelAligned(rect)
+            let picture = annotation.sticker.flatMap { stickerPicture($0, in: shown, ctx: ctx) } ?? image.cropped(annotation.imageCrop)
+            drawImage(picture, in: shown, cornerRadius: annotation.imageCornerRadius, style: annotation.style, shadowBackground: look.background, turn: annotation.turn, ctx: ctx)
         case let .text(string, origin, fontSize):
             let runs = annotation.mixedRuns
             let layout = TextLayout(string: string, fontSize: fontSize, color: annotation.color, width: annotation.textWidth, runs: runs)
@@ -343,10 +345,10 @@ public enum AnnotationRenderer {
             ctx.addPath(outline)
             ctx.fillPath()
             ctx.restoreGState()
-            if let width = annotation.calloutOutlineWidth(layout) {
+            if let stroke = annotation.calloutStroke(layout) {
                 ctx.saveGState()
-                ctx.setStrokeColor(layout.ink.cgColor)
-                ctx.setLineWidth(width)
+                ctx.setStrokeColor(stroke.color.cgColor)
+                ctx.setLineWidth(stroke.width)
                 ctx.setLineJoin(.round)
                 ctx.addPath(outline)
                 ctx.strokePath()
@@ -360,9 +362,32 @@ public enum AnnotationRenderer {
         }
     }
 
-    static func drawImage(_ image: CGImage, in rect: CGRect, cornerRadius: CGFloat, style: ObjectStyle, shadowBackground: RGBA?, ctx: CGContext) {
+    static func stickerPicture(_ sticker: Sticker, in rect: CGRect, ctx: CGContext) -> CGImage? {
+        guard StickerArt.canDraw(sticker) else {
+            return nil
+        }
+        return StickerArt.image(of: sticker, side: StickerArt.renderSide(for: rect, pixelScale: ctx.pixelScale))
+    }
+
+    static func drawImage(
+        _ image: CGImage, in rect: CGRect, cornerRadius: CGFloat, style: ObjectStyle, shadowBackground: RGBA?, turn: CGFloat = 0, ctx: CGContext
+    ) {
         let needsEdge = style.border?.kind == .hairline || style.shadow?.tint == .object
         let edge = needsEdge ? edgeColor(of: image) : nil
+        func turned(_ ctx: CGContext, _ draw: () -> Void) {
+            guard turn != 0 else {
+                return draw()
+            }
+            ctx.saveGState()
+            ctx.translateBy(x: rect.midX, y: rect.midY)
+            ctx.rotate(by: turn)
+            ctx.translateBy(x: -rect.midX, y: -rect.midY)
+            draw()
+            ctx.restoreGState()
+        }
+        func drawTurnedSilhouette(_ ctx: CGContext) {
+            turned(ctx) { drawSilhouette(ctx) }
+        }
         func drawSilhouette(_ ctx: CGContext) {
             if let border = style.border, border.castsShadow {
                 drawBorder(border, around: image, in: rect, cornerRadius: cornerRadius, edge: edge, ctx: ctx)
@@ -376,12 +401,13 @@ public enum AnnotationRenderer {
         }
         if let shadow = style.shadow {
             let color = shadow.color(background: shadowBackground, object: edge ?? RGBA(0, 0, 0))
-            let caster = ShadowCaster.image(SampledImage(image: image), rect: rect, cornerRadius: cornerRadius, style: style)
-            drawCachedShadow(shadow, color: color, of: rect, area: style.paintedRect(around: rect), caster: caster, ctx: ctx, silhouette: drawSilhouette)
+            let caster = ShadowCaster.image(SampledImage(image: image), rect: rect, cornerRadius: cornerRadius, style: style, turn: turn)
+            let area = style.paintedRect(around: rect, turn: turn)
+            drawCachedShadow(shadow, color: color, of: rect.turnedBox(by: turn), area: area, caster: caster, ctx: ctx, silhouette: drawTurnedSilhouette)
         }
-        drawSilhouette(ctx)
+        drawTurnedSilhouette(ctx)
         if let border = style.border, !border.castsShadow {
-            drawBorder(border, around: image, in: rect, cornerRadius: cornerRadius, edge: edge, ctx: ctx)
+            turned(ctx) { drawBorder(border, around: image, in: rect, cornerRadius: cornerRadius, edge: edge, ctx: ctx) }
         }
     }
 

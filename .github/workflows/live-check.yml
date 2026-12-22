@@ -1,0 +1,39 @@
+name: Live check
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/live-check.yml
+      - scripts/live-check.sh
+      - scripts/e2e.sh
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    # macOS: installs the app with the live install command and uses it.
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Shot from the website and check its update file
+        timeout-minutes: 5
+        run: scripts/live-check.sh /Applications
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+      - name: Use the installed app
+        timeout-minutes: 8
+        run: |
+          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot
+          make e2e APP=/Applications/Shot.app

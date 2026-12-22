@@ -12,6 +12,10 @@ struct SendableImage: @unchecked Sendable {
 
 @MainActor
 enum Clipboard {
+    static var canPaste: Bool {
+        NSPasteboard.general.types?.contains(NSPasteboard.PasteboardType(AnnotationClipboard.pasteboardType)) == true || hasImages(on: .general)
+    }
+
     static func copy(png: Data) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()

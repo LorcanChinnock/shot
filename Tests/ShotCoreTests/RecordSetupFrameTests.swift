@@ -19,17 +19,13 @@ import Testing
         #expect(rects.allSatisfy { !$0.intersects(hole) })
     }
 
-    @Test func aFullScreenHoleDimsNothing() {
-        #expect(RecordSetupFrame.dimRects(around: screen, in: screen).isEmpty)
-    }
-
-    @Test func aHoleAgainstAnEdgeLeavesThatSideOut() {
-        let rects = RecordSetupFrame.dimRects(around: CGRect(x: 0, y: 0, width: 500, height: 800), in: screen)
-        #expect(rects == [CGRect(x: 500, y: 0, width: 500, height: 800)])
-    }
-
-    @Test func aHoleOffScreenDimsTheWholeScreen() {
-        #expect(RecordSetupFrame.dimRects(around: CGRect(x: 2000, y: 0, width: 100, height: 100), in: screen) == [screen])
+    @Test(arguments: [
+        (CGRect(x: 0, y: 0, width: 1000, height: 800), [CGRect]()),
+        (CGRect(x: 0, y: 0, width: 500, height: 800), [CGRect(x: 500, y: 0, width: 500, height: 800)]),
+        (CGRect(x: 2000, y: 0, width: 100, height: 100), [CGRect(x: 0, y: 0, width: 1000, height: 800)]),
+    ])
+    func aHoleAtOrPastAnEdgeDimsOnlyWhatsLeft(hole: CGRect, dimmed: [CGRect]) {
+        #expect(RecordSetupFrame.dimRects(around: hole, in: screen) == dimmed)
     }
 
     @Test func labelShowsTheSizeAndAKnownRatio() {
@@ -53,7 +49,7 @@ import Testing
     }
 
     @Test func levelBarsWarnInTheTopTwo() {
-        #expect(LevelBars.loudFrom == 8)
+        #expect(LevelBars.loudFrom == LevelBars.count - 2)
         #expect(LevelBars.loudFrom(of: 8) == 6)
         #expect(LevelBars.loudFrom(of: 1) == 0)
     }

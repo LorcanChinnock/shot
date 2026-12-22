@@ -9,41 +9,28 @@ private let login = ["General", "Behaviour", "Open Shot at login", "Start Shot w
     #expect(SettingsSearch.isSearching(" login "))
 }
 
-@Test func settingsSearchFindsARowByItsName() {
-    #expect(SettingsSearch.matches("login", in: login))
-    #expect(SettingsSearch.matches("Open Shot", in: login))
-    #expect(!SettingsSearch.matches("microphone", in: login))
+@Test(arguments: [
+    ("login", true), ("Open Shot", true), ("microphone", false),
+    ("your mac", true), ("behaviour", true), ("general", true),
+    ("mac login", true), ("login camera", false), ("LOGIN", true),
+    ("", true), ("   ", true),
+])
+func settingsSearchFindsARowByItsNameDescriptionOrSectionWhenEveryWordMatches(query: String, matches: Bool) {
+    #expect(SettingsSearch.matches(query, in: login) == matches)
 }
 
-@Test func settingsSearchFindsARowByItsDescription() {
-    #expect(SettingsSearch.matches("your mac", in: login))
+@Test(arguments: [
+    ("reglages", "Réglages"),
+    ("Réglages", "reglages"),
+    ("shot's", "Shot’s windows, panels and toasts."),
+    ("ｓｏｕｎｄ", "Play capture sound"),
+    ("録画", "画面録画"),
+])
+func settingsSearchIgnoresCaseAccentsApostrophesWidthAndMissingSpaces(query: String, row: String) {
+    #expect(SettingsSearch.matches(query, in: [row]))
 }
 
-@Test func settingsSearchFindsARowByItsGroupOrSection() {
-    #expect(SettingsSearch.matches("behaviour", in: login))
-    #expect(SettingsSearch.matches("general", in: login))
-}
-
-@Test func settingsSearchNeedsEveryWord() {
-    #expect(SettingsSearch.matches("mac login", in: login))
-    #expect(!SettingsSearch.matches("login camera", in: login))
-}
-
-@Test func settingsSearchIgnoresCaseAccentsAndApostrophes() {
-    #expect(SettingsSearch.matches("LOGIN", in: login))
-    #expect(SettingsSearch.matches("reglages", in: ["Réglages"]))
-    #expect(SettingsSearch.matches("Réglages", in: ["reglages"]))
-    #expect(SettingsSearch.matches("shot's", in: ["Shot’s windows, panels and toasts."]))
-    #expect(SettingsSearch.matches("ｓｏｕｎｄ", in: ["Play capture sound"]))
-}
-
-@Test func settingsSearchMatchesInsideWordsForLanguagesWithoutSpaces() {
-    #expect(SettingsSearch.matches("録画", in: ["画面録画"]))
-}
-
-@Test func settingsSearchWithNothingTypedMatchesEveryRow() {
-    #expect(SettingsSearch.matches("", in: login))
-    #expect(SettingsSearch.matches("   ", in: login))
+@Test func settingsSearchTermsDropBlankSpace() {
     #expect(SettingsSearch.terms(" \n ").isEmpty)
     #expect(SettingsSearch.terms("  Play  Sound ") == ["play", "sound"])
 }

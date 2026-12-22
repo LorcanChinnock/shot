@@ -42,7 +42,20 @@ Click **Layers** in the title bar (<kbd>⌘L</kbd>) to list your marks, frontmos
 | Delete | Press <kbd>Delete</kbd>, or point at the row and click the bin. |
 | Rename | Double-click the name, or select the row and press <kbd>Return</kbd>. |
 
-Right-click a row to rename, duplicate, delete, lock or hide it, or to crop a placed image or reset its crop.
+Right-click a row for the same menu as [right-clicking its mark](#right-click-menus), plus **Rename** and **Hide**.
+
+## Right-click menus
+
+Right-click in the editor to see what you can do with the thing you clicked. The mark you click is selected first, unless it's already part of the selection.
+
+| Right-click | What you get |
+|---|---|
+| A mark | **Cut**, **Copy**, **Duplicate**, **Delete**, **Arrange** (to the front, forward, backward or to the back), **Lock**, and **Copy Style** and **Paste Style** where they apply. |
+| Text, a note or a label sticker | The same, plus **Edit Text**. |
+| A placed image | The same, plus **Crop Image**, **Reset Crop**, **Lift Subject** and **Save as Sticker**. |
+| Several selected marks | **Duplicate**, **Delete**, **Arrange**, **Lock** and **Paste Style**. |
+| A locked mark | **Unlock**, **Copy** and **Copy Style**. |
+| Empty canvas | **Copy Image**, **Paste** (where you clicked), **Select All**, **Add Image…**, **Add Sticker…** and, when zoomed in, **Zoom to Fit**. |
 
 **Names:** a layer is named after its kind, or the first words of its text. Your own name shows only in the list, never in the image, and a duplicate keeps it. <kbd>Return</kbd> or clicking elsewhere keeps a new name, <kbd>Esc</kbd> cancels, and clearing it goes back to the automatic one. Renaming is one undo step.
 

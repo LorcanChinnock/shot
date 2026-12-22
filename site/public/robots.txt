@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://shot.lorcanchinnock.com/sitemap.xml
+Sitemap: https://shot.lorcanwashere.com/sitemap.xml

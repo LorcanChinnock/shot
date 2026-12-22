@@ -18,7 +18,13 @@ final class SelectionOverlayView: NSView {
     }
     private var pointer: CGPoint?
     private var dragStart: CGPoint?
-    private var selection: CGRect?
+    private(set) var selection: CGRect? {
+        didSet {
+            if selection != oldValue {
+                controller.updateCamera()
+            }
+        }
+    }
     private var isMoving = false
     private var lastDragPoint: CGPoint?
     private var isKeyboardSelection = false
@@ -107,6 +113,7 @@ final class SelectionOverlayView: NSView {
     override func mouseEntered(with event: NSEvent) {
         window?.makeKey()
         window?.makeFirstResponder(self)
+        controller.pointerEntered(display: index)
         needsDisplay = true
     }
 
@@ -310,6 +317,13 @@ final class SelectionOverlayView: NSView {
         controller.finish(.area(display: index, rect: selection, ratio: controller.areaShape.widthOverHeight), modifiers: event.modifierFlags)
     }
 
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if controller.recording, CameraBubble.shared.perform(event) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     override func keyDown(with event: NSEvent) {
         if let key = event.key, Self.barKeys.contains(key), !event.isARepeat {
             controller.revealBar()
@@ -428,11 +442,11 @@ final class SelectionOverlayView: NSView {
         ctx.clear(dirtyRect)
 
         let hole = holeRect()
-        let radius = controller.target == .window && controller.hoveredPageFrame == nil ? Theme.Radius.panel : 0
+        let corners = hole.map(pickCorners) ?? .square
         let dim = CGMutablePath()
         dim.addRect(bounds)
         if let hole {
-            dim.addPath(Self.roundedPath(hole, radius: radius))
+            dim.addPath(corners.outline(of: hole))
         }
         ctx.addPath(dim)
         let dimColor = switch controller.target {
@@ -446,7 +460,7 @@ final class SelectionOverlayView: NSView {
         if let hole {
             switch controller.target {
             case .area: drawAreaEdge(hole, in: ctx)
-            case .window, .screen: drawPickHighlight(hole, radius: radius, in: ctx)
+            case .window, .screen: drawPickHighlight(hole, corners: corners, in: ctx)
             }
         }
 
@@ -497,16 +511,27 @@ final class SelectionOverlayView: NSView {
 
     private static let pickDim = CGColor(srgbRed: 12 / 255, green: 12 / 255, blue: 16 / 255, alpha: 0.34)
 
-    private static func roundedPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
-        let corner = max(min(radius, rect.width / 2, rect.height / 2), 0)
-        return CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
+    private func pickCorners(of hole: CGRect) -> CornerRadii {
+        switch controller.target {
+        case .area:
+            return .square
+        case .screen:
+            let notchHeight = NSScreen.screens.first { $0.frame == display.frame }?.safeAreaInsets.top ?? 0
+            return .screen(notchHeight: notchHeight, includesMenuBar: true)
+        case .window:
+            guard let window = controller.hoveredWindow else {
+                return .square
+            }
+            let frame = controller.appKitFrame(of: window).offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+            return controller.corners(of: window).clipped(from: frame, to: hole)
+        }
     }
 
-    private func drawPickHighlight(_ hole: CGRect, radius: CGFloat, in ctx: CGContext) {
+    private func drawPickHighlight(_ hole: CGRect, corners: CornerRadii, in ctx: CGContext) {
         let ink = Theme.inkWidth(1.5, scale: window?.backingScaleFactor ?? 2)
         let ring: CGFloat = 3
         func path(_ inset: CGFloat) -> CGPath {
-            Self.roundedPath(hole.insetBy(dx: inset, dy: inset), radius: radius - inset)
+            corners.inset(by: inset).outline(of: hole.insetBy(dx: inset, dy: inset))
         }
         ctx.addPath(path(0))
         ctx.setFillColor(Theme.yellowNS.withAlphaComponent(0.16).cgColor)
@@ -550,7 +575,7 @@ final class SelectionOverlayView: NSView {
         ])
         let sizeLine = details.shadow ? String(localized: "\(details.size) · with shadow") : details.size
         let size = NSAttributedString(string: sizeLine, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: textSize.points(11.5), weight: .medium),
+            .font: MonospacedFont.system(ofSize: textSize.points(11.5), weight: .medium),
             .foregroundColor: NSColor.white.withAlphaComponent(increased ? 1 : 0.75),
         ])
         let hintLine = controller.windowMode
@@ -682,7 +707,7 @@ final class SelectionOverlayView: NSView {
             ctx.stroke(centre.insetBy(dx: inkRing / 2, dy: inkRing / 2))
 
             let position = NSAttributedString(string: "\(pixel.x), \(pixel.y)", attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10), weight: .medium), .foregroundColor: NSColor.white,
+                .font: MonospacedFont.system(ofSize: textSize.points(10), weight: .medium), .foregroundColor: NSColor.white,
             ])
             let size = position.size()
             let chip = CGRect(
@@ -733,7 +758,7 @@ final class SelectionOverlayView: NSView {
         var texts: [NSAttributedString] = []
         if showSizeLabel {
             texts.append(NSAttributedString(string: sizeText(of: area), attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(12), weight: .bold), .foregroundColor: NSColor.white,
+                .font: MonospacedFont.system(ofSize: textSize.points(12), weight: .bold), .foregroundColor: NSColor.white,
             ]))
         }
         let ratioText = switch shape.ratio {
@@ -871,8 +896,10 @@ final class SelectionOverlayView: NSView {
             tip = isMicrophone
                 ? String(localized: "Shot can't use the microphone. Turn it on in System Settings › Privacy & Security › Microphone.")
                 : String(localized: "Shot can't use the camera. Turn it on in System Settings › Privacy & Security › Camera.")
-        } else if !isMicrophone, controller.devices.hintsCameraPlacement(for: controller.target), !Preferences().adjustBeforeRecording {
-            tip = String(localized: "Camera: hold ⌥ as you pick to place it")
+        } else if !isMicrophone, let problem = controller.cameraProblem {
+            tip = problem
+        } else if !isMicrophone, on, CameraBubble.shared.isOpen {
+            tip = String(localized: "Camera: drag your picture to place it")
         }
         return BarButton(
             symbol: isMicrophone ? (on ? "mic" : "mic.slash") : (on ? "video" : "video.slash"), label: nil, on: on, look: .toggle,
@@ -971,7 +998,7 @@ final class SelectionOverlayView: NSView {
             return AutoHideDock.visible(screen.visibleFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY), in: bounds, shownHeight: dock)
         } ?? bounds
         barPlacement = OverlayBarPlacement.placement(
-            for: size, visible: visible, avoiding: aim(hole), dragging: dragging, current: barPlacement,
+            for: size, visible: visible, avoiding: aim(hole), camera: cameraFrame, dragging: dragging, current: barPlacement,
             pointerOnBar: dragStart == nil && pointer.map { previousFrame?.contains($0) == true } ?? false
         )
         guard let frame = barPlacement.frame(of: size, visible: visible) else {
@@ -1229,7 +1256,7 @@ final class SelectionOverlayView: NSView {
         ])
         let key = button.key.map {
             NSAttributedString(string: $0, attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: textSize.points(10.5), weight: .bold), .foregroundColor: NSColor.white,
+                .font: MonospacedFont.system(ofSize: textSize.points(10.5), weight: .bold), .foregroundColor: NSColor.white,
             ])
         }
         let nameSize = name.size()
@@ -1296,6 +1323,13 @@ final class SelectionOverlayView: NSView {
 
     override func accessibilityChildren() -> [Any]? {
         barElements
+    }
+
+    private var cameraFrame: CGRect? {
+        guard controller.recording, let frame = CameraBubble.shared.visibleFrame else {
+            return nil
+        }
+        return frame.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
     }
 
     private func aim(_ hole: CGRect?) -> OverlayBarPlacement.Aim? {

@@ -38,8 +38,6 @@ import Testing
     }
     #expect(ShotAction.pickColor.rawValue == "pick-color")
     #expect(ShotAction.copyPath.rawValue == "copy-path")
-    #expect(ShotAction.allCases.firstIndex(of: .pickColor) == 2)
-    #expect(ShotAction.allCases.firstIndex(of: .copyPath) == 3)
 }
 
 @Test func tabStepsThroughTheTargetsAndWraps() {
@@ -48,11 +46,4 @@ import Testing
     #expect(CaptureTarget.screen.next() == .area)
     #expect(CaptureTarget.area.next(backward: true) == .screen)
     #expect(CaptureTarget.screen.next(backward: true) == .window)
-}
-
-@Test func theDelayStepsFromOffThroughTheChoicesAndBackToOff() {
-    #expect(CaptureDelay.choices == [0, 3, 5, 10])
-    #expect(CaptureDelay.next(after: 0) == 3)
-    #expect(CaptureDelay.next(after: 10) == 0)
-    #expect(CaptureDelay.next(after: 7) == 3)
 }

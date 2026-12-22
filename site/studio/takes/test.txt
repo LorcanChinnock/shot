@@ -1,0 +1,10 @@
+move 640 900 100
+wait 1200
+mark bar
+key cmd+shift+4
+wait 1400
+move 736 474 700
+mark drag
+drag 1221 751 1100
+mark shot
+wait 2000

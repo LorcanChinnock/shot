@@ -17,6 +17,30 @@ enum SelectionStyle {
         path.stroke()
     }
 
+    static func outline(through corners: [CGPoint]) {
+        guard let first = corners.first else {
+            return
+        }
+        let path = NSBezierPath()
+        path.move(to: first)
+        corners.dropFirst().forEach { path.line(to: $0) }
+        path.close()
+        path.lineWidth = lineWidth
+        path.setLineDash(dash, count: dash.count, phase: 0)
+        NSColor.controlAccentColor.setStroke()
+        path.stroke()
+    }
+
+    static func stem(from base: CGPoint, to knob: CGPoint) {
+        let path = NSBezierPath()
+        path.move(to: base)
+        path.line(to: knob)
+        path.lineWidth = lineWidth
+        NSColor.controlAccentColor.setStroke()
+        path.stroke()
+        handle(at: knob, round: true)
+    }
+
     static func handle(at center: CGPoint, round: Bool = false) {
         let box = CGRect(x: center.x - handleSize / 2, y: center.y - handleSize / 2, width: handleSize, height: handleSize)
         let path = round ? NSBezierPath(ovalIn: box) : NSBezierPath(rect: box)

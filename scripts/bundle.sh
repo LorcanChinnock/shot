@@ -12,6 +12,9 @@ if [ "${SHOT_RELEASE:-}" = 1 ]; then
         echo "error: set SHOT_SIGN_IDENTITY to the release signing identity; a release must not be signed ad hoc." >&2
         exit 1
     fi
+    case "$identity" in
+        "Developer ID Application: "*) args+=(OTHER_CODE_SIGN_FLAGS="--timestamp --options runtime") ;;
+    esac
 fi
 build_number="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 archive="build/$name.xcarchive"

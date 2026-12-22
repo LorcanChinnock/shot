@@ -169,6 +169,12 @@ extension View {
     }
 }
 
+extension View {
+    func solidOverCapture() -> some View {
+        presentationBackground(Theme.window)
+    }
+}
+
 struct ContrastAware: ShapeStyle {
     let standard: Color
     let increased: Color

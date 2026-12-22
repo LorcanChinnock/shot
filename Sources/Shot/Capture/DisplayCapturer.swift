@@ -22,6 +22,10 @@ extension NSScreen {
         Preferences().excludesMenuBar ? MenuBar.frameBelow(screenFrame: frame, height: menuBarHeight) : frame
     }
 
+    var fullCaptureCorners: CornerRadii {
+        .screen(notchHeight: safeAreaInsets.top, includesMenuBar: fullCaptureFrame == frame)
+    }
+
     static var underPointer: NSScreen? {
         let location = NSEvent.mouseLocation
         return screens.first { NSMouseInRect(location, $0.frame, false) } ?? main

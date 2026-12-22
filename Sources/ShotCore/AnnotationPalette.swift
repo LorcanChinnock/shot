@@ -107,7 +107,7 @@ public struct AnnotationPalette: Equatable, Sendable {
         guard showsStyle else {
             return nil
         }
-        return shown.map { StyleBarColorRow.row(for: $0.kind) } ?? tool.flatMap(StyleBarColorRow.row(for:))
+        return shown.map { StyleBarColorRow.row(for: $0) } ?? tool.flatMap(StyleBarColorRow.row(for:))
     }
 
     public var controls: [StyleBarControl] {
@@ -115,7 +115,8 @@ public struct AnnotationPalette: Equatable, Sendable {
             return []
         }
         let offered: [(StyleBarControl, Bool)] = [
-            (.finish, finish != nil), (.width, true), (.outline, shape != nil), (.lineDash, lineDash != nil), (.penLine, penLine != nil),
+            (.finish, finish != nil), (.width, true), (.calloutOutline, offersCalloutOutline), (.outline, shape != nil), (.lineDash, lineDash != nil),
+            (.penLine, penLine != nil),
             (.glow, glow != nil), (.alignment, alignment != nil), (.verticalAlignment, verticalAlignment != nil),
         ]
         return offered.filter(\.1).map(\.0)
@@ -301,6 +302,33 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
     }
 
+    public var offersCalloutOutline: Bool {
+        shown.map(\.isCallout) ?? (tool == .callout)
+    }
+
+    public var calloutOutline: RGBA? {
+        if let shown {
+            return shown.calloutOutline
+        }
+        return style.calloutOutline
+    }
+
+    public mutating func setCalloutOutline(_ outline: RGBA?) {
+        if editingText?.isCallout == true {
+            editingText?.calloutOutline = outline
+            if editingTextIsNew {
+                style.calloutOutline = outline
+            }
+            return
+        }
+        if selection?.isCallout == true {
+            selection?.calloutOutline = outline
+        }
+        if stylesNextAnnotation {
+            style.calloutOutline = outline
+        }
+    }
+
     public var shape: BoxShape? {
         if let selection {
             guard case let .shape(shape, _) = selection.kind else {
@@ -464,6 +492,9 @@ public struct AnnotationPalette: Equatable, Sendable {
         if let glow {
             setGlow(glow)
         }
+        if picked.isCallout {
+            setCalloutOutline(picked.calloutOutline)
+        }
         if let shape {
             setShape(shape)
         }
@@ -485,7 +516,7 @@ public struct AnnotationPalette: Equatable, Sendable {
     }
 
     public var offersReset: Bool {
-        showsStyle || redaction != nil || spotlight != nil
+        showsStyle || redaction != nil || spotlight != nil || selection?.offersEdge == true
     }
 
     public var canReset: Bool {
@@ -520,6 +551,9 @@ public struct AnnotationPalette: Equatable, Sendable {
         if glow != nil {
             setGlow(defaults.glow)
         }
+        if offersCalloutOutline {
+            setCalloutOutline(defaults.calloutOutline)
+        }
         if shape != nil {
             setShape(defaults.shape)
         }
@@ -546,6 +580,18 @@ public struct AnnotationPalette: Equatable, Sendable {
         }
         if verticalAlignment != nil {
             setVerticalAlignment(defaults.verticalAlignment)
+        }
+        resetEdge()
+    }
+
+    private mutating func resetEdge() {
+        guard let picked = selection, picked.offersEdge, !picked.isLocked else {
+            return
+        }
+        if picked.isSticker, let defaults = picked.editorDefaultStyle(scale: scale) {
+            selection?.style = defaults
+        } else {
+            selection?.style = picked.styleWithEdge(false, scale: scale)
         }
     }
 }

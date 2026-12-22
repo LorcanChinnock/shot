@@ -1,85 +1,30 @@
 ---
-import { Image } from 'astro:assets';
-import Base from '../layouts/Base.astro';
-import Loop from '../components/Loop.astro';
-import Window from '../components/Window.astro';
-import Copy from '../components/Copy.astro';
-import ForMacs from '../components/ForMacs.astro';
-import HeroStage from '../components/HeroStage.astro';
-import Arrow from '../components/Arrow.astro';
+import Site from '../layouts/Site.astro';
+import HeroStack from '../components/site/HeroStack.astro';
+import Feature from '../components/site/Feature.astro';
+import GetShot from '../components/site/GetShot.astro';
+import Question from '../components/site/Question.astro';
+import InstallField from '../components/site/InstallField.astro';
+import Download from '../components/site/Download.astro';
+import SendToMac from '../components/site/SendToMac.astro';
 import { latestRelease } from '../lib/release';
-import editor from '../../../docs/media/editor.png';
-import captureArea from '../../../docs/media/capture-area.png';
-import captureWindow from '../../../docs/media/capture-window.png';
-import captureScroll from '../../../docs/media/capture-scroll.png';
-import recordingSetup from '../../../docs/media/recording-setup.png';
-import videoEditor from '../../../docs/media/video-editor.png';
-import gallery from '../../../docs/media/gallery.png';
+import { download } from '../lib/install';
 
 const release = await latestRelease();
-const install = 'curl -fsSL https://shot.lorcanchinnock.com/install.sh | bash';
-const [major, minor] = release.version.split('.');
-const shortVersion = `${major}.${minor}${release.version.includes('beta') ? ' beta' : ''}`;
-const updated = release.date ? new Date(release.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : undefined;
 
-const icon = {
-  area: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5',
-  window: 'M3 5h18v14H3zM3 9h18',
-  scroll: 'M12 3v14M7 12l5 5 5-5M5 21h14',
-  arrow: 'M5 19L19 5M9 5h10v10',
-  blur: 'M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z',
-  mic: 'M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3',
-  gif: 'M4 4h16v16H4zM9 9v6M13 9h3M13 12h2M13 9v6',
-  search: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14M21 21l-6-6',
-};
+const features = [
+  { id: 'record', side: 'right', title: 'Record your screen', text: 'Record the part that matters and talk them through it.', label: 'Shot recording an area of a revenue report, with the timer and Stop button showing' },
+  { id: 'trim', side: 'left', title: 'Mark up a recording, then send a GIF', text: 'Point things out, trim it and send it as a GIF.', label: 'The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export' },
+  { id: 'find', side: 'right', title: 'Find any capture again', text: 'Search for a word you can see in the picture.', label: 'The Shot library narrowing to four captures as SPRING20 is typed' },
+  { id: 'scroll', side: 'left', title: 'Capture a whole page', text: 'Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.', label: 'Shot stitching a help page into one tall screenshot while it is scrolled' },
+] as const;
 
-const band: [string, string, string][] = [
-  ['Area, window or page', icon.area, 'var(--accent)'],
-  ['Long pages', icon.scroll, 'var(--tag-editor)'],
-  ['Arrows and notes', icon.arrow, '#ff8a80'],
-  ['Blur private details', icon.blur, 'var(--tag-editor)'],
-  ['Record with your voice', icon.mic, '#ff8a80'],
-  ['Export GIFs', icon.gif, 'var(--accent)'],
-  ['Searchable library', icon.search, 'var(--tag-gallery)'],
-];
-
-const modes = [
-  {
-    id: 'area', label: 'Area', icon: icon.area, image: captureArea, crop: '--iw: 2534; --x: 0; --y: 0; --w: 2534; --h: 1987',
-    alt: 'An area being dragged over a support ticket, around the customer\'s message and the order, with handles on its corners and edges',
-    title: 'Drag out exactly what matters.',
-    body: 'The screen freezes while you choose, so nothing moves under you. Press R to step through common ratios, X to turn one portrait, and hold Space to move the area.',
-    keys: [['R', 'Ratio'], ['X', 'Turn'], ['Space', 'Move']],
-  },
-  {
-    id: 'window', label: 'Window', icon: icon.window, image: captureWindow, crop: '--iw: 2534; --x: 0; --y: 0; --w: 2534; --h: 1987',
-    alt: 'Window mode: a revenue dashboard window lit up in yellow, with its name and size in the middle, and the capture bar below with Window picked',
-    title: 'Click a window to capture just that window.',
-    body: 'Shot captures it as it is, even if something covers it. Press W to keep its macOS shadow. Press D for a delay when you need to open a menu first.',
-    keys: [['Tab', 'Switch'], ['D', 'Delay'], ['↩', 'Capture']],
-  },
-  {
-    id: 'scroll', label: 'Long page', icon: icon.scroll, image: captureScroll, crop: '--iw: 2000; --x: 0; --y: 0; --w: 2000; --h: 985',
-    alt: 'A long help page being captured as it scrolls, beside a Keep scrolling panel that shows the image so far, with the part not captured yet hatched',
-    title: 'Scroll a long page into one tall image.',
-    body: 'Press S, then scroll the page yourself, in any direction. A sticky header appears only once, and the preview hatches what you haven\'t covered yet.',
-    keys: [['S', 'Scroll'], ['↩', 'Done'], ['Esc', 'Cancel']],
-  },
-];
-
-const tools = [
-  { id: 'arrow', name: 'Arrows', key: 'A', body: 'Straight or bent, solid, dashed or dotted, in any colour.', tilt: '-1.2deg' },
-  { id: 'blur', name: 'Blur and pixelate', key: 'B', body: 'Hide emails, names and card numbers.', tilt: '1deg' },
-  { id: 'highlight', name: 'Highlight', key: 'M', body: 'Draw the eye to one line.', tilt: '0.8deg' },
-  { id: 'spot', name: 'Spotlight', key: 'F', body: 'Dim or blur everything else.', tilt: '-0.8deg' },
-  { id: 'count', name: 'Numbered steps', key: 'N', body: 'Circles that count up for you.', tilt: '-1deg' },
-  { id: 'note', name: 'Notes and callouts', key: 'S', body: 'Say it right next to the problem, or point at it.', tilt: '1.2deg' },
-];
-
-const promises: [string, string][] = [
-  ['Nothing leaves your Mac', 'Captures are files in a folder you choose. Shot never uploads them or makes share links.'],
-  ['Shared images stay clean', 'A saved copy never carries the parts you hid while editing, or the full-size images you placed in it.'],
-  ['Updates only when you agree', 'The one time Shot goes online is to check for a new version, and it asks you first.'],
+const faq = [
+  { id: 'free', question: 'Is it really free?', answer: '<p>Yes. It’s free and open source under the GPL-3.0 license, with no ads and no paid tier. If it saves you time, you can <a href="https://github.com/sponsors/LorcanChinnock">sponsor it</a>.</p>' },
+  { id: 'keys', question: 'Does it replace my Mac’s screenshot keys?', answer: '<p>While Shot runs, <kbd>⇧⌘4</kbd> and <kbd>⇧⌘5</kbd> open Shot, and macOS gets them back when Shot quits. You can turn that off in Settings › Shortcuts.</p>' },
+  { id: 'upload', question: 'Does anything get uploaded?', answer: '<p>No. Shot has no account and no analytics, and your captures stay in a folder on your Mac. It goes online only to check for updates, and it asks first. The <a href="/privacy/">privacy page</a> has the details.</p>' },
+  { id: 'need', question: 'What do I need?', answer: '<p>A Mac with macOS 15 or later, on Apple Silicon or Intel.</p>' },
+  { id: 'remove', question: 'How do I remove it?', answer: '<p>One Terminal command removes Shot and nearly everything it keeps. <a href="/docs/removing-shot/">Removing Shot</a> has it.</p>' },
 ];
 
 const software = {
@@ -87,514 +32,77 @@ const software = {
   '@type': 'SoftwareApplication',
   name: 'Shot',
   description: 'A screenshot, annotation and screen recording app for the Mac menu bar, with a GIF exporter. Free and open source.',
-  url: 'https://shot.lorcanchinnock.com/',
-  image: 'https://shot.lorcanchinnock.com/icon-256.png',
+  url: 'https://shot.lorcanwashere.com/',
+  image: 'https://shot.lorcanwashere.com/icon-256.png',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'macOS 15 or later',
   softwareVersion: release.version,
-  downloadUrl: 'https://github.com/LorcanChinnock/shot/releases/latest',
+  downloadUrl: download,
   license: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE',
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  author: { '@type': 'Person', name: 'Lorcan Chinnock', url: 'https://lorcanchinnock.com' },
+  author: { '@type': 'Person', name: 'Lorcan' },
   sameAs: ['https://github.com/LorcanChinnock/shot'],
 };
 ---
 
-<Base>
+<Site kind="home">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(software)} />
 
-  <section class="hero">
-    <div class="wrap hero-head">
-      <h1>A <span class="hl">better</span><br />
-        <span class="hero-keys anchor"><kbd class="key big accent press">⇧</kbd><kbd class="key big press">⌘</kbd><kbd class="key big press">4</kbd></span>
-      </h1>
-      <p class="lede pop">Shot is a menu bar app for screenshots and recordings. It works with the shortcut you already use, and every capture is ready to paste.</p>
-      <div class="hero-install pop">
-        <p>To install Shot, paste this into Terminal and press Return:</p>
-        <Copy command={install} />
-        <p class="terminal-help">To open Terminal, press <kbd class="key">⌘</kbd><kbd class="key">Space</kbd>, type Terminal and press Return.</p>
-        <p class="other-ways"><a href="/docs/troubleshooting/">Didn’t work?</a></p>
-        <p class="pill"><span class="badge dark">Free</span>Open source · No account · macOS 15 or later · Apple Silicon and Intel</p>
-      </div>
-      <ForMacs />
-      <p class="meta" title={`Version ${release.version}`}>Version {shortVersion}{updated && `, updated ${updated}`}</p>
-    </div>
-    <div class="wrap scene-wrap">
-      <HeroStage />
-    </div>
-  </section>
-
-  <div class="band-wrap">
-    <div class="marquee band">
-      {[0, 1].map((copy) => (
-        <ul aria-label={copy ? undefined : 'What Shot does'} aria-hidden={copy ? 'true' : undefined}>
-          {band.map(([label, d, colour]) => (
-            <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={`--icon: ${colour}`}><path d={d} /></svg>{label}</li>
-          ))}
-        </ul>
-      ))}
-      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false" aria-label="Pause animations" hidden>
-        <svg class="when-moving" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
-        <svg class="when-still" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
-      </button>
-    </div>
-  </div>
-
-  <section id="features" class="reveal">
-    <div class="wrap">
-      <div class="head-row">
-        <div class="section-head">
-          <p class="step"><span class="counter">1</span>Capture</p>
-          <h2>One shortcut for every kind of <span class="hl">capture</span>.</h2>
-        </div>
-        <p class="aside">Press <kbd class="key">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">4</kbd> then <kbd class="key">Tab</kbd> to switch between an area, a window and the whole screen. Shot remembers the one you used last.</p>
-      </div>
-
-      <div class="capture">
-        <div class="mode-row">
-          <div class="tabs" role="radiogroup" aria-label="Capture modes">
-            {modes.map((m, i) => (
-              <label><input type="radio" name="capture-mode" value={m.id} checked={i === 0} /><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d={m.icon} /></svg>{m.label}</label>
-            ))}
+  <section class="hero" aria-labelledby="hero-title" data-hero>
+    <div class="hero-pin">
+      <div class="hero-copy">
+        <h1 id="hero-title">Grab it.<br />Mark it.<br />Paste it.</h1>
+        <div class="get">
+          <p class="lede"><strong>Free</strong> and open source screenshots for your Mac’s menu bar. Needs macOS 15 or later.</p>
+          <div class="desk-get">
+            <Download />
+            <p class="or-line">or paste this into Terminal</p>
+            <InstallField />
           </div>
-          <span class="try deco" aria-hidden="true"><Arrow from={[52, 18]} to={[0, 10]} bend={0.12} head={14} /><span class="note">try them</span></span>
-        </div>
-        <div class="modes">
-          {modes.map((m) => (
-            <div class:list={['mode', m.id]}>
-              <Window tone="lilac" tilt="-1deg">
-                <div class="crop" style={m.crop}>
-                  <Image src={m.image} alt={m.alt} widths={[1080, 2160]} sizes="(min-width: 1240px) 1080px, 100vw" />
-                </div>
-              </Window>
-              <div class="mode-text">
-                <h3>{m.title}</h3>
-                <p>{m.body}</p>
-                <ul class="keys">
-                  {m.keys.map(([k, label]) => <li><kbd class="key">{k}</kbd>{label}</li>)}
-                </ul>
-              </div>
+          <details class="phone-get">
+            <summary>Get Shot, free</summary>
+            <div class="phone-steps">
+              <p>Shot is a Mac app. Send yourself a link, then open it on your Mac.</p>
+              <SendToMac>Send to my Mac</SendToMac>
+              <p>Or open shot.lorcanwashere.com on your Mac.</p>
             </div>
-          ))}
+          </details>
         </div>
       </div>
-
-      <div class="extras">
-        <article class="ink-card extra tilt" style="--tilt: -0.6deg">
-          <div class="extra-art panel lilac">
-            <div class="crop" style="--iw: 2000; --x: 1512; --y: 27; --w: 452; --h: 660">
-              <Image src={captureScroll} alt="The Keep scrolling panel during a long capture: a preview of the tall image so far, with the part not captured yet hatched, a size of 1,920 by 1,740, and the sticky header kept once" widths={[700, 1300]} sizes="640px" />
-            </div>
-          </div>
-          <div class="extra-text">
-            <h3>Scroll a whole page into one image <kbd class="key">S</kbd></h3>
-            <p>Press S, then scroll at your own pace in any app. Shot builds one tall picture as you go, up to 30,000 pixels long, and shows a sticky header only once.</p>
-          </div>
-        </article>
-        <article class="ink-card extra tilt" style="--tilt: 0.6deg">
-          <div class="extra-art panel sky">
-            <div class="browser" role="img" aria-label="A browser window whose tabs and address bar are greyed out, with only the page below them outlined in yellow and labelled Captured">
-              <div class="chrome" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="tab">Help centre</span><span class="url">acme.example/help</span></div>
-              <div class="page" aria-hidden="true"><b>Help centre</b><i></i><i></i><i></i><i></i><span class="captured">Captured</span></div>
-            </div>
-          </div>
-          <div class="extra-text">
-            <h3>Just the page, without the browser <kbd class="key">B</kbd></h3>
-            <p>Click a Safari, Chrome or Edge window and Shot captures the web page alone, with no tabs or address bar. Turn it on in Settings › Capture, or press B for one capture.</p>
-          </div>
-        </article>
-      </div>
+      <HeroStack />
     </div>
   </section>
 
-  <section class="reveal">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="step"><span class="counter">2</span>Mark up</p>
-        <h2>Make the point before the moment <span class="hl">passes</span>.</h2>
-      </div>
-      <div class="markup">
-        <div class="editor-card panel sky">
-          <div class="editor-text">
-            <h3>An editor that opens in a blink</h3>
-            <p>Hover the corner card and click the pencil. In the editor, each tool has its own key, and your marks stay editable, even after you save.</p>
-          </div>
-          <div class="editor-shot anchor tilt steady" style="--tilt: 1deg">
-            <div class="crop" style="--iw: 3200; --x: 915; --y: 78; --w: 1845; --h: 1411">
-              <Image src={editor} alt="Close up of the editor: the highlighted discount line on a support ticket, with a red arrow pointing at it from a sticky note, under the toolbar with Share, Save and Copy" widths={[1760, 3200]} sizes="(min-width: 1240px) 1760px, 237vw" />
-            </div>
-            <span class="editable deco" aria-hidden="true"><Arrow placed from={[44, -42]} to={[2, -4]} bend={-0.2} /><span class="note wobble">this arrow stays editable</span></span>
-          </div>
-        </div>
-        <ul class="tools">
-          {tools.map((t) => (
-            <li class="ink-card tilt" style={`--tilt: ${t.tilt}`}>
-              <div class:list={['demo', `d-${t.id}`]} aria-hidden="true">
-                {t.id === 'arrow' && <Arrow placed from={[18, 50]} to={[118, 14]} bend={-0.15} />}
-                {t.id === 'blur' && <span class="blurred">jane@example.com</span>}
-                {t.id === 'highlight' && <span class="marker">Discount −$0.00</span>}
-                {t.id === 'spot' && <span class="spot"><i /><i /><i /><span class="hole" /></span>}
-                {t.id === 'count' && <span class="counts"><span class="counter">1</span><span class="counter">2</span><span class="counter">3</span></span>}
-                {t.id === 'note' && <span class="mini-note">Total didn’t change</span>}
-              </div>
-              <h3>{t.name} <kbd class="key">{t.key}</kbd></h3>
-              <p>{t.body}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
+  {features.map((feature) => <Feature {...feature} src={`/media/features/${feature.id}`} />)}
+
+  <section class="feature ai right" aria-labelledby="ai-title">
+    <div class="feature-copy">
+      <h2 id="ai-title">Mark it up for your AI assistant</h2>
+      <p>Blur what’s private, mark what matters, then paste it into Claude or ChatGPT.</p>
     </div>
+    <figure class="still">
+      <img src="/media/chat/marked.webp" width="955" height="810" decoding="async" alt="A support ticket with the email blurred, the discount line highlighted, a red arrow and a note" />
+    </figure>
   </section>
 
-  <section class="reveal">
-    <div class="wrap">
-      <div class="head-row">
-        <div class="section-head">
-          <p class="step"><span class="counter">3</span>Record</p>
-          <h2>Record a walkthrough, then send it as a <span class="hl">GIF</span>.</h2>
-        </div>
-        <p class="aside"><kbd class="key">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">5</kbd> records an area, a window or the whole screen, with your voice, your Mac’s sound and your camera if you want them.</p>
-      </div>
-      <ol class="stages panel blush">
-        <li class="card tilt" style="--tilt: -1.2deg">
-          <div class="stage-shot"><Image src={recordingSetup} alt="The recording setup bar under a picked area, with Area, Window and Full Screen, switches for the microphone, camera, Mac sound and cursor, the frame rate, and Record" widths={[400, 800]} sizes="(min-width: 1000px) 380px, 100vw" /><span class="counter" aria-hidden="true">1</span></div>
-          <h3>Check it before you start</h3>
-          <p>Hold <kbd class="key">⌥</kbd> as you pick to adjust the frame and turn the camera, microphone and cursor on or off.</p>
-        </li>
-        <li class="card tilt" style="--tilt: 0.8deg">
-          <div class="stage-shot"><Loop name="recording" label="Stepping the Delay chip through its choices, picking an area to record, then the red recording outline around a chart, with the timer, Pause and Stop controls" /><span class="counter" aria-hidden="true">2</span></div>
-          <h3>Talk it through</h3>
-          <p>Pause whenever you need to. The red outline shows what’s being recorded, and it never ends up in the video.</p>
-        </li>
-        <li class="card tilt" style="--tilt: -0.6deg">
-          <div class="stage-shot"><Image src={videoEditor} alt="The video editor with a 4-second cut in the timeline, a Best day label and an arrow over a revenue chart, and the GIF export options" widths={[400, 800]} sizes="(min-width: 1000px) 380px, 100vw" /><span class="counter" aria-hidden="true">3</span></div>
-          <h3>Cut the dead air</h3>
-          <p>Trim the ends, cut the long pauses and speed up the slow parts. Then save it as an MP4 or a GIF, and see its size first.</p>
-          <a class="go" href="/docs/edit-a-recording/">Voiceovers, captions and more</a>
-        </li>
-      </ol>
-    </div>
+  <section class="catch" aria-labelledby="catch-title">
+    <h2 id="catch-title">What’s the catch?</h2>
+    <p class="big">No account, no cloud, no analytics, no paid tier. The <a href="https://github.com/LorcanChinnock/shot">code is public</a>.</p>
   </section>
 
-  <section class="reveal">
-    <div class="wrap find">
-      <div class="find-text">
-        <p class="step"><span class="counter">4</span>Find</p>
-        <h2>Search what’s <span class="hl">inside</span> your screenshots.</h2>
-        <p>Every capture lands in one library. Search the text in them, sort them into folders or tags, and drag any of them back out into another app.</p>
-        <a class="go" href="/docs/find-your-captures/">Find your captures</a>
-      </div>
-      <Window tone="sage" tilt="1deg" class="find-shot">
-        <div class="crop" style="--iw: 1600; --x: 392; --y: 71; --w: 1040; --h: 350">
-          <Image src={gallery} alt="The gallery with SPRING20 typed in its search field, showing the three captures that mention it: two of the support ticket and one of a team chat" widths={[1640, 3200]} sizes="(min-width: 1240px) 1640px, 220vw" />
-        </div>
-        <span slot="marks" class="search-label deco pop on-view" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d={icon.search} /></svg>SPRING20<span class="found">3 found</span></span>
-      </Window>
-    </div>
+  <GetShot />
+
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    {faq.map(({ id, question, answer }) => <Question id={`faq-${id}`} question={question}><Fragment set:html={answer} /></Question>)}
   </section>
 
-  <section class="reveal">
-    <div class="wrap">
-      <div class="privacy dark-band">
-        <div class="privacy-text">
-          <h2>Your screen stays on your <span class="mac">Mac</span>.</h2>
-          <p>Screenshots often hold things nobody else should see, so Shot has no account, uploads nothing and collects no analytics. The <a href="https://github.com/LorcanChinnock/shot">code is on GitHub</a> for anyone to check.</p>
-          <span class="blur-chip" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d={icon.blur} /></svg><b>jane.doe@example.com</b><span>hidden with the Redact tool</span></span>
-        </div>
-        <ul class="promises">
-          {promises.map(([title, body]) => (
-            <li><span class="tick" aria-hidden="true"></span><span><b>{title}</b>{body}</span></li>
-          ))}
-        </ul>
-      </div>
-    </div>
+  <section class="signoff" aria-label="Sign-off">
+    <p>It’s all on <span class="combo"><span class="visually-hidden">Shift Command 4</span><span class="caps" aria-hidden="true"><kbd class="cap">⇧</kbd><kbd class="cap">⌘</kbd><kbd class="cap">4</kbd></span></span></p>
   </section>
+</Site>
 
-  <section id="faq" class="reveal">
-    <div class="narrow faq-list">
-      <h2>Questions, <span class="hl">answered</span>.</h2>
-      <details class="faq">
-        <summary>Is Shot really free?</summary>
-        <p>Yes. It’s free and open source under the GPL-3.0 license, with no ads and no paid tier. If it saves you time, you can <a href="/sponsor">sponsor it</a>.</p>
-      </details>
-      <details class="faq">
-        <summary>Does it replace my Mac’s screenshot keys?</summary>
-        <p>While Shot runs, <kbd class="key">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">4</kbd> and <kbd class="key">⇧</kbd><kbd class="key">⌘</kbd><kbd class="key">5</kbd> open Shot, and macOS gets them back when Shot quits. To keep the built-in tool, turn off Use Shot for ⇧⌘4 and ⇧⌘5 in Settings › Shortcuts, and Shot uses <kbd class="key">⌃</kbd><kbd class="key">⇧</kbd><kbd class="key">4</kbd> and <kbd class="key">⌃</kbd><kbd class="key">⇧</kbd><kbd class="key">5</kbd> instead.</p>
-      </details>
-      <details class="faq">
-        <summary>Does anything get uploaded?</summary>
-        <p>No. Shot has no account and no analytics, and your captures stay in a folder on your Mac. It only goes online to check for updates, and it asks you first. The <a href="/privacy/">privacy page</a> has the details.</p>
-      </details>
-      <details class="faq">
-        <summary>What do I need?</summary>
-        <p>A Mac with macOS 15 or later, on Apple Silicon or Intel.</p>
-      </details>
-      <details class="faq">
-        <summary>Why does macOS warn me when I open it?</summary>
-        <p>Apple hasn’t reviewed Shot yet, so macOS warns you about a copy downloaded in a browser. The install command skips that warning. If you see it anyway, <a href="/docs/troubleshooting/">Troubleshooting</a> shows what to click.</p>
-      </details>
-      <details class="faq">
-        <summary>How do I remove it?</summary>
-        <p>One Terminal command removes Shot and nearly everything it keeps. <a href="/docs/removing-shot/">Removing Shot</a> has the command, and the steps to do it by hand.</p>
-      </details>
-    </div>
-  </section>
-
-  <section class="install-section reveal" id="install">
-    <div class="wrap">
-      <div class="install">
-        <h2>Press <span class="cta-keys anchor"><kbd class="key big press">⇧</kbd><kbd class="key big press">⌘</kbd><kbd class="key big press">4</kbd></span>.</h2>
-        <p>Paste this into Terminal and press Return. It downloads the latest Shot, checks nobody has changed it on the way and copies it into Applications.</p>
-        <Copy command={install} />
-        <ForMacs />
-        <ol class="first-steps">
-          <li><span class="counter">1</span><span>Paste the line above into Terminal and press Return.</span></li>
-          <li><span class="counter">2</span><span>Click Grant in Shot’s welcome window.</span></li>
-          <li><span class="counter">3</span><span>Turn Shot on under Screen &amp; System Audio Recording.</span></li>
-        </ol>
-        <p class="small"><a href="/docs/get-started/">Get started</a> covers the rest. Stuck? Try <a href="/docs/troubleshooting/">Troubleshooting</a>.</p>
-      </div>
-    </div>
-  </section>
-</Base>
-
-<style>
-  .hero { padding: clamp(36px, 6vw, 64px) 0 0; }
-  .hero-head { display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; }
-  .pill {
-    display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin: 4px 0 0;
-    padding: 5px 12px 5px 6px; border-radius: 20px;
-    font-size: 13.5px; color: var(--muted);
-    background: var(--surface); box-shadow: 0 0 0 1px var(--edge), var(--soft-shadow);
-  }
-  .hero h1 { font-size: clamp(52px, 8.5vw, 112px); line-height: 0.98; letter-spacing: -0.045em; max-width: 1000px; }
-  .hero h1 .hl { --delay: 500ms; }
-  .hero-keys {
-    display: inline-flex; gap: 0.12em; margin-top: 0.12em;
-    --ink-ring: 0 0 0 3px var(--line);
-    --ink-drop: 0 0.09em 0 var(--line);
-  }
-  .hero-keys kbd, .cta-keys kbd { font: inherit; font-size: 0.78em; font-weight: 800; min-width: 1.1em; padding: 0.02em 0.18em; border-radius: 0.18em; line-height: 1.2; margin: 0; }
-  .hero-keys kbd:nth-of-type(1) { rotate: -4deg; }
-  .hero-keys kbd:nth-of-type(2) { rotate: 2deg; --delay: 120ms; }
-  .hero-keys kbd:nth-of-type(3) { rotate: -1deg; --delay: 240ms; }
-  .lede { margin: 0; max-width: 600px; font-size: 21px; color: var(--muted); --delay: 300ms; }
-  .hero-install { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 640px); --delay: 450ms; }
-  .hero-install > p:first-child { margin: 0; font-size: 15px; color: var(--muted); }
-  .hero-install :global(.copy) { width: 100%; text-align: left; }
-  .terminal-help { margin: 0; font-size: 14px; color: var(--muted); }
-  .terminal-help kbd { margin-inline: 0.15em; }
-  .other-ways { margin: 0; font-size: 14px; }
-  .other-ways a { color: var(--muted); text-underline-offset: 3px; }
-  .other-ways a:hover { color: var(--ink); }
-  .meta { margin: 0; font-size: 13px; color: var(--tertiary); }
-  .scene-wrap { margin-top: 52px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .scene-wrap { animation: rise 1s 500ms var(--ease-out) both; }
-  }
-
-  .band-wrap {
-    position: relative; overflow-x: clip; overflow-y: visible;
-    margin-block: calc(-1 * min(16px, 1.4vw)) calc(1.4vw + 8px);
-  }
-  .band { position: relative; margin-inline: -40px; padding: 18px 0; border-radius: 0; transform: rotate(-1.6deg); box-shadow: 0 10px 30px rgb(22 22 26 / 0.2); }
-  .band li { display: flex; align-items: center; gap: 10px; padding-right: 44px; font-size: 17px; font-weight: 700; }
-  .band .motion-toggle { position: absolute; right: 54px; top: 50%; translate: 0 -50%; }
-  .band li svg { fill: none; stroke: var(--icon); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-
-  section:not(.hero) { padding-block: clamp(56px, 8vw, 120px) clamp(24px, 3vw, 40px); }
-
-  .step { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 800; }
-  .step .counter { width: 30px; height: 30px; font-size: 15px; box-shadow: 0 0 0 2.5px #fff, 0 4px 10px rgb(0 0 0 / 0.15); }
-  .head-row { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 32px; }
-  .head-row .section-head { margin-bottom: 0; }
-  .aside { margin: 0; max-width: 620px; font-size: 18px; line-height: 1.55; color: var(--muted); }
-  h3 { font-size: 20px; }
-
-  .mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 28px; }
-  .capture .tabs { gap: 10px; }
-  .capture .tabs label { padding: 10px 18px; font-size: 15px; border-radius: 12px; }
-  @media (max-width: 420px) {
-    .capture .tabs { gap: 6px; flex-wrap: nowrap; }
-    .capture .tabs label { padding: 10px 11px; gap: 6px; font-size: 14.5px; white-space: nowrap; }
-  }
-  .capture .tabs svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .try { display: flex; align-items: center; gap: 4px; }
-  .try :global(.arrow) { flex: none; }
-  .try .note { --r: 4deg; padding: 6px 10px 8px; font-size: 20px; }
-  .modes { display: grid; }
-  .mode { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 32px; }
-  .mode :global(.shot-panel) { flex: 2 1 600px; min-width: 0; align-self: stretch; }
-  .mode :global(.shot-anchor) { max-width: 704px; }
-  .mode-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-  .mode-text h3 { font-size: 30px; line-height: 1.12; letter-spacing: -0.025em; }
-  .mode-text p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); }
-  .keys { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
-  .keys li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-  .mode:not(.area) { visibility: hidden; }
-  .capture:has(input[value="window"]:checked) .mode.area,
-  .capture:has(input[value="scroll"]:checked) .mode.area { visibility: hidden; }
-  .capture:has(input[value="window"]:checked) .mode.window,
-  .capture:has(input[value="scroll"]:checked) .mode.scroll { visibility: visible; }
-  @media (prefers-reduced-motion: no-preference) {
-    .capture:has(input[value="area"]:checked) .mode.area :global(.shot-frame),
-    .capture:has(input[value="window"]:checked) .mode.window :global(.shot-frame),
-    .capture:has(input[value="scroll"]:checked) .mode.scroll :global(.shot-frame) { animation: pop var(--pop) both; --r: var(--tilt); }
-  }
-
-  .extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 22px; margin-top: 48px; }
-  .extra { padding: 14px 14px 22px; border-radius: 22px; display: flex; flex-direction: column; gap: 16px; }
-  .extra-art { height: 240px; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: hidden; }
-  .extra-art .crop { height: 100%; width: auto; border-radius: 12px; box-shadow: 0 14px 30px rgb(40 30 80 / 0.22); }
-  .extra-text { display: flex; flex-direction: column; gap: 8px; padding: 0 8px; }
-  .extra-text h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 21px; letter-spacing: -0.015em; }
-  .extra-text h3 kbd { flex: none; font-size: 14px; }
-  .extra-text p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--muted); }
-
-  .browser { width: min(340px, 100%); border-radius: 12px; overflow: hidden; background: #fff; color: #16161a; box-shadow: 0 14px 30px rgb(20 40 70 / 0.22); }
-  .chrome {
-    display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; padding: 10px 12px;
-    font-size: 11px; color: #8a8796;
-    background: repeating-linear-gradient(135deg, #ebe9f0 0 6px, #f3f2f6 6px 12px);
-  }
-  .dots { display: flex; gap: 5px; }
-  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #c9c6d2; }
-  .tab { justify-self: start; padding: 2px 10px; border-radius: 6px; background: rgb(255 255 255 / 0.6); }
-  .url { grid-column: 1 / -1; padding: 3px 10px; border-radius: 6px; background: rgb(255 255 255 / 0.6); }
-  .page { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 34px; border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 3px var(--accent); }
-  .page b { font-size: 14px; }
-  .page i { display: block; height: 6px; border-radius: 3px; background: #d9d6e2; }
-  .page i:nth-of-type(1) { width: 92%; }
-  .page i:nth-of-type(2) { width: 78%; }
-  .page i:nth-of-type(3) { width: 86%; }
-  .page i:nth-of-type(4) { width: 54%; }
-  .captured { position: absolute; right: 10px; bottom: 9px; padding: 2px 8px; border-radius: 7px; font-size: 11px; font-weight: 800; color: var(--on-accent); background: var(--accent); }
-
-  .markup { display: flex; flex-wrap: wrap; gap: 18px; }
-  .editor-card { flex: 1.3 1 520px; min-width: 0; padding: 32px; border-radius: 28px; display: flex; flex-direction: column; gap: 22px; }
-  .editor-text { display: flex; flex-direction: column; gap: 8px; max-width: 440px; }
-  .editor-text h3 { font-size: 25px; line-height: 1.15; letter-spacing: -0.02em; }
-  .editor-text p { margin: 0; font-size: 16px; line-height: 1.5; }
-  .editor-shot { width: 100%; max-width: 563px; align-self: center; }
-  .editor-shot .crop { border-radius: 12px; box-shadow: 0 24px 50px rgb(20 40 70 / 0.25); }
-  .editable { position: absolute; left: 61%; top: 80%; width: 0; height: 0; }
-  .editable .note { position: absolute; left: 34px; bottom: 32px; width: 140px; padding: 10px 12px 14px; }
-  .tools { flex: 1 1 420px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
-  .tools li { padding: 18px; display: flex; flex-direction: column; gap: 6px; min-height: 172px; border-radius: 22px; }
-  .tools h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 17px; font-weight: 800; letter-spacing: 0; }
-  .tools h3 kbd { font-size: 13px; }
-  .tools p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
-
-  .demo { position: relative; height: 64px; overflow: hidden; border-radius: 12px; color: #16161a; }
-  .demo.d-arrow { background: #fde2df; }
-  .demo.d-blur { background: #e2e8f6; }
-  .demo.d-highlight { background: #fff6d6; }
-  .demo.d-spot { background: #f4f3f8; }
-  .demo.d-count { background: #fbe3ec; }
-  .demo.d-note { background: #e6f2e1; }
-  .blurred { position: absolute; left: 14px; top: 20px; font-size: 15px; font-weight: 600; filter: blur(4px); }
-  .marker { position: absolute; left: 14px; top: 20px; padding: 1px 6px; font-size: 15px; font-weight: 700; background: linear-gradient(var(--accent), var(--accent)) no-repeat; background-size: 100% 100%; }
-  .spot { position: absolute; inset: 13px 16px; display: flex; flex-direction: column; justify-content: space-between; }
-  .spot i { display: block; height: 6px; border-radius: 3px; background: #5b5870; }
-  .spot i:nth-child(1) { width: 82%; }
-  .spot i:nth-child(2) { width: 58%; }
-  .spot i:nth-child(3) { width: 70%; }
-  .hole {
-    position: absolute; left: -8px; top: -6px; width: calc(82% + 16px); height: 18px; border-radius: 9px;
-    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9), 0 0 14px 2px rgb(255 255 255 / 0.5), 0 0 0 200px rgb(22 22 26 / 0.38);
-  }
-  .counts { position: absolute; left: 14px; top: 16px; display: flex; gap: 10px; }
-  .counts .counter { width: 30px; height: 30px; font-size: 14px; box-shadow: 0 0 0 2px #fff; }
-  .mini-note { position: absolute; left: 14px; top: 10px; width: 110px; padding: 6px 8px; font-size: 11.5px; line-height: 1.25; font-weight: 600; background: var(--note); color: var(--note-text); box-shadow: 0 4px 10px rgb(0 0 0 / 0.12); rotate: -3deg; }
-  @media (prefers-reduced-motion: no-preference) {
-    .demo :global(.arrow .shaft) { animation: demo-shaft 3s ease-out infinite; }
-    .demo :global(.arrow .head) { animation: demo-head 3s infinite; }
-    .blurred { animation: blur-pulse 2.4s ease-in-out infinite alternate; }
-    .marker { animation: sweep 1.2s ease-in-out infinite alternate; }
-    .hole { animation: spot 4s ease-in-out infinite alternate; }
-    .counts .counter { animation: count 3s infinite both; }
-    .counts .counter:nth-child(2) { animation-delay: 250ms; }
-    .counts .counter:nth-child(3) { animation-delay: 500ms; }
-    .mini-note { animation: wobble 3s ease-in-out infinite; --r: -3deg; rotate: none; }
-  }
-  @keyframes blur-pulse { 0%, 35% { filter: blur(0); } 50%, 100% { filter: blur(4px); } }
-  @keyframes demo-shaft { 0% { stroke-dashoffset: var(--len); opacity: 1; } 35%, 80% { stroke-dashoffset: 0; opacity: 1; } 95%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-  @keyframes demo-head { 0%, 33% { opacity: 0; } 38%, 80% { opacity: 1; } 95%, 100% { opacity: 0; } }
-  @keyframes spot { 0%, 25% { transform: translateY(0); } 40%, 60% { transform: translateY(16px); } 75%, 100% { transform: translateY(32px); } }
-  @keyframes count { 0%, 15% { transform: scale(0); } 25% { transform: scale(1.2); } 32%, 100% { transform: scale(1); } }
-
-  .stages { margin: 0; padding: 32px; list-style: none; border-radius: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 22px; }
-  .stages li { padding: 12px 12px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 36px rgb(90 30 40 / 0.14); }
-  .stages h3 { margin: 8px 8px 0; letter-spacing: -0.015em; }
-  .stages p { margin: 0 8px; font-size: 15px; line-height: 1.5; color: var(--muted); }
-  .stages .go { margin: 2px 8px 0; font-size: 14.5px; }
-  .stage-shot { position: relative; height: 232px; overflow: hidden; border-radius: 13px; background: #2a2a2e; }
-  .stage-shot :global(img), .stage-shot :global(video) { width: 100%; height: 100%; object-fit: cover; }
-  .stage-shot .counter { position: absolute; left: 10px; top: 10px; width: 28px; height: 28px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
-
-  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
-  .find-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-  .find-text h2 { font-size: clamp(30px, 4vw, 44px); }
-  .find-text p:not(.step) { margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); }
-  .find :global(.find-shot) { flex: 1.5 1 560px; min-width: 0; }
-  .find :global(.shot-anchor) { max-width: 640px; }
-  .search-label {
-    position: absolute; left: 67%; top: -20px; translate: -50% 0;
-    display: flex; align-items: center; gap: 8px; padding: 9px 14px;
-    font-size: 15px; font-weight: 600; white-space: nowrap; color: #16161a;
-    background: #fff; border-radius: 14px; box-shadow: 0 0 0 1.5px #16161a, 0 4px 0 #16161a;
-  }
-  .search-label svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-  .found { padding: 1px 7px; border-radius: 8px; background: var(--accent); font-size: 12px; font-weight: 800; }
-
-  .privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 40px; padding: clamp(28px, 5vw, 56px) clamp(20px, 4vw, 44px); border-radius: 32px; }
-  .privacy-text { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-  .privacy h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1.02; letter-spacing: -0.04em; color: #fff; }
-  .mac { color: var(--accent); }
-  .privacy p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--band-muted); }
-  .privacy a { color: var(--band-text); }
-  .blur-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: 100%; padding: 8px 12px; border-radius: 10px; background: #2c2c30; font-size: 14px; color: var(--band-muted); }
-  .blur-chip svg { flex: none; fill: none; stroke: var(--tag-editor); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .blur-chip b { font-weight: 600; color: var(--band-text); filter: blur(4px); }
-  @media (prefers-reduced-motion: no-preference) {
-    .blur-chip b { animation: blur-pulse 2.6s ease-in-out infinite alternate; }
-  }
-  .promises { flex: 1 1 380px; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-  .promises li { display: flex; gap: 14px; padding: 16px 18px; border-radius: 16px; background: #242427; }
-  .promises li > span:last-child { display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; line-height: 1.5; color: var(--band-muted); }
-  .promises b { font-size: 16px; color: #fff; }
-  .tick {
-    flex: none; width: 26px; height: 26px; border-radius: 8px;
-    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316161A' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 14px no-repeat;
-  }
-
-  .faq-list { display: flex; flex-direction: column; gap: 12px; max-width: 880px; }
-  .faq-list h2 { margin-bottom: 16px; text-align: center; font-size: clamp(36px, 4.6vw, 56px); letter-spacing: -0.04em; }
-  .faq-list .faq { border-radius: 18px; }
-  .faq-list .faq summary { padding: 18px 22px; font-size: 17px; border-radius: 18px; }
-  .faq-list .faq > p { padding: 0 22px 22px; font-size: 16px; line-height: 1.6; }
-  .faq-list .faq a { color: var(--ink); font-weight: 600; }
-
-  section.install-section { padding-block: clamp(48px, 7vw, 80px) clamp(56px, 8vw, 100px); }
-  .install {
-    max-width: 1180px; margin: 0 auto; padding: clamp(40px, 7vw, 72px) clamp(16px, 4vw, 32px);
-    display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center;
-    color: var(--on-accent); background: var(--accent);
-    border: 2.5px solid #16161a; border-radius: 36px; box-shadow: 0 8px 0 #16161a;
-  }
-  .install :focus-visible { outline-color: #16161a; }
-  .install h2 { font-size: clamp(38px, 6vw, 76px); line-height: 1; letter-spacing: -0.04em; }
-  .cta-keys { display: inline-flex; gap: 0.1em; --ink-ring: 0 0 0 3px #16161a; --ink-drop: 0 0.09em 0 #16161a; }
-  .cta-keys kbd { font-size: 0.8em; padding: 0 0.16em; color: #16161a; background: #fff; }
-  .cta-keys kbd:nth-of-type(2) { --delay: 120ms; }
-  .cta-keys kbd:nth-of-type(3) { --delay: 240ms; }
-  .install > p { margin: 0; max-width: 560px; font-size: 19px; line-height: 1.5; }
-  .install :global(.copy) { width: 100%; max-width: 640px; text-align: left; }
-  .install .small { margin: 0; font-size: 15px; max-width: 600px; }
-  .first-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600; text-align: left; }
-  .first-steps li { display: flex; align-items: center; gap: 10px; max-width: 260px; }
-  .first-steps .counter { flex: none; box-shadow: 0 0 0 2.5px #16161a; }
-  .install a { color: inherit; font-weight: 700; }
-  .install :global(.for-macs) { justify-content: center; }
-</style>
+<script>
+  import '../scripts/home.ts';
+</script>

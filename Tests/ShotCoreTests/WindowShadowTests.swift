@@ -13,19 +13,14 @@ private func capture(width: Int, height: Int, window: CGRect, shadow: CGFloat = 
     return context.makeImage()!
 }
 
-@Test func findsTheWindowInsideItsShadow() {
-    let window = CGRect(x: 40, y: 30, width: 200, height: 120)
-    #expect(WindowShadow.body(of: capture(width: 280, height: 200, window: window)) == window)
-}
-
-@Test func anOffCentreWindowIsFoundFromTheTop() {
-    let window = CGRect(x: 30, y: 10, width: 100, height: 60)
-    #expect(WindowShadow.body(of: capture(width: 160, height: 120, window: window)) == window)
-}
-
-@Test func aCaptureOpaqueToItsEdgesHasNoWindowBody() {
-    let full = CGRect(x: 0, y: 0, width: 50, height: 40)
-    #expect(WindowShadow.body(of: capture(width: 50, height: 40, window: full, shadow: 0)) == nil)
+@Test(arguments: [
+    (CGSize(width: 280, height: 200), CGRect(x: 40, y: 30, width: 200, height: 120), 12, true),
+    (CGSize(width: 160, height: 120), CGRect(x: 30, y: 10, width: 100, height: 60), 12, true),
+    (CGSize(width: 50, height: 40), CGRect(x: 0, y: 0, width: 50, height: 40), 0, false),
+] as [(CGSize, CGRect, CGFloat, Bool)])
+func findsTheWindowInsideItsShadowButNotInACaptureOpaqueToItsEdges(size: CGSize, window: CGRect, shadow: CGFloat, found: Bool) {
+    let image = capture(width: Int(size.width), height: Int(size.height), window: window, shadow: shadow)
+    #expect(WindowShadow.body(of: image) == (found ? window : nil))
 }
 
 private let window = CGRect(x: 40, y: 30, width: 200, height: 120)

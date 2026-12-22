@@ -1,0 +1,19 @@
+---
+import Clip from './Clip.astro';
+
+interface Props {
+  step: number;
+  src: string;
+  width: number;
+  height: number;
+  eager?: boolean;
+}
+const { step, src, width, height, eager } = Astro.props;
+---
+
+<figure class={`plane p${step}`} data-plane>
+  <div class="face">
+    <Clip src={src} width={width} height={height} eager={eager} />
+    <img class="reset" src={`${src}.webp`} alt="" />
+  </div>
+</figure>

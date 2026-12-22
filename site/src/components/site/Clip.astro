@@ -1,0 +1,24 @@
+---
+interface Props {
+  src: string;
+  width: number;
+  height: number;
+  eager?: boolean;
+  loop?: boolean;
+}
+const { src, width, height, eager = false, loop = false } = Astro.props;
+const attribute = eager ? 'src' : 'data-src';
+const sizes = [
+  { media: '(max-width: 900px)', file: `${src}-small` },
+  { media: undefined, file: src },
+];
+const kinds = [
+  { type: 'video/mp4; codecs="av01.0.08M.08"', ext: 'av1.mp4' },
+  { type: 'video/mp4; codecs="hvc1"', ext: 'hevc.mp4' },
+  { type: 'video/mp4', ext: 'mp4' },
+];
+---
+
+<video muted playsinline loop={loop} preload={eager ? 'auto' : 'none'} poster={`${src}.webp`} width={width} height={height}>
+  {sizes.flatMap(({ media, file }) => kinds.map(({ type, ext }) => <source media={media} type={type} {...{ [attribute]: `${file}.${ext}` }} />))}
+</video>

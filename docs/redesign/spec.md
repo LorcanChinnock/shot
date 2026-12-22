@@ -1,6 +1,6 @@
 # Redesign spec
 
-The source of truth for the redesign (#1050) inside the repository. The [redesign canvas](https://claude.ai/artifact/L1RbfWST9segWkjfu4Kefs) shows how each screen looks. This page records the values and rules those boards use, so the build stays the same if the canvas changes later. When the canvas and this page disagree, this page wins. Change it in a PR, and redraw the board afterwards.
+A record of the finished redesign (#1050, closed) inside the repository. The [redesign canvas](https://claude.ai/artifact/L1RbfWST9segWkjfu4Kefs) shows how each screen looks. This page records the values and rules those boards use, so the build stays the same if the canvas changes later. When the canvas and this page disagree, this page wins. Change it in a PR, and redraw the board afterwards.
 
 - **Values:** colours, shape, depth, type, ink and motion, from the Foundations and Website boards.
 - **Rules:** what every screen follows.
@@ -205,7 +205,7 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 | Moment | Code | Notes |
 | --- | --- | --- |
 | Press | `ThemeButtonStyle` | Built by #1070, now timed by `Motion` |
-| Viewfinder snap | `Capture/ViewfinderSnap.swift` | 4 pt ink brackets with a white edge fly in 14 pt from outside each corner, overshoot 2 pt and settle, with a 30% white flash. They hold for 180 ms, then fade. Shape layers, so a full-screen capture adds no memory |
+| Viewfinder snap | `Capture/ViewfinderSnap.swift` | 4 pt ink brackets with a white edge fly in 14 pt from outside each corner, overshoot 2 pt and settle, with a 30% white flash. Both follow the outline of what was captured (#1627). They hold for 180 ms, then fade. Shape layers, so a full-screen capture adds no memory |
 | Copied tick | `Design/ActionConfirmation.swift`, `Toast.done(_:drawsTick:)` | Every copy and save confirms where it was done. A Quick Access card shows "Copied" over its scrim on a dark pill led by a 20 pt accent disc and ink tick (`TickMark`), which pops in once the card has slid in. An editor's Copy, Save, Share or Export button squashes, overshoots and settles as its label becomes a bare ink tick (`DrawnTick`) at the same size, and "Copied", "Saved" or "Exported" pops up under it in a small dark bubble, for 1.4 s (`ActionConfirmations`, `confirmationFeedback`). Anything else gets a done toast, led by the disc, which rises 8 pt as it fades in. After a capture with no card the snap is that action's moment, so the toast shows its tick already drawn |
 | Marks land | `Editor/EditorCanvasView.swift` | A new counter grows to 122% and settles. An arrow is already whole when you let go of the drag, so it doesn't draw again |
 | Countdown, recording pulse | `Design/BrandMark.swift` (`MenuBarAnimation`) | The digit folds flat and the next unfolds over 160 ms. While recording, the menu bar shows the time instead, and a ring breathes out of its stop square. A frame loop runs only while one plays. The countdown panel's ring is #1078 (see Countdown), and the recording controls' dot and the menu bar time are #1089 (see Recording controls) |
@@ -591,17 +591,19 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 | Bubble | The camera, mirrored and clipped to a circle as wide as the size picked in Settings › Recording, from 160 pt for small to 300 pt for large |
 | Ring | 3 pt white outside the circle, so it never covers the picture |
 | Shadow | macOS's own window shadow, which follows the circle |
-| Place | 18 pt in from the area's left and bottom edges to start, and kept 18 pt inside the area as you drag it |
-| Handle | Checking before recording only: a 16 pt white circle with a 1.5 pt ink edge, centred on the circle's lower edge at 45°, on the side facing the middle of the area |
+| Place | 18 pt in from the area's left and bottom edges the first time, then where it was last left. Kept 18 pt inside the area as you drag it |
+| Before the picture | `person.fill` in white at 45% on `#3A3A3F`, half the circle's width, until the camera is ready. The picture then fades in over 0.25 s |
+| Handle | Until recording starts: a 16 pt white circle with a 1.5 pt ink edge, centred on the circle's lower edge at 45°, on the side facing the middle of the area |
 
+- **On the record overlay (#1617).** With the camera on in Record mode, the bubble shows before anything is picked, above the overlay, on the screen under the pointer. It keeps its share of the free room as an area is dragged out, shrinks through the three sizes to fit, and goes when none fits. A click on it never picks or records. There's no bubble for Window or a screenshot, and hiding it stops the camera. The capture bar moves to the top while the bubble would cover it. The camera switch's tooltip says "Camera: drag your picture to place it", or what went wrong if the camera can't start.
 - **Resizing.** Dragging the handle snaps to small, medium or large, whichever is nearest the circle through the pointer, and never past the largest that fits the area. Double-clicking still steps through the three, and the bubble keeps its centre either way. The size you pick becomes the default. `CameraBubbleStyle` and `CameraBubbleLayout` in ShotCore hold the sizes, where the handle sits and which size a drag asks for, with tests.
 - **The handle goes when the recording starts.** It's for setting up, so the countdown and the recording show the bubble with only its ring, as the While recording board does.
 - **Departures from the board.** The boards place the bubble bottom-right. Shot keeps it bottom-left, where it has always started, since the bottom right of most windows holds the buttons and scroll bars people are recording. The handle mirrors with it, so it always points at the room the bubble can grow into. The boards draw one 120 pt bubble; Shot keeps the three sizes Settings offers. The shadow is macOS's window shadow rather than the board's `0 10px 24px` at 35%, because a drawn shadow would sit in the panel and catch clicks around the circle. The board clips the handle to the circle; Shot draws it whole, on the ring.
-- **Keyboard.** The bubble's panel never takes the keyboard. While the check-before-recording bar shows with the camera on, ⌘+ and ⌘− step the bubble larger and smaller, and the camera toggle's tooltip says so. While recording, the bar never takes the keyboard, so only the mouse and VoiceOver resize it.
+- **Keyboard.** The bubble's panel never takes the keyboard. On the record overlay, and while the check-before-recording bar shows with the camera on, ⌘+ and ⌘− step the bubble larger and smaller and ⌘ with the arrow keys moves it. While recording, the bar never takes the keyboard, so only the mouse and VoiceOver resize it.
 - **VoiceOver** reads the bubble as "Camera bubble" with its size as the value, such as "Medium". Its actions Make larger and Make smaller step the size, offered only when a step would fit, and increment and decrement do the same.
 - **Text size** changes nothing, since the bubble holds no text and its sizes come from Settings.
 - **Dark appearance** changes nothing: the white ring is drawn over the screen in both.
-- **Reduce Motion** changes nothing, since the bubble never animates. Moving and resizing are instant.
+- **Reduce Motion** changes nothing, for moving and resizing, which are always instant. It drops the fade from the figure to the picture.
 - **Increase Contrast** adds a 1 pt ink line outside the white ring, so the bubble reads on a white page.
 
 ### Discard and recovery
@@ -1439,7 +1441,7 @@ Every board on the canvas, the issue that builds it, and the files it touches. #
 | Board | Issue | Files | QA |
 | --- | --- | --- | --- |
 | Design language | #1068 tokens | `Design/ThemeStyle.swift`, `Design/GlassWindow.swift` (wash removed) | ☑ |
-| Design language | #1069 1.5 pt ink | `scripts/lint.sh`, `Design/ThemeStyle.swift` (`inkBorder`), `CLAUDE.md` | ☑ |
+| Design language | #1069 1.5 pt ink | `scripts/lint.sh`, `Design/ThemeStyle.swift` (`inkBorder`), `AGENTS.md` | ☑ |
 | Design language | #1074 motion | `Design/Motion.swift`, ShotCore `Moment`, `QuickAccess/QuickAccessView.swift` | ☑ |
 | Components › Buttons | #1070 | `Design/ThemeStyle.swift` (`ThemeButtonStyle`) and its call sites | ☑ |
 | Components › Choice | #1071 | `Design/ThemeControls.swift`, `Design/ThemeDropdown.swift` | ☑ |
