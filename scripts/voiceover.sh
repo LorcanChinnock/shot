@@ -14,7 +14,18 @@ failures=0
 mkdir -p "$out"
 
 ask() { perl -e 'alarm 15; exec @ARGV' osascript -e "$1" 2>&1; }
-under() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor'; }
+between_items='missing value'
+item_now() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor'; }
+under() {
+    local heard tries=0
+    heard=$(item_now)
+    while [ "$heard" = "$between_items" ] && [ "$tries" -lt 8 ]; do
+        sleep 0.25
+        heard=$(item_now)
+        tries=$((tries + 1))
+    done
+    printf '%s\n' "$heard"
+}
 snapshot() { printf '%s|%s' "$(under)" "$(ask 'tell application "VoiceOver" to return content of last phrase')"; }
 await() {
     local deadline=$((SECONDS + $1 + 1))
@@ -38,7 +49,7 @@ to_first_item() { press 115 '' 2; }
 picture() { screencapture -x "$out/$1.png"; }
 tell() { echo "$1" | tee -a "$transcript"; }
 
-unnamed='^(button|pop up button|menu button|image|slider|check ?box|radio button|toggle button|group|unknown)?$'
+unnamed='^(button|pop up button|menu button|image|slider|check ?box|radio button|toggle button|group|unknown|missing value)?$'
 
 container='(group|toolbar|scroll area)$'
 
