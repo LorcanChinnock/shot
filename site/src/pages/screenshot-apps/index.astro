@@ -4,6 +4,7 @@ import Talk from '../../components/site/Talk.astro';
 import Asked from '../../components/site/Asked.astro';
 import Download from '../../components/site/Download.astro';
 import InstallField from '../../components/site/InstallField.astro';
+import SendToMac from '../../components/site/SendToMac.astro';
 import '../../styles/pages.css';
 ---
 
@@ -35,10 +36,17 @@ import '../../styles/pages.css';
       <p class="fine">These other apps change their features and prices, so check each one’s own site before you decide.</p>
       </Asked>
       <Asked question="Fine, I’ll try it.">
-        <p>Shot needs macOS 15 or later, on Apple Silicon or Intel. Download it, open <strong>Shot.dmg</strong> and drag Shot into Applications, or paste this command into Terminal and press Return. <a href="/docs/get-started/">Get started</a> covers the first launch.</p>
-        <Download />
-        <p class="or-line">or paste this into Terminal</p>
-        <InstallField />
+        <p>Shot needs macOS 15 or later, on Apple Silicon or Intel.</p>
+        <div class="mouse">
+          <p>Download it, open <strong>Shot.dmg</strong> and drag Shot into Applications, or paste this command into Terminal and press Return. <a href="/docs/get-started/">Get started</a> covers the first launch.</p>
+          <Download />
+          <p class="or-line">or paste this into Terminal</p>
+          <InstallField />
+        </div>
+        <div class="touch">
+          <p>Send yourself this page and download it on your Mac. <a href="/docs/get-started/">Get started</a> covers the first launch.</p>
+          <SendToMac />
+        </div>
       </Asked>
     </div>
   </Talk>

@@ -18,6 +18,14 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-install]')) {
   });
 }
 
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-send]')) {
+  link.addEventListener('click', (event) => {
+    if (!('share' in navigator)) return;
+    event.preventDefault();
+    navigator.share({ title: 'Shot for Mac', url: link.dataset.send }).catch(() => {});
+  });
+}
+
 const KEY_NAMES: Record<string, string[]> = {
   Meta: ['⌘'], Shift: ['⇧', 'SHIFT'], Alt: ['⌥'], Control: ['⌃'],
   Enter: ['↩', 'RETURN'], Escape: ['ESC'], ' ': ['SPACE'], Tab: ['TAB'],
