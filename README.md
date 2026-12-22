@@ -30,7 +30,7 @@
 
 ## Install
 
-**Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: Shot is built for Intel but not tested on it, so please report anything that breaks.
+**Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: each release is checked by taking a screenshot and a recording on an Intel Mac, but the rest of Shot isn't tested there, so please report anything that breaks.
 
 [Download Shot](https://shot.lorcanwashere.com/download), open **Shot.dmg** and drag Shot into the Applications folder, then open Shot from Applications. A short welcome window asks for the screen recording permission and sets up your shortcuts. [Get started](https://shot.lorcanwashere.com/docs/get-started/) walks through each step.
 
