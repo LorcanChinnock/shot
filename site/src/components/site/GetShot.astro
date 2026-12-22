@@ -10,19 +10,24 @@ const release = await latestRelease();
 <section class="get-shot" id="install" aria-labelledby="install-title">
   <div class="get-inner">
     <h2 id="install-title">Get Shot</h2>
-    <ol class="install-steps">
-      <li>Download Shot {release.version}.<Download class="big-download" /></li>
-      <li>Open <strong>Shot.dmg</strong> and drag Shot into Applications.</li>
-      <li>Open Shot, click <strong>Grant</strong> in its welcome window, then turn Shot on under Screen &amp; System Audio Recording.</li>
-    </ol>
-    <h3 class="or">Or install it from Terminal</h3>
-    <ol class="install-steps">
-      <li>Press <kbd>⌘ Space</kbd>, type Terminal and press Return.</li>
-      <li>Paste the line below and press Return.</li>
-    </ol>
-    <InstallField class="big-install" />
-    <p>It downloads Shot, checks nobody has changed it on the way and copies it into Applications.</p>
-    <SendToMac>On your phone? Send it to your Mac</SendToMac>
+    <div class="mouse">
+      <ol class="install-steps">
+        <li>Download Shot {release.version}.<Download class="big-download" /></li>
+        <li>Open <strong>Shot.dmg</strong> and drag Shot into Applications.</li>
+        <li>Open Shot, click <strong>Grant</strong> in its welcome window, then turn Shot on under Screen &amp; System Audio Recording.</li>
+      </ol>
+      <h3 class="or">Or install it from Terminal</h3>
+      <ol class="install-steps">
+        <li>Press <kbd>⌘ Space</kbd>, type Terminal and press Return.</li>
+        <li>Paste the line below and press Return.</li>
+      </ol>
+      <InstallField class="big-install" />
+      <p>It downloads Shot, checks nobody has changed it on the way and copies it into Applications.</p>
+    </div>
+    <div class="touch">
+      <p>Shot is a Mac app. Send yourself this page and download it there.</p>
+      <SendToMac />
+    </div>
     <p class="fine">Free · macOS 15 or later · Apple Silicon and Intel · <a href="/docs/troubleshooting/">Stuck?</a></p>
   </div>
 </section>
