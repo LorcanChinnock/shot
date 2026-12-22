@@ -54,7 +54,6 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 Code in Shot has no comments, so the reasons behind lines that aren't obvious live here. Each entry names where it applies. Keep an entry in step when you change that code, and delete it when the code goes.
 
 - **`other-macs` runs only on the release PR and PRs labelled `all-macs`.** The free plan runs 5 macOS jobs at once, so ordinary PRs keep to one. (`.github/workflows/ci.yml`)
-- **The Intel run of `other-macs` doesn't block.** Screenshots and recordings never finish on that runner, and Intel is best effort. Make it block again once the Intel runner bug is fixed. (`.github/workflows/ci.yml`)
 - **`actionlint.yaml` lists `xcode-27`.** It is GitHub's label for its macOS 27 runner, which actionlint 1.7.12 doesn't know. (`.github/actionlint.yaml`)
 - **The app has no `CFBundleName` or `CFBundleDisplayName`.** `Config/Shot.xcconfig` sets the bundle's identity per build: ShotDev for every build but `make dist`, which builds Shot. macOS and Sparkle use the app's file name, and Xcode would copy a name from `Info.plist` into `InfoPlist.xcstrings`, where it would override the other build's. (`Resources/Info.plist`, `Config/Shot.xcconfig`)
 - **`CFBundleLocalizations` lists the catalogs' languages.** It names the languages `Resources/*.xcstrings` translate into, so macOS shows the app in the first one the user prefers. (`Resources/Info.plist`)
