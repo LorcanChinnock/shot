@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0-beta.112](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.111...v0.7.0-beta.112) (2026-12-22)
+
+
+### Bug Fixes
+
+* **capture:** stop the shutter sound from holding up a screenshot ([#1819](https://github.com/LorcanChinnock/shot/issues/1819)) ([59abc61](https://github.com/LorcanChinnock/shot/commit/59abc619600729ac925a6e3773bb219799671cf7))
+* **video-editor:** stop video exports getting stuck ([#1824](https://github.com/LorcanChinnock/shot/issues/1824)) ([bf9a962](https://github.com/LorcanChinnock/shot/commit/bf9a962b8c3869395dea04586a5655dab03f156a))
+
 ## [0.7.0-beta.111](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.110...v0.7.0-beta.111) (2026-12-21)
 
 
