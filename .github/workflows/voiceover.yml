@@ -1,0 +1,38 @@
+name: VoiceOver
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voiceover-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  voiceover:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'accessibility')
+    # macOS: drives the real VoiceOver, which only macOS has
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build ShotDev
+        run: make build
+      - name: Use the capture bar and editor with VoiceOver
+        run: scripts/voiceover.sh
+      - name: Keep the transcript and pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voiceover
+          path: build/voiceover
+          if-no-files-found: ignore
+          retention-days: 7
