@@ -41,10 +41,12 @@ private func offer(stage: UpdateOffer.Stage = .notDownloaded, critical: Bool = f
     #expect(!buttons.showsAutomaticInstall)
 }
 
-@Test func updateOfferVersionsAddBuildsWhenTheyMatch() {
-    #expect(offer().versions == ("0.8.0", "0.7.0"))
-    let same = UpdateOffer(version: "0.7.0", build: "700", installedVersion: "0.7.0", installedBuild: "667")
-    #expect(same.versions == ("0.7.0 (700)", "0.7.0 (667)"))
+@Test(arguments: [
+    (offer(), "0.8.0", "0.7.0"),
+    (UpdateOffer(version: "0.7.0", build: "700", installedVersion: "0.7.0", installedBuild: "667"), "0.7.0 (700)", "0.7.0 (667)"),
+    (UpdateOffer(version: "1.0.0", build: "1910", installedVersion: "0.7.0-beta.92", installedBuild: "1896"), "1.0.0", "0.7.0-beta.92"),
+]) func updateOfferVersionsAddBuildsWhenTheyMatch(offer: UpdateOffer, new: String, installed: String) {
+    #expect(offer.versions == (new, installed))
 }
 
 @Test func updateDownloadProgressCountsBytes() {
