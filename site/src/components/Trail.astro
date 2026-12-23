@@ -1,0 +1,41 @@
+---
+interface Props {
+  towardsLogo?: boolean;
+}
+
+const { towardsLogo = false } = Astro.props;
+const pattern = towardsLogo ? 'footprints-in' : 'footprints-out';
+const strideWidth = 52;
+const walkInWidth = strideWidth * 100;
+---
+
+<svg class:list={['trail', towardsLogo && 'trail-in']} width="100%" height="38" shape-rendering="crispEdges" aria-hidden="true">
+  <defs>
+    <pattern id={pattern} width={strideWidth} height="38" patternUnits="userSpaceOnUse">
+      <path d="M0 8h2v-2h8v2h2v4h-2v2h-8v-2h-2zM-4 6h2v8h-2v-2h-2v-4h2z" transform="translate(12 0)" />
+      <path d="M0 8h2v-2h8v2h2v4h-2v2h-8v-2h-2zM-4 6h2v8h-2v-2h-2v-4h2z" transform="translate(38 18)" />
+    </pattern>
+  </defs>
+  {towardsLogo
+    ? <svg x="100%" overflow="visible"><rect x={-walkInWidth} width={walkInWidth} height="38" fill={`url(#${pattern})`} /></svg>
+    : <rect width="100%" height="38" fill={`url(#${pattern})`} />}
+</svg>
+
+<style>
+  .trail {
+    --fading: 260px;
+    --faint: rgb(0 0 0 / 0.25);
+  }
+  :global(.walked) .trail {
+    mask:
+      linear-gradient(90deg, rgb(0 0 0 / 0.1) 10%, rgb(0 0 0 / 0.2) 0 20%, rgb(0 0 0 / 0.3) 0 30%, rgb(0 0 0 / 0.4) 0 40%, rgb(0 0 0 / 0.5) 0 50%, rgb(0 0 0 / 0.6) 0 60%, rgb(0 0 0 / 0.7) 0 70%, rgb(0 0 0 / 0.8) 0 80%, rgb(0 0 0 / 0.9) 0 90%, #000 0) no-repeat calc((var(--footprint) - 3) * 26px - var(--fading)) 0 / var(--fading) 100%,
+      linear-gradient(var(--faint), var(--faint));
+  }
+  :global(.walked) .trail-in {
+    mask-position: right calc((var(--footprint) + 1) * -26px) top 0, 0 0;
+  }
+</style>
+
+<script>
+  import '../scripts/footprints.ts';
+</script>

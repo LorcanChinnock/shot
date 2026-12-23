@@ -202,86 +202,58 @@ final class RequestLog: Sendable {
     }
 }
 
-final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
-    private static let pixelFormat = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+final class ProjectFrameDrawer: @unchecked Sendable {
+    static let pixelFormat = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
 
     private let context = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
-    private let queue = DispatchQueue(label: "Shot.compositor", attributes: .concurrent)
     private let overlays = OverlayCache()
     private let shadows = ClipShadowCache()
     private let edges = ClipEdgeCache()
-    private let cancels = Mutex(0)
-    private let drawing = DispatchGroup()
-    let requests = RequestLog()
 
-    var sourcePixelBufferAttributes: [String: any Sendable]? { Self.pixelFormat }
-    var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] { Self.pixelFormat }
-
-    func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {}
-
-    func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
-        let asked = cancels.withLock { $0 }
-        let time = request.compositionTime.seconds
-        requests.record(.started(time))
-        drawing.enter()
-        queue.async {
-            defer { self.drawing.leave() }
-            func cancelled() -> Bool {
-                guard self.cancels.withLock({ $0 }) != asked else {
-                    return false
-                }
-                request.finishCancelledRequest()
-                self.requests.record(.cancelled(time))
-                return true
+    func draw(
+        _ instruction: ProjectInstruction, at time: Double, into output: CVPixelBuffer, isCancelled: () -> Bool = { false }, frame: (ClipLayer) -> CVPixelBuffer?
+    ) -> Bool {
+        let canvas = CGRect(origin: .zero, size: instruction.canvas)
+        var image = CIImage(color: .black).cropped(to: canvas)
+        var firstFrame: CVPixelBuffer?
+        let (hidden, drawn, clipStyles) = instruction.live.snapshot()
+        let stack = instruction.layers.compactMap { layer -> FrameLayers.Source<(layer: ClipLayer, frame: CVPixelBuffer)>? in
+            switch layer {
+            case let .annotation(clip): .annotation(clip)
+            case let .picture(layer): frame(layer).map { .picture((layer, $0), layer.clip) }
             }
-            guard let instruction = request.videoCompositionInstruction as? ProjectInstruction, let output = request.renderContext.newPixelBuffer() else {
-                request.finish(with: CocoaError(.fileReadUnknown))
-                self.requests.record(.failed(time))
-                return
-            }
-            let canvas = CGRect(origin: .zero, size: instruction.canvas)
-            var image = CIImage(color: .black).cropped(to: canvas)
-            var firstFrame: CVPixelBuffer?
-            let (hidden, drawn, clipStyles) = instruction.live.snapshot()
-            let stack = instruction.layers.compactMap { layer -> FrameLayers.Source<(layer: ClipLayer, frame: CVPixelBuffer)>? in
-                switch layer {
-                case let .annotation(clip): .annotation(clip)
-                case let .picture(layer): request.sourceFrame(byTrackID: layer.trackID).map { .picture((layer, $0), layer.clip) }
-                }
-            }
-            let layers = FrameLayers.layers(of: stack, at: time, canvas: instruction.canvas, hidden: hidden, drawn: drawn, clipStyles: clipStyles)
-            for layer in layers {
-                if cancelled() {
-                    return
-                }
-                switch layer {
-                case let .annotations(items):
-                    image = AnnotationFrame.apply(items, to: image, canvas: canvas, context: self.context, cache: self.overlays)
-                case let .picture((layer, frame), clip, edge):
-                    firstFrame = firstFrame ?? frame
-                    let under = edge.wipe == nil ? image : CIImage.empty()
-                    let drawnClip = self.draw(layer, frame: frame, as: clip, edge: edge, at: time, over: under, canvasHeight: canvas.height)
-                    if let wipe = edge.wipe {
-                        let extent = drawnClip.extent
-                        let bounds = CGRect(x: extent.minX, y: canvas.height - extent.maxY, width: extent.width, height: extent.height)
-                        image = wipe.crop(drawnClip, showing: bounds, canvasHeight: canvas.height).composited(over: image)
-                    } else {
-                        image = drawnClip
-                    }
-                }
-            }
-            if cancelled() {
-                return
-            }
-            let shown = CGRect(x: instruction.output.minX, y: canvas.height - instruction.output.maxY, width: instruction.output.width, height: instruction.output.height)
-            let framed = shown.origin == .zero ? image.cropped(to: shown) : image.cropped(to: shown).transformed(by: CGAffineTransform(translationX: -shown.minX, y: -shown.minY))
-            self.context.render(framed, to: output, bounds: CGRect(origin: .zero, size: shown.size), colorSpace: nil)
-            if let tags = firstFrame.flatMap({ CVBufferCopyAttachments($0, .shouldPropagate) }) {
-                CVBufferSetAttachments(output, tags, .shouldPropagate)
-            }
-            request.finish(withComposedVideoFrame: output)
-            self.requests.record(.finished(time))
         }
+        let layers = FrameLayers.layers(of: stack, at: time, canvas: instruction.canvas, hidden: hidden, drawn: drawn, clipStyles: clipStyles)
+        for layer in layers {
+            if isCancelled() {
+                return false
+            }
+            switch layer {
+            case let .annotations(items):
+                image = AnnotationFrame.apply(items, to: image, canvas: canvas, context: self.context, cache: self.overlays)
+            case let .picture((layer, frame), clip, edge):
+                firstFrame = firstFrame ?? frame
+                let under = edge.wipe == nil ? image : CIImage.empty()
+                let drawnClip = self.draw(layer, frame: frame, as: clip, edge: edge, at: time, over: under, canvasHeight: canvas.height)
+                if let wipe = edge.wipe {
+                    let extent = drawnClip.extent
+                    let bounds = CGRect(x: extent.minX, y: canvas.height - extent.maxY, width: extent.width, height: extent.height)
+                    image = wipe.crop(drawnClip, showing: bounds, canvasHeight: canvas.height).composited(over: image)
+                } else {
+                    image = drawnClip
+                }
+            }
+        }
+        if isCancelled() {
+            return false
+        }
+        let shown = CGRect(x: instruction.output.minX, y: canvas.height - instruction.output.maxY, width: instruction.output.width, height: instruction.output.height)
+        let framed = shown.origin == .zero ? image.cropped(to: shown) : image.cropped(to: shown).transformed(by: CGAffineTransform(translationX: -shown.minX, y: -shown.minY))
+        self.context.render(framed, to: output, bounds: CGRect(origin: .zero, size: shown.size), colorSpace: nil)
+        if let tags = firstFrame.flatMap({ CVBufferCopyAttachments($0, .shouldPropagate) }) {
+            CVBufferSetAttachments(output, tags, .shouldPropagate)
+        }
+        return true
     }
 
     private func draw(
@@ -319,6 +291,47 @@ final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable
             picture = picture.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(0, placed.transform.opacity)))])
         }
         return picture.composited(over: image)
+    }
+}
+
+final class ProjectCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
+    private let drawer = ProjectFrameDrawer()
+    private let queue = DispatchQueue(label: "Shot.compositor", attributes: .concurrent)
+    private let cancels = Mutex(0)
+    private let drawing = DispatchGroup()
+    let requests = RequestLog()
+
+    var sourcePixelBufferAttributes: [String: any Sendable]? { ProjectFrameDrawer.pixelFormat }
+    var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] { ProjectFrameDrawer.pixelFormat }
+
+    func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {}
+
+    func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
+        let asked = cancels.withLock { $0 }
+        let time = request.compositionTime.seconds
+        requests.record(.started(time))
+        drawing.enter()
+        queue.async {
+            defer { self.drawing.leave() }
+            func cancelled() -> Bool {
+                guard self.cancels.withLock({ $0 }) != asked else {
+                    return false
+                }
+                request.finishCancelledRequest()
+                self.requests.record(.cancelled(time))
+                return true
+            }
+            guard let instruction = request.videoCompositionInstruction as? ProjectInstruction, let output = request.renderContext.newPixelBuffer() else {
+                request.finish(with: CocoaError(.fileReadUnknown))
+                self.requests.record(.failed(time))
+                return
+            }
+            guard self.drawer.draw(instruction, at: time, into: output, isCancelled: cancelled, frame: { request.sourceFrame(byTrackID: $0.trackID) }) else {
+                return
+            }
+            request.finish(withComposedVideoFrame: output)
+            self.requests.record(.finished(time))
+        }
     }
 
     func cancelAllPendingVideoCompositionRequests() {

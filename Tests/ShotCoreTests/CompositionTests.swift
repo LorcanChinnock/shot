@@ -414,6 +414,108 @@ extension CompositingMediaTests {
         #expect(!FileManager.default.fileExists(atPath: output.path))
     }
 
+    @Test func aMonoRecordingExportsAsLoudAsItWasRecorded() async throws {
+        let base = temp("base.mp4"), output = temp("out.mp4")
+        defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await writeTimedRecording(to: base, seconds: 2)
+        let recorded = try await audioLevels(of: AVURLAsset(url: base))
+
+        try await ProjectExporter.export(Project(source: base, duration: 2, canvasSize: CGSize(width: 320, height: 240), hasAudio: true), to: output)
+
+        let exported = try await audioLevels(of: AVURLAsset(url: output))
+        let loudest = try #require(recorded.max { $0.value < $1.value })
+        let same = try #require(exported[loudest.key])
+        #expect(abs(same - loudest.value) < loudest.value * 0.1, "recorded at \(loudest.value), exported at \(same)")
+    }
+
+    @Test(arguments: [37_800.0, 96_000])
+    func soundRecordedAtARateAACCannotStoreStillExports(sampleRate: Double) async throws {
+        let base = temp("base.mp4"), sound = temp("sound.caf"), output = temp("out.mp4")
+        defer { [base, sound, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await writeSolidVideo(to: base, color: .red, size: canvas, seconds: 1)
+        try writeTone(to: sound, sampleRate: sampleRate, seconds: 1)
+        var project = Project(source: base, duration: 1, canvasSize: canvas, hasAudio: false)
+        project.tracks.append(Track(kind: .audio, clips: [Clip(source: sound, sourceDuration: 1)]))
+
+        try await ProjectExporter.export(project, to: output)
+
+        let levels = try await audioLevels(of: AVURLAsset(url: output))
+        #expect(try #require(levels[2]) > 0.05)
+    }
+
+    @Test func anEditWithAnEmptySoundLaneStillExports() async throws {
+        let base = temp("base.mp4"), output = temp("out.mp4")
+        defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await writeSolidVideo(to: base, color: .red, size: canvas, seconds: 1)
+        var project = Project(source: base, duration: 1, canvasSize: canvas, hasAudio: false)
+        project.tracks.append(Track(kind: .audio, clips: []))
+
+        try await ProjectExporter.export(project, to: output)
+
+        #expect(try await pixel(in: output, at: 0.5, x: 0.5, y: 0.5).isNear(.red))
+    }
+
+    @Test func anExportShowsTheSameFramesAsThePreviewAcrossCutsSpeedsAndGaps() async throws {
+        let base = temp("base.mp4"), output = temp("out.mp4")
+        defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let size = CGSize(width: 320, height: 240)
+        try await writeSyntheticVideo(to: base, seconds: 2, fps: 30, width: 320, height: 240)
+        func clip(from start: Double, to end: Double, at time: Double, speed: Double = 1) -> Clip {
+            var clip = Clip(source: base, sourceDuration: 2, sourceStart: start, sourceEnd: end, start: time, size: size)
+            clip.speed = speed
+            return clip
+        }
+        var project = Project(source: base, duration: 2, canvasSize: size, hasAudio: false)
+        let main = try #require(project.tracks.firstIndex { $0.kind != .audio })
+        project.tracks[main].clips = [
+            clip(from: 1.213, to: 1.607, at: 0), clip(from: 0.111, to: 0.911, at: 0.394, speed: 2), clip(from: 1.5, to: 1.9, at: 1.1), clip(from: 0.35, to: 0.55, at: 1.5, speed: 0.5),
+        ]
+
+        try await ProjectExporter.export(project, to: output)
+
+        let preview = try await CompositionBuilder.build(project)
+        let previewed = AVAssetImageGenerator(asset: preview.asset), exported = AVAssetImageGenerator(asset: AVURLAsset(url: output))
+        previewed.videoComposition = preview.videoComposition
+        for generator in [previewed, exported] {
+            generator.requestedTimeToleranceBefore = .zero
+            generator.requestedTimeToleranceAfter = .zero
+        }
+        let frames = Int((project.duration * 30).rounded(.down))
+        for frame in 0..<frames {
+            let time = CMTime(value: CMTimeValue(frame), timescale: 30)
+            let wanted = try centreGray(of: try await previewed.image(at: time).image), got = try centreGray(of: try await exported.image(at: time).image)
+            #expect(abs(wanted - got) <= 2, "frame \(frame): previewed \(wanted), exported \(got)")
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [0.0, 0.5])
+    func aRecordingThatCannotBeReadFailsAndLeavesNoFile(damagedFrom start: Double) async throws {
+        let base = temp("base.mp4"), output = temp("out.mp4")
+        defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await writeSyntheticVideo(to: base, seconds: 2, fps: 30, width: 320, height: 240)
+        try damageFrames(of: base, from: start)
+
+        await #expect(throws: (any Error).self) {
+            try await ProjectExporter.export(Project(source: base, duration: 2, canvasSize: CGSize(width: 320, height: 240), hasAudio: false), to: output)
+        }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+    }
+
+    @Test func aCancelledExportStopsAndLeavesNoFile() async throws {
+        let base = temp("base.mp4"), output = temp("out.mp4")
+        defer { [base, output].forEach { try? FileManager.default.removeItem(at: $0) } }
+        try await writeSolidVideo(to: base, color: .red, size: canvas, seconds: 6)
+        let (begun, started) = AsyncStream.makeStream(of: Void.self)
+        let export = Task {
+            try await ProjectExporter.export(Project(source: base, duration: 6, canvasSize: canvas, hasAudio: false), to: output) { _ in started.yield() }
+        }
+        for await _ in begun { break }
+        export.cancel()
+
+        await #expect(throws: CancellationError.self) { try await export.value }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+    }
+
     @Test func playbackStillDrawsTheFrameItLandsOnAfterScrubbing() async throws {
         let base = temp("base.mp4")
         defer { try? FileManager.default.removeItem(at: base) }
@@ -467,4 +569,14 @@ extension CompositingMediaTests {
     #expect(ProjectExporter.usesHEVC(canvas: CGSize(width: 2880, height: 1800), frameRate: 60))
     #expect(ProjectExporter.usesHEVC(canvas: CGSize(width: 3024, height: 1964), frameRate: 48))
     #expect(ProjectExporter.usesHEVC(canvas: CGSize(width: 1920, height: 1080), frameRate: 120))
+}
+
+@Test(arguments: [
+    (CGSize(width: 5120, height: 2880), VideoCodec.h264, CGSize(width: 3840, height: 2160)),
+    (CGSize(width: 3000, height: 5000), .h264, CGSize(width: 2304, height: 3840)),
+    (CGSize(width: 3456, height: 2234), .h264, CGSize(width: 3456, height: 2234)),
+    (CGSize(width: 6016, height: 3384), .hevc, CGSize(width: 6016, height: 3384)),
+])
+func anH264ExportFitsWhatOtherDevicesPlay(canvas: CGSize, codec: VideoCodec, encoded: CGSize) {
+    #expect(AVVideoWriter.encodedSize(canvas: canvas, codec: codec) == encoded)
 }

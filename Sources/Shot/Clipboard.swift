@@ -1,4 +1,5 @@
 import AppKit
+import AudioToolbox
 import ShotCore
 import UniformTypeIdentifiers
 
@@ -106,10 +107,22 @@ enum Clipboard {
 
 @MainActor
 enum Sound {
-    private static let shutter = NSSound(contentsOfFile: "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Screen Capture.aif", byReference: true)
+    private static let shutter = systemSound(at: "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Screen Capture.aif")
 
     static func capture() {
-        shutter?.stop()
-        shutter?.play()
+        if let shutter {
+            AudioServicesPlaySystemSound(shutter)
+        }
+    }
+
+    private static func systemSound(at path: String) -> SystemSoundID? {
+        var sound: SystemSoundID = 0
+        guard AudioServicesCreateSystemSoundID(URL(filePath: path) as CFURL, &sound) == kAudioServicesNoError else {
+            return nil
+        }
+        var followsInterfaceSoundSetting: UInt32 = 0
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        AudioServicesSetProperty(kAudioServicesPropertyIsUISound, UInt32(MemoryLayout<SystemSoundID>.size), &sound, size, &followsInterfaceSoundSetting)
+        return sound
     }
 }

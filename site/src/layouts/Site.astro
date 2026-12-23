@@ -1,6 +1,7 @@
 ---
 import '../styles/site.css';
 import Stamp from '../components/Stamp.astro';
+import Trail from '../components/Trail.astro';
 
 interface Props {
   title?: string;
@@ -95,7 +96,7 @@ const footer = [
     </main>
     <footer class="foot">
       <div class="foot-inner">
-        <p class="maker"><a href="https://lorcanwashere.com"><Stamp /></a></p>
+        <div class="maker"><Trail towardsLogo /><a href="https://lorcanwashere.com"><Stamp /></a><Trail /></div>
         <p class="note">Shot is a free menu bar app for Mac. Not affiliated with Apple.</p>
         <nav aria-label="More">
           {footer.map(({ label, href }) => <a href={href}>{label}</a>)}
