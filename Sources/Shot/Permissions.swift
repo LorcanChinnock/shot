@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import CoreGraphics
+import ShotCore
 
 @MainActor
 enum Permissions {
@@ -58,5 +59,30 @@ enum Permissions {
         } catch {
             Toast.error("Couldn't relaunch Shot. Quit and open it again.")
         }
+    }
+
+    private static let systemSettingsPrivacyPane = "com.apple.settings.PrivacySecurity.extension"
+    private static let systemSettingsReopenDelay = Duration.seconds(3)
+    private static let marginAfterSystemSettings = Duration.seconds(1)
+
+    static func isQuitFromSystemSettings(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventClass == kCoreEventClass, event.eventID == kAEQuitApplication,
+              let sender = event.attributeDescriptor(forKeyword: keySenderPIDAttr)?.int32Value
+        else {
+            return false
+        }
+        return NSRunningApplication(processIdentifier: sender)?.bundleIdentifier == systemSettingsPrivacyPane
+    }
+
+    static func reopenUnlessSystemSettingsDoes() {
+        guard let executable = Bundle.main.executableURL else {
+            return
+        }
+        let helper = ReopenHelper(
+            app: Bundle.main.bundleURL,
+            processName: executable.lastPathComponent,
+            delay: systemSettingsReopenDelay + marginAfterSystemSettings
+        )
+        try? helper.start()
     }
 }

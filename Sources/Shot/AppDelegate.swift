@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     lazy var coordinator = CaptureCoordinator(state: state)
     private var defaultsObserver: NSObjectProtocol?
     private var statusMenu: StatusMenu?
+    private var systemSettingsAskedToQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let saved = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain(forName:)) ?? [:]
@@ -76,6 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        systemSettingsAskedToQuit = Permissions.isQuitFromSystemSettings(NSAppleEventManager.shared().currentAppleEvent)
         let recording = coordinator.isRecording
         guard recording || EditorWindowController.hasUnsavedChanges || VideoEditorWindowController.hasUnsavedChanges else {
             return .terminateNow
@@ -104,6 +106,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ColorSampler.killUncancellableSystemLoupe()
         }
         SystemShortcuts.giveBackKeys()
+        if systemSettingsAskedToQuit {
+            log.notice("Quit from System Settings; reopening Shot if macOS doesn't")
+            Permissions.reopenUnlessSystemSettingsDoes()
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
