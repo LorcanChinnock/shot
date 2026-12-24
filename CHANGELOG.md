@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.112...v1.0.0) (2026-12-23)
+
+
+### Features
+
+* release 1.0.0 and remove the beta wording ([#1402](https://github.com/LorcanChinnock/shot/issues/1402)) ([4660873](https://github.com/LorcanChinnock/shot/commit/46608730ae46d1b119aad93abd8367411cd6a129))
+
 ## [0.7.0-beta.112](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.111...v0.7.0-beta.112) (2026-12-22)
 
 
