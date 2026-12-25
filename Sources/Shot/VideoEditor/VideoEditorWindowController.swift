@@ -359,6 +359,18 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
             }
             return false
         }
+        if model.isFinishingVoiceover {
+            Task {
+                guard await model.finishedVoiceover() else {
+                    cancelClose()
+                    return
+                }
+                if windowShouldClose(sender) {
+                    sender.close()
+                }
+            }
+            return false
+        }
         guard model.hasUnsavedChanges, !discarding else {
             return true
         }
