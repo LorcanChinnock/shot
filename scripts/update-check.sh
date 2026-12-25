@@ -10,7 +10,7 @@ fi
 name=Shot
 repository=https://github.com/LorcanChinnock/shot
 previous_feed=${UPDATE_CHECK_PREVIOUS_FEED:-$repository/releases/latest/download/appcast.xml}
-sparkle_commit=ab7d71291238df6e0492143b120c9b696a35f603
+sparkle_commit=7653e0fd5fedeac1951de8059ca891396f8b808c
 port=8765
 work=$(mktemp -d)
 server=
