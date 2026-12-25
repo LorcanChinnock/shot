@@ -21,6 +21,7 @@ Read this before changing how Shot takes a screenshot or picks an area, window o
 ## Decisions
 
 - **The shutter sound plays through `AudioServicesPlaySystemSound`, not `NSSound`.** `NSSound.play()` opens the audio output on the main thread and waits for it. If macOS asks for microphone access at that point, as it did on GitHub's Intel Mac, Shot froze before the image was copied (#1812). The system sound service plays the sound outside the app and returns at once. `kAudioServicesPropertyIsUISound` is off, so Shot's own sound setting decides, not the one in System Settings. (`Clipboard.swift`)
+- **Shot reopens itself after System Settings quits it.** After someone changes Screen Recording, System Settings offers Quit & Reopen. It asks Shot to quit, waits 3 seconds, then opens it. Close System Settings during that wait and the reopening is lost, so Shot stays closed (#1776; seen on macOS 27.0.1, where System Settings closed 1.7 seconds after Shot quit). `AppDelegate` recognises that quit by its sender, and `ReopenHelper` in ShotCore opens Shot 4 seconds after it quits. It does nothing if Shot is already running, because opening it twice would bring up the Settings window.
 
 ## Scroll lab
 
