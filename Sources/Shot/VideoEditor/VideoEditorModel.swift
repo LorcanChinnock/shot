@@ -47,6 +47,8 @@ final class VideoEditorModel {
     }
 
     var isVoiceoverBusy: Bool { voiceover.isActive || liveTake != nil }
+    var isFinishingVoiceover: Bool { voiceover == .idle && liveTake != nil }
+    @ObservationIgnored private var lastTakeFailed = false
     var captions: CaptionPhase = .idle
     @ObservationIgnored var captionTask: Task<Void, Never>?
     @ObservationIgnored private var finishedWaveform: Waveform?
@@ -178,7 +180,7 @@ final class VideoEditorModel {
 
     var isDirty: Bool { isComposite || !range.isFull(duration: duration) || !cuts.isEmpty }
 
-    var hasUnsavedChanges: Bool { isDirty && project != savedProject }
+    var hasUnsavedChanges: Bool { isFinishingVoiceover || (isDirty && project != savedProject) }
 
     var tracksExtraHeight: CGFloat {
         TracksView.extraHeight(for: timelineProject)
@@ -956,6 +958,7 @@ final class VideoEditorModel {
         finishedWaveform = recorder.liveWaveform
         liveTake?.stoppedAt = playhead
         let trimmed = ContinuousClock.now + .milliseconds(320)
+        lastTakeFailed = false
         voiceoverRecorder = nil
         voiceover = .idle
         player.pause()
@@ -991,11 +994,21 @@ final class VideoEditorModel {
                 }
                 log.notice("Voiceover take of \(media.duration, privacy: .public)s added at \(start, privacy: .public)")
             } catch {
+                lastTakeFailed = true
                 try? FileManager.default.removeItem(at: finished.url)
                 log.error("Voiceover take failed: \(error.localizedDescription, privacy: .public)")
                 Toast.error(String(localized: "Couldn't keep the voiceover: \(error.localizedDescription)"))
             }
         }
+    }
+
+    func finishedVoiceover() async -> Bool {
+        guard isFinishingVoiceover, let voiceoverTask else {
+            return true
+        }
+        Toast.show("Finishing your voiceover first…", duration: .seconds(3))
+        await voiceoverTask.value
+        return !lastTakeFailed
     }
 
     private func isolateVoice(in url: URL) async {
@@ -1072,6 +1085,9 @@ final class VideoEditorModel {
     }
 
     func copy() async {
+        guard await finishedVoiceover() else {
+            return
+        }
         guard isDirty else {
             Clipboard.copy(fileURL: fileURL)
             Toast.done("Copied")
@@ -1089,6 +1105,9 @@ final class VideoEditorModel {
 
     @discardableResult
     func save() async -> Bool {
+        guard await finishedVoiceover() else {
+            return false
+        }
         guard isDirty else {
             Toast.error("Nothing to save yet")
             return false
@@ -1153,7 +1172,7 @@ final class VideoEditorModel {
     }
 
     func export() async {
-        guard !isExporting, !holdsExportForCaptions() else {
+        guard await finishedVoiceover(), !isExporting, !holdsExportForCaptions() else {
             return
         }
         let options = options, project = project, plan = VideoExportPlan(project: project, options: options), fileURL = fileURL
