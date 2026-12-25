@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/LorcanChinnock/shot/compare/v1.0.0...v1.0.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **permissions:** reopen Shot after Quit & Reopen in System Settings ([#1849](https://github.com/LorcanChinnock/shot/issues/1849)) ([b4692ab](https://github.com/LorcanChinnock/shot/commit/b4692ab3136def89e6cf5745a2368df8c272083a)), refs [#1776](https://github.com/LorcanChinnock/shot/issues/1776)
+* **video-editor:** keep a voiceover when you save while it's cleaning up ([#1853](https://github.com/LorcanChinnock/shot/issues/1853)) ([2bd8262](https://github.com/LorcanChinnock/shot/commit/2bd8262036ab022d2df4df587ef70c8d12d6a5df))
+
 ## [1.0.0](https://github.com/LorcanChinnock/shot/compare/v0.7.0-beta.112...v1.0.0) (2026-12-23)
 
 
