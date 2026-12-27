@@ -40,6 +40,12 @@ Shot takes over <kbd>⇧⌘4</kbd> and <kbd>⇧⌘5</kbd> only once it has Scree
 
 Turning on **Leave out browser toolbars** on the capture bar, or pressing <kbd>B</kbd>, shows this card until Shot has Accessibility access. Shot needs it to find where a browser shows its page, so it can leave out the tabs and address bar. Click **Grant Access**, then in the macOS prompt click **Open System Settings** and turn on Shot under **Privacy & Security › Accessibility**. Your next capture can capture just the page. Until then, **Use Window** captures the whole browser window, and Esc closes the card.
 
+If System Settings already shows Shot turned on, that entry belongs to a copy of Shot with a different signature, such as one from before 0.7.0-beta.110. **Grant Access** clears it the first time you click it after opening Shot, so turn Shot on again when macOS asks. If the card still comes back, clear the entry yourself, then click **Grant Access** again:
+
+```sh
+tccutil reset Accessibility dev.lorcan.Shot
+```
+
 ## Scrolling capture shows a warning
 
 The panel beside the area names the problem and what to do:

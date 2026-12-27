@@ -13,18 +13,18 @@ enum Permissions {
         requestedScreenCapture = true
         Task {
             if !keepsExistingGrant {
-                await clearStaleGrantFromADifferentlySignedBuild()
+                await clearStaleGrantFromADifferentlySignedBuild(service: "ScreenCapture")
             }
             CGRequestScreenCaptureAccess()
         }
     }
 
-    private nonisolated static func clearStaleGrantFromADifferentlySignedBuild() async {
+    private nonisolated static func clearStaleGrantFromADifferentlySignedBuild(service: String) async {
         let bundleID = Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot"
         await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-            process.arguments = ["reset", "ScreenCapture", bundleID]
+            process.arguments = ["reset", service, bundleID]
             process.terminationHandler = { _ in finished.resume() }
             do {
                 try process.run()
@@ -36,9 +36,18 @@ enum Permissions {
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }
 
+    private static var requestedAccessibility = false
+
     static func requestAccessibility() {
-        let key = "AXTrustedCheckOptionPrompt" as CFString
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        let mayHaveStaleGrant = !hasAccessibility && !requestedAccessibility
+        requestedAccessibility = true
+        Task {
+            if mayHaveStaleGrant {
+                await clearStaleGrantFromADifferentlySignedBuild(service: "Accessibility")
+            }
+            let key = "AXTrustedCheckOptionPrompt" as CFString
+            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        }
     }
 
     static func openAccessibilitySettings() {
