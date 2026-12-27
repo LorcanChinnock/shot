@@ -18,6 +18,7 @@ final class VideoEditorModel {
     let confirmations = ActionConfirmations<VideoEditorButton>()
     private(set) var version: URL?
     let player = AVPlayer()
+    private let seeker: PlayerSeeker
     private(set) var duration: Double = 0
     private(set) var aspectRatio: CGFloat = 16 / 9
     private(set) var project: Project {
@@ -145,6 +146,7 @@ final class VideoEditorModel {
 
     init(fileURL: URL, restoring: Project? = nil, version: URL? = nil) {
         self.fileURL = fileURL
+        seeker = PlayerSeeker(player)
         self.restoring = restoring
         self.version = restoring == nil ? nil : version
         project = Project(source: fileURL, duration: 0, canvasSize: .zero, hasAudio: false)
@@ -1030,7 +1032,7 @@ final class VideoEditorModel {
 
     func seek(to time: Double) {
         currentTime = time
-        player.seek(to: CMTime(seconds: time, preferredTimescale: VideoTimescale.standard), toleranceBefore: .zero, toleranceAfter: .zero)
+        seeker.seek(to: CMTime(seconds: time, preferredTimescale: VideoTimescale.standard))
     }
 
     func seekTimeline(to time: Double) {
