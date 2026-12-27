@@ -89,7 +89,7 @@ jobs:
       - name: Take a screenshot and a recording
         timeout-minutes: 5
         run: |
-          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
+          scripts/ci-allow-screen-recording.sh com.lorcanwashere.Shot.dev
           make e2e APP=build/ShotDev.app
       - name: Pack the app for the other Macs
         if: ${{ startsWith(github.head_ref, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'all-macs') }}
@@ -141,7 +141,7 @@ jobs:
       - name: Take a screenshot and a recording
         timeout-minutes: 8
         run: |
-          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
+          scripts/ci-allow-screen-recording.sh com.lorcanwashere.Shot.dev
           make e2e APP=build/ShotDev.app
       - name: Collect the crash reports
         if: failure()

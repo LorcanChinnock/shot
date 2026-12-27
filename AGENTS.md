@@ -48,7 +48,7 @@ make e2e                          # scripts/e2e.sh: run ShotDev and drive core j
 - In Xcode, open `Shot.xcodeproj`: the **Shot** scheme runs and debugs ShotDev (⌘R, which first quits every other ShotDev and the installed Shot) and runs the test plan `Tests/Shot.xctestplan` (⌘U). `make` builds the same project through `scripts/xcodebuild.sh` into `build/DerivedData`, never Xcode's own folder, since Xcode 27 can leave a test bundle unsigned when both build into one.
 - Build settings live in `Config/*.xcconfig`, never in the project file: `Shared.xcconfig` (version, signing, Swift), `Debug`/`Release`, and one per target. `Config/Local.xcconfig`, which git ignores, takes personal overrides. Folders are synchronised, so a new Swift file in `Sources/` or `Tests/` needs no project edit.
 - Signing uses the `Shot Dev` certificate from `scripts/make-dev-cert.sh` so the Screen Recording permission survives rebuilds. `make reset-tcc` clears it.
-- Logs: `log stream --predicate 'subsystem == "dev.lorcan.Shot.dev"'` for ShotDev, `dev.lorcan.Shot` for a release. Use `Logger.shot("category")` from `Sources/ShotCore/ShotLog.swift`.
+- Logs: `log stream --predicate 'subsystem == "com.lorcanwashere.Shot.dev"'` for ShotDev, `com.lorcanwashere.Shot` for a release. Use `Logger.shot("category")` from `Sources/ShotCore/ShotLog.swift`.
 - The `shot://` URL scheme drives every action without a keyboard (`shot://annotate?path=`, `shot://edit-video?path=`, `shot://gallery`, `shot://settings?section=`; full list on the URL scheme page, `site/src/guide/10-automation-reference.md`). ShotDev registers `shot-dev://` instead, so it never collides with an installed release.
 
 ## Running and testing locally
@@ -59,7 +59,7 @@ Run ShotDev through Xcode, with the `run-shotdev` skill (`.agents/skills/run-sho
 - **Send links with `scripts/shotdev-open.sh 'shot-dev://pick-color'`,** never a plain `open 'shot-dev://…'`. LaunchServices answers a plain `open` with any ShotDev it has seen, such as a stale build in another checkout's DerivedData, and starts it if it isn't running. The script sends the link to the running copy and stops when none or several are running.
 - **Always stop it when finished:** `StopProject`, then `scripts/dev.sh stop` (or `make stop`), which quits anything left and reopens the installed Shot if a run quit it. `scripts/dev.sh status` shows what's running.
 - Languages are launch arguments in the scheme, off by default; the Xcode tools can't pass arguments, so use `make run APP_ARGS="-AppleLanguages '(de)'"` for them, then `make stop`.
-- Leave ShotDev's settings (`dev.lorcan.Shot.dev`) and its Screen Recording permission in place, so the next run doesn't ask for the permission again.
+- Leave ShotDev's settings (`com.lorcanwashere.Shot.dev`) and its Screen Recording permission in place, so the next run doesn't ask for the permission again.
 
 ## Capturing something in QA and screenshots
 
@@ -141,4 +141,4 @@ The repository is public, so GitHub's runners are free, but the free plan runs o
 - Website changes use the `site:` type, with no scope (`site: remake the guide home`). release-please ignores it, so it makes no changelog entry or app version. `exclude-paths` already skips commits that touch only `site/`, but a PR that also touches app files counts unless it's `site:`. If a change also alters the app's behaviour, split it so the app part has its own `fix:` or `feat:` PR.
 - Every PR links an issue or sub-issue: put `Closes #N` (or `Part of #N` when it doesn't finish the issue) in the PR body. Create the issue before starting any work, as a sub-issue when the work belongs to an umbrella issue.
 - Any substantial change or new feature must keep docs and marketing in line in the same PR: the user guide in `site/src/guide/`, `README.md`, the landing page `site/src/pages/index.astro`, and the media in `docs/media/` if they now show stale UI. If an update needs new screenshots or recordings you can't make, say so rather than skipping it silently. `CHANGELOG.md` is generated, so don't edit it.
-- Only `make dist` builds `Shot.app` with the Sparkle feed. Every other build, Xcode's included, is `ShotDev.app` (bundle ID `dev.lorcan.Shot.dev`, executable `ShotDev`, scheme `shot-dev://`, no feed), so dev builds never self-update or replace the installed release. `Config/Shot.xcconfig` switches them on `SHOT_DISTRIBUTION`, which only `make dist` sets.
+- Only `make dist` builds `Shot.app` with the Sparkle feed. Every other build, Xcode's included, is `ShotDev.app` (bundle ID `com.lorcanwashere.Shot.dev`, executable `ShotDev`, scheme `shot-dev://`, no feed), so dev builds never self-update or replace the installed release. `Config/Shot.xcconfig` switches them on `SHOT_DISTRIBUTION`, which only `make dist` sets.

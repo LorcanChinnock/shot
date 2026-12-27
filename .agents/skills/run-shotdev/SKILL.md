@@ -24,7 +24,7 @@ ShotDev is the dev build of Shot. Run it from Xcode, through Xcode's MCP tools (
 ## While it runs
 
 - **Links:** `scripts/shotdev-open.sh 'shot-dev://gallery'` sends a link to the running copy by its path, and refuses when none or several are running. The full list of actions is in `site/src/guide/10-automation-reference.md`.
-- **Logs:** `GetConsoleOutput` with a `pattern` and a small `tailLimit`. ShotDev logs under subsystem `dev.lorcan.Shot.dev`, by category from `Logger.shot("…")`; `includeMetadata: true` shows both, but makes each line long. System frameworks log their own errors at launch; they aren't Shot's, so don't chase them.
+- **Logs:** `GetConsoleOutput` with a `pattern` and a small `tailLimit`. ShotDev logs under subsystem `com.lorcanwashere.Shot.dev`, by category from `Logger.shot("…")`; `includeMetadata: true` shows both, but makes each line long. System frameworks log their own errors at launch; they aren't Shot's, so don't chase them.
 - **Debugger:** `InvokeDebuggerCommand`. Start with `process status`; prefer `v` and `p` to `po`. Breakpoints you set persist in the shared session, so clear them (`breakpoint delete`) before you hand back. Don't `kill` or `pkill` a copy under the debugger: it pauses in lldb instead of quitting. Use `StopProject`, or `scripts/dev.sh stop`, which ends its `debugserver` first.
 - **Another language:** the Shot scheme has `-AppleLanguages (de)` as a launch argument that starts off, and `RunProject` can't pass arguments. Use the fallback below with `APP_ARGS`, rather than editing the scheme.
 - **Driving the UI** (clicks, keys, screenshots): hand over to `shot-capture-session` or computer use, with ShotDev already running.
@@ -48,6 +48,6 @@ If the Xcode tools aren't available, or you need launch arguments:
 ```bash
 make run                                          # Debug build into build/DerivedData, then the one-copy launch
 make run APP_ARGS="-AppleLanguages '(de)'"        # German
-/usr/bin/log stream --predicate 'subsystem == "dev.lorcan.Shot.dev"'   # logs; in zsh, plain log is a builtin
+/usr/bin/log stream --predicate 'subsystem == "com.lorcanwashere.Shot.dev"'   # logs; in zsh, plain log is a builtin
 make stop                                         # always, when finished
 ```

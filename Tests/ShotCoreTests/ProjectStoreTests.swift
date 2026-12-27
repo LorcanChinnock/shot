@@ -24,7 +24,7 @@ func theProjectIDGoesInTheImagesXMP(format: ImageFormat) throws {
 }
 
 @Test func eachAppKeepsItsOwnStore() {
-    #expect(ProjectStore(bundleID: "dev.lorcan.Shot.dev").folder.path.hasSuffix("Application Support/dev.lorcan.Shot.dev/Projects"))
+    #expect(ProjectStore(bundleID: "com.lorcanwashere.Shot.dev").folder.path.hasSuffix("Application Support/com.lorcanwashere.Shot.dev/Projects"))
 }
 
 @Test func aVersionsLayersComeBackAfterItAndItsOriginalMove() throws {

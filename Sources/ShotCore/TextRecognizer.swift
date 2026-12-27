@@ -7,7 +7,7 @@ private let log = Logger.shot("text")
 
 private enum VisionQueueOffTheCooperativePool {
     static let readsAtOnce = 2
-    static let queue = DispatchQueue(label: "dev.lorcan.Shot.text-recognition", qos: .userInitiated, attributes: .concurrent)
+    static let queue = DispatchQueue(label: "com.lorcanwashere.Shot.text-recognition", qos: .userInitiated, attributes: .concurrent)
     static let freeReadSlots = DispatchSemaphore(value: readsAtOnce)
 
     static func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {

@@ -1434,7 +1434,7 @@ extension NSView {
 }
 
 extension NSPasteboard.PasteboardType {
-    static let shotSticker = NSPasteboard.PasteboardType("dev.lorcan.shot.sticker")
+    static let shotSticker = NSPasteboard.PasteboardType("com.lorcanwashere.shot.sticker")
 }
 
 extension EditorCanvasView: @preconcurrency NSTextInputClient {

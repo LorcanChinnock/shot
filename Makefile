@@ -64,7 +64,7 @@ dmg:
 	scripts/dmg.sh build/Shot.app build/Shot.dmg
 
 reset-tcc:
-	tccutil reset ScreenCapture dev.lorcan.Shot.dev
+	tccutil reset ScreenCapture com.lorcanwashere.Shot.dev
 
 icon:
 	swift scripts/make-icon.swift .

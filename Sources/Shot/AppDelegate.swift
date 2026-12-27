@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var systemSettingsAskedToQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Bundle.main.bundleIdentifier.flatMap(EarlierBundleID.init(replacedBy:))?.carryOver()
         let saved = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain(forName:)) ?? [:]
         WelcomeWindow.loadProgress()
         Preferences.keepEarlierSelectionAids(saved: saved)

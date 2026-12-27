@@ -46,7 +46,8 @@ main() {
     target="$DEST/Shot.app"
     if pgrep -f "$target/Contents/MacOS/" > /dev/null 2>&1; then
         say "Quitting the running Shot..."
-        osascript -e 'tell application id "dev.lorcan.Shot" to quit' > /dev/null 2>&1 || true
+        id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$target/Contents/Info.plist" 2> /dev/null || true)"
+        osascript -e "tell application id \"$id\" to quit" > /dev/null 2>&1 || true
         for _ in 1 2 3 4 5 6 7 8 9 10; do
             pgrep -f "$target/Contents/MacOS/" > /dev/null 2>&1 || break
             sleep 0.5

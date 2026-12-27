@@ -5,7 +5,8 @@ EVERYTHING=0
 HOME_DIR="${SHOT_UNINSTALL_HOME:-$HOME}"
 TESTING=0
 [ -n "${SHOT_UNINSTALL_HOME:-}" ] && TESTING=1
-ID="dev.lorcan.Shot"
+ID="com.lorcanwashere.Shot"
+EARLIER_ID="dev.lorcan.Shot"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'Shot was not removed: %s\n' "$*" >&2; exit 1; }
@@ -35,7 +36,9 @@ main() {
 
     if [ -n "$app" ] && [ "$TESTING" = 0 ] && pgrep -x Shot > /dev/null 2>&1; then
         say "Quitting Shot..."
-        osascript -e "tell application id \"$ID\" to quit" > /dev/null 2>&1 || true
+        for id in "$ID" "$EARLIER_ID"; do
+            osascript -e "tell application id \"$id\" to quit" > /dev/null 2>&1 || true
+        done
         for _ in 1 2 3 4 5 6 7 8 9 10; do
             pgrep -x Shot > /dev/null 2>&1 || break
             sleep 0.5
@@ -44,14 +47,20 @@ main() {
 
     if [ "$EVERYTHING" = 1 ]; then
         if [ "$TESTING" = 0 ]; then
-            tccutil reset All "$ID" > /dev/null 2>&1 || say "Couldn't clear Shot's permissions. Remove Shot in System Settings › Privacy & Security."
-            defaults delete "$ID" > /dev/null 2>&1 || true
+            cleared=0
+            for id in "$ID" "$EARLIER_ID"; do
+                tccutil reset All "$id" > /dev/null 2>&1 && cleared=1
+                defaults delete "$id" > /dev/null 2>&1 || true
+            done
+            [ "$cleared" = 1 ] || say "Couldn't clear Shot's permissions. Remove Shot in System Settings › Privacy & Security."
         fi
-        rm -f "$HOME_DIR/Library/Preferences/$ID.plist" "$HOME_DIR/Library/HTTPStorages/$ID.binarycookies"
-        rm -rf \
-            "$HOME_DIR/Library/Application Support/$ID" \
-            "$HOME_DIR/Library/Caches/$ID" \
-            "$HOME_DIR/Library/HTTPStorages/$ID"
+        for id in "$ID" "$EARLIER_ID"; do
+            rm -f "$HOME_DIR/Library/Preferences/$id.plist" "$HOME_DIR/Library/HTTPStorages/$id.binarycookies"
+            rm -rf \
+                "$HOME_DIR/Library/Application Support/$id" \
+                "$HOME_DIR/Library/Caches/$id" \
+                "$HOME_DIR/Library/HTTPStorages/$id"
+        done
         [ "$TESTING" = 0 ] && rm -rf "${TMPDIR:-/tmp}/Shot"
         say "Removed Shot's settings, permissions, saved versions and temporary files."
     fi
