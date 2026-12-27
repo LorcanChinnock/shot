@@ -14,7 +14,7 @@ Shot's internal ID changed from `dev.lorcan.Shot` to `com.lorcanwashere.Shot`, a
 
 If System Settings lists Shot twice, the one that does nothing is the old entry. Select it and click **–** to remove it.
 
-If **Settings › About** shows version 1.0.2 or earlier, use `dev.lorcan.Shot` in the commands on this page.
+If **Settings › About** shows a version before 1.1.0, use `dev.lorcan.Shot` in the commands on this page.
 
 ## Captures fail after I turned on Screen Recording
 
