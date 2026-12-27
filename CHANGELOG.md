@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/LorcanChinnock/shot/compare/v1.0.1...v1.0.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **update:** name the app for Sparkle so an update can change its bundle ID ([#1857](https://github.com/LorcanChinnock/shot/issues/1857)) ([6fe0dea](https://github.com/LorcanChinnock/shot/commit/6fe0dea66197d9705fd658dd02953dc1c564e996))
+
 ## [1.0.1](https://github.com/LorcanChinnock/shot/compare/v1.0.0...v1.0.1) (2026-12-25)
 
 
