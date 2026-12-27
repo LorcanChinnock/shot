@@ -60,7 +60,7 @@ func makeFrame(width: Int, height: Int, _ fill: (_ base: UnsafeMutableRawPointer
     return frame
 }
 
-func writeSyntheticVideo(to url: URL, seconds: Int, fps: Int32, width: Int, height: Int, codec: AVVideoCodecType = .h264, gray: (Int) -> Int = { $0 * 4 % 255 }) async throws {
+func writeSyntheticVideo(to url: URL, seconds: Int, fps: Int32, width: Int, height: Int, codec: AVVideoCodecType = .h264, bursts: [Range<Double>]? = nil, gray: (Int) -> Int = { $0 * 4 % 255 }) async throws {
     let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
         AVVideoCodecKey: codec, AVVideoWidthKey: width, AVVideoHeightKey: height,
@@ -71,11 +71,13 @@ func writeSyntheticVideo(to url: URL, seconds: Int, fps: Int32, width: Int, heig
     writer.add(input)
     writer.startWriting()
     writer.startSession(atSourceTime: .zero)
-    for frame in 0..<(Int(fps) * seconds) {
+    var written = 0
+    for frame in 0..<(Int(fps) * seconds) where bursts?.contains(where: { $0.contains(Double(frame) / Double(fps)) }) ?? true {
         try await waitUntilReady(input, of: writer)
         let pixels = try makeFrame(width: width, height: height) { base, buffer in
-            memset(base, Int32(gray(frame)), CVPixelBufferGetDataSize(buffer))
+            memset(base, Int32(gray(written)), CVPixelBufferGetDataSize(buffer))
         }
+        written += 1
         adaptor.append(pixels, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))
     }
     input.markAsFinished()

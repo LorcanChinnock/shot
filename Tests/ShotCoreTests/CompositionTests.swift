@@ -560,6 +560,55 @@ extension CompositingMediaTests {
         let events = compositor?.requests.events ?? []
         #expect(endedAfterTheirCancel(events).isEmpty, "Requests ended after the cancel that should have ended them: \(events)")
     }
+
+    @MainActor @Test func aSeekAfterPausingDrawsItsFrameInACutRecordingThatHeldStill() async throws {
+        let base = temp("base.mp4")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let size = CGSize(width: 320, height: 240), length = 43.0, target = 23.0
+        try await writeSyntheticVideo(
+            to: base, seconds: Int(length), fps: 60, width: 320, height: 240,
+            bursts: [0..<0.45, 10.66..<11.9, 17.86..<19.1, 22.96..<23.2, 33.2..<34.2, 37.1..<42.5]
+        )
+        func clip(from start: Double, to end: Double, at time: Double, speed: Double = 1) -> Clip {
+            var clip = Clip(source: base, sourceDuration: length, sourceStart: start, sourceEnd: end, start: time, size: size)
+            clip.speed = speed
+            return clip
+        }
+        var project = Project(source: base, duration: length, canvasSize: size, hasAudio: false)
+        project.tracks[0].clips = [
+            clip(from: 1.982, to: 17.072, at: 0), clip(from: 20.072, to: 25.047, at: 15.09), clip(from: 25.047, to: 35.047, at: 20.065, speed: 2), clip(from: 35.047, to: length, at: 25.065),
+        ]
+        let edited = project
+        func draws(afterPausingAt pause: Double) async throws -> Bool {
+            let built = try await CompositionBuilder.build(edited)
+            let item = AVPlayerItem(asset: built.asset)
+            item.videoComposition = built.videoComposition
+            item.add(AVPlayerItemVideoOutput(pixelBufferAttributes: nil))
+            let player = AVPlayer(playerItem: item)
+            let seeker = PlayerSeeker(player)
+            await player.seek(to: CMTime(seconds: pause - 1.2, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+            player.play()
+            let playDeadline = ContinuousClock.now + .seconds(10)
+            while player.currentTime().seconds < pause, ContinuousClock.now < playDeadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            player.pause()
+            try await Task.sleep(for: .milliseconds(300))
+            let requests = try #require(item.customVideoCompositor as? ProjectCompositor).requests
+            requests.start()
+            seeker.seek(to: CMTime(seconds: target, preferredTimescale: 600))
+            let frameDeadline = ContinuousClock.now + landedFrameTimeout
+            while !requests.events.contains(.finished(target)), ContinuousClock.now < frameDeadline {
+                try await Task.sleep(for: landedFramePollInterval)
+            }
+            return requests.events.contains(.finished(target))
+        }
+        let pauses = [11.0, 11, 11, 11]
+        let trials = pauses.map { pause in Task { @MainActor in try await draws(afterPausingAt: pause) } }
+        for (pause, trial) in zip(pauses, trials) {
+            #expect(try await trial.value, "paused at \(pause) s, and the frame for \(target) s was never drawn")
+        }
+    }
 }
 
 @Test func exportStaysH264UnlessH264WouldDropFrames() {

@@ -301,7 +301,7 @@ struct StyleBar<Model: StyleBarEditing>: View {
     private var stepper: some View {
         let sizesText = model.sizesText
         return StyleBarSizeBox(
-            value: model.paletteShownSize,
+            value: { model.paletteShownSize },
             choices: model.paletteSizeChoices,
             label: sizesText ? String(localized: "Text size") : String(localized: "Line width"),
             step: model.stepLineWidth(by:),
@@ -439,12 +439,14 @@ private struct CalloutOutlineMenu: View {
 }
 
 private struct StyleBarSizeBox: View {
-    let value: CGFloat?
+    let value: () -> CGFloat?
     let choices: [CGFloat]
     let label: String
     let step: (Int) -> Void
     let set: (CGFloat) -> Void
     @State private var typed = ""
+    @State private var shown = ""
+    @State private var clickMonitor: Any?
     @FocusState private var editing: Bool
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -454,6 +456,7 @@ private struct StyleBarSizeBox: View {
 
     var body: some View {
         let track = RoundedRectangle(cornerRadius: 8, style: .circular)
+        let value = value()
         HStack(spacing: 0) {
             field
             menu
@@ -469,10 +472,14 @@ private struct StyleBarSizeBox: View {
             stepAndShow(press.key == .upArrow ? 1 : -1)
             return .handled
         }
-        .onAppear { typed = Self.format(value) }
-        .onChange(of: value) { typed = Self.format(value) }
+        .onAppear(perform: showValue)
+        .onDisappear(perform: stopWatchingClicks)
+        .onChange(of: value) { showValue() }
         .onChange(of: editing) {
-            if !editing {
+            if editing {
+                watchClicks()
+            } else {
+                stopWatchingClicks()
                 commit()
             }
         }
@@ -496,12 +503,12 @@ private struct StyleBarSizeBox: View {
             editing = false
         }
         .onExitCommand {
-            typed = Self.format(value)
+            showValue()
             editing = false
         }
         .themeTip(label)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(value == nil ? Text("Mixed sizes") : Text(verbatim: Self.format(value)))
+        .accessibilityValue(value() == nil ? Text("Mixed sizes") : Text(verbatim: Self.format(value())))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: stepAndShow(1)
@@ -515,7 +522,7 @@ private struct StyleBarSizeBox: View {
         ThemeDropdown(
             title: "Sizes",
             entries: choices.map { size in
-                .item(Self.format(size), selected: value.map { abs(size - $0) < 0.01 } ?? false) { set(size) }
+                .item(Self.format(size), selected: value().map { abs(size - $0) < 0.01 } ?? false) { set(size) }
             }
         ) {
             Image(systemName: "chevron.up.chevron.down")
@@ -529,15 +536,49 @@ private struct StyleBarSizeBox: View {
     }
 
     private func stepAndShow(_ steps: Int) {
-        typed = Self.format(value)
+        showValue()
         step(steps)
     }
 
+    private func showValue() {
+        shown = Self.format(value())
+        typed = shown
+    }
+
     private func commit() {
-        if let size = SizeInput.parse(typed), size != value, Self.format(size) != Self.format(value) {
+        guard typed != shown else {
+            return
+        }
+        if let size = SizeInput.parse(typed), Self.format(size) != Self.format(value()) {
             set(size)
         }
-        typed = Self.format(value)
+        showValue()
+    }
+
+    private func watchClicks() {
+        stopWatchingClicks()
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { event in
+            MainActor.assumeIsolated {
+                if !Self.isInFocusedField(event) {
+                    commit()
+                }
+            }
+            return event
+        }
+    }
+
+    private func stopWatchingClicks() {
+        if let clickMonitor {
+            NSEvent.removeMonitor(clickMonitor)
+        }
+        clickMonitor = nil
+    }
+
+    private static func isInFocusedField(_ event: NSEvent) -> Bool {
+        guard let text = event.window?.firstResponder as? NSText else {
+            return false
+        }
+        return text.bounds.contains(text.convert(event.locationInWindow, from: nil))
     }
 }
 
