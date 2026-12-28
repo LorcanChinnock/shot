@@ -387,23 +387,23 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 | Copy | The one ink control, a floating main button, 14 pt semibold, at least 132 pt wide |
 | Save As… | A white secondary button, 14 pt medium, as wide and tall as Copy, 8 pt below it |
 | Corner buttons | 26 pt circles at the corner-button opacity (0.78) with the floating-panel edge, 8 pt in from the card's edges. Close top left, Annotate top right, Pin to Screen bottom right. A recording has Edit Video and Export GIF top right instead, and no Pin |
-| Drag chip | "Drag into any app" in 10.5 pt at 85% white after a 10 pt move symbol, on a capsule at the corner-button opacity, bottom left |
 | Length | A recording's length as a strong badge in tabular figures, bottom right, shown at rest and on hover |
 | Copied | For 1.4 s after the card is copied: the scrim, and a 36 pt toast pill in the middle with the accent tick and "Copied" or "Copied path" in 14 pt semibold white. It pops from 50% with a small overshoot, takes the hover buttons' place and lets clicks through. The pointer entering the card clears it at once, so the buttons come back |
 
-- **The resting card is just the capture.** The scrim, buttons and drag chip show on hover only, as before, so the quick sharer sees the picture and nothing else until they reach for it. A recording's length is the one exception, since it's what tells a recording from a screenshot now the play disc is gone.
+- **The resting card is just the capture.** The scrim and buttons show on hover only, as before, so the quick sharer sees the picture and nothing else until they reach for it. A recording's length is the one exception, since it's what tells a recording from a screenshot now the play disc is gone.
 - **The card confirms its own copy.** With Copy to clipboard on, a new card shows "Copied" once it has slid in, and its Copy and Copy Path show it again, so the confirmation is on the card the person is looking at rather than in a toast above it. Save As… still uses a toast.
 - **Pin replaces Show in Finder.** The board puts Pin to Screen in the bottom-right corner, so Show in Finder moves to the right-click menu, which keeps every action: Copy, Copy Path, Save As…, Annotate (or Edit Video and Export GIF), Pin and Show in Finder.
 - **Save As… is the light secondary button.** The board draws it white at 94% with a soft shadow and group corners. It uses `ThemeButtonStyle()` in the light appearance instead, white with the Rest edge and control corners, so it keeps the focus halo and matches secondary buttons elsewhere. The floating secondary button, white at 12%, would be too faint over a bright capture.
 - **Corner buttons keep the floating-panel edge.** The board draws their edge at 20% white. They use `floatingPanel`'s 14%, so they match every other floating panel.
 - **Card size.** `QuickAccessLayout` in ShotCore holds the width and the height limits, and `cardHeight(for:)` works the height out from the capture's size, with tests.
 - **Shadow.** The system shadow is worked out again once a card has slid in and whenever the panel changes size, so it doesn't lag behind a new card.
+- **No drag label (#1881).** The board had a "Drag into any app" chip, bottom left. Lorcan had it removed. Dragging works the same without it, and the welcome window and the guide still say so.
 - **Dragging a card out lifts it.** AppKit starts the drag (`QuickAccessDrag`), not SwiftUI's `onDrag`, since only an `NSDraggingSource` hears how it ended. What follows the pointer is the card at 103% with a deeper shadow (32% black, 18 pt blur, 8 pt down), and the card waits where it was at 35% and 97%. Dropped in another app, or on an editor, the card closes, shrinking to 60% as it fades on `Motion.leave`. Let go nowhere, the picture slides back and the card springs back to full on `Motion.arrive`.
 - **Reduce Motion** slides nothing: cards fade in and out, and the scrim appears at once. A dropped card fades rather than shrinks.
-- **VoiceOver** reads the card as "Screenshot" or "Recording" and the file name, with "Drag into any app" as its hint. Each corner button reads its name, and the drag chip and length badge are hidden from it.
-- **Text size.** Copy, Save As…, the drag chip's label and the length badge scale with Settings › Text size. The card and the corner buttons don't.
+- **VoiceOver** reads the card as "Screenshot" or "Recording" and the file name, with "Drag into any app" as its hint. Each corner button reads its name, and the length badge is hidden from it.
+- **Text size.** Copy, Save As… and the length badge scale with Settings › Text size. The card and the corner buttons don't.
 - **Dark appearance** changes nothing: the card is the capture, the scrim and corner buttons are floating panels, and Save As… stays white.
-- **Increase Contrast and Reduce Transparency** make the corner buttons and drag chip solid. Increase Contrast also takes their edge to 40% white and the card's edge to 1 pt of black at 60%.
+- **Increase Contrast and Reduce Transparency** make the corner buttons solid. Increase Contrast also takes their edge to 40% white and the card's edge to 1 pt of black at 60%.
 
 ### Quick Access stack
 

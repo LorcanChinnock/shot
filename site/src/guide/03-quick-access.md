@@ -4,7 +4,7 @@ summary: "The card that pops up after every capture: copy it, annotate it, drag 
 group: Capture
 ---
 
-![The Quick Access card, hovered: the screenshot dimmed behind Close, Annotate, Copy, Save As…, Pin to Screen and the Drag into any app hint](../../../docs/media/quick-access.png)
+![The Quick Access card, hovered: the screenshot dimmed behind Close, Annotate, Copy, Save As… and Pin to Screen](../../../docs/media/quick-access.png)
 
 After every screenshot or recording, a small card slides into a bottom corner of the screen you're on. Your capture is already saved and copied, so you can ignore the card and paste. When you want more, it's right there.
 
@@ -23,7 +23,7 @@ The card is just your capture until you point at it. Hover it to dim the picture
 
 A recording's card shows its length in the bottom-right corner, even when you're not pointing at it.
 
-Drag the card straight into another app to drop the file there, as the **Drag into any app** label in its bottom-left corner says, or onto an open editor to [combine images](#combine-images). Once you drop it, the card closes, since the file is where you wanted it. If you let go somewhere that doesn't take files, the card stays.
+Drag the card straight into another app to drop the file there, or onto an open editor to [combine images](#combine-images). Once you drop it, the card closes, since the file is where you wanted it. If you let go somewhere that doesn't take files, the card stays.
 
 Right-click the card for the same actions, plus **Copy Path** and **Show in Finder**.
 
