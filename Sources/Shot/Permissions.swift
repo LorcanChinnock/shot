@@ -12,6 +12,7 @@ enum Permissions {
     static func requestScreenCapture(keepsExistingGrant: Bool = false) {
         requestedScreenCapture = true
         Task {
+            await quitPromptHelperThatMayRememberAnEarlierBundleID()
             if !keepsExistingGrant {
                 await clearStaleGrantFromADifferentlySignedBuild()
             }
@@ -21,10 +22,20 @@ enum Permissions {
 
     private nonisolated static func clearStaleGrantFromADifferentlySignedBuild() async {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.lorcanwashere.Shot"
+        await run("/usr/bin/tccutil", ["reset", "ScreenCapture", bundleID])
+    }
+
+    private nonisolated static func quitPromptHelperThatMayRememberAnEarlierBundleID() async {
+        await run("/usr/bin/killall", ["universalAccessAuthWarn"])
+    }
+
+    private nonisolated static func run(_ tool: String, _ arguments: [String]) async {
         await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
             let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-            process.arguments = ["reset", "ScreenCapture", bundleID]
+            process.executableURL = URL(fileURLWithPath: tool)
+            process.arguments = arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
             process.terminationHandler = { _ in finished.resume() }
             do {
                 try process.run()
