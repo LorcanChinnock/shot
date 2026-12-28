@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/LorcanChinnock/shot/compare/v1.1.0...v1.1.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **permissions:** let Screen Recording be allowed after the bundle ID change ([#1869](https://github.com/LorcanChinnock/shot/issues/1869)) ([265985e](https://github.com/LorcanChinnock/shot/commit/265985ec3fb1b0d0c119900c5cf50cc344a3134e))
+
 ## [1.1.0](https://github.com/LorcanChinnock/shot/compare/v1.0.2...v1.1.0) (2026-12-28)
 
 
