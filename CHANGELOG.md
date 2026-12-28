@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.2](https://github.com/LorcanChinnock/shot/compare/v1.1.1...v1.1.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **captions:** keep the speech before each pause ([#1870](https://github.com/LorcanChinnock/shot/issues/1870)) ([6bf52dc](https://github.com/LorcanChinnock/shot/commit/6bf52dc8af7242a30f0aeb296333764e20fa504a))
+* **permissions:** clear a stale Accessibility grant before asking ([#1855](https://github.com/LorcanChinnock/shot/issues/1855)) ([857d8a9](https://github.com/LorcanChinnock/shot/commit/857d8a98d0483f4d70caa16ff63d6c86c71df793)), refs [#1854](https://github.com/LorcanChinnock/shot/issues/1854)
+
 ## [1.1.1](https://github.com/LorcanChinnock/shot/compare/v1.1.0...v1.1.1) (2026-12-28)
 
 
