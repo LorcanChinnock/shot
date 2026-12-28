@@ -57,7 +57,17 @@ public struct PinResize: Equatable, Sendable {
         let width = min(max(start.width * factor, min(narrowest, widest)), widest)
         let height = width / ratio
         let across = (point.x - start.minX) / start.width, up = (point.y - start.minY) / start.height
-        return CGRect(x: point.x - across * width, y: point.y - up * height, width: width, height: height)
+        return CGRect(
+            x: Self.kept(point.x - across * width, length: width, in: visible.minX...visible.maxX, from: start.minX...start.maxX),
+            y: Self.kept(point.y - up * height, length: height, in: visible.minY...visible.maxY, from: start.minY...start.maxY),
+            width: width, height: height
+        )
+    }
+
+    private static func kept(_ origin: CGFloat, length: CGFloat, in visible: ClosedRange<CGFloat>, from start: ClosedRange<CGFloat>) -> CGFloat {
+        let lowest = min(visible.lowerBound, start.lowerBound)
+        let highest = max(visible.upperBound, start.upperBound)
+        return max(min(origin, highest - length), lowest)
     }
 
     public func openingSize(_ start: CGRect, in visible: CGRect) -> CGRect {

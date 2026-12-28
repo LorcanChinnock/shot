@@ -261,7 +261,7 @@ private struct PinView: View {
                 .accessibilityAction(named: Text("Make smaller")) { state.step(false) }
             PinSurface(state: state, resizes: true)
             if state.showsHandles {
-                PinHandles(barHeight: state.barHeight)
+                PinHandles(barHeight: state.barHeight, outlined: frameless)
                     .transition(.opacity)
             }
             if state.showsBar {
@@ -282,9 +282,15 @@ private struct PinView: View {
 
 private struct PinHandles: View {
     let barHeight: CGFloat
+    let outlined: Bool
 
     var body: some View {
         GeometryReader { proxy in
+            if outlined {
+                Color.clear
+                    .inkBorder(Rectangle(), width: 2, color: .white)
+                    .inkBorder(Rectangle(), width: 1, color: Theme.line)
+            }
             if PinResize.showsHandles(in: proxy.size, barHeight: barHeight) {
                 ForEach([PinResize.handleInset, proxy.size.width - PinResize.handleInset], id: \.self) { x in
                     Circle()

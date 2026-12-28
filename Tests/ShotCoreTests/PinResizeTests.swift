@@ -69,3 +69,15 @@ func aPinStopsShrinkingWhileItsBarFitsAndGrowingAtTheScreen(size: CGSize) {
     let start = CGRect(origin: .zero, size: size)
     #expect(abs(sliver.frame(start, scaledBy: 1, around: .zero, in: screen).width - size.width) < 0.01)
 }
+
+@Test func aPinGrowsAwayFromTheScreensEdgeInsteadOfPastIt() {
+    let corner = CGRect(x: 10, y: 690, width: 400, height: 300)
+    let larger = resize.frame(corner, scaledBy: 1.5, around: CGPoint(x: corner.midX, y: corner.midY), in: screen)
+    #expect(larger.width == 600)
+    #expect(screen.contains(larger))
+}
+
+@Test func aPinPartlyOffScreenDoesNotJumpBackWhenResized() {
+    let hanging = CGRect(x: -200, y: 350, width: 400, height: 300)
+    #expect(resize.frame(hanging, scaledBy: 1, around: CGPoint(x: 0, y: 500), in: screen) == hanging)
+}
