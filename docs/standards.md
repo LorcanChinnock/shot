@@ -20,8 +20,8 @@ Shot (`LorcanChinnock/shot`), Warble (`LorcanChinnock/warble`) and the lorcanwas
 The same job has the same name in both, so a script written for one reads in the other.
 
 - **Make targets:** `build`, `test`, `lint`, `strings`, `bundle`, `dist`, `notarize`, `dmg`, `run`, `stop`, `e2e`, `test-install`, `test-uninstall`, `icon`, `clean`, and `twins` in Shot.
-- **Scripts:** `dev.sh`, `xcodebuild.sh`, `ci-test.sh`, `crash-reports.sh`, `notarize.sh`, `bundle.sh`, `live-check.sh`, `test-install.sh`, `test-uninstall.sh`, `strings.sh`, `make-dev-cert.sh`, `e2e.sh`, `lint.sh`, `dmg.sh`, `smoke.sh`, `comments.py`, `comments-test.py`.
-- **Workflows:** `ci.yml` (required checks `linux` and `macos`), `release.yml`, `live-check.yml`, `scorecard.yml`, `claude.yml`, `claude-code-review.yml`, `dependabot-automerge.yml`, plus `.github/dependabot.yml` and `release-please-config.json`.
+- **Scripts:** `dev.sh`, `xcodebuild.sh`, `ci-test.sh`, `crash-reports.sh`, `notarize.sh`, `bundle.sh`, `live-check.sh`, `test-install.sh`, `test-uninstall.sh`, `strings.sh`, `make-dev-cert.sh`, `e2e.sh`, `lint.sh`, `dmg.sh`, `smoke.sh`, `voiceover.sh`, `comments.py`, `comments-test.py`.
+- **Workflows:** `ci.yml` (required checks `linux` and `macos`), `release.yml`, `live-check.yml`, `voiceover.yml`, `scorecard.yml`, `claude.yml`, `claude-code-review.yml`, `dependabot-automerge.yml`, plus `.github/dependabot.yml` and `release-please-config.json`.
 
 Run `make twins` in Shot to see which shared files have drifted. It compares them with Warble's copies, with Warble, warble and WARBLE swapped for Shot, shot and SHOT. It prints `same`, `differs (N lines)`, `missing in Warble` or `missing in Shot` for each file, and `make twins V=1` (or `scripts/twins.sh -v`) shows the differences. It is for audits by hand and isn't part of CI or `make lint`. Some differences are right, because the apps differ; the lists below say where.
 
@@ -37,7 +37,6 @@ Run `make twins` in Shot to see which shared files have drifted. It compares the
 
 - `WarbleModel`, the Foundation-only target CI builds and tests on Linux, with `Package.swift` and `make test-linux`.
 - The mediaremote-adapter submodule, its build phase, and the `adapter` and `adapter-macos-15` jobs that test it.
-- VoiceOver CI: `voiceover.yml` and `scripts/voiceover.sh`.
 - `warm-cache.yml`, which saves the Linux build cache on main.
 - PerfTests, which run in CI on the release PR and on PRs labelled `performance`, and `make perf`.
 - `make coverage`, and the `docs/demo` stand-in music player.
