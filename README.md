@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/banner.svg" width="100%" alt="The word Shot on yellow. Camera brackets glide from letter to letter, flash, and leave a different mark on each: a white highlighter, a pixel blur, a red circle, and a note with an arrow.">
+  <img src="docs/readme/banner.svg" width="100%" alt="The word Shot on yellow, beside the keys Shift, Command and 4. Each time the keys press, camera brackets snap onto the next letter and leave a mark: a white highlighter, a pixel blur, a red circle and a red arrow.">
 </p>
 
 <h3 align="center">Screenshots and recordings, from your menu bar.</h3>
