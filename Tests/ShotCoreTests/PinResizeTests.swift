@@ -8,6 +8,8 @@ private let frame = CGRect(x: 600, y: 350, width: 400, height: 300)
 private let pin = PinPlacement(frame: frame)
 private let resize = PinResize(image: frame.size, opening: frame.size)
 
+private let zoomedIn = CGRect(x: -0.25, y: -0.5, width: 2, height: 2)
+
 private func close(_ a: CGRect, _ b: CGRect) -> Bool {
     abs(a.minX - b.minX) < 0.01 && abs(a.minY - b.minY) < 0.01 && abs(a.width - b.width) < 0.01 && abs(a.height - b.height) < 0.01
 }
@@ -31,7 +33,7 @@ func aPinResizesFromItsEdgesAndMovesFromItsMiddle(point: CGPoint, expected: Regi
 
 @Test(arguments: [RegionHandle.topLeft, .topRight, .bottomLeft, .bottomRight])
 func draggingACornerKeepsTheShapeThePictureAndTheOppositeCorner(handle: RegionHandle) {
-    let start = resize.zoomed(pin, by: 2, around: CGPoint(x: 700, y: 400))
+    let start = PinPlacement(frame: frame, picture: zoomedIn)
     let outward = CGVector(
         dx: [.topLeft, .bottomLeft].contains(handle) ? -80 : 80,
         dy: [.bottomLeft, .bottomRight].contains(handle) ? -60 : 60
@@ -78,33 +80,16 @@ func aPinNeverShrinksPastItsBarOrGrowsPastTheScreen(size: CGSize) {
     }
 }
 
-@Test func zoomingKeepsThePointUnderThePointerAndThePinStill() {
-    let pointer = CGPoint(x: 700, y: 575)
-    let zoomed = resize.zoomed(pin, by: 2, around: pointer)
-    #expect(zoomed.frame == frame)
-    #expect(close(zoomed.drawn, CGRect(x: 500, y: 125, width: 800, height: 600)))
-}
-
-@Test func zoomingOutStopsWhenThePictureFillsThePin() {
-    let zoomed = resize.zoomed(pin, by: 3, around: CGPoint(x: 610, y: 360))
-    #expect(close(resize.zoomed(zoomed, by: 0.01, around: CGPoint(x: 990, y: 640)).drawn, frame))
-}
-
-@Test func zoomingInStopsAtTheLimit() {
-    #expect(abs(resize.zoomed(pin, by: 1000, around: CGPoint(x: 800, y: 500)).picture.width - PinResize.maxZoom) < 0.01)
-}
-
-@Test func scrollingMovesAZoomedPictureOnlyAsFarAsItsEdge() {
-    #expect(close(resize.panned(pin, by: CGVector(dx: 50, dy: 50)).drawn, frame))
-    let zoomed = resize.zoomed(pin, by: 2, around: CGPoint(x: frame.midX, y: frame.midY))
-    #expect(close(resize.panned(zoomed, by: CGVector(dx: 50, dy: -30)).drawn, zoomed.drawn.offsetBy(dx: 50, dy: -30)))
-    let far = resize.panned(zoomed, by: CGVector(dx: 5000, dy: 5000))
-    #expect(abs(far.drawn.minX - frame.minX) < 0.01 && abs(far.drawn.minY - frame.minY) < 0.01)
+@Test func aPictureCaughtPastItsEdgeSettlesToFillThePin() {
+    let pulled = PinPlacement(frame: frame, picture: CGRect(x: 0.2, y: -1.5, width: 2, height: 2)).filled
+    #expect(fills(pulled))
+    #expect(abs(pulled.picture.width - 2) < 0.001)
+    #expect(fills(PinPlacement(frame: frame, picture: CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.8)).filled))
 }
 
 @Test func resettingShowsTheWholePictureAtTheSizeItOpenedAt() {
     let cut = resize.dragged(pin, by: CGVector(dx: -100, dy: 0), handle: .right, in: screen)
-    let reset = resize.reset(resize.zoomed(cut, by: 3, around: CGPoint(x: 700, y: 400)), in: screen)
+    let reset = resize.reset(PinPlacement(frame: cut.frame, picture: zoomedIn), in: screen)
     #expect(reset.frame.size == frame.size)
     #expect(reset.picture == PinPlacement.whole)
 }

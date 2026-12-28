@@ -23,6 +23,8 @@ public struct PinPlacement: Equatable, Sendable {
         ))
     }
 
+    public var filled: PinPlacement { PinPlacement(frame: frame, covering: drawn) }
+
     var drawn: CGRect {
         CGRect(
             x: frame.minX + picture.minX * frame.width, y: frame.minY + picture.minY * frame.height,
@@ -32,9 +34,11 @@ public struct PinPlacement: Equatable, Sendable {
 }
 
 public struct PinResize: Equatable, Sendable {
-    public static let edge: CGFloat = 8
-    public static let corner: CGFloat = 24
+    public static let edge: CGFloat = 10
+    public static let corner: CGFloat = 28
     public static let step: CGFloat = 1.1
+    public static let zoomStep: CGFloat = 1.25
+    public static let closeUp: CGFloat = 2.5
     public static let maxZoom: CGFloat = 8
 
     private let ratio: CGFloat
@@ -92,20 +96,6 @@ public struct PinResize: Equatable, Sendable {
         let width = min(max(start.frame.width * factor, widths.lowerBound), widths.upperBound)
         let size = CGSize(width: width, height: width * start.frame.height / start.frame.width)
         return PinPlacement(frame: Self.centred(size, on: start.frame, in: visible), picture: start.picture)
-    }
-
-    public func zoomed(_ start: PinPlacement, by factor: CGFloat, around point: CGPoint) -> PinPlacement {
-        guard factor.isFinite, factor > 0 else {
-            return start
-        }
-        let drawn = start.drawn, frame = start.frame
-        let least = max(frame.width, frame.height * ratio)
-        let width = min(max(drawn.width * factor, least), max(least * Self.maxZoom, drawn.width))
-        return PinPlacement(frame: frame, covering: drawn.scaled(by: width / drawn.width, around: point))
-    }
-
-    public func panned(_ start: PinPlacement, by delta: CGVector) -> PinPlacement {
-        PinPlacement(frame: start.frame, covering: start.drawn.offsetBy(dx: delta.dx, dy: delta.dy))
     }
 
     public func reset(_ start: PinPlacement, in visible: CGRect) -> PinPlacement {
