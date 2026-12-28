@@ -78,7 +78,6 @@ final class PinState {
     @ObservationIgnored var step: (Bool) -> Void = { _ in }
 
     var showsBar: Bool { clickThrough ? pointerInside : hovering || isKey || resizing }
-    var showsHandles: Bool { showsBar && !clickThrough }
 
     func setOpacity(_ value: Double) {
         opacity = PinOpacity.clamped(value)
@@ -260,10 +259,6 @@ private struct PinView: View {
                 .accessibilityAction(named: Text("Make larger")) { state.step(true) }
                 .accessibilityAction(named: Text("Make smaller")) { state.step(false) }
             PinSurface(state: state, resizes: true)
-            if state.showsHandles {
-                PinHandles(barHeight: state.barHeight, outlined: frameless)
-                    .transition(.opacity)
-            }
             if state.showsBar {
                 PinBar(state: state)
                     .padding(PinLayout.barInset)
@@ -277,32 +272,6 @@ private struct PinView: View {
             }
         }
         .animation(reduceMotion ? nil : Motion.fade, value: state.isKey)
-    }
-}
-
-private struct PinHandles: View {
-    let barHeight: CGFloat
-    let outlined: Bool
-
-    var body: some View {
-        GeometryReader { proxy in
-            if outlined {
-                Color.clear
-                    .inkBorder(Rectangle(), width: 2, color: .white)
-                    .inkBorder(Rectangle(), width: 1, color: Theme.line)
-            }
-            if PinResize.showsHandles(in: proxy.size, barHeight: barHeight) {
-                ForEach([PinResize.handleInset, proxy.size.width - PinResize.handleInset], id: \.self) { x in
-                    Circle()
-                        .fill(.white)
-                        .inkBorder(Circle(), width: 1.5, color: Theme.line)
-                        .frame(width: AreaHandles.diameter, height: AreaHandles.diameter)
-                        .position(x: x, y: proxy.size.height - PinResize.handleInset)
-                }
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

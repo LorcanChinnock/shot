@@ -5,7 +5,6 @@ public struct PinResize: Equatable, Sendable {
     public static let edge: CGFloat = 8
     public static let corner: CGFloat = 24
     public static let step: CGFloat = 1.1
-    public static let handleInset: CGFloat = 10
 
     private static let minWidth: CGFloat = PinLayout.minSide
     private static let minHeight: CGFloat = 50
@@ -37,10 +36,6 @@ public struct PinResize: Equatable, Sendable {
 
     public static func handle(at point: CGPoint, in size: CGSize) -> RegionHandle {
         RegionHandle.allCases.first { $0 != .move && zone(of: $0, in: size).contains(point) } ?? .move
-    }
-
-    public static func showsHandles(in size: CGSize, barHeight: CGFloat) -> Bool {
-        size.height >= barHeight + PinLayout.barInset + handleInset * 2
     }
 
     public func frame(_ start: CGRect, dragging handle: RegionHandle, by delta: CGVector, in visible: CGRect) -> CGRect {
