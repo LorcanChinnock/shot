@@ -111,7 +111,7 @@ h1 { margin: 0; font: 800 clamp(64px, 7.8vw, 120px)/0.88 var(--display); letter-
   --eye: calc(2400 * var(--u));
   --eye-x: calc(-142 * var(--u));
   --eye-y: calc(-372 * var(--u));
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 .stage:focus-visible { outline-offset: -12px; border-radius: 28px; }
 .rig {
@@ -238,7 +238,8 @@ kbd.down, .cap.down { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); 
 .feature-copy p { margin: 0; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.45; max-width: 30ch; font-weight: 500; }
 
 .reel { margin: 0; perspective: 2200px; }
-.screen { position: relative; border-radius: 16px; transform: rotateY(-9deg) rotateX(5deg); transform-origin: 60% 50%; transition: transform 700ms var(--ease-out); cursor: pointer; }
+.screen { position: relative; border-radius: 16px; transform: rotateY(-9deg) rotateX(5deg); transform-origin: 60% 50%; transition: transform 700ms var(--ease-out); }
+:is(.stage, .screen)[role='button'] { cursor: pointer; }
 .feature.left .screen { transform: rotateY(9deg) rotateX(5deg); transform-origin: 40% 50%; }
 .reel:hover .screen, .screen:focus-visible { transform: rotateY(0) rotateX(0); }
 .screen video, .still img { width: 100%; height: auto; border-radius: 16px; background: #d8d6d0; box-shadow: 0 50px 80px -36px rgb(60 40 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.08); }
