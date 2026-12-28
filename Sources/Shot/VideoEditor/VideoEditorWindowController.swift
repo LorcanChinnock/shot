@@ -241,8 +241,8 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         }
         if event.modifierFlags.contains(.shift) {
             switch event.key {
-            case .leftArrow: model.seek(to: max(model.range.start, model.currentTime - 1))
-            case .rightArrow: model.seek(to: min(model.range.end, model.currentTime + 1))
+            case .leftArrow: model.nudgePlayhead(bySeconds: -1)
+            case .rightArrow: model.nudgePlayhead(bySeconds: 1)
             default: return false
             }
             return true
@@ -260,9 +260,9 @@ final class VideoEditorWindowController: NSObject, NSWindowDelegate, NSMenuItemV
         case .c:
             return model.cropFromDrawTools()
         case .home:
-            model.seek(to: model.range.start)
+            model.seekTimeline(to: 0)
         case .end:
-            model.seek(to: model.range.end)
+            model.seekTimeline(to: model.keptLength)
         case .space:
             model.togglePlay()
         case .leftArrow:

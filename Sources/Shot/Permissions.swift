@@ -20,7 +20,7 @@ enum Permissions {
     }
 
     private nonisolated static func clearStaleGrantFromADifferentlySignedBuild(service: String) async {
-        let bundleID = Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot"
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.lorcanwashere.Shot"
         await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")

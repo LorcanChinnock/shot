@@ -190,7 +190,7 @@ jobs:
       - name: Use the finished app
         timeout-minutes: 8
         run: |
-          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot
+          scripts/ci-allow-screen-recording.sh com.lorcanwashere.Shot
           make e2e APP=build/finished/Shot.app
       - name: Update the previous release to this one
         timeout-minutes: 10

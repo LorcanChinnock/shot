@@ -2,7 +2,7 @@ import AppKit
 import ShotCore
 
 final class RunsTextField: NSTextField {
-    private static let sizeKey = NSAttributedString.Key("dev.lorcan.Shot.textSize")
+    private static let sizeKey = NSAttributedString.Key("com.lorcanwashere.Shot.textSize")
 
     private var bold = true
     private var viewScale: CGFloat = 1

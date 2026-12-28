@@ -73,6 +73,17 @@ import Testing
     #expect(single.sampleFrames(4) == [0])
 }
 
+@Test func gifEstimateReadsTheFirstFrameAndAPairEveryHalfSecond() {
+    func frames(seconds: Double, fps: Double) -> [Int] {
+        GIFFramePlan(sourceSize: CGSize(width: 640, height: 360), range: TrimRange(duration: seconds), fps: fps, maxWidth: nil).estimateFrames
+    }
+    let long = frames(seconds: 30, fps: 12)
+    #expect(long.first == 0 && long.count == 121)
+    #expect(zip(long, long.dropFirst()).allSatisfy { $1 - $0 <= 5 }, "no change longer than half a second is missed")
+    #expect(frames(seconds: 0.5, fps: 10) == [0, 1, 2, 3, 4])
+    #expect(frames(seconds: 0.01, fps: 10) == [0])
+}
+
 @Test func cutsShortenTheSizeEstimateAndOutputLength() async throws {
     let range = TrimRange(start: 2, end: 8, duration: 10)
     let cuts = CutList([3..<4, 5..<6])

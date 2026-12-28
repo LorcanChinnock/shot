@@ -121,9 +121,9 @@ send() {
 }
 
 allow_scripting
-scripts/ci-allow-screen-recording.sh dev.lorcan.Shot.dev
-defaults write dev.lorcan.Shot.dev SUHasLaunchedBefore -bool true
-defaults write dev.lorcan.Shot.dev onboarding -string "done"
+scripts/ci-allow-screen-recording.sh com.lorcanwashere.Shot.dev
+defaults write com.lorcanwashere.Shot.dev SUHasLaunchedBefore -bool true
+defaults write com.lorcanwashere.Shot.dev onboarding -string "done"
 (/System/Library/CoreServices/VoiceOver.app/Contents/MacOS/VoiceOverStarter &) 2>/dev/null
 await 20 voiceover_answers
 

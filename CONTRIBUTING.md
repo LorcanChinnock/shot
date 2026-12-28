@@ -23,7 +23,7 @@ macOS ties the Screen Recording permission to the app's code signature. An ad-ho
 
 On the first run, the welcome window asks for the Screen Recording permission. Once you've turned on ShotDev in System Settings › Privacy & Security › Screen & System Audio Recording, click **Relaunch** in the window so the permission takes effect.
 
-Only `make dist` builds `Shot.app` with the update feed. Every other build is `ShotDev.app`: a separate app with its own bundle ID (`dev.lorcan.Shot.dev`), settings, Screen Recording permission and `shot-dev://` URL scheme, and no update feed. It runs beside a released Shot rather than replacing it, and Sparkle never updates it.
+Only `make dist` builds `Shot.app` with the update feed. Every other build is `ShotDev.app`: a separate app with its own bundle ID (`com.lorcanwashere.Shot.dev`), settings, Screen Recording permission and `shot-dev://` URL scheme, and no update feed. It runs beside a released Shot rather than replacing it, and Sparkle never updates it.
 
 Only one ShotDev runs at a time. Xcode's Run and `make run` both go through `scripts/dev.sh`, which first quits every other ShotDev, whether from another worktree, an earlier run or a copy Xcode is debugging. It also quits the installed Shot, since it registers the same global shortcuts, and `make stop` reopens it.
 
@@ -100,7 +100,7 @@ To add a language, open the catalogs in Xcode, add the language, translate each 
 Shot logs to the unified log under its bundle identifier. File paths are redacted unless you've enabled private data logging.
 
 ```bash
-log stream --predicate 'subsystem == "dev.lorcan.Shot.dev"'   # ShotDev; a release logs under dev.lorcan.Shot
+log stream --predicate 'subsystem == "com.lorcanwashere.Shot.dev"'   # ShotDev; a release logs under com.lorcanwashere.Shot
 ```
 
 The `shot://` [URL scheme](https://shot.lorcanwashere.com/docs/automation-reference/#url-scheme) drives every action without a keyboard, which helps when you reproduce a bug.

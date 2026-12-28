@@ -40,11 +40,18 @@ public struct GIFFramePlan: Equatable, Sendable {
         let count = max(1, min(count, frameCount))
         return (0..<count).map { Int((Double($0) + 0.5) * Double(frameCount) / Double(count)) }
     }
+
+    var estimateFrames: [Int] {
+        let samples = max(GIFExporter.fewestEstimateSamples, Int((Double(frameCount) * frameDelay / GIFExporter.estimateSpacing).rounded(.up)))
+        let pairs = sampleFrames(samples).flatMap { [$0, $0 + 1] }.filter { $0 < frameCount }
+        return Set([0] + pairs).sorted()
+    }
 }
 
 public enum GIFExporter {
     public static let maxDuration: Double = 60
-    public static let estimateSamples = 6
+    static let estimateSpacing = 0.5
+    static let fewestEstimateSamples = 6
 
     public struct Result: Sendable {
         public let frameCount: Int
@@ -147,42 +154,38 @@ public enum GIFExporter {
         of frames: VideoFrames, range: TrimRange? = nil, cuts: CutList = CutList(), fps: Double, maxWidth: CGFloat?, speed: Double = 1
     ) async throws -> Int {
         let plan = try plan(of: frames, range: range, cuts: cuts, fps: fps, maxWidth: maxWidth, speed: speed)
-        let anchors = plan.sampleFrames(estimateSamples).map { max(0, min($0, plan.frameCount - 2)) }
-        var whole = 0, change = 0, wholes = 0, changes = 0
+        let indices = plan.estimateFrames
+        let writer = GIFStreamWriter() { _ in }
+        var whole: Int?, change = 0, changes = 0, read = 0, previous: Int?
         var lastError: (any Error)?
-        for anchor in anchors {
+        try await frames.readFrames(at: indices.map(plan.sourceTime(ofFrame:)), maxSize: plan.size, tolerance: tolerance(fps)) { frame in
             try Task.checkCancellation()
-            let writer = GIFStreamWriter() { _ in }
-            let indices = Array(anchor..<min(anchor + 2, plan.frameCount))
-            var single: Int?, read = 0, decoded = 0
-            try await frames.readFrames(at: indices.map(plan.sourceTime(ofFrame:)), maxSize: plan.size, tolerance: tolerance(fps)) { frame in
-                defer { read += 1 }
-                guard case let .success(frameImage) = frame.decoded else {
-                    if case let .failure(error) = frame.decoded { lastError = error }
-                    return
+            let index = indices[read]
+            read += 1
+            switch frame.decoded {
+            case let .failure(error):
+                lastError = error
+            case let .success(decoded):
+                let before = writer.bytesWritten
+                try writer.add(decoded.image, delay: plan.delay(ofFrame: index))
+                let bytes = writer.bytesWritten - before
+                if whole == nil {
+                    whole = bytes
+                } else if previous == index - 1 {
+                    change += bytes
+                    changes += 1
                 }
-                try writer.add(frameImage.image, delay: plan.delay(ofFrame: indices[read]))
-                decoded += 1
-                if single == nil { single = writer.bytesWritten }
-            }
-            guard let single else {
-                continue
-            }
-            whole += single
-            wholes += 1
-            if decoded == indices.count {
-                change += writer.bytesWritten - single
-                changes += 1
+                previous = index
             }
         }
-        guard wholes > 0 else {
+        guard let whole else {
             throw ExportError.decodeFailure(lastError ?? CocoaError(.fileReadCorruptFile))
         }
-        return extrapolate(wholeFrameBytes: whole / wholes, changeBytes: changes == 0 ? 0 : change / changes, totalFrames: plan.frameCount)
+        return extrapolate(wholeFrameBytes: whole, changeBytes: changes == 0 ? 0 : Double(change) / Double(changes), totalFrames: plan.frameCount)
     }
 
-    static func extrapolate(wholeFrameBytes: Int, changeBytes: Int, totalFrames: Int) -> Int {
-        wholeFrameBytes + changeBytes * max(0, totalFrames - 1)
+    static func extrapolate(wholeFrameBytes: Int, changeBytes: Double, totalFrames: Int) -> Int {
+        wholeFrameBytes + Int((changeBytes * Double(max(0, totalFrames - 1))).rounded())
     }
 
     private static func plan(of frames: VideoFrames, range: TrimRange?, cuts: CutList, fps: Double, maxWidth: CGFloat?, speed: Double) throws -> GIFFramePlan {
