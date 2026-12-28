@@ -52,8 +52,7 @@ make_recording() {
     local spoken
     spoken=${(j: [[slnc 2000]] :)sentences}
     say -v Samantha -r 160 -o "$out/speech.aiff" "$spoken"
-    command -v ffmpeg >/dev/null || brew install --quiet ffmpeg >/dev/null
-    ffmpeg -y -loglevel error -f lavfi -i color=c=navy:s=1280x720:r=30 -i "$out/speech.aiff" -shortest -c:v h264 -pix_fmt yuv420p -c:a aac "$out/speech.mp4"
+    swift scripts/speech-movie.swift "$out/speech.aiff" "$out/speech.mp4"
 }
 
 wait_for() {

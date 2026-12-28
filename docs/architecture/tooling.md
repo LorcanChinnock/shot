@@ -34,6 +34,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 | `demo.sh` | builds and opens the MugCo sample app |
 | `make-dev-cert.sh` | makes the `Shot Dev` signing certificate |
 | `captions-check.sh` | makes captions in ShotDev from a computer voice and checks every sentence has one; refuses to run outside GitHub's runners |
+| `speech-movie.swift` | puts a sound file behind a plain picture as an MP4, for `captions-check.sh` |
 | `ci-allow-screen-recording.sh` | grants Screen Recording to a bundle ID; refuses to run outside GitHub's runners |
 | `twins.sh` | compares the files Shot shares with Warble's (`make twins`) |
 
