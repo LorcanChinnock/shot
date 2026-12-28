@@ -23,7 +23,7 @@ macOS ties the Screen Recording permission to the app's code signature. An ad-ho
 
 On the first run, the welcome window asks for the Screen Recording permission. Once you've turned on ShotDev in System Settings › Privacy & Security › Screen & System Audio Recording, click **Relaunch** in the window so the permission takes effect.
 
-Only `make dist` builds `Shot.app` with the update feed. Every other build is `ShotDev.app`: a separate app with its own bundle ID (`dev.lorcan.Shot.dev`), settings, Screen Recording permission and `shot-dev://` URL scheme, and no update feed. It runs beside a released Shot rather than replacing it, and Sparkle never updates it.
+Only `make dist` builds `Shot.app` with the update feed. Every other build is `ShotDev.app`: a separate app with its own bundle ID (`com.lorcanwashere.Shot.dev`), settings, Screen Recording permission and `shot-dev://` URL scheme, and no update feed. It runs beside a released Shot rather than replacing it, and Sparkle never updates it.
 
 Only one ShotDev runs at a time. Xcode's Run and `make run` both go through `scripts/dev.sh`, which first quits every other ShotDev, whether from another worktree, an earlier run or a copy Xcode is debugging. It also quits the installed Shot, since it registers the same global shortcuts, and `make stop` reopens it.
 
@@ -100,7 +100,7 @@ To add a language, open the catalogs in Xcode, add the language, translate each 
 Shot logs to the unified log under its bundle identifier. File paths are redacted unless you've enabled private data logging.
 
 ```bash
-log stream --predicate 'subsystem == "dev.lorcan.Shot.dev"'   # ShotDev; a release logs under dev.lorcan.Shot
+log stream --predicate 'subsystem == "com.lorcanwashere.Shot.dev"'   # ShotDev; a release logs under com.lorcanwashere.Shot
 ```
 
 The `shot://` [URL scheme](https://shot.lorcanwashere.com/docs/automation-reference/#url-scheme) drives every action without a keyboard, which helps when you reproduce a bug.
@@ -131,9 +131,9 @@ Before a release, run `make perf`, which CI can't run because it needs the Scree
 
 1. When `main` gets a `feat:` or `fix:` commit, release-please opens or updates a release pull request. It bumps `MARKETING_VERSION` in `Config/Shared.xcconfig` and `.release-please-manifest.json`, and adds the changes to `CHANGELOG.md`. A release with only fixes bumps the patch version, for example `1.0.0` to `1.0.1`, one with a `feat:` bumps the minor version, to `1.1.0`, and a breaking change (`feat!:` or a `BREAKING CHANGE:` footer) bumps the major version. Changes under `site/` never trigger one. Other types such as `docs`, `chore`, `ci`, `refactor`, and `build` appear in the history but don't trigger a release.
 2. The release pull request's CI is the release gate: it runs the checks every pull request gets. It runs again on every push to the pull request, and the pull request can't merge until it passes.
-   - A repository admin merges the release pull request by hand. The repository has auto-merge turned off.
+   - A repository admin merges the release pull request by hand. Auto-merge is only for Dependabot's patch and minor updates.
    - If the gate fails, fix it in a normal pull request first. release-please only updates the release pull request for changes that appear in the changelog, so after a `test:`, `ci:` or `docs:` fix, run `gh pr update-branch <number>` on the release pull request to run the gate again.
-3. The merge tags the release (`v1.0.1`, say) and creates a draft GitHub release. The release workflow runs the tests again on the tagged commit, since a commit merged after the gate passed may have changed it. At the same time it builds `Shot-<tag>.zip` and signs it for Sparkle. Once both finish, it attaches the zip with `appcast.xml`, the update feed, and only then publishes the release, so the latest release always has a feed. Installed copies read the feed from the latest release. Last, the workflow rebuilds the website. `site/public/install.sh`, the command on the download page, reads the latest release's `SHA256SUMS` and zip, so it needs no change per release. `site/public/uninstall.sh` removes what Shot keeps on a Mac, so add any new folder Shot writes to it and to the Removing Shot guide.
+3. The merge tags the release (`v1.0.1`, say) and creates a draft GitHub release. The release workflow runs the tests again on the tagged commit, since a commit merged after the gate passed may have changed it. At the same time it builds `Shot-<tag>.zip` and signs it for Sparkle. Once both finish, it attaches the zip and `Shot.dmg`, the disk image the website's download button gets, with `appcast.xml`, the update feed, and only then publishes the release, so the latest release always has a feed. Installed copies read the feed from the latest release. Last, the workflow rebuilds the website. `site/public/install.sh`, the command on the download page, reads the latest release's `SHA256SUMS` and zip, so it needs no change per release. `site/public/uninstall.sh` removes what Shot keeps on a Mac, so add any new folder Shot writes to it and to the Removing Shot guide.
 
 To force a particular version, add a `Release-As: X.Y.Z` line to the body of a commit on `main`.
 
@@ -167,7 +167,7 @@ The certificate and the API key come from an Apple Developer Program membership,
 make build                                                     # fetches Sparkle's tools
 build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys     # prints the public key for SUPublicEDKey
 build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle.key
-gh secret set SPARKLE_PRIVATE_KEY < sparkle.key
+gh secret set --env release SPARKLE_PRIVATE_KEY < sparkle.key
 
 base64 -i developer-id.p12 | gh secret set --env release DEVELOPER_ID_CERT_P12
 gh secret set --env release DEVELOPER_ID_CERT_PASSWORD         # paste the password

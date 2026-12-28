@@ -30,5 +30,5 @@ body:
       description: |
         Reproduce the problem, then run this in Terminal and paste the output.
         File paths are redacted by default.
-        `log show --last 5m --predicate 'subsystem == "dev.lorcan.Shot"'`
+        `log show --last 5m --predicate 'subsystem == "com.lorcanwashere.Shot"'`
       render: text

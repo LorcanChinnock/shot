@@ -35,5 +35,5 @@ jobs:
       - name: Use the installed app
         timeout-minutes: 8
         run: |
-          scripts/ci-allow-screen-recording.sh dev.lorcan.Shot
+          scripts/ci-allow-screen-recording.sh "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' /Applications/Shot.app/Contents/Info.plist)"
           make e2e APP=/Applications/Shot.app

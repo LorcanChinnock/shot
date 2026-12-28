@@ -17,6 +17,39 @@ public struct CaptionWord: Equatable, Sendable {
     var midpoint: Double { (start + end) / 2 }
 }
 
+public struct CaptionTranscript: Equatable, Sendable {
+    public private(set) var words: [CaptionWord] = []
+    private var latest: [CaptionWord] = []
+
+    public init() {}
+
+    public mutating func hear(_ heard: [CaptionWord], endsUtterance: Bool) {
+        if let ended = latest.last?.end, ended > 0, let restart = heard.first?.start, restart >= ended {
+            keep(latest)
+        }
+        latest = heard
+        if endsUtterance {
+            finish()
+        }
+    }
+
+    public mutating func finish() {
+        keep(latest)
+        latest = []
+    }
+
+    private mutating func keep(_ heard: [CaptionWord]) {
+        guard let first = heard.first, let last = heard.last else {
+            return
+        }
+        if let kept = words.last, last.end < kept.end {
+            return
+        }
+        words.removeAll { $0.start >= first.start }
+        words += heard
+    }
+}
+
 public struct CaptionLine: Equatable, Sendable {
     public var text: String
     public var start: Double

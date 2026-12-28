@@ -12,4 +12,14 @@ ShotCore calls Apple's frameworks directly, with no protocol in between:
 - Annotation outlines are `CGPath`s, hit-tested by Core Graphics. Filters are `CoreImageEffects`, text is `CoreTextShaper`, OCR is Vision.
 - Video goes through `AVVideoReader`, `AVVideoAssembler` and `AVVideoWriter`.
 
+## The earlier bundle ID
+
+Shot was `dev.lorcan.Shot` until its ID became `com.lorcanwashere.Shot` (#1856), and ShotDev likewise. macOS takes the new ID for a new app, so `EarlierBundleID.carryOver` runs first thing in `applicationDidFinishLaunching`, before anything reads a setting or opens a project:
+
+- **Settings are copied once.** A setting already saved under the new ID wins, and `movedFromEarlierBundleID` stops a second copy. The old settings file stays, and `uninstall.sh --everything` removes it.
+- **Files in Application Support are moved, not copied.** Projects hold the full paths of kept originals and voiceover takes, so those are rewritten first. Otherwise `ProjectStore.prune` would find no project pointing at an original in the new folder and delete it.
+- **A move that stops halfway is safe.** Project files move before the originals and takes they name, so nothing in the new folder is ever without its project, and the next launch carries on. A file that exists in both places stays where it is in each.
+- **Permissions and Open at login belong to macOS** and can't be carried over. The welcome window's Screen Recording step shows by itself, because access is missing.
+- **Screen Recording needs macOS's prompt helper restarted.** `universalAccessAuthWarn` keeps running for weeks and remembers which ID an app at a path had. After an update that changes the ID, it saved the permission under the old one, so Shot never appeared in System Settings (#1868). `Permissions.requestScreenCapture` quits the helper before it asks, and macOS starts a new one. It does this before every request, not only after the move, because Macs already on 1.1.0 have finished the move. System Settings' privacy pane remembers the old ID in the same way until System Settings is quit, which only matters when someone adds Shot there with **+**.
+
 If logic can be tested without a window, it goes in ShotCore with a test. The one test target is `Tests/ShotCoreTests`, mostly top-level `@Test func`s with sentence-style names. Launch time, memory and idle CPU are measured on the built app by `make perf`, not in the tests.

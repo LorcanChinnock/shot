@@ -51,6 +51,8 @@
 	<string>Shot only uses the speech recognition that runs on your Mac, so your audio isn’t sent to Apple. It turns the speech in a video into captions.</string>
 	<key>SUFeedURL</key>
 	<string>$(SHOT_FEED_URL)</string>
+	<key>SUBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
 	<key>SUPublicEDKey</key>
 	<string>Vea2+NP+Y+yQ/njLpchPMsRxFUK+NSJhnMKJgQNhkG0=</string>
 	<key>CFBundleURLTypes</key>

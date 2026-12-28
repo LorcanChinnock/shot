@@ -13,6 +13,47 @@ private func words(_ spoken: [(String, Double, Double)]) -> [CaptionWord] {
     spoken.map { CaptionWord(text: $0.0, start: $0.1, end: $0.2) }
 }
 
+@Test func speechBeforeAPauseIsKeptWhenTheRecogniserStartsAgain() {
+    let first = words([("The", 1, 1.2), ("parcel", 1.2, 1.8)])
+    let second = words([("The", 5, 5.2), ("train", 5.2, 5.7)])
+    let third = words([("Tomatoes", 9, 9.8)])
+    var transcript = CaptionTranscript()
+    transcript.hear(first, endsUtterance: true)
+    transcript.hear(second, endsUtterance: true)
+    transcript.hear(third, endsUtterance: true)
+    #expect(transcript.words == first + second + third)
+}
+
+@Test func speechBeforeAPauseIsKeptWithoutAnEndMark() {
+    let first = words([("The", 1, 1.2), ("parcel", 1.2, 1.8)])
+    let second = words([("The", 5, 5.2)])
+    var transcript = CaptionTranscript()
+    transcript.hear(first, endsUtterance: false)
+    transcript.hear(second, endsUtterance: false)
+    transcript.finish()
+    #expect(transcript.words == first + second)
+}
+
+@Test func aResultThatHoldsEverythingDoesNotRepeatWords() {
+    let first = words([("The", 1, 1.2), ("parcel", 1.2, 1.8)])
+    let all = first + words([("arrived", 5, 5.6)])
+    var transcript = CaptionTranscript()
+    transcript.hear(first, endsUtterance: true)
+    transcript.hear(all, endsUtterance: true)
+    transcript.hear(Array(all.suffix(1)), endsUtterance: true)
+    #expect(transcript.words == all)
+}
+
+@Test func anEmptyOrUntimedResultLeavesTheWordsAlone() {
+    let first = words([("The", 1, 1.2), ("parcel", 1.2, 1.8)])
+    var transcript = CaptionTranscript()
+    transcript.hear(first, endsUtterance: true)
+    transcript.hear(words([("Hm", 0, 0)]), endsUtterance: false)
+    transcript.hear([], endsUtterance: true)
+    transcript.finish()
+    #expect(transcript.words == first)
+}
+
 @Test func wordsBecomeOneLineWhileTheyFlowAndSplitAtAPause() {
     let lines = Captions.lines(from: words([("Hello", 0, 0.4), ("there", 0.5, 0.9), ("and", 2.5, 2.7), ("welcome", 2.8, 3.2)]))
     #expect(lines.map(\.text) == ["Hello there", "and welcome"])

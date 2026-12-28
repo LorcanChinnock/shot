@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 public enum AnnotationClipboard {
-    public static let pasteboardType = "dev.lorcan.Shot.annotation"
+    public static let pasteboardType = "com.lorcanwashere.Shot.annotation"
 
     public static func data(for annotation: Annotation) throws -> Data {
         try JSONEncoder().encode(annotation)

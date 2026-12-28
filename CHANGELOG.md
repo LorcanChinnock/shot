@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.1.2](https://github.com/LorcanChinnock/shot/compare/v1.1.1...v1.1.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **captions:** keep the speech before each pause ([#1870](https://github.com/LorcanChinnock/shot/issues/1870)) ([6bf52dc](https://github.com/LorcanChinnock/shot/commit/6bf52dc8af7242a30f0aeb296333764e20fa504a))
+* **permissions:** clear a stale Accessibility grant before asking ([#1855](https://github.com/LorcanChinnock/shot/issues/1855)) ([857d8a9](https://github.com/LorcanChinnock/shot/commit/857d8a98d0483f4d70caa16ff63d6c86c71df793)), refs [#1854](https://github.com/LorcanChinnock/shot/issues/1854)
+
+## [1.1.1](https://github.com/LorcanChinnock/shot/compare/v1.1.0...v1.1.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **permissions:** let Screen Recording be allowed after the bundle ID change ([#1869](https://github.com/LorcanChinnock/shot/issues/1869)) ([265985e](https://github.com/LorcanChinnock/shot/commit/265985ec3fb1b0d0c119900c5cf50cc344a3134e))
+
+## [1.1.0](https://github.com/LorcanChinnock/shot/compare/v1.0.2...v1.1.0) (2026-12-28)
+
+
+### Features
+
+* change the bundle ID to com.lorcanwashere.Shot ([#1858](https://github.com/LorcanChinnock/shot/issues/1858)) ([cd48508](https://github.com/LorcanChinnock/shot/commit/cd48508e903a7cbe1ef19f67ae43d7f0e04dd833))
+
+
+### Bug Fixes
+
+* **editor:** typed sizes, playhead keys, stuck previews and GIF estimates ([#1864](https://github.com/LorcanChinnock/shot/issues/1864)) ([1369e01](https://github.com/LorcanChinnock/shot/commit/1369e01da91aa5f18fddfffd24c8401563e42bd4))
+
+## [1.0.2](https://github.com/LorcanChinnock/shot/compare/v1.0.1...v1.0.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **update:** name the app for Sparkle so an update can change its bundle ID ([#1857](https://github.com/LorcanChinnock/shot/issues/1857)) ([6fe0dea](https://github.com/LorcanChinnock/shot/commit/6fe0dea66197d9705fd658dd02953dc1c564e996))
+
 ## [1.0.1](https://github.com/LorcanChinnock/shot/compare/v1.0.0...v1.0.1) (2026-12-25)
 
 

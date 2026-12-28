@@ -9,7 +9,7 @@ const dist = new URL('../dist/', import.meta.url);
 const fromSite = (path) => new URL(path.replace(/^\//, ''), dist).href;
 const builtPage = (path) => readFileSync(new URL(`${path.replace(/^\//, '')}index.html`, dist), 'utf8');
 const firstMatch = (html, pattern) => html.match(pattern)?.[1];
-const decode = (text) => text.replace(/&#x27;|&#39;/g, '’').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+const decode = (text) => text.replace(/&#x27;|&#39;/g, '’').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 if (!existsSync(new URL('index.html', dist))) {
   console.error('Build the site first: npm run build');

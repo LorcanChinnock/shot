@@ -23,7 +23,7 @@ final class VoiceoverRecorder {
     }
 
     nonisolated static var folder: URL {
-        VoiceoverTakes.folder(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
+        VoiceoverTakes.folder(bundleID: Bundle.main.bundleIdentifier ?? "com.lorcanwashere.Shot.dev")
     }
 
     private let session = AVCaptureSession()

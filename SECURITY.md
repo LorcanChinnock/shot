@@ -1,6 +1,6 @@
 # Security
 
-Shot has access to your screen, and optionally your microphone and camera. It also updates itself, takes `shot://` URLs. If you find a way to misuse any of that, please tell me privately first.
+Shot has access to your screen, and optionally your microphone and camera. It also updates itself and opens `shot://` links. If you find a way to misuse any of that, please tell me privately first.
 
 ## Reporting a vulnerability
 
