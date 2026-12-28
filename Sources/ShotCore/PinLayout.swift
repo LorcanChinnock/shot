@@ -4,7 +4,7 @@ import Foundation
 public enum PinLayout {
     public static let fraction: CGFloat = 0.5
     public static let cascade: CGFloat = 28
-    public static let minSide: CGFloat = 80
+    public static let minSide: CGFloat = 100
 
     public static func size(for image: CGSize, in visible: CGRect) -> CGSize {
         guard image.width > 0, image.height > 0 else {

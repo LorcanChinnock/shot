@@ -346,7 +346,7 @@ struct ThemeSlider: View {
                 notch(at: markedDefault)
             }
             Circle().fill(.white)
-                .inkBorder(Circle(), width: 1, color: floating ? .clear : Color(hex: 0x16161A).opacity(increased ? 0.6 : 0.2))
+                .inkBorder(Circle(), width: 1, color: floating && track == nil ? .clear : Color(hex: 0x16161A).opacity(increased ? 0.6 : 0.2))
                 .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
                 .frame(width: knob, height: knob)
                 .background {

@@ -32,7 +32,7 @@ final class PinController {
         let size = CGSize(width: CGFloat(image.width) / max(scale, 1), height: CGFloat(image.height) / max(scale, 1))
         let screen = NSScreen.underPointer ?? NSScreen.screens[0]
         let frame = PinLayout.initialFrame(for: size, in: screen.visibleFrame, index: panels.count)
-        let panel = PinPanel(frame: frame, aspect: size)
+        let panel = PinPanel(frame: frame, image: size)
         panel.hasShadow = !frameless
         panel.contentView = NSView(hosting: PinView(image: NSImage(cgImage: image, size: size), name: name, frameless: frameless, state: panel.state))
         panel.onClose = { [weak self] in
@@ -70,12 +70,15 @@ final class PinState {
     var hovering = false
     var pointerInside = false
     var isKey = false
+    var resizing = false
     var barHeight: CGFloat = 0
 
     @ObservationIgnored var close: () -> Void = {}
     @ObservationIgnored var changed: () -> Void = {}
+    @ObservationIgnored var step: (Bool) -> Void = { _ in }
 
-    var showsBar: Bool { clickThrough ? pointerInside : hovering || isKey }
+    var showsBar: Bool { clickThrough ? pointerInside : hovering || isKey || resizing }
+    var showsHandles: Bool { showsBar && !clickThrough }
 
     func setOpacity(_ value: Double) {
         opacity = PinOpacity.clamped(value)
@@ -91,23 +94,56 @@ final class PinState {
 private final class PinPanel: FloatingPanelWindow {
     let state = PinState()
     var onClose: (() -> Void)?
+    private let resize: PinResize
     private var monitors: [Any] = []
 
     override var canBecomeKey: Bool { true }
 
-    init(frame: CGRect, aspect: CGSize) {
-        super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .resizable])
+    init(frame: CGRect, image: CGSize) {
+        resize = PinResize(image: image, opening: frame.size)
+        super.init(contentRect: frame)
         level = .floating
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        contentAspectRatio = aspect
-        let shorter = min(aspect.width, aspect.height)
-        if shorter > 0 {
-            contentMinSize = CGSize(width: aspect.width * 48 / shorter, height: aspect.height * 48 / shorter)
-        }
         state.close = { [weak self] in self?.close() }
         state.changed = { [weak self] in self?.stateChanged() }
+        state.step = { [weak self] larger in self?.stepSize(larger: larger) }
+    }
+
+    private var visibleFrame: CGRect { (screen ?? NSScreen.screens[0]).visibleFrame }
+
+    func resize(from start: CGRect, dragging handle: RegionHandle, by delta: CGVector) {
+        place(resize.frame(start, dragging: handle, by: delta, in: visibleFrame))
+    }
+
+    private func stepSize(larger: Bool) {
+        scale(by: larger ? PinResize.step : 1 / PinResize.step, around: CGPoint(x: frame.midX, y: frame.midY))
+    }
+
+    private func scale(by factor: CGFloat, around point: CGPoint) {
+        place(resize.frame(frame, scaledBy: factor, around: point, in: visibleFrame))
+    }
+
+    private func place(_ frame: CGRect) {
+        setFrame(backingAlignedRect(frame, options: .alignAllEdgesNearest), display: true)
+    }
+
+    override func magnify(with event: NSEvent) {
+        scale(by: 1 + event.magnification, around: NSEvent.mouseLocation)
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection([.command, .option, .control]) == .command else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch event.charactersIgnoringModifiers {
+        case "+", "=": stepSize(larger: true)
+        case "-": stepSize(larger: false)
+        case "0": place(resize.openingSize(frame, in: visibleFrame))
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
     }
 
     override func becomeKey() {
@@ -188,6 +224,9 @@ private final class PinPanel: FloatingPanelWindow {
                 state.pointerInside = inside
             }
         }
+        guard NSEvent.pressedMouseButtons == 0 else {
+            return
+        }
         let inBar = inside && PinLayout.barStrip(in: frame, barHeight: state.barHeight).contains(pointer)
         if ignoresMouseEvents == inBar {
             ignoresMouseEvents = !inBar
@@ -218,7 +257,13 @@ private struct PinView: View {
                 .accessibilityAction(named: state.clickThrough ? Text("Stop Clicking Through") : Text("Click Through")) {
                     state.toggleClickThrough()
                 }
-            WindowDragArea()
+                .accessibilityAction(named: Text("Make larger")) { state.step(true) }
+                .accessibilityAction(named: Text("Make smaller")) { state.step(false) }
+            PinSurface(state: state, resizes: true)
+            if state.showsHandles {
+                PinHandles(barHeight: state.barHeight)
+                    .transition(.opacity)
+            }
             if state.showsBar {
                 PinBar(state: state)
                     .padding(PinLayout.barInset)
@@ -235,21 +280,50 @@ private struct PinView: View {
     }
 }
 
+private struct PinHandles: View {
+    let barHeight: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            if PinResize.showsHandles(in: proxy.size, barHeight: barHeight) {
+                ForEach([PinResize.handleInset, proxy.size.width - PinResize.handleInset], id: \.self) { x in
+                    Circle()
+                        .fill(.white)
+                        .inkBorder(Circle(), width: 1.5, color: Theme.line)
+                        .frame(width: AreaHandles.diameter, height: AreaHandles.diameter)
+                        .position(x: x, y: proxy.size.height - PinResize.handleInset)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct PinBar: View {
     let state: PinState
 
+    private static let track = LinearGradient(
+        colors: [Color(hex: 0x6E6E76).opacity(0), Color(hex: 0x6E6E76)], startPoint: .leading, endPoint: .trailing
+    )
+
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row(label: true, slider: true)
-            row(label: false, slider: true)
-            row(label: false, slider: false)
+        ViewThatFits {
+            row { opacity(width: 120, percent: true) }
+            row { opacity(width: 72, percent: true) }
+            VStack(spacing: 2) {
+                row {}
+                opacity(width: 72, percent: false).padding(.bottom, 4)
+            }
+            row {}
         }
         .padding(3)
+        .background { PinSurface(state: state, resizes: false) }
         .floatingPanel(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .circular), opacity: FloatingPanel.Opacity.pinBar)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.barHeight = $0 }
     }
 
-    private func row(label: Bool, slider: Bool) -> some View {
+    private func row(@ViewBuilder middle: () -> some View) -> some View {
         HStack(spacing: 4) {
             Button { state.close() } label: {
                 Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
@@ -257,30 +331,8 @@ private struct PinBar: View {
             .buttonStyle(ThemeButtonStyle(.toolbar, floating: true))
             .themeTip("Close")
             .accessibilityLabel(Text("Close"))
-            if label {
-                Text("Pinned · \(PinOpacity.percent(PinOpacity.full))%")
-                    .hidden()
-                    .overlay(alignment: .leading) {
-                        Text("Pinned · \(PinOpacity.percent(state.opacity))%")
-                    }
-                    .font(.scaled(10.5, tabular: true))
-                    .foregroundStyle(FloatingPanel.secondaryText)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .accessibilityHidden(true)
-            }
             Spacer(minLength: 0)
-            if slider {
-                ThemeSlider(
-                    value: Binding(get: { state.opacity }, set: { state.setOpacity($0) }),
-                    range: PinOpacity.range,
-                    width: 60,
-                    floating: true,
-                    defaultValue: PinOpacity.full
-                )
-                .accessibilityLabel(Text("Opacity"))
-                .padding(.horizontal, 4)
-            }
+            middle()
             Button { state.toggleClickThrough() } label: {
                 Image(systemName: "cursorarrow").font(.system(size: 12, weight: .semibold))
             }
@@ -288,6 +340,41 @@ private struct PinBar: View {
             .themeTip(clickThroughTip)
             .accessibilityLabel(Text("Click Through"))
         }
+    }
+
+    private func opacity(width: CGFloat, percent: Bool) -> some View {
+        HStack(spacing: 6) {
+            ThemeSlider(
+                value: Binding(get: { state.opacity }, set: { state.setOpacity($0) }),
+                range: PinOpacity.range,
+                track: Self.track,
+                checkerboard: true,
+                width: width,
+                floating: true,
+                defaultValue: PinOpacity.full,
+                accessibilityValue: { Self.label($0) }
+            )
+            .themeTip("Opacity", key: "↑ ↓")
+            .accessibilityLabel(Text("Opacity"))
+            if percent {
+                Text(verbatim: Self.label(PinOpacity.full))
+                    .hidden()
+                    .overlay(alignment: .trailing) {
+                        Text(verbatim: Self.label(state.opacity))
+                    }
+                    .font(.scaled(10.5, tabular: true))
+                    .foregroundStyle(FloatingPanel.secondaryText)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private static func label(_ opacity: Double) -> String {
+        (Double(PinOpacity.percent(opacity)) / 100).formatted(.percent.precision(.fractionLength(0)))
     }
 
     private var clickThroughTip: LocalizedStringResource {
@@ -311,15 +398,89 @@ private struct PinFrame: ViewModifier {
     }
 }
 
-private struct WindowDragArea: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { DragView() }
+private struct PinSurface: NSViewRepresentable {
+    let state: PinState
+    let resizes: Bool
+
+    func makeNSView(context: Context) -> NSView { SurfaceView(state: state, resizes: resizes) }
     func updateNSView(_ nsView: NSView, context: Context) {}
 
-    private final class DragView: NSView {
+    private final class SurfaceView: NSView {
+        private let state: PinState
+        private let resizes: Bool
+        private var drag: (handle: RegionHandle, pointer: CGPoint, frame: CGRect)?
+
+        init(state: PinState, resizes: Bool) {
+            self.state = state
+            self.resizes = resizes
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) is not supported")
+        }
+
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func mouseDown(with event: NSEvent) {
-            window?.performDrag(with: event)
+            guard let window else {
+                return
+            }
+            let handle = resizes ? PinResize.handle(at: convert(event.locationInWindow, from: nil), in: bounds.size) : .move
+            guard handle == .move else {
+                drag = (handle, NSEvent.mouseLocation, window.frame)
+                state.resizing = true
+                return
+            }
+            NSCursor.closedHand.set()
+            window.performDrag(with: event)
+            window.invalidateCursorRects(for: self)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let drag, let panel = window as? PinPanel else {
+                return
+            }
+            let pointer = NSEvent.mouseLocation
+            let delta = CGVector(dx: pointer.x - drag.pointer.x, dy: pointer.y - drag.pointer.y)
+            panel.resize(from: drag.frame, dragging: drag.handle, by: delta)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            drag = nil
+            state.resizing = false
+        }
+
+        override func resetCursorRects() {
+            guard resizes else {
+                addCursorRect(bounds, cursor: .openHand)
+                return
+            }
+            let edge = PinResize.edge
+            addCursorRect(bounds.insetBy(dx: edge, dy: edge), cursor: .openHand)
+            for handle in RegionHandle.allCases {
+                guard let position = handle.resizePosition else {
+                    continue
+                }
+                addCursorRect(PinResize.zone(of: handle, in: bounds.size), cursor: .frameResize(position: position, directions: .all))
+            }
+        }
+    }
+}
+
+private extension RegionHandle {
+    var resizePosition: NSCursor.FrameResizePosition? {
+        switch self {
+        case .move: nil
+        case .topLeft: .topLeft
+        case .top: .top
+        case .topRight: .topRight
+        case .right: .right
+        case .bottomRight: .bottomRight
+        case .bottom: .bottom
+        case .bottomLeft: .bottomLeft
+        case .left: .left
         }
     }
 }
