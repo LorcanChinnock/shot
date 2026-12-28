@@ -132,7 +132,7 @@ Shot uses the microphone chosen in **Settings › Recording**. The first time, m
 
 Turn what's said in the video, and in any voiceover, into captions people can read with the sound off.
 
-1. Finish your cuts and any voiceover first. Captions are timed to the video as it is now, and a later cut won't move them.
+1. Record any voiceover first, because captions only cover what's in the video when you make them. You can still cut afterwards: later captions move with the video.
 2. Click **Captions**. The first time, macOS asks whether Shot can use speech recognition. A circle shows how far along it is, and clicking **Captions** again cancels.
 3. A **Captions** lane appears, with one clip for each line, in white on a dark box at the bottom of the video. Shot splits lines at pauses and keeps them short enough to read.
 

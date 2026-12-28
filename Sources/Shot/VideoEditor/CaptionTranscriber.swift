@@ -88,11 +88,11 @@ enum CaptionTranscriber {
                 let task = recognizer.recognitionTask(with: request) { result, error in
                     if let result {
                         let transcribed = words(of: result.bestTranscription)
+                        run.hear(transcribed, endsUtterance: result.isFinal || result.speechRecognitionMetadata != nil)
                         if result.isFinal {
-                            run.finish(.success(transcribed))
+                            run.finish(.success(run.words))
                             return
                         }
-                        run.remember(transcribed)
                         if duration > 0, let last = transcribed.last {
                             progress(min(1, last.end / duration))
                         }
@@ -126,7 +126,7 @@ enum CaptionTranscriber {
         private struct State {
             var continuation: CheckedContinuation<[CaptionWord], any Error>?
             var task: Held?
-            var latest: [CaptionWord] = []
+            var transcript = CaptionTranscript()
             var cancelled = false
         }
 
@@ -160,8 +160,10 @@ enum CaptionTranscriber {
             }
         }
 
-        func remember(_ words: [CaptionWord]) {
-            state.withLock { $0.latest = words }
+        var words: [CaptionWord] { state.withLock { $0.transcript.words } }
+
+        func hear(_ words: [CaptionWord], endsUtterance: Bool) {
+            state.withLock { $0.transcript.hear(words, endsUtterance: endsUtterance) }
         }
 
         func cancel() {
@@ -178,9 +180,12 @@ enum CaptionTranscriber {
                 return .failure(CancellationError())
             }
             log.error("Recognition ended with \(error.domain, privacy: .public) \(error.code, privacy: .public): \(error.localizedDescription, privacy: .public)")
-            let latest = state.withLock { $0.latest }
-            if !latest.isEmpty || error.domain == "kAFAssistantErrorDomain" && error.code == 1110 {
-                return .success(latest)
+            let heard = state.withLock { state in
+                state.transcript.finish()
+                return state.transcript.words
+            }
+            if !heard.isEmpty || error.domain == "kAFAssistantErrorDomain" && error.code == 1110 {
+                return .success(heard)
             }
             return .failure(Failure.failed(error.localizedDescription))
         }
