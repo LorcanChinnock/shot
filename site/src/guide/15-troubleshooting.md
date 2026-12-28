@@ -14,7 +14,7 @@ Shot's internal ID changed from `dev.lorcan.Shot` to `com.lorcanwashere.Shot`, a
 
 If System Settings lists Shot twice, the one that does nothing is the old entry. Select it and click **–** to remove it.
 
-If you're on version 1.1.0 and Shot isn't in the **Screen & System Audio Recording** list, update Shot, or restart your Mac. Then click **Allow…** in Shot's **Settings › About** again.
+If you're on version 1.1.0 and Shot isn't in the **Screen & System Audio Recording** list, update Shot, or restart your Mac. Quit System Settings, then click **Allow…** in Shot's **Settings › About** again.
 
 If **Settings › About** shows a version before 1.1.0, use `dev.lorcan.Shot` in the commands on this page.
 

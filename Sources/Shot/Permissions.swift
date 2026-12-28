@@ -12,8 +12,8 @@ enum Permissions {
     static func requestScreenCapture(keepsExistingGrant: Bool = false) {
         requestedScreenCapture = true
         Task {
+            await quitPromptHelperThatMayRememberAnEarlierBundleID()
             if !keepsExistingGrant {
-                await quitPromptHelperThatMayRememberAnEarlierBundleID()
                 await clearStaleGrantFromADifferentlySignedBuild()
             }
             CGRequestScreenCaptureAccess()
