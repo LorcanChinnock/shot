@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/readme/banner.svg" width="100%" alt="The word Shot on yellow. Camera brackets close in around it, it flashes, a white highlighter runs across it, and a small copy of it lands beside it like a pasted picture.">
+  <img src="docs/readme/banner.svg" width="100%" alt="The word Shot on yellow. Camera brackets glide from letter to letter, flash, and leave a different mark on each: a white highlighter, a pixel blur, a red circle, and a note with an arrow.">
 </p>
 
-<h3 align="center">Grab it. Mark it. Paste it.</h3>
+<h3 align="center">Screenshots and recordings, from your menu bar.</h3>
 
 <p align="center">
-  Screenshots and screen recordings from your Mac's menu bar.<br>
+  Grab part of your screen, point at what matters, and send it on.<br>
   Free and open source, with no account, no cloud and no analytics.
 </p>
 
@@ -57,18 +57,22 @@ To keep the macOS screenshot tool, and for every other shortcut, see [Keyboard s
 
 ## What it does
 
-- **Captures** an area, a window or the whole screen, with a magnifier or a delay if you want one.
-- **Captures long pages.** Scroll the page yourself, in any direction, and Shot builds one picture as you go.
-- **Marks things up** with arrows, text, sticky notes, highlights, a spotlight, blur, stickers and more. You can put several images on one canvas.
-- **Records** your screen to MP4, with your microphone, the sound from your Mac and a camera bubble.
-- **Edits recordings.** Trim, cut, crop, change the speed, zoom in on clicks, draw, talk over it and add captions made on your Mac. Then export an MP4 or a GIF.
-- **Finds old captures** in a gallery that searches the text inside your screenshots.
-- **Hands things on.** After each capture a card slides into the corner, ready to edit, pin or drag into another app. You can paste a marked-up shot into an AI assistant, or copy its path.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/window.webp" width="100%" alt="The whole of a support app window glows yellow, ready to be captured, with Shot’s bar at the bottom of the screen"><br><b>Capture anything</b><br>An area, a window or the whole screen, with a magnifier or a delay if you want one.</td>
+<td width="50%" valign="top"><img src="docs/readme/scroll.webp" width="100%" alt="A long support article being captured. A panel says Keep scrolling and shows how much of the page is kept so far"><br><b>Capture long pages</b><br>Scroll the page yourself, in any direction, and Shot builds one picture as you go.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/mark.webp" width="100%" alt="A screenshot in the editor with a blurred email address, a highlighted discount code, a red arrow and a sticky note"><br><b>Mark it up</b><br>Arrows, text, sticky notes, highlights, a spotlight, blur, stickers and more. You can put several images on one canvas.</td>
+<td width="50%" valign="top"><img src="docs/readme/record.webp" width="100%" alt="A red frame around a sales chart that is being recorded, with a small bar showing the time and a Stop button"><br><b>Record your screen</b><br>To MP4, with your microphone, the sound from your Mac and a camera bubble.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/edit.webp" width="100%" alt="The video editor: a chart with a star sticker and a Best day arrow drawn on it, a timeline below and an Export GIF button"><br><b>Edit the recording</b><br>Trim, cut, crop, change the speed, zoom in on clicks, draw, talk over it and add captions made on your Mac. Then export an MP4 or a GIF.</td>
+<td width="50%" valign="top"><img src="docs/readme/find.webp" width="100%" alt="The gallery with SPRING20 typed in the search box, showing three captures that contain it"><br><b>Find it later</b><br>A gallery of old captures that searches the text inside your screenshots.</td>
+</tr>
+</table>
 
-<p align="center">
-  <img src="docs/media/video-editor.png" width="82%" alt="The video editor, with a star sticker, a Best day label and an arrow drawn over a recorded chart, a cut in the timeline, and the GIF export options on the right.">
-</p>
-<p align="center">The video editor, with a recording about to become a GIF.</p>
+After each capture a card slides into the corner, ready to edit, pin or drag into another app. You can paste a marked-up shot into an AI assistant, or copy its path.
 
 ## Where it stands
 
