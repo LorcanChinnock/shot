@@ -71,7 +71,7 @@ final class PinState {
     var pointerInside = false
     var isKey = false
     var resizing = false
-    var grabbable: RegionHandle?
+    var picture = PinPlacement.whole
     var barHeight: CGFloat = 0
 
     @ObservationIgnored var close: () -> Void = {}
@@ -108,29 +108,35 @@ private final class PinPanel: FloatingPanelWindow {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         state.close = { [weak self] in self?.close() }
         state.changed = { [weak self] in self?.stateChanged() }
-        state.step = { [weak self] larger in self?.stepSize(larger: larger) }
+        state.step = { [weak self] larger in
+            guard let self else {
+                return
+            }
+            place(resize.scaled(placement, by: larger ? PinResize.step : 1 / PinResize.step, in: visibleFrame))
+        }
     }
 
     private var visibleFrame: CGRect { (screen ?? NSScreen.screens[0]).visibleFrame }
 
-    func resize(from start: CGRect, dragging handle: RegionHandle, by delta: CGVector) {
-        place(resize.frame(start, dragging: handle, by: delta, in: visibleFrame))
+    var placement: PinPlacement { PinPlacement(frame: frame, picture: state.picture) }
+
+    func drag(_ start: PinPlacement, from handle: RegionHandle, by delta: CGVector) {
+        place(resize.dragged(start, by: delta, handle: handle, in: visibleFrame))
     }
 
-    private func stepSize(larger: Bool) {
-        scale(by: larger ? PinResize.step : 1 / PinResize.step, around: CGPoint(x: frame.midX, y: frame.midY))
+    func zoom(by factor: CGFloat, around point: CGPoint) {
+        place(resize.zoomed(placement, by: factor, around: point))
     }
 
-    private func scale(by factor: CGFloat, around point: CGPoint) {
-        place(resize.frame(frame, scaledBy: factor, around: point, in: visibleFrame))
+    func pan(by delta: CGVector) {
+        place(resize.panned(placement, by: delta))
     }
 
-    private func place(_ frame: CGRect) {
-        setFrame(backingAlignedRect(frame, options: .alignAllEdgesNearest), display: true)
-    }
-
-    override func magnify(with event: NSEvent) {
-        scale(by: 1 + event.magnification, around: NSEvent.mouseLocation)
+    private func place(_ placement: PinPlacement) {
+        state.picture = placement.picture
+        if placement.frame != frame {
+            setFrame(backingAlignedRect(placement.frame, options: .alignAllEdgesNearest), display: true)
+        }
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -139,9 +145,9 @@ private final class PinPanel: FloatingPanelWindow {
         }
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "w", "q": close()
-        case "+", "=": stepSize(larger: true)
-        case "-": stepSize(larger: false)
-        case "0": place(resize.openingSize(frame, in: visibleFrame))
+        case "+", "=": zoom(by: PinResize.step, around: CGPoint(x: frame.midX, y: frame.midY))
+        case "-": zoom(by: 1 / PinResize.step, around: CGPoint(x: frame.midX, y: frame.midY))
+        case "0": place(resize.reset(placement, in: visibleFrame))
         default: return super.performKeyEquivalent(with: event)
         }
         return true
@@ -244,10 +250,7 @@ private struct PinView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Image(nsImage: image)
-                .resizable()
-                .interpolation(.high)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            PinPicture(image: image, picture: state.picture)
                 .opacity(state.opacity)
                 .accessibilityLabel(Text("Pinned \(name)"))
                 .accessibilityValue(Text("\(PinOpacity.percent(state.opacity)) percent opacity"))
@@ -260,12 +263,7 @@ private struct PinView: View {
                 }
                 .accessibilityAction(named: Text("Make larger")) { state.step(true) }
                 .accessibilityAction(named: Text("Make smaller")) { state.step(false) }
-            PinSurface(state: state, resizes: true)
-            if let handle = state.grabbable, !state.clickThrough {
-                PinEdgeHighlight(handle: handle, cornerRadius: frameless ? 0 : Theme.Radius.group)
-                    .id(handle)
-                    .transition(.opacity)
-            }
+            PinSurface(state: state, resizes: !state.clickThrough)
             if state.showsBar {
                 PinBar(state: state)
                     .padding(PinLayout.barInset)
@@ -279,29 +277,24 @@ private struct PinView: View {
             }
         }
         .animation(reduceMotion ? nil : Motion.fade, value: state.isKey)
-        .animation(reduceMotion ? nil : Motion.fade, value: state.grabbable)
     }
 }
 
-private struct PinEdgeHighlight: View {
-    let handle: RegionHandle
-    let cornerRadius: CGFloat
+private struct PinPicture: View {
+    let image: NSImage
+    let picture: CGRect
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .circular)
-        Color.clear
-            .inkBorder(shape, width: 5, color: Theme.line)
-            .inkBorder(shape.inset(by: 1.5), width: 2, color: .white)
-            .mask {
-                GeometryReader { proxy in
-                    let zone = PinResize.zone(of: handle, in: proxy.size)
-                    Rectangle()
-                        .frame(width: zone.width, height: zone.height)
-                        .position(x: zone.midX, y: proxy.size.height - zone.midY)
-                }
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        GeometryReader { proxy in
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: proxy.size.width * picture.width, height: proxy.size.height * picture.height)
+                .offset(x: proxy.size.width * picture.minX, y: proxy.size.height * (1 - picture.maxY))
+        }
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isImage)
     }
 }
 
@@ -407,13 +400,22 @@ private struct PinSurface: NSViewRepresentable {
     let state: PinState
     let resizes: Bool
 
-    func makeNSView(context: Context) -> NSView { SurfaceView(state: state, resizes: resizes) }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func makeNSView(context: Context) -> SurfaceView { SurfaceView(state: state, resizes: resizes) }
 
-    private final class SurfaceView: NSView {
+    func updateNSView(_ view: SurfaceView, context: Context) {
+        view.resizes = resizes
+    }
+
+    final class SurfaceView: NSView {
         private let state: PinState
-        private let resizes: Bool
-        private var drag: (handle: RegionHandle, pointer: CGPoint, frame: CGRect)?
+        private var drag: (handle: RegionHandle, pointer: CGPoint, start: PinPlacement)?
+        var resizes: Bool {
+            didSet {
+                if resizes != oldValue {
+                    window?.invalidateCursorRects(for: self)
+                }
+            }
+        }
 
         init(state: PinState, resizes: Bool) {
             self.state = state
@@ -429,18 +431,18 @@ private struct PinSurface: NSViewRepresentable {
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func mouseDown(with event: NSEvent) {
-            guard let window else {
+            guard let panel = window as? PinPanel else {
                 return
             }
-            if let handle = handle(under: event) {
-                drag = (handle, NSEvent.mouseLocation, window.frame)
+            let handle = resizes ? PinResize.handle(at: convert(event.locationInWindow, from: nil), in: bounds.size) : .move
+            if handle != .move {
+                drag = (handle, NSEvent.mouseLocation, panel.placement)
                 state.resizing = true
-                state.grabbable = handle
                 return
             }
             NSCursor.closedHand.set()
-            window.performDrag(with: event)
-            window.invalidateCursorRects(for: self)
+            panel.performDrag(with: event)
+            panel.invalidateCursorRects(for: self)
         }
 
         override func mouseDragged(with event: NSEvent) {
@@ -449,49 +451,32 @@ private struct PinSurface: NSViewRepresentable {
             }
             let pointer = NSEvent.mouseLocation
             let delta = CGVector(dx: pointer.x - drag.pointer.x, dy: pointer.y - drag.pointer.y)
-            panel.resize(from: drag.frame, dragging: drag.handle, by: delta)
+            panel.drag(drag.start, from: drag.handle, by: delta)
         }
 
         override func mouseUp(with event: NSEvent) {
             drag = nil
             state.resizing = false
-            state.grabbable = handle(under: event)
         }
 
-        override func updateTrackingAreas() {
-            super.updateTrackingAreas()
-            guard resizes, trackingAreas.isEmpty else {
+        override func magnify(with event: NSEvent) {
+            (window as? PinPanel)?.zoom(by: 1 + event.magnification, around: NSEvent.mouseLocation)
+        }
+
+        override func scrollWheel(with event: NSEvent) {
+            guard let panel = window as? PinPanel else {
                 return
             }
-            addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect], owner: self))
-        }
-
-        override func mouseEntered(with event: NSEvent) {
-            highlight(handle(under: event))
-        }
-
-        override func mouseMoved(with event: NSEvent) {
-            highlight(handle(under: event))
-        }
-
-        override func mouseExited(with event: NSEvent) {
-            highlight(nil)
-        }
-
-        private func highlight(_ handle: RegionHandle?) {
-            if drag == nil, state.grabbable != handle {
-                state.grabbable = handle
+            if event.modifierFlags.contains(.command) || event.modifierFlags.contains(.control) {
+                panel.zoom(by: exp(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 0.01 : 0.1)), around: NSEvent.mouseLocation)
+                return
             }
-        }
-
-        private func handle(under event: NSEvent) -> RegionHandle? {
-            let point = convert(event.locationInWindow, from: nil)
-            guard resizes, !state.clickThrough, bounds.contains(point), let content = window?.contentView,
-                  content.hitTest(content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow) === self else {
-                return nil
+            let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
+            if event.modifierFlags.contains(.shift), event.scrollingDeltaX == 0 {
+                panel.pan(by: CGVector(dx: event.scrollingDeltaY * step, dy: 0))
+                return
             }
-            let handle = PinResize.handle(at: point, in: bounds.size)
-            return handle == .move ? nil : handle
+            panel.pan(by: CGVector(dx: event.scrollingDeltaX * step, dy: -event.scrollingDeltaY * step))
         }
 
         override func resetCursorRects() {
@@ -499,13 +484,11 @@ private struct PinSurface: NSViewRepresentable {
                 addCursorRect(bounds, cursor: .openHand)
                 return
             }
-            let edge = PinResize.edge
-            addCursorRect(bounds.insetBy(dx: edge, dy: edge), cursor: .openHand)
+            addCursorRect(bounds.insetBy(dx: PinResize.edge, dy: PinResize.edge), cursor: .openHand)
             for handle in RegionHandle.allCases {
-                guard let position = handle.resizePosition else {
-                    continue
+                if let position = handle.resizePosition {
+                    addCursorRect(PinResize.zone(of: handle, in: bounds.size), cursor: .frameResize(position: position, directions: .all))
                 }
-                addCursorRect(PinResize.zone(of: handle, in: bounds.size), cursor: .frameResize(position: position, directions: .all))
             }
         }
     }
@@ -517,12 +500,12 @@ private extension RegionHandle {
         case .move: nil
         case .topLeft: .topLeft
         case .top: .top
-        case .topRight: .topRight
         case .right: .right
-        case .bottomRight: .bottomRight
         case .bottom: .bottom
-        case .bottomLeft: .bottomLeft
         case .left: .left
+        case .topRight: .topRight
+        case .bottomRight: .bottomRight
+        case .bottomLeft: .bottomLeft
         }
     }
 }

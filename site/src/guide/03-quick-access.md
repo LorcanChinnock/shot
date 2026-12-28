@@ -35,8 +35,9 @@ Right-click the card for the same actions, plus **Copy Path** and **Show in Find
 
 1. Hover the card and click the pin button in its bottom-right corner, or right-click the card and choose **Pin to Screen**.
 2. Drag the pin from anywhere to move it, its dark bar included.
-3. To resize it, drag any corner or edge. It lights up when you're close enough to grab it. You can also pinch on a trackpad. It always keeps its shape.
-4. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>.
+3. To resize it, drag a corner, which keeps its shape. Drag a side to change only its width or height, which cuts the picture rather than stretching it.
+4. To zoom in on part of the picture, pinch on a trackpad, or hold <kbd>⌘</kbd> and scroll. Then scroll to move the picture around inside the pin.
+5. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>.
 
 A pin grows out of the card into the middle of the screen, at its own size or at half the screen if it's bigger, and the card closes. If the screenshot has a style, the pin shows it the way **Copy** would, shadow and border included. A window captured with its shadow keeps its see-through edge too. You can have several pins open at once.
 
@@ -50,8 +51,8 @@ Once you've clicked a pin, these keys work too:
 | Keys | What they do |
 | --- | --- |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Change the opacity in steps of 10% |
-| <kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd> | Make it larger or smaller |
-| <kbd>⌘</kbd><kbd>0</kbd> | Go back to the size it opened at |
+| <kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd> | Zoom the picture in or out |
+| <kbd>⌘</kbd><kbd>0</kbd> | Show the whole picture again, at the size it opened at |
 | <kbd>Esc</kbd>, <kbd>⌘</kbd><kbd>W</kbd> or <kbd>⌘</kbd><kbd>Q</kbd> | Close it. Your other pins and Shot stay open. |
 
 ## Choose where cards go and how long they stay
