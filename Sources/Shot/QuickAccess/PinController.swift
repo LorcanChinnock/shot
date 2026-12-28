@@ -71,6 +71,7 @@ final class PinState {
     var pointerInside = false
     var isKey = false
     var resizing = false
+    var grabbable: RegionHandle?
     var barHeight: CGFloat = 0
 
     @ObservationIgnored var close: () -> Void = {}
@@ -259,6 +260,11 @@ private struct PinView: View {
                 .accessibilityAction(named: Text("Make larger")) { state.step(true) }
                 .accessibilityAction(named: Text("Make smaller")) { state.step(false) }
             PinSurface(state: state, resizes: true)
+            if let handle = state.grabbable, !state.clickThrough {
+                PinEdgeHighlight(handle: handle, cornerRadius: frameless ? 0 : Theme.Radius.group)
+                    .id(handle)
+                    .transition(.opacity)
+            }
             if state.showsBar {
                 PinBar(state: state)
                     .padding(PinLayout.barInset)
@@ -272,6 +278,29 @@ private struct PinView: View {
             }
         }
         .animation(reduceMotion ? nil : Motion.fade, value: state.isKey)
+        .animation(reduceMotion ? nil : Motion.fade, value: state.grabbable)
+    }
+}
+
+private struct PinEdgeHighlight: View {
+    let handle: RegionHandle
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .circular)
+        Color.clear
+            .inkBorder(shape, width: 5, color: Theme.line)
+            .inkBorder(shape.inset(by: 1.5), width: 2, color: .white)
+            .mask {
+                GeometryReader { proxy in
+                    let zone = PinResize.zone(of: handle, in: proxy.size)
+                    Rectangle()
+                        .frame(width: zone.width, height: zone.height)
+                        .position(x: zone.midX, y: proxy.size.height - zone.midY)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -402,10 +431,10 @@ private struct PinSurface: NSViewRepresentable {
             guard let window else {
                 return
             }
-            let handle = resizes ? PinResize.handle(at: convert(event.locationInWindow, from: nil), in: bounds.size) : .move
-            guard handle == .move else {
+            if let handle = handle(under: event) {
                 drag = (handle, NSEvent.mouseLocation, window.frame)
                 state.resizing = true
+                state.grabbable = handle
                 return
             }
             NSCursor.closedHand.set()
@@ -425,6 +454,43 @@ private struct PinSurface: NSViewRepresentable {
         override func mouseUp(with event: NSEvent) {
             drag = nil
             state.resizing = false
+            state.grabbable = handle(under: event)
+        }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            guard resizes, trackingAreas.isEmpty else {
+                return
+            }
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect], owner: self))
+        }
+
+        override func mouseEntered(with event: NSEvent) {
+            highlight(handle(under: event))
+        }
+
+        override func mouseMoved(with event: NSEvent) {
+            highlight(handle(under: event))
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            highlight(nil)
+        }
+
+        private func highlight(_ handle: RegionHandle?) {
+            if drag == nil, state.grabbable != handle {
+                state.grabbable = handle
+            }
+        }
+
+        private func handle(under event: NSEvent) -> RegionHandle? {
+            let point = convert(event.locationInWindow, from: nil)
+            guard resizes, !state.clickThrough, bounds.contains(point), let content = window?.contentView,
+                  content.hitTest(content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow) === self else {
+                return nil
+            }
+            let handle = PinResize.handle(at: point, in: bounds.size)
+            return handle == .move ? nil : handle
         }
 
         override func resetCursorRects() {
