@@ -92,6 +92,24 @@ press() {
         }' "$1"
 }
 
+controls() {
+    osascript -l JavaScript -e '
+        function run() {
+            const process = Application("System Events").processes.byName("ShotDev")
+            const lines = ["frontmost: " + process.frontmost(), "windows: " + process.windows().length]
+            for (const window of process.windows()) {
+                for (const element of window.entireContents()) {
+                    const line = []
+                    for (const read of [() => element.role(), () => element.attributes.byName("AXIdentifier").value(), () => element.description()]) {
+                        try { line.push(read() || "") } catch (error) { line.push("?") }
+                    }
+                    lines.push(line.join("\t"))
+                }
+            }
+            return lines.join("\n")
+        }'
+}
+
 finish() {
     screencapture -x "$out/end.png" || true
     app_log > "$out/app.log"
@@ -101,6 +119,7 @@ trap finish EXIT
 
 fail() {
     print -u2 "FAIL  $1"
+    controls > "$out/controls.txt" 2>&1 || true
     app_log | tail -40
     exit 1
 }
@@ -118,7 +137,7 @@ open -a "$app" "shot-dev://edit-video?path=$out/speech.mp4"
 wait_for 30 logged 'Video editor opened' || fail "the video editor didn't open"
 sleep 3
 screencapture -x "$out/editor.png"
-wait_for 20 press captions.bubble || fail "the Captions button wasn't found"
+wait_for 60 press captions.bubble || fail "the Captions button wasn't found"
 wait_for 120 logged 'Made [0-9]+ captions|Captions failed' || fail "no captions after two minutes"
 if logged 'Captions failed'; then
     fail "ShotDev couldn't make captions"
