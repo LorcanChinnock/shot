@@ -39,6 +39,15 @@ allow_everything() {
     sudo killall tccd 2>/dev/null || true
 }
 
+turn_on_dictation() {
+    defaults write com.apple.assistant.support "Dictation Enabled" -bool true
+    defaults write com.apple.assistant.support "Assistant Enabled" -bool true
+    defaults write com.apple.HIToolbox AppleDictationAutoEnable -bool true
+    defaults write com.apple.speech.recognition.AppleSpeechRecognition.prefs DictationIMMasterDictationEnabled -bool true
+    killall cfprefsd assistantd localspeechrecognition corespeechd 2>/dev/null || true
+    sleep 3
+}
+
 make_recording() {
     local spoken
     spoken=${(j: [[slnc 2000]] :)sentences}
@@ -98,6 +107,7 @@ fail() {
 }
 
 allow_everything
+turn_on_dictation
 make_recording
 defaults write "$bundle_id" SUHasLaunchedBefore -bool true
 defaults write "$bundle_id" onboarding -string done
