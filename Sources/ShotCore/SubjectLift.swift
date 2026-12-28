@@ -60,7 +60,7 @@ public enum SubjectLift {
         return (values, width, height)
     }
 
-    private static let queue = DispatchQueue(label: "dev.lorcan.Shot.lift-subject", qos: .userInitiated)
+    private static let queue = DispatchQueue(label: "com.lorcanwashere.Shot.lift-subject", qos: .userInitiated)
 
     private static func liftBlockingTheThread(_ image: CGImage) throws -> CGImage? {
         let request = VNGenerateForegroundInstanceMaskRequest()

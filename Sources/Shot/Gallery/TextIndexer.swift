@@ -8,7 +8,7 @@ private let log = Logger.shot("text-index")
 final class TextIndexer {
     static let shared = TextIndexer()
 
-    nonisolated static let store = TextIndexStore(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
+    nonisolated static let store = TextIndexStore(bundleID: Bundle.main.bundleIdentifier ?? "com.lorcanwashere.Shot.dev")
 
     var onTexts: (([URL: String]) -> Void)? {
         didSet {

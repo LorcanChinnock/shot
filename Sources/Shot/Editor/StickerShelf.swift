@@ -4,7 +4,7 @@ import ShotCore
 import UniformTypeIdentifiers
 
 extension StickerLibrary {
-    static let app = StickerLibrary(bundleID: Bundle.main.bundleIdentifier ?? "dev.lorcan.Shot.dev")
+    static let app = StickerLibrary(bundleID: Bundle.main.bundleIdentifier ?? "com.lorcanwashere.Shot.dev")
 }
 
 @MainActor @Observable

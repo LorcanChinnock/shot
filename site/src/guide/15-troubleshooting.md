@@ -8,6 +8,14 @@ group: Help
 
 Copies of Shot from before 0.7.0-beta.110 aren't notarized by Apple, so macOS warns about them. [Download the latest Shot](/download) instead, which opens with no warning. To keep using an older copy, click **Done**, open **System Settings › Privacy & Security**, scroll down to the message about Shot, click **Open Anyway** and confirm.
 
+## Shot asks for permissions again after an update
+
+Shot's internal ID changed from `dev.lorcan.Shot` to `com.lorcanwashere.Shot`, and macOS treats that as a new app. Your settings, stickers and saved edits come with you, but macOS makes you allow **Screen & System Audio Recording** once more, and **Accessibility**, **Microphone** and **Camera** if you use them. Also check that **Open Shot at login** is still on in **Settings › General**.
+
+If System Settings lists Shot twice, the one that does nothing is the old entry. Select it and click **–** to remove it.
+
+If **Settings › About** shows a version before 1.1.0, use `dev.lorcan.Shot` in the commands on this page.
+
 ## Captures fail after I turned on Screen Recording
 
 macOS applies the access only after Shot relaunches.
@@ -17,7 +25,7 @@ macOS applies the access only after Shot relaunches.
 3. If it still shows **Allow…**, run this in Terminal, then open Shot and grant access again:
 
 ```sh
-tccutil reset ScreenCapture dev.lorcan.Shot
+tccutil reset ScreenCapture com.lorcanwashere.Shot
 ```
 
 ## Microphone or Camera shows Allow…, but System Settings shows Shot allowed
@@ -25,8 +33,8 @@ tccutil reset ScreenCapture dev.lorcan.Shot
 The allowed entry belongs to a differently signed copy of Shot, such as one you built yourself. Clear it, then click **Allow…** in **Settings › About**:
 
 ```sh
-tccutil reset Microphone dev.lorcan.Shot
-tccutil reset Camera dev.lorcan.Shot
+tccutil reset Microphone com.lorcanwashere.Shot
+tccutil reset Camera com.lorcanwashere.Shot
 ```
 
 ## ⇧⌘4 still opens the macOS screenshot tool
@@ -66,7 +74,7 @@ Press <kbd>Esc</kbd> to close the dialog without choosing. The parts stay where 
 Shot writes to the macOS log. Run this in Terminal while you try again:
 
 ```sh
-log stream --predicate 'subsystem == "dev.lorcan.Shot"'
+log stream --predicate 'subsystem == "com.lorcanwashere.Shot"'
 ```
 
 Then add what it prints to a bug report from **Settings › About**. File paths show as `<private>`.
