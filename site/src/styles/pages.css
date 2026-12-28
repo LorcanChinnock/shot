@@ -66,7 +66,7 @@
 
 .manual { display: grid; grid-template-columns: 250px minmax(0, 1fr) 220px; gap: clamp(20px, 3vw, 44px); max-width: 1380px; margin: 0 auto; padding: 16px var(--gutter) 120px; align-items: start; }
 .side { position: sticky; top: 16px; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
-.rooms { min-height: 0; margin: 10px -8px 0 -20px; padding: 8px 8px 20px 20px; overflow: auto; }
+.rooms { min-height: 0; margin: 16px -8px 0 -20px; padding: 8px 8px 20px 20px; overflow: auto; }
 .rooms summary { display: none; }
 .rooms .group { margin-bottom: 18px; }
 .rooms .group > p { margin: 0 0 4px; font: 800 13px var(--body); text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); }
@@ -128,7 +128,7 @@
 @media (max-width: 900px) {
   .manual { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 4px; }
   .side { position: static; max-height: none; }
-  .rooms { margin: 10px 0 0; overflow: visible; padding: 0; }
+  .rooms { margin: 16px 0 0; overflow: visible; padding: 0; }
   .rooms details { background: var(--sheet); color: var(--sheet-text); border: 3px solid var(--edge); border-radius: 18px; }
   .rooms summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 18px; font-weight: 800; cursor: pointer; list-style: none; }
   .rooms summary::-webkit-details-marker { display: none; }
