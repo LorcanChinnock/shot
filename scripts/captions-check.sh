@@ -21,7 +21,7 @@ sentences=(
 heard=(train garden kitchen umbrella)
 mkdir -p "$out"
 out=${out:A}
-started_at=$SECONDS
+started_at=$(date '+%Y-%m-%d %H:%M:%S')
 
 allow() {
     sudo sqlite3 "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified) VALUES ('$2', '$3', $4, 2, 4, 1, '$5', 0, $(date +%s));"
@@ -66,7 +66,7 @@ wait_for() {
 }
 
 app_log() {
-    /usr/bin/log show --style compact --last "$(( (SECONDS - started_at) / 60 + 2 ))m" --predicate "subsystem == \"$bundle_id\"" || true
+    /usr/bin/log show --style compact --start "$started_at" --predicate "subsystem == \"$bundle_id\"" || true
 }
 
 logged() {
@@ -108,6 +108,7 @@ fail() {
 allow_everything
 turn_on_dictation
 make_recording
+rm -rf "$projects"
 defaults write "$bundle_id" SUHasLaunchedBefore -bool true
 defaults write "$bundle_id" onboarding -string done
 open "$app"

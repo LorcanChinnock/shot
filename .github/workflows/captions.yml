@@ -34,6 +34,20 @@ jobs:
         run: make build
       - name: Make captions and check every sentence has one
         run: scripts/captions-check.sh
+      - name: Check that it fails without the caption fix
+        env:
+          CAPTIONS_OUTPUT: build/captions/without-fix
+        run: |
+          git fetch --depth 1 origin ee31ff444b12b0aab844feb3fd5ef54ea6038a43
+          git checkout ee31ff444b12b0aab844feb3fd5ef54ea6038a43 -- Sources
+          make build
+          if scripts/captions-check.sh > without-fix.txt 2>&1; then
+            cat without-fix.txt
+            echo "It passed without the fix, so it doesn't catch the bug."
+            exit 1
+          fi
+          cat without-fix.txt
+          grep -q 'has no caption' without-fix.txt
       - name: Keep the pictures and log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
