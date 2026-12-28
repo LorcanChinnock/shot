@@ -137,7 +137,8 @@ private final class PinPanel: FloatingPanelWindow {
         guard event.modifierFlags.intersection([.command, .option, .control]) == .command else {
             return super.performKeyEquivalent(with: event)
         }
-        switch event.charactersIgnoringModifiers {
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "w", "q": close()
         case "+", "=": stepSize(larger: true)
         case "-": stepSize(larger: false)
         case "0": place(resize.openingSize(frame, in: visibleFrame))
