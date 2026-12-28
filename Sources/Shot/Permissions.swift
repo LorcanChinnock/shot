@@ -14,15 +14,15 @@ enum Permissions {
         Task {
             await quitPromptHelperThatMayRememberAnEarlierBundleID()
             if !keepsExistingGrant {
-                await clearStaleGrantFromADifferentlySignedBuild()
+                await clearStaleGrantFromADifferentlySignedBuild(service: "ScreenCapture")
             }
             CGRequestScreenCaptureAccess()
         }
     }
 
-    private nonisolated static func clearStaleGrantFromADifferentlySignedBuild() async {
+    private nonisolated static func clearStaleGrantFromADifferentlySignedBuild(service: String) async {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.lorcanwashere.Shot"
-        await run("/usr/bin/tccutil", ["reset", "ScreenCapture", bundleID])
+        await run("/usr/bin/tccutil", ["reset", service, bundleID])
     }
 
     private nonisolated static func quitPromptHelperThatMayRememberAnEarlierBundleID() async {
@@ -47,9 +47,18 @@ enum Permissions {
 
     static var hasAccessibility: Bool { AXIsProcessTrusted() }
 
+    private static var requestedAccessibility = false
+
     static func requestAccessibility() {
-        let key = "AXTrustedCheckOptionPrompt" as CFString
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        let mayHaveStaleGrant = !hasAccessibility && !requestedAccessibility
+        requestedAccessibility = true
+        Task {
+            if mayHaveStaleGrant {
+                await clearStaleGrantFromADifferentlySignedBuild(service: "Accessibility")
+            }
+            let key = "AXTrustedCheckOptionPrompt" as CFString
+            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        }
     }
 
     static func openAccessibilitySettings() {
