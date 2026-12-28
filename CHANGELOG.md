@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/LorcanChinnock/shot/compare/v1.0.2...v1.1.0) (2026-12-28)
+
+
+### Features
+
+* change the bundle ID to com.lorcanwashere.Shot ([#1858](https://github.com/LorcanChinnock/shot/issues/1858)) ([cd48508](https://github.com/LorcanChinnock/shot/commit/cd48508e903a7cbe1ef19f67ae43d7f0e04dd833))
+
+
+### Bug Fixes
+
+* **editor:** typed sizes, playhead keys, stuck previews and GIF estimates ([#1864](https://github.com/LorcanChinnock/shot/issues/1864)) ([1369e01](https://github.com/LorcanChinnock/shot/commit/1369e01da91aa5f18fddfffd24c8401563e42bd4))
+
 ## [1.0.2](https://github.com/LorcanChinnock/shot/compare/v1.0.1...v1.0.2) (2026-12-27)
 
 
