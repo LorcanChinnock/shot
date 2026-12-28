@@ -28,6 +28,8 @@ final class PinPictureView: NSScrollView {
     private let document: PinDocumentView
     private var drag: (handle: RegionHandle, pointer: CGPoint, start: PinPlacement)?
     private var isApplying = false
+    private var zoomTarget: CGFloat?
+    private var zoomCentre = CGPoint.zero
 
     init(image: CGImage, size: CGSize, backdrop: NSColor?) {
         document = PinDocumentView(image: image, size: size)
@@ -43,6 +45,7 @@ final class PinPictureView: NSScrollView {
         documentView = document
         contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(clipMoved), name: NSView.boundsDidChangeNotification, object: contentView)
+        NotificationCenter.default.addObserver(self, selector: #selector(pinchStarted), name: NSScrollView.willStartLiveMagnifyNotification, object: self)
         apply()
     }
 
@@ -56,8 +59,10 @@ final class PinPictureView: NSScrollView {
     }
 
     func show(_ picture: CGRect, whileResizing resize: () -> Void) {
+        zoomTarget = nil
         self.picture = picture
         resize()
+        window?.layoutIfNeeded()
         apply()
     }
 
@@ -99,19 +104,47 @@ final class PinPictureView: NSScrollView {
         )
     }
 
+    @objc private dynamic var zoomLevel: CGFloat {
+        get { magnification }
+        set {
+            if zoomTarget != nil {
+                setMagnification(newValue, centeredAt: zoomCentre)
+            }
+        }
+    }
+
+    override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
+        key == #keyPath(zoomLevel) ? CABasicAnimation() : super.defaultAnimation(forKey: key)
+    }
+
+    @objc private func pinchStarted() {
+        zoomTarget = nil
+    }
+
     func zoom(by factor: CGFloat, around windowPoint: CGPoint? = nil, animated: Bool = false) {
-        let target = min(max(magnification * factor, minMagnification), maxMagnification)
+        let target = min(max((zoomTarget ?? magnification) * factor, minMagnification), maxMagnification)
         let centre = windowPoint.map { contentView.convert($0, from: nil) } ?? CGPoint(x: contentView.bounds.midX, y: contentView.bounds.midY)
-        if animated, !Motion.reduced {
-            animator().setMagnification(target, centeredAt: centre)
-        } else {
+        guard animated, !Motion.reduced else {
+            zoomTarget = nil
             setMagnification(target, centeredAt: centre)
+            return
+        }
+        zoomCentre = centre
+        zoomTarget = target
+        NSAnimationContext.runAnimationGroup { _ in
+            animator().zoomLevel = target
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                if self?.zoomTarget == target {
+                    self?.zoomTarget = nil
+                }
+            }
         }
     }
 
     private func toggleZoom(at windowPoint: CGPoint) {
-        let zoomed = magnification > minMagnification * 1.01
-        zoom(by: zoomed ? minMagnification / magnification : PinResize.closeUp, around: windowPoint, animated: true)
+        let current = zoomTarget ?? magnification
+        zoom(by: current > minMagnification * 1.01 ? minMagnification / current : PinResize.closeUp, around: windowPoint, animated: true)
     }
 
     override func smartMagnify(with event: NSEvent) {

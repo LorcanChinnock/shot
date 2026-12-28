@@ -128,7 +128,8 @@ private final class PinPanel: FloatingPanelWindow {
             guard let self else {
                 return
             }
-            place(resize.dragged(start, by: delta, handle: handle, in: visibleFrame))
+            let wholePoints = CGVector(dx: delta.dx.rounded(), dy: delta.dy.rounded())
+            place(resize.dragged(start, by: wholePoints, handle: handle, in: visibleFrame))
         }
         picture.onResizing = { [weak self] in self?.state.resizing = $0 }
     }
