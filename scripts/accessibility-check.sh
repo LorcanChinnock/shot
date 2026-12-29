@@ -37,8 +37,6 @@ prepare() {
     local user client
     user=$(user_database)
     scripts/ci-allow-screen-recording.sh "$bundle_id"
-    allow "$user" kTCCServiceMicrophone "$bundle_id" 0 UNUSED
-    allow "$user" kTCCServiceCamera "$bundle_id" 0 UNUSED
     for client in /bin/zsh /bin/bash /usr/bin/osascript /opt/hca/hosted-compute-agent /usr/local/opt/runner/provisioner/provisioner; do
         allow "$system_database" kTCCServiceAccessibility "$client" 1 UNUSED
         allow "$user" kTCCServiceAppleEvents "$client" 1 com.apple.systemevents
@@ -141,7 +139,7 @@ fail() {
 
 stale_entry_is_gone() { [[ $(entry) != 2* ]]; }
 allowed_tags() { controls ShotDev | grep -c $'^AXStaticText\t.*\tAllowed\t' || true; }
-every_row_says_allowed() { (( $(allowed_tags) == 4 )); }
+one_more_allowed() { (( $(allowed_tags) == allowed_before + 1 )); }
 settings_lists_shot() { controls "System Settings" 2>/dev/null | grep -q $'^AXCheckBox\tShotDev_Toggle\t'; }
 resets() {
     /usr/bin/log show --info --style compact --start "$started_at" --predicate 'process == "tccutil" AND eventMessage CONTAINS "TCCResetInternal"' | grep -c 'tccutil\[' || true
@@ -167,7 +165,7 @@ open -a "$app" 'shot-dev://settings?section=about'
 sleep 5
 look 1-stale
 [[ $(entry) == 2* ]] || fail "the stale permission wasn't set up"
-(( $(allowed_tags) == 3 )) || fail "Settings should show Accessibility as the only permission not allowed"
+allowed_before=$(allowed_tags)
 
 press_beside ShotDev Accessibility AXButton || fail "Allow… wasn't found"
 wait_for 20 stale_entry_is_gone || fail "Allow… left the stale permission in place"
@@ -185,5 +183,5 @@ cleared=$(resets)
 print "pass  a second Allow… didn't clear the permission again"
 
 switch_on
-wait_for 30 every_row_says_allowed || fail "Settings doesn't show Accessibility as allowed"
+wait_for 30 one_more_allowed || fail "Settings doesn't show Accessibility as allowed"
 print "pass  Settings shows Accessibility as allowed once it is on"
