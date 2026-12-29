@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - Sources/Shot/Editor/ImageSharer.swift
-      - Sources/Shot/Editor/EditorRootView.swift
       - Sources/Shot/Design/ThemeDropdown.swift
       - scripts/share-check.sh
       - .github/workflows/share.yml

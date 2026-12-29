@@ -179,12 +179,13 @@ newest_shared() { { find "$shared" -name '*.png' -exec stat -f '%m %N' {} + 2>/d
 shared_count() { { find "$shared" -name '*.png' 2>/dev/null || true; } | wc -l | tr -d ' ' }
 
 send_with() {
-    local name=$1 row=$2 before sent
+    local name=$1 row=$2 window=$3 before sent
     before=$(shared_count)
     open_menu
     pick_row "$row"
     sleep 8
     look "$name"
+    check "$name opens its window" "grep -q ${(q)window} ${(q)out}/$name.txt"
     sent=$(newest_shared)
     check "$name made one picture to send" "(( $(shared_count) == $before + 1 ))"
     if [[ -n $sent ]]; then
@@ -212,13 +213,6 @@ finish() {
 trap finish EXIT
 
 prepare
-swift - <<'SWIFT' || true
-import AppKit
-for name in [NSSharingService.Name.sendViaAirDrop, .composeMessage, .composeEmail] {
-    let service = NSSharingService(named: name)
-    print("ask", name.rawValue, service != nil, service?.canPerform(withItems: nil) ?? false, service?.canPerform(withItems: [NSImage(size: NSSize(width: 9, height: 9))]) ?? false, service?.canPerform(withItems: [URL(fileURLWithPath: "/System/Library/CoreServices/DefaultDesktop.heic")]) ?? false, service?.canPerform(withItems: [URL(fileURLWithPath: "/nowhere/missing.png")]) ?? false)
-}
-SWIFT
 picture "$capture" 1200 800 225 228 232
 picture "$mark" 200 200 230 20 20
 before=$(shasum "$capture")
@@ -234,10 +228,10 @@ check "the menu has all eight rows" "(( $(menu_rows) == 8 ))"
 code 53
 sleep 1
 
-send_with airdrop 1
-send_with messages 2
-send_with email 3
-send_with more 4
+send_with airdrop 1 $'^ShotDev\tAXSystemDialog\tAirDrop'
+send_with messages 2 $'^Messages\tAXStandardWindow'
+send_with email 3 $'^Mail\tAXStandardWindow'
+send_with more 4 'ShareSheet.Popover'
 
 check "sharing left the capture's file alone" "[[ ${(q)before} == ${(q)$(shasum "$capture")} ]]"
 
