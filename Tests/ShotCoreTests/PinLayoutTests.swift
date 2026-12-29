@@ -18,7 +18,7 @@ private let screen = CGRect(x: 0, y: 0, width: 1600, height: 1000)
 }
 
 @Test func aTinyCaptureGrowsToTheMinimumSide() {
-    #expect(PinLayout.size(for: CGSize(width: 40, height: 20), in: screen) == CGSize(width: 160, height: 80))
+    #expect(PinLayout.size(for: CGSize(width: 40, height: 20), in: screen) == CGSize(width: 200, height: 100))
 }
 
 @Test func aLongThinCaptureStillFitsOnScreen() {
@@ -38,7 +38,7 @@ private let screen = CGRect(x: 0, y: 0, width: 1600, height: 1000)
 }
 
 @Test func anEmptyImageGetsAMinimumSquare() {
-    #expect(PinLayout.size(for: .zero, in: screen) == CGSize(width: 80, height: 80))
+    #expect(PinLayout.size(for: .zero, in: screen) == CGSize(width: 100, height: 100))
 }
 
 @Test func aPinFromACardStartsInsideTheCardAtThePinsShape() {

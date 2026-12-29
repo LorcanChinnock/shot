@@ -437,23 +437,39 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 | Pin | The capture at the size `PinLayout` gives it, with group corners (10) and a 1 pt edge of `#16161A` at 18% |
 | Bar | 6 pt in from the pin's left, right and top, padding 3, gap 4, a `floatingPanel` at the pin-bar opacity (0.82) with group corners |
 | Close | A floating toolbar button with a 10 pt bold ✕ |
-| Label | "Pinned · 100%" in 10.5 pt tabular figures at `FloatingPanel.secondaryText`, before the spare width |
-| Opacity slider | A floating `ThemeSlider`, 60 pt wide: a 3 pt track of white at 25%, filled in white up to a 12 pt white knob. It runs from 20% to 100% |
+| Opacity slider | A floating `ThemeSlider` on the right, before Click Through, 120 pt wide or 72 on a narrower pin: the 8 pt checkerboard track of the colour picker's opacity slider, fading from clear to `#6E6E76`, with a 12 pt white knob. It runs from 20% to 100% |
+| Percentage | "100%" in 10.5 pt tabular figures at `FloatingPanel.secondaryText`, just after the slider |
 | Click Through | A floating toolbar button with a 12 pt pointer, filled at white 16% while it's on |
 
 - **The pin grows out of its card.** From a card, the pin starts on the card's frame, cut to the pin's shape (`PinLayout.launchFrame`), and springs to its place on `Moment.panelArrive` with `Motion.arriveCurve` as it fades in, while the card leaves, so the card reads as becoming the pin. Reduce Motion fades it in where it ends up. A pin from the editor's Share menu opens in place, as before.
 - **The bar starts hidden.** It shows while the pointer is on the pin or the pin is focused, and fades over `Motion.fade`, as Close did before. A pin at rest is just the capture, so Rule 2 holds.
 - **A pin starts solid.** The board shows 80% as an example, and a new pin is 100%. Opacity changes the capture only, so the bar stays readable at 20%. `PinOpacity` in ShotCore clamps it, steps it and makes the label's percentage, with tests.
+- **Clicking anywhere outside a pin turns its Click Through on (#1880).** Lorcan asked for this: once you're back at work, the pin is out of the way, and clicks, scrolls and pinches over it go to the window below. Pointing at the pin still shows its bar, and pressing the bar, or its button, brings the pin back. Changing the opacity doesn't. A new pin starts ready to use, and with several open, only the one you clicked last is.
 - **Click Through lets clicks reach the window under the pin.** The bar's strip still takes clicks while it's on, so the same button turns it off again. While it's on, the pin watches the pointer with event monitors, which need no permission, to show the bar and to take clicks in the strip only. `PinLayout.barStrip(in:barHeight:)` gives the strip, with tests. The monitors stop when Click Through goes off or the pin closes.
 - **The buttons are the floating toolbar buttons.** The board draws 22 pt transparent squares with control corners. `ThemeButtonStyle(.toolbar, floating: true)` is 36 × 32 with group corners, so the bar is 38 pt tall rather than 28, and the buttons stay above the 24 pt minimum target size and match the other floating bars.
-- **The slider has a knob.** The board draws only a track. The knob shows the slider can be dragged and holds the focus ring.
+- **The slider looks like opacity (#1880).** The board draws a plain track. The see-through track is the one people know from colour pickers, Shot's included, so it needs no word beside it, and the percentage sits next to the slider it describes. The knob shows the slider can be dragged and holds the focus ring.
+- **Drag from anywhere, the bar included (#1880).** The bar sits where a title bar would, so people grab it. Its empty space and percentage move the pin; only the buttons and slider don't.
+- **One rule: one finger handles the pin, two fingers handle the picture (#1880).** Clicking and dragging moves or resizes the pin. Sliding, pinching and double-tapping with two fingers only ever move or zoom the picture. A new pin needs no click first. macOS gives a pinch only to the app in front, so pinning a capture, or clicking a pin, brings Shot to the front. Closing it goes back to the app you were in.
+
+| On a trackpad | With a mouse | What it does |
+| --- | --- | --- |
+| Drag the middle or the bar | The same | Moves the pin |
+| Drag a side or corner | The same | Resizes the pin and crops the picture, which stays put |
+| Pull a corner of a whole pin out, or ⇧-drag any corner | The same | Scales the pin and its picture together |
+| Pinch | ⌘ and scroll | Zooms at the pointer, up to 800% |
+| Slide two fingers | Scroll, middle-drag or Space-drag | Moves a zoomed or cropped picture |
+| Double-tap with two fingers | ⌘1 | Zooms to actual size (a second double-tap zooms back out) |
+
+- **Cropping is just resizing (#1880).** Lorcan's words. There's no crop mode: a side or corner moves alone and hides the picture beyond it, and making the pin bigger brings it back. An edge stops where the picture ends, as a crop does in the editor, so resizing never zooms and never leaves a gap. The one exception is a pin that shows its whole picture: pulling a corner out makes both bigger in the same shape, since there's nothing left to bring back. A side with nothing hidden past it only moves in, and its pointer shows an inward arrow.
+- **The pointer changes only where a drag resizes (#1880).** Resize arrows show in the outer 8 pt, diagonal within 20 pt of a corner along the edge, and an arrow everywhere else. The pointer and the drag read the same zones, which win over the bar where the two meet. Nothing is drawn there: Lorcan tried round handles in the bottom corners, then an edge that lit up under the pointer, and had both removed.
+- **Zooming and panning are the image editor's (#1880).** Same code, so the same gestures, speed, steps, keys and top limit. Two things differ because a pin has no canvas around its picture: the picture never gets smaller than the pin, and it stops at its edge instead of 20 pt past it. Both work over the bar too. ⌘0 shows the whole picture again at the size the pin opened at.
 - **The bar keeps the floating-panel edge.** The board draws none. It uses `floatingPanel`'s 0.5 pt edge at 14%, so it matches every other floating panel and stays apart from a dark capture.
-- **A narrow pin drops the label, then the slider,** so Close and Click Through always fit.
+- **A narrow pin keeps its slider (#1880).** The bar shortens the slider, then moves it to a second row without the percentage. Only a pin too short for two rows leaves it out, and ↑ and ↓ still work there. A pin is never narrower than 100 pt or shorter than 50, so Close and Click Through always fit, unless a very long, thin capture has to open smaller to fit the screen.
 - **See-through captures float as they are.** A styled capture, or one with transparent pixels such as a window with its shadow, has no frame and no window shadow, and its transparent margin shows the screen through it. This fixes the margin showing as black. The bar is inset from the image's edge, margin included. A capture with no transparency gets the board's frame in place of the 2 pt ink frame on black.
-- **Keyboard.** The first click on a pin focuses it and also reaches what's under the pointer, so the slider moves on that click. Once focused, Esc closes it, ↑ and ↓ step its opacity by 10%, and Full Keyboard Access reaches the bar's buttons and slider, whose arrow keys step by 1%, ⇧ by 10%. macOS gives no way to focus a pin without clicking it, since it never takes focus from the app in front.
+- **Keyboard.** The first click on a pin focuses it and also reaches what's under the pointer, so the slider moves on that click. Once focused, Esc, ⌘W or ⌘Q closes that pin only (⌘Q doesn't quit Shot), ↑ and ↓ step its opacity by 10%, ⌘+, ⌘− and ⌘1 zoom the picture as in the editor, ⌘0 resets the zoom, size and shape, and Full Keyboard Access reaches the bar's buttons and slider, whose arrow keys step by 1%, ⇧ by 10%. A new pin has the keyboard until you click elsewhere.
 - **Reduce Motion** shows and hides the bar at once.
-- **VoiceOver** reads "Pinned" and the file name, with the opacity as its value. The image is adjustable, so swiping up or down steps the opacity, and it offers Close and Click Through as actions, so a pin can be used without hovering. The slider reads "Opacity".
-- **Text size.** The label scales with Settings › Text size, and the bar grows to fit it. The buttons, the slider and the frame don't.
+- **VoiceOver** reads "Pinned" and the file name, with the opacity as its value. The image is adjustable, so swiping up or down steps the opacity, and it offers Close, Click Through, Make larger and Make smaller as actions, so a pin can be used without hovering. The slider reads "Opacity".
+- **Text size.** The percentage scales with Settings › Text size, and the bar grows to fit it. The buttons, the slider and the frame don't.
 - **Dark appearance** changes nothing: the pin is the capture and the bar is a floating panel.
 - **Increase Contrast and Reduce Transparency** make the bar solid. Increase Contrast also takes its edge to 40% white, the slider's track to 50% white and the pin's edge to 60%.
 

@@ -34,15 +34,30 @@ Right-click the card for the same actions, plus **Copy Path** and **Show in Find
 **Pin to Screen** floats a screenshot above your other windows, so you can keep it in view while you work.
 
 1. Hover the card and click the pin button in its bottom-right corner, or right-click the card and choose **Pin to Screen**.
-2. Drag the pin to move it, or drag its edges to resize it.
-3. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd>.
+2. Drag the pin from anywhere to move it, its dark bar included.
+3. To resize it, drag any side or corner. The picture stays where it is, so making the pin smaller crops it, and making it bigger again brings the rest back, up to the picture's edge. To make a pin that shows the whole picture bigger, pull a corner out. Hold <kbd>⇧</kbd> while you drag a corner to scale the pin and its picture together.
+4. To zoom in on part of the picture, pinch on a trackpad, or hold <kbd>⌘</kbd> and scroll with a mouse. To move the picture around inside the pin, slide two fingers, scroll, or drag with the middle mouse button. It works as it does in the [image editor](#zoom-in). A double-tap with two fingers zooms to actual size.
+5. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>.
+
+On a trackpad, one finger handles the pin and two fingers handle the picture. All of this works on a new pin without clicking it first.
 
 A pin grows out of the card into the middle of the screen, at its own size or at half the screen if it's bigger, and the card closes. If the screenshot has a style, the pin shows it the way **Copy** would, shadow and border included. A window captured with its shadow keeps its see-through edge too. You can have several pins open at once.
 
-When you hover a pin, a dark bar appears across its top. A wide pin shows **Pinned** and its opacity, such as 100%, beside the close button, and a narrow one leaves that out, then the slider, so the two buttons always fit:
+When you hover a pin, a dark bar appears across its top. It has the opacity slider and two buttons, and on a narrow pin the slider moves to a row of its own:
 
-- Drag the slider to let the windows behind show through the pin, down to 20%. Once you've clicked the pin, <kbd>↑</kbd> and <kbd>↓</kbd> change it in steps of 10%.
-- Click the pointer button at the right to turn on **Click Through**. Clicks then go to the window under the pin, so you can work in it with the pin still on top. The bar keeps working, so click the same button again to turn it off.
+- Drag the slider to the left, towards the see-through end, to let the windows behind show through the pin, down to 20%. The number beside it shows where you are.
+- **Click Through** turns on when you click anywhere outside the pin, or click the pointer button at the right of its bar. Clicks, scrolls and pinches then go to the window under the pin, so you can work in it with the pin still on top. To use the pin again, point at it and click its bar.
+
+Once you've clicked a pin, these keys work too:
+
+| Keys | What they do |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Change the opacity in steps of 10% |
+| <kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd> | Zoom the picture in or out |
+| <kbd>⌘</kbd><kbd>1</kbd> | Zoom to actual size |
+| <kbd>Space</kbd>-drag | Move the picture around inside the pin |
+| <kbd>⌘</kbd><kbd>0</kbd> | Show the whole picture again, at the size it opened at |
+| <kbd>Esc</kbd>, <kbd>⌘</kbd><kbd>W</kbd> or <kbd>⌘</kbd><kbd>Q</kbd> | Close it. Your other pins and Shot stay open. |
 
 ## Choose where cards go and how long they stay
 

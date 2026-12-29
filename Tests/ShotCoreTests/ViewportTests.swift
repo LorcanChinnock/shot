@@ -91,11 +91,9 @@ private func isRed(_ p: [UInt8]) -> Bool { p[0] > 225 && p[1] < 30 && p[2] < 30 
     #expect(Viewport.zoom(after: 0.04) == Viewport.minZoom)
 }
 
-@Test func pinchZoomStaysInRangeButCanReachAFitBelowIt() {
-    #expect(Viewport.clampedZoom(50, fit: 0.5) == Viewport.maxZoom)
-    #expect(Viewport.clampedZoom(0.01, fit: 0.5) == Viewport.minZoom)
-    #expect(Viewport.clampedZoom(0.01, fit: 0.04) == 0.04)
-    #expect(Viewport.clampedZoom(2.5, fit: 0.5) == 2.5)
+@Test func zoomStaysInRangeButCanReachAFitBelowIt() {
+    #expect(Viewport.zoomRange(fit: 0.5) == Viewport.minZoom...Viewport.maxZoom)
+    #expect(Viewport.zoomRange(fit: 0.04) == 0.04...Viewport.maxZoom)
 }
 
 @Test func zoomIsRelativeToActualSize() {

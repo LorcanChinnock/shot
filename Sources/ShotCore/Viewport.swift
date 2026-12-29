@@ -74,7 +74,7 @@ public struct Viewport: Equatable, Sendable {
         zoomSteps.last { $0 < zoom - 0.001 } ?? zoom
     }
 
-    public static func clampedZoom(_ zoom: CGFloat, fit: CGFloat) -> CGFloat {
-        min(max(zoom, min(minZoom, fit)), maxZoom)
+    public static func zoomRange(fit: CGFloat) -> ClosedRange<CGFloat> {
+        min(minZoom, fit)...maxZoom
     }
 }

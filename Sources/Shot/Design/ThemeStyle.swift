@@ -346,7 +346,7 @@ private struct InkBorder<S: InsettableShape>: ViewModifier {
         let width = Theme.inkWidth(width, scale: scale)
         content
             .clipShape(shape.inset(by: Theme.underInk(width, scale: scale)))
-            .overlay(shape.strokeBorder(color, style: StrokeStyle(lineWidth: width, dash: dash)))
+            .overlay(shape.strokeBorder(color, style: StrokeStyle(lineWidth: width, dash: dash)).allowsHitTesting(false))
     }
 }
 
