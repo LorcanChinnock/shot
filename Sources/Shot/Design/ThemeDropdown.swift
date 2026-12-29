@@ -150,7 +150,10 @@ private final class DropdownMenu {
         window.addChildWindow(panel, ordered: .above)
 
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { [weak self] event in
-            self?.handle(event) ?? event
+            guard let self else {
+                return event
+            }
+            return handle(event)
         }
         announceHighlight(opening: true)
         let center = NotificationCenter.default
