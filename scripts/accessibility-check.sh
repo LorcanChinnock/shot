@@ -134,26 +134,56 @@ press_named() {
         }' "$@"
 }
 
-entry_is_gone() { [[ -z $(entry) || $(entry) == 0* ]] }
-entry_is_on() { [[ $(entry) == 2* ]] }
+fail() {
+    print -u2 "error: $1"
+    exit 1
+}
 
-trap 'look end; pkill -x ShotDev || true; /usr/bin/log show --style compact --start "$started_at" --predicate "process == \"tccutil\" OR subsystem == \"$bundle_id\" OR (process == \"tccd\" AND eventMessage CONTAINS \"$bundle_id\")" > "$out/log.txt" || true' EXIT
+stale_entry_is_gone() { [[ $(entry) != 2* ]]; }
+allowed_tags() { controls ShotDev | grep -c $'^AXStaticText\t.*\tAllowed\t' || true; }
+every_row_says_allowed() { (( $(allowed_tags) == 4 )); }
+settings_lists_shot() { controls "System Settings" 2>/dev/null | grep -q $'^AXCheckBox\tShotDev_Toggle\t'; }
+resets() {
+    /usr/bin/log show --info --style compact --start "$started_at" --predicate 'process == "tccutil" AND eventMessage CONTAINS "TCCResetInternal"' | grep -c 'tccutil\[' || true
+}
+
+switch_on() {
+    sudo sqlite3 "$system_database" "UPDATE access SET auth_value = 2 WHERE service = 'kTCCServiceAccessibility' AND client = '$bundle_id';"
+    sudo killall tccd 2>/dev/null || true
+}
+
+finish() {
+    look end
+    pkill -x ShotDev || true
+    /usr/bin/log show --info --style compact --start "$started_at" --predicate "process == \"tccutil\" OR subsystem == \"$bundle_id\" OR (process == \"tccd\" AND eventMessage CONTAINS \"$bundle_id\")" > "$out/log.txt" || true
+}
+trap finish EXIT
 
 prepare
 open "$app"
-wait_for 20 pgrep -x ShotDev >/dev/null
+wait_for 20 pgrep -x ShotDev >/dev/null || fail "ShotDev didn't start"
 sleep 3
 open -a "$app" 'shot-dev://settings?section=about'
 sleep 5
-look 1-stale-entry
-press_beside ShotDev Accessibility AXButton
-wait_for 20 entry_is_gone && print "pass  the stale entry was cleared"
+look 1-stale
+[[ $(entry) == 2* ]] || fail "the stale permission wasn't set up"
+(( $(allowed_tags) == 3 )) || fail "Settings should show Accessibility as the only permission not allowed"
+
+press_beside ShotDev Accessibility AXButton || fail "Allow… wasn't found"
+wait_for 20 stale_entry_is_gone || fail "Allow… left the stale permission in place"
+print "pass  Allow… cleared the stale permission"
+
+wait_for 20 press_named universalAccessAuthWarn "Open System Settings" 2>/dev/null || fail "macOS didn't ask for the permission"
+wait_for 30 settings_lists_shot || fail "System Settings doesn't list ShotDev"
+print "pass  macOS asked, and its button opened System Settings with ShotDev listed"
+look 2-asked
+
+press_beside ShotDev Accessibility AXButton || fail "Allow… wasn't found the second time"
 sleep 5
-look 2-after-allow
-press_named universalAccessAuthWarn "Open System Settings"
-sleep 8
-look 3-system-settings
-press_beside "System Settings" ShotDev "AXCheckBox|AXSwitch"
-sleep 5
-look 4-switched-on
-wait_for 10 entry_is_on && print "pass  the new permission was turned on"
+cleared=$(resets)
+(( cleared == 1 )) || fail "the permission was cleared $cleared times, not once"
+print "pass  a second Allow… didn't clear the permission again"
+
+switch_on
+wait_for 30 every_row_says_allowed || fail "Settings doesn't show Accessibility as allowed"
+print "pass  Settings shows Accessibility as allowed once it is on"

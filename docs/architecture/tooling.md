@@ -33,6 +33,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 | `test-install.sh`, `test-uninstall.sh` | test `site/public/install.sh` and `uninstall.sh` against a fake release |
 | `demo.sh` | builds and opens the MugCo sample app |
 | `make-dev-cert.sh` | makes the `Shot Dev` signing certificate |
+| `accessibility-check.sh` | asks for Accessibility in ShotDev over a stale permission and checks it is cleared once and asked for again; refuses to run outside GitHub's runners |
 | `captions-check.sh` | makes captions in ShotDev from a computer voice and checks every sentence has one; refuses to run outside GitHub's runners |
 | `speech-movie.swift` | puts a sound file behind a plain picture as an MP4, for `captions-check.sh` |
 | `ci-allow-screen-recording.sh` | grants Screen Recording to a bundle ID; refuses to run outside GitHub's runners |
@@ -45,6 +46,7 @@ How to run things is in AGENTS.md and CONTRIBUTING.md. This note says what each 
 - `live-check.yml` runs `scripts/live-check.sh` after each release and every Monday.
 - `voiceover.yml` runs `scripts/voiceover.sh` weekly, on PRs labelled `accessibility` and by hand. It isn't required and the release PR doesn't run it, so no release waits for it. It fails unless VoiceOver reads the named controls it expects in each window, because walking the wrong window once passed. Each walk starts at the window's first item, since VoiceOver opens the editor on the canvas, which is last in its reading order. The editor goes first because the first capture brings up macOS's private window picker prompt, which would cover it. VoiceOver answers "missing value" for a moment while it moves between items, so the script asks again for up to two seconds before it believes it. An item that stays that way counts as unnamed.
 - `captions.yml` runs `scripts/captions-check.sh` on PRs that change how captions are made, and by hand. It isn't required. It grants the permissions and turns on Dictation itself, because GitHub's Macs have it off and macOS then refuses to recognise speech, and it reads the captions from the project ShotDev saves. The voice comes from `say`, so it doesn't show how well captions follow a real person. It needs an Apple silicon runner: on GitHub's Intel Macs, System Events sees none of ShotDev's windows.
+- `accessibility.yml` runs `scripts/accessibility-check.sh` on PRs that change `Permissions.swift`, and by hand. It isn't required. It plants a permission that belongs to a differently signed ShotDev, presses Allow… in Settings and then the button in macOS's own prompt. Turning the switch on in System Settings needs the Mac's password, so the script doesn't press it: it turns the permission on in the privacy database instead, then checks Settings says Allowed.
 - `scorecard.yml` runs OpenSSF Scorecard weekly. `dependabot-automerge.yml` merges Dependabot's patch and minor bumps once `linux` and `macos` pass. `claude.yml` and `claude-code-review.yml` run Claude on mentions and on each push to a PR.
 - Each macOS `runs-on` has a `# macOS: <reason>` line above it, which `make lint` requires, because macOS jobs queue on the free plan.
 
