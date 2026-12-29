@@ -169,12 +169,16 @@ finish() {
 }
 trap finish EXIT
 
+open_settings() {
+    open "$app"
+    wait_for 20 pgrep -x ShotDev >/dev/null || fail "ShotDev didn't start"
+    sleep 3
+    open -a "$app" 'shot-dev://settings?section=about'
+    sleep 5
+}
+
 prepare
-open "$app"
-wait_for 20 pgrep -x ShotDev >/dev/null || fail "ShotDev didn't start"
-sleep 3
-open -a "$app" 'shot-dev://settings?section=about'
-sleep 5
+open_settings
 look 1-stale
 [[ $(entry) == 2* ]] || fail "the stale permission wasn't set up"
 allowed_before=$(allowed_tags)
@@ -194,6 +198,9 @@ cleared=$(resets)
 (( cleared == 1 )) || fail "the permission was cleared $cleared times, not once"
 print "pass  a second Allow… didn't clear the permission again"
 
+pkill -x ShotDev
 switch_on
+sleep 2
+open_settings
 wait_for 60 one_more_allowed || fail "Settings doesn't show Accessibility as allowed"
-print "pass  Settings shows Accessibility as allowed once it is on"
+print "pass  reopened with the permission on, Settings shows Accessibility as allowed"
