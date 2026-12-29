@@ -8,7 +8,7 @@ Shot updates itself through [Sparkle](https://sparkle-project.org), once you all
 
 ## Turn on automatic updates
 
-The second time you open Shot, it asks whether to check for updates automatically. If you say yes, Shot asks GitHub once a day whether a new version is out, and installs it when you agree.
+The next time you open Shot after setting it up, it asks whether to check for updates automatically. If you say yes, Shot asks GitHub once a day whether a new version is out, and installs it when you agree.
 
 To change your mind, turn **Check automatically** on or off in **Settings › About**.
 
