@@ -116,13 +116,15 @@ private final class PinPanel: FloatingPanelWindow {
     override var canBecomeMain: Bool { true }
 
     override func makeKey() {
-        super.makeKey()
-        guard !NSApp.isActive else {
-            return
+        let front = NSWorkspace.shared.frontmostApplication
+        if front != .current {
+            Self.interrupted = front
+            makeMain()
+            NSApp.activate()
+        } else if !(NSApp.mainWindow is PinPanel) {
+            Self.interrupted = nil
         }
-        Self.interrupted = NSWorkspace.shared.frontmostApplication
-        makeMain()
-        NSApp.activate()
+        super.makeKey()
     }
 
     init(frame: CGRect, image: CGImage, size: CGSize, backdrop: NSColor?) {
@@ -235,12 +237,11 @@ private final class PinPanel: FloatingPanelWindow {
         stopWatchingPointer()
         clickMonitors.forEach(NSEvent.removeMonitor)
         clickMonitors = []
-        let returning = isKeyWindow ? Self.interrupted : nil
-        super.close()
-        if let returning, NSApp.isActive, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain && !($0 is PinPanel) }) {
+        if isKeyWindow, let returning = Self.interrupted {
             NSApp.yieldActivation(to: returning)
             returning.activate()
         }
+        super.close()
         onClose?()
         onClose = nil
     }
