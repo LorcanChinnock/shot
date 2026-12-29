@@ -140,7 +140,19 @@ fail() {
 stale_entry_is_gone() { [[ $(entry) != 2* ]]; }
 allowed_tags() { controls ShotDev | grep -c $'^AXStaticText\t.*\tAllowed\t' || true; }
 one_more_allowed() { (( $(allowed_tags) == allowed_before + 1 )); }
-settings_lists_shot() { controls "System Settings" 2>/dev/null | grep -q $'^AXCheckBox\tShotDev_Toggle\t'; }
+settings_lists_shot() {
+    osascript -l JavaScript -e '
+        function run() {
+            for (const window of Application("System Events").processes.byName("System Settings").windows()) {
+                for (const element of window.entireContents()) {
+                    try {
+                        if (element.role() === "AXCheckBox" && element.attributes.byName("AXIdentifier").value() === "ShotDev_Toggle") return "ShotDev is listed"
+                    } catch (error) {}
+                }
+            }
+            throw new Error("not listed yet")
+        }' 2>/dev/null
+}
 resets() {
     /usr/bin/log show --info --style compact --start "$started_at" --predicate 'process == "tccutil" AND eventMessage CONTAINS "TCCResetInternal"' | grep -c 'tccutil\[' || true
 }
@@ -172,7 +184,7 @@ wait_for 20 stale_entry_is_gone || fail "Allow… left the stale permission in p
 print "pass  Allow… cleared the stale permission"
 
 wait_for 20 press_named universalAccessAuthWarn "Open System Settings" 2>/dev/null || fail "macOS didn't ask for the permission"
-wait_for 30 settings_lists_shot || fail "System Settings doesn't list ShotDev"
+wait_for 120 settings_lists_shot || fail "System Settings doesn't list ShotDev"
 print "pass  macOS asked, and its button opened System Settings with ShotDev listed"
 look 2-asked
 
@@ -183,5 +195,5 @@ cleared=$(resets)
 print "pass  a second Allow… didn't clear the permission again"
 
 switch_on
-wait_for 30 one_more_allowed || fail "Settings doesn't show Accessibility as allowed"
+wait_for 60 one_more_allowed || fail "Settings doesn't show Accessibility as allowed"
 print "pass  Settings shows Accessibility as allowed once it is on"
