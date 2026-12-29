@@ -71,7 +71,7 @@ final class PinPictureView: NSView, ZoomingCanvas {
     }
 
     var placement: PinPlacement? {
-        window.map { PinPlacement(frame: $0.frame, picture: picture) }
+        window.map { PinPlacement(frame: $0.frame, picture: shown.picture) }
     }
 
     func show(_ placement: PinPlacement, whileResizing resize: () -> Void) {
@@ -87,12 +87,16 @@ final class PinPictureView: NSView, ZoomingCanvas {
     }
 
     private func layOut() {
-        document.frame = viewport.viewRect(CGRect(origin: .zero, size: size))
+        if !bounds.isEmpty {
+            document.frame = viewport.viewRect(CGRect(origin: .zero, size: size))
+        }
     }
 
-    private var local: PinPlacement { PinPlacement(frame: bounds, picture: picture) }
+    private var shown: PinPlacement {
+        PinPlacement(frame: bounds, showing: size, through: PinPlacement(frame: bounds, picture: picture).viewport(of: size))
+    }
 
-    var viewport: Viewport { local.viewport(of: size) }
+    var viewport: Viewport { shown.viewport(of: size) }
 
     var zoomRange: ClosedRange<CGFloat> {
         let fill = PinPlacement.fillScale(of: size, in: bounds.size)
