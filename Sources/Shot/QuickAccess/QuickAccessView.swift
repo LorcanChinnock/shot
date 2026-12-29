@@ -211,10 +211,9 @@ private struct QuickAccessCardView: View {
                     }
                 }
                 Spacer()
-                HStack(alignment: .bottom) {
-                    DragChip()
-                    Spacer()
-                    if !card.isVideo {
+                if !card.isVideo {
+                    HStack {
+                        Spacer()
                         CornerButton(symbol: "pin", help: "Pin to Screen", iconSize: 12) { controller.pin(card) }
                     }
                 }
@@ -255,25 +254,6 @@ private struct CardConfirmation: View {
         .floatingPanel(Capsule(), opacity: FloatingPanel.Opacity.toast)
         .id(confirmation.id)
         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .scale(scale: 0.5).combined(with: .opacity), removal: .scale(scale: 0.9).combined(with: .opacity)))
-    }
-}
-
-private struct DragChip: View {
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
-                .font(.system(size: 10, weight: .bold))
-            Text("Drag into any app")
-                .font(.scaled(10.5))
-                .lineLimit(1)
-        }
-        .foregroundStyle(.white.opacity(0.85))
-        .padding(.leading, 6)
-        .padding(.trailing, 8)
-        .padding(.vertical, 3)
-        .floatingPanel(Capsule(), opacity: FloatingPanel.Opacity.cornerButton)
-        .padding(2)
-        .accessibilityHidden(true)
     }
 }
 

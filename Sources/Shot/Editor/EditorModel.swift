@@ -162,6 +162,7 @@ final class EditorModel {
     var isDirty: Bool { history.isDirty }
     @ObservationIgnored private var isSaving = false
     let confirmations = ActionConfirmations<EditorButton>()
+    @ObservationIgnored private let sharer = ImageSharer()
     @ObservationIgnored var editTextOnCanvas: ((UUID) -> Void)?
     var commitPendingText: (() -> Void)?
     var zoom: CGFloat = 1
@@ -1270,7 +1271,7 @@ final class EditorModel {
         return true
     }
 
-    func copy(confirmingOn button: EditorButton = .copy) async {
+    func copy() async {
         commitPendingText?()
         applyCropIfCropping()
         guard let png = await renderedPNG() else {
@@ -1278,7 +1279,7 @@ final class EditorModel {
             return
         }
         Clipboard.copy(png: png)
-        confirmations.show("Copied", on: button)
+        confirmations.show("Copied", on: .copy)
     }
 
     @discardableResult
@@ -1322,7 +1323,7 @@ final class EditorModel {
 
     var savedFile: URL { version ?? fileURL }
 
-    func share(_ action: EditorShareAction) async {
+    func share(_ action: EditorShareAction, from anchor: NSView?) async {
         let saved = action.savesFirst(isDirty: isDirty)
         if saved {
             guard await save(announce: false) else {
@@ -1330,8 +1331,8 @@ final class EditorModel {
             }
         }
         switch action {
-        case .copyImage:
-            await copy(confirmingOn: .share)
+        case .airDrop, .messages, .email, .more:
+            await send(action.service, from: anchor)
         case .copyPath:
             Clipboard.copy(string: savedFile.path)
             confirmations.show("Copied path", on: .share)
@@ -1342,6 +1343,19 @@ final class EditorModel {
         case .pin:
             await pin()
         }
+    }
+
+    private func send(_ service: NSSharingService.Name?, from anchor: NSView?) async {
+        commitPendingText?()
+        applyCropIfCropping()
+        guard let png = await renderedPNG(), let file = try? TemporaryCaptures.writeShared(png, namedAfter: savedFile) else {
+            Toast.error("Couldn't share the image")
+            return
+        }
+        guard let anchor, anchor.window != nil else {
+            return
+        }
+        sharer.share(file, with: service, from: anchor)
     }
 
     private func saveAs() async {

@@ -8,6 +8,7 @@ struct ThemeMenuItem {
     var shortcut: String?
     var isSelected = false
     var isEnabled = true
+    var isAvailable: () -> Bool = { true }
     let action: () -> Void
 }
 
@@ -23,6 +24,21 @@ enum ThemeMenuEntry {
     @_disfavoredOverload
     static func item<S: StringProtocol>(_ title: S, symbol: String? = nil, shortcut: String? = nil, selected: Bool = false, enabled: Bool = true, action: @escaping () -> Void) -> Self {
         .button(ThemeMenuItem(title: String(title), symbol: symbol, shortcut: shortcut, isSelected: selected, isEnabled: enabled, action: action))
+    }
+
+    func shown(when isAvailable: @escaping () -> Bool) -> Self {
+        guard case .button(var item) = self else {
+            return self
+        }
+        item.isAvailable = isAvailable
+        return .button(item)
+    }
+
+    fileprivate var isAvailable: Bool {
+        if case .button(let item) = self {
+            return item.isAvailable()
+        }
+        return true
     }
 
     fileprivate var pickable: ThemeMenuItem? {
@@ -41,11 +57,11 @@ struct ThemeDropdown<Label: View>: View {
 
     var body: some View {
         Button {
-            menu.open(String(localized: title), entries)
+            menu.open(String(localized: title), entries.filter(\.isAvailable))
         } label: {
             label
         }
-        .background(DropdownAnchor(menu: menu))
+        .background(ViewAnchor { menu.anchor = $0 })
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(selectedTitle ?? ""))
         .accessibilityAddTraits(.isButton)
@@ -85,17 +101,17 @@ struct ThemePopUp: View {
     }
 }
 
-private struct DropdownAnchor: NSViewRepresentable {
-    let menu: DropdownMenu
+struct ViewAnchor: NSViewRepresentable {
+    let found: (NSView) -> Void
 
     func makeNSView(context: Context) -> NSView {
         let view = AnchorView()
-        menu.anchor = view
+        found(view)
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        menu.anchor = nsView
+        found(nsView)
     }
 
     private final class AnchorView: NSView {
@@ -150,7 +166,10 @@ private final class DropdownMenu {
         window.addChildWindow(panel, ordered: .above)
 
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { [weak self] event in
-            self?.handle(event) ?? event
+            guard let self else {
+                return event
+            }
+            return handle(event)
         }
         announceHighlight(opening: true)
         let center = NotificationCenter.default
