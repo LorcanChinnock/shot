@@ -5235,6 +5235,58 @@
         }
       }
     },
+    "AirDrop…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隔空投送…"
+          }
+        }
+      }
+    },
     "Align Bottom" : {
       "localizations" : {
         "de" : {
@@ -6220,6 +6272,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下移一层"
+          }
+        }
+      }
+    },
+    "Send the image by AirDrop, Messages, email or another app, copy the file's path, save a copy, show it in Finder or pin it to your screen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende das Bild per AirDrop, Nachrichten, E-Mail oder mit einer anderen App, kopiere den Pfad der Datei, sichere eine Kopie, zeige sie im Finder oder hefte sie an deinen Bildschirm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía la imagen por AirDrop, Mensajes, correo u otra app, copia la ruta del archivo, guarda una copia, muéstralo en el Finder o fíjalo en la pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez l'image par AirDrop, Messages, e-mail ou une autre app, copiez le chemin du fichier, enregistrez une copie, affichez-le dans le Finder ou épinglez-le à l'écran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia l'immagine con AirDrop, Messaggi, e-mail o un'altra app, copia il percorso del file, salva una copia, mostralo nel Finder o fissalo sullo schermo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop、メッセージ、メール、その他のアプリで画像を送信したり、ファイルのパスをコピーしたり、コピーを保存したり、Finder で表示したり、画面に固定したりできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirDrop, 메시지, 이메일 또는 다른 앱으로 이미지를 보내거나, 파일 경로를 복사하거나, 사본을 저장하거나, Finder에서 보거나, 화면에 고정할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie a imagem por AirDrop, Mensagens, e-mail ou outro app, copie o caminho do arquivo, salve uma cópia, mostre-o no Finder ou fixe-o na tela."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过隔空投送、信息、电子邮件或其他 App 发送图像，拷贝文件路径、存储副本、在访达中显示，或将其固定到屏幕上。"
           }
         }
       }
@@ -15749,58 +15853,6 @@
         }
       }
     },
-    "Copy the file's path for an AI assistant or a chat, save a copy somewhere else, show it in Finder or pin it to your screen." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere den Pfad der Datei für einen KI-Assistenten oder einen Chat, sichere eine Kopie an einem anderen Ort, zeige sie im Finder oder hefte sie an deinen Bildschirm."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia la ruta del archivo para un asistente de IA o un chat, guarda una copia en otro sitio, muéstralo en el Finder o fíjalo en la pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez le chemin du fichier pour un assistant IA ou une discussion, enregistrez une copie ailleurs, affichez-le dans le Finder ou épinglez-le à l'écran."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia il percorso del file per un assistente IA o una chat, salva una copia altrove, mostralo nel Finder o fissalo sullo schermo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI アシスタントやチャット用にファイルのパスをコピーしたり、別の場所にコピーを保存したり、Finder で表示したり、画面に固定したりできます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 어시스턴트나 채팅용으로 파일 경로를 복사하거나, 다른 곳에 사본을 저장하거나, Finder에서 보거나, 화면에 고정할 수 있습니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie o caminho do arquivo para um assistente de IA ou um chat, salve uma cópia em outro lugar, mostre-o no Finder ou fixe-o na tela."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为 AI 助手或聊天拷贝文件路径、将副本存储到别处、在访达中显示，或将其固定到屏幕上。"
-          }
-        }
-      }
-    },
     "Copy to clipboard" : {
       "localizations" : {
         "de" : {
@@ -18239,6 +18291,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法存储：%@"
+          }
+        }
+      }
+    },
+    "Couldn't share the image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild konnte nicht geteilt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo compartir la imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de partager l'image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile condividere l'immagine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を共有できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지를 공유하지 못했습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível compartilhar a imagem"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法共享图像"
           }
         }
       }
@@ -24129,6 +24233,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "椭圆"
+          }
+        }
+      }
+    },
+    "Email…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correo electrónico…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メール…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이메일…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电子邮件…"
           }
         }
       }
@@ -34921,6 +35077,58 @@
         }
       }
     },
+    "Messages…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensajes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージ…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagens…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信息…"
+          }
+        }
+      }
+    },
     "Microphone" : {
       "localizations" : {
         "de" : {
@@ -35229,6 +35437,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此捕捉的更多操作"
+          }
+        }
+      }
+    },
+    "More…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多…"
           }
         }
       }
