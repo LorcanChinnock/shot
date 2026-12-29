@@ -230,7 +230,7 @@ enum FloatingPanel {
         static let standard = 0.86
         static let toast = 0.90
         static let card = 0.92
-        static let pinBar = 0.82
+        static let pinBar = 0.92
         static let cornerButton = 0.78
     }
 

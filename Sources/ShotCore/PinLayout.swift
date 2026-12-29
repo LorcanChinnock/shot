@@ -19,9 +19,8 @@ public enum PinLayout {
 
     public static let barInset: CGFloat = 6
 
-    public static func barStrip(in frame: CGRect, barHeight: CGFloat) -> CGRect {
-        let height = min(frame.height, max(0, barHeight) + barInset * 2)
-        return CGRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height)
+    public static func barFrame(in frame: CGRect, bar: CGSize) -> CGRect {
+        CGRect(x: frame.minX + barInset, y: frame.maxY - barInset - bar.height, width: bar.width, height: bar.height).intersection(frame)
     }
 
     public static func initialFrame(for image: CGSize, in visible: CGRect, index: Int) -> CGRect {
