@@ -93,7 +93,7 @@
 .prose figure { margin: 22px 0; }
 .prose .shot { container-type: inline-size; }
 .prose .shot :is(img, video) { width: 100%; height: auto; border-radius: 3.2cqw; box-shadow: 0 0 0 1px var(--line), 0 24px 40px -30px rgb(0 0 0 / 0.5); }
-.prose .shot .cutout { width: auto; margin: 0 auto; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.35)) drop-shadow(0 14px 18px rgb(0 0 0 / 0.2)); }
+.prose .shot .cutout { margin: 0 auto; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.35)) drop-shadow(0 14px 18px rgb(0 0 0 / 0.2)); }
 .prose figcaption { margin-top: 8px; font-size: 14px; color: var(--soft); }
 .prose a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--yellow); }
 .prose code { font: 0.92em var(--mono); padding: 0.08em 0.32em; border-radius: 5px; background: var(--tint); }

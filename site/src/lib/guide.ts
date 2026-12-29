@@ -61,7 +61,8 @@ function mediaImage(match: string, file: string, rest: string, first: boolean) {
   const size = sizeOf(file);
   const width = /\swidth="(\d+)"/.exec(rest)?.[1];
   const dims = !size ? '' : width ? ` height="${Math.round((size[1] * Number(width)) / size[0])}"` : ` width="${Math.round(size[0] / 2)}" height="${Math.round(size[1] / 2)}"`;
-  return `<img src="${url}"${hasOwnCorners(file) ? ' class="cutout"' : ''}${rest}${dims}${first ? '' : ' loading="lazy"'} decoding="async">`;
+  const cutout = size && hasOwnCorners(file) ? ` class="cutout" style="width: ${Math.round(size[0] / 2)}px"` : '';
+  return `<img src="${url}"${cutout}${rest}${dims}${first ? '' : ' loading="lazy"'} decoding="async">`;
 }
 
 const callouts: Record<string, string> = { TIP: 'Tip', NOTE: 'Good to know', WARNING: 'Watch out' };
