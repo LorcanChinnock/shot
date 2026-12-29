@@ -213,6 +213,7 @@ private struct CanvasMenu: View {
 private struct ShareMenu: View {
     let model: EditorModel
     let compact: Bool
+    @State private var anchor = ShareAnchor()
 
     var body: some View {
         ThemeDropdown(title: "Share", entries: entries) {
@@ -232,23 +233,33 @@ private struct ShareMenu: View {
         .buttonStyle(ThemeButtonStyle(compact ? .toolbar : .secondary))
         .confirmationFeedback(model.confirmations.on(.share))
         .fixedSize()
-        .themeTip("Share", detail: "Copy the file's path for an AI assistant or a chat, save a copy somewhere else, show it in Finder or pin it to your screen.")
+        .background(ViewAnchor { anchor.view = $0 })
+        .themeTip("Share", detail: "Send the image by AirDrop, Messages, email or another app, copy the file's path, save a copy, show it in Finder or pin it to your screen.")
     }
 
     private var entries: [ThemeMenuEntry] {
         EditorShareAction.allCases.flatMap { action -> [ThemeMenuEntry] in
-            let item = ThemeMenuEntry.item(action.title, symbol: action.symbol, shortcut: action.shortcut) {
-                Task { await model.share(action) }
+            let item = ThemeMenuEntry.item(action.title, symbol: action.symbol) {
+                Task { await model.share(action, from: anchor.view) }
             }
+            .shown(when: { ImageSharer.canUse(action.service) })
             return action.startsSection ? [.divider, item] : [item]
         }
     }
 }
 
+@MainActor
+private final class ShareAnchor {
+    weak var view: NSView?
+}
+
 private extension EditorShareAction {
     var title: String {
         switch self {
-        case .copyImage: String(localized: "Copy Image")
+        case .airDrop: String(localized: "AirDrop…")
+        case .messages: String(localized: "Messages…")
+        case .email: String(localized: "Email…")
+        case .more: String(localized: "More…")
         case .copyPath: String(localized: "Copy Path")
         case .saveAs: String(localized: "Save As…")
         case .showInFinder: String(localized: "Show in Finder")
@@ -258,8 +269,11 @@ private extension EditorShareAction {
 
     var symbol: String {
         switch self {
-        case .copyImage: "doc.on.doc"
-        case .copyPath: "sparkles"
+        case .airDrop: "dot.radiowaves.left.and.right"
+        case .messages: "message"
+        case .email: "envelope"
+        case .more: "square.and.arrow.up"
+        case .copyPath: "doc.on.clipboard"
         case .saveAs: "square.and.arrow.down"
         case .showInFinder: "folder"
         case .pin: "pin"

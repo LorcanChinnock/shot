@@ -171,21 +171,23 @@ Pinch, press <kbd>⌘+</kbd> and <kbd>⌘−</kbd>, or click **−** and **+** i
 - **Save** (<kbd>⌘S</kbd>) replaces the screenshot with your edited one and copies it. Shot keeps the original, so you can reopen the screenshot and undo your edits, or choose **Edit › Revert to Original**.
 - A picture Shot didn't take saves as a new copy beside it, such as `name (2).png`, and the original never changes. To always save a new copy, turn off **Settings › General › Save edits over the original**.
 
-The button you clicked confirms it: it bounces and shows a tick, with **Copied** or **Saved** just under it, for a moment. **Copy Image** and **Copy Path** in the Share menu do the same on **Share**.
+The button you clicked confirms it: it bounces and shows a tick, with **Copied** or **Saved** just under it, for a moment. **Copy Path** in the Share menu does the same on **Share**.
 
 Under the file name, the title bar shows the size the image saves at, such as "1,040 × 600", with **Edited** before it while you have unsaved changes. Closing the window asks whether to save them.
 
 ## Share
 
-The **Share** menu, beside Save, holds what you need less often. When the title bar is short of room, it shows as an icon:
+The **Share** menu, beside Save, sends the annotated image to people and other apps, and holds what you need less often. When the title bar is short of room, it shows as an icon:
 
-- **Copy Image** copies the annotated image, as Copy does.
+- **AirDrop…** sends the image to a nearby Mac, iPhone or iPad.
+- **Messages…** and **Email…** start a new message with the image in it.
+- **More…** opens your Mac's own share window, with the other apps you can share to.
 - **Copy Path** copies where the file is on your Mac, for an assistant that can open files. See [Share a capture with an AI assistant](#share-a-capture-with-an-ai-assistant).
 - **Save As…** writes the annotated image to a file you name, as PNG or JPEG, and leaves the screenshot as it is.
 - **Show in Finder** selects the file in Finder.
 - **Pin to Screen** floats the annotated image above your other windows, as [Pin](#quick-access) does from Quick Access.
 
-Copy Path and Show in Finder save your changes first, so the file they point at has your marks.
+Copy Path and Show in Finder save your changes first, so the file they point at has your marks. AirDrop, Messages, Email and More send the image with your marks without saving over your screenshot. Shot leaves out any of the first three that your Mac can't use.
 
 ## Reopen a saved version
 

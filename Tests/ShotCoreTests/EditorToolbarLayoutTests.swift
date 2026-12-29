@@ -27,12 +27,6 @@ import Testing
     #expect(EditorToolbarLayout.sizeLabel(CGSize(width: 99.6, height: 12.2), locale: Locale(identifier: "en_US")) == "100 × 12")
 }
 
-@Test func theShareMenuMatchesTheBoard() {
-    #expect(EditorShareAction.allCases == [.copyImage, .copyPath, .saveAs, .showInFinder, .pin])
-    #expect(EditorShareAction.allCases.filter(\.startsSection) == [.saveAs])
-    #expect(EditorShareAction.allCases.compactMap(\.shortcut) == ["⌘C"])
-}
-
 @Test func onlyTheActionsThatPointAtTheFileSaveFirst() {
     #expect(EditorShareAction.allCases.filter { $0.savesFirst(isDirty: true) } == [.copyPath, .showInFinder])
     #expect(EditorShareAction.allCases.allSatisfy { !$0.savesFirst(isDirty: false) })

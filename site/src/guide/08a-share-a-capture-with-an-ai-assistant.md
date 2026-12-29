@@ -14,7 +14,7 @@ AI assistants like Claude and ChatGPT take a pasted screenshot, and your arrows 
 That's all most people need. Your marks show the assistant where to look.
 
 > [!WARNING]
-> Shot sends nothing anywhere. But whatever you paste goes to that assistant's provider, so blur or pixelate anything private first, as in [Annotate a screenshot](#annotate-a-screenshot).
+> Shot sends nothing by itself. But whatever you paste goes to that assistant's provider, so blur or pixelate anything private first, as in [Annotate a screenshot](#annotate-a-screenshot).
 
 ## Give the assistant the file
 
