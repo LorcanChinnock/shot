@@ -41,6 +41,7 @@ final class PinPictureView: NSView, ZoomingCanvas {
     private let backdrop: NSColor?
     private let document: PinDocumentView
     private var picture: CGRect
+    private var growingSides: [RegionHandle] = []
     private var drag: (handle: RegionHandle, pointer: CGPoint, start: PinPlacement)?
 
     init(image: CGImage, size: CGSize, opening: CGSize, backdrop: NSColor?) {
@@ -89,6 +90,11 @@ final class PinPictureView: NSView, ZoomingCanvas {
     private func layOut() {
         if !bounds.isEmpty {
             document.frame = viewport.viewRect(CGRect(origin: .zero, size: size))
+            let sides = RegionHandle.allCases.filter(shown.hidesPicture)
+            if sides != growingSides {
+                growingSides = sides
+                window?.invalidateCursorRects(for: self)
+            }
         }
     }
 
@@ -134,7 +140,7 @@ final class PinPictureView: NSView, ZoomingCanvas {
         }
         drag = (handle, NSEvent.mouseLocation, placement)
         window.disableCursorRects()
-        handle.resizeCursor?.set()
+        cursor(for: handle).set()
         onResizing(true)
     }
 
@@ -192,9 +198,17 @@ final class PinPictureView: NSView, ZoomingCanvas {
         for handle in RegionHandle.allCases {
             for zone in PinResize.zones(of: handle, in: bounds.size) {
                 let flipped = CGRect(x: zone.minX, y: bounds.height - zone.maxY, width: zone.width, height: zone.height)
-                addCursorRect(flipped, cursor: handle.resizeCursor ?? restingCursor)
+                addCursorRect(flipped, cursor: cursor(for: handle))
             }
         }
+    }
+
+    private func cursor(for handle: RegionHandle) -> NSCursor {
+        guard let position = handle.resizePosition else {
+            return restingCursor
+        }
+        let side = [.left, .right, .top, .bottom].contains(handle)
+        return .frameResize(position: position, directions: side && !growingSides.contains(handle) ? .inward : .all)
     }
 }
 
@@ -260,11 +274,7 @@ struct PinBarSurface: NSViewRepresentable {
 }
 
 private extension RegionHandle {
-    var resizeCursor: NSCursor? {
-        resizePosition.map { .frameResize(position: $0, directions: .all) }
-    }
-
-    private var resizePosition: NSCursor.FrameResizePosition? {
+    var resizePosition: NSCursor.FrameResizePosition? {
         switch self {
         case .move: nil
         case .topLeft: .topLeft

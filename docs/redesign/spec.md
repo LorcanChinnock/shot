@@ -454,12 +454,12 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 | --- | --- | --- |
 | Drag the middle or the bar | The same | Moves the pin |
 | Drag a side or corner | The same | Resizes the pin and crops the picture, which stays put |
-| ⇧-drag a corner | The same | Scales the pin and its picture together |
+| Pull a corner of a whole pin out, or ⇧-drag any corner | The same | Scales the pin and its picture together |
 | Pinch | ⌘ and scroll | Zooms at the pointer, up to 800% |
 | Slide two fingers | Scroll, middle-drag or Space-drag | Moves a zoomed or cropped picture |
 | Double-tap with two fingers | ⌘1 | Zooms to actual size (a second double-tap zooms back out) |
 
-- **Cropping is just resizing (#1880).** Lorcan's words. There's no crop mode: a side or corner moves alone and hides the picture beyond it, and making the pin bigger brings it back. Pulled out past the picture's edge, the picture grows to fill the pin, never stretching and never leaving a gap.
+- **Cropping is just resizing (#1880).** Lorcan's words. There's no crop mode: a side or corner moves alone and hides the picture beyond it, and making the pin bigger brings it back. An edge stops where the picture ends, as a crop does in the editor, so resizing never zooms and never leaves a gap. The one exception is a pin that shows its whole picture: pulling a corner out makes both bigger in the same shape, since there's nothing left to bring back. A side with nothing hidden past it only moves in, and its pointer shows an inward arrow.
 - **The pointer changes only where a drag resizes (#1880).** Resize arrows show in the outer 8 pt, diagonal within 20 pt of a corner along the edge, and an arrow everywhere else. The pointer and the drag read the same zones, which win over the bar where the two meet. Nothing is drawn there: Lorcan tried round handles in the bottom corners, then an edge that lit up under the pointer, and had both removed.
 - **Zooming and panning are the image editor's (#1880).** Same code, so the same gestures, speed, steps, keys and top limit. Two things differ because a pin has no canvas around its picture: the picture never gets smaller than the pin, and it stops at its edge instead of 20 pt past it. Both work over the bar too. ⌘0 shows the whole picture again at the size the pin opened at.
 - **The bar keeps the floating-panel edge.** The board draws none. It uses `floatingPanel`'s 0.5 pt edge at 14%, so it matches every other floating panel and stays apart from a dark capture.

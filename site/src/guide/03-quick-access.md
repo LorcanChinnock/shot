@@ -35,7 +35,7 @@ Right-click the card for the same actions, plus **Copy Path** and **Show in Find
 
 1. Hover the card and click the pin button in its bottom-right corner, or right-click the card and choose **Pin to Screen**.
 2. Drag the pin from anywhere to move it, its dark bar included.
-3. To resize it, drag any side or corner. The picture stays where it is, so making the pin smaller crops it, and making it bigger again brings the rest back. Hold <kbd>⇧</kbd> while you drag a corner to scale the pin and its picture together.
+3. To resize it, drag any side or corner. The picture stays where it is, so making the pin smaller crops it, and making it bigger again brings the rest back, up to the picture's edge. To make a pin that shows the whole picture bigger, pull a corner out. Hold <kbd>⇧</kbd> while you drag a corner to scale the pin and its picture together.
 4. To zoom in on part of the picture, pinch on a trackpad, or hold <kbd>⌘</kbd> and scroll with a mouse. To move the picture around inside the pin, slide two fingers, scroll, or drag with the middle mouse button. It works as it does in the [image editor](#zoom-in). A double-tap with two fingers zooms to actual size.
 5. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>.
 

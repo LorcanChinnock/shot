@@ -99,14 +99,37 @@ func pullingAnEdgeInCutsThePictureThereAndLeavesTheRestStill(handle: RegionHandl
     #expect(past.viewport(of: image).origin == .zero)
 }
 
+@Test(arguments: RegionHandle.allCases.filter { $0 != .move })
+func resizingACroppedPinNeverZoomsAndStopsWhereThePictureEnds(handle: RegionHandle) {
+    let zoomed = PinPlacement(frame: frame, picture: zoomedIn)
+    let cut = PinPlacement(frame: frame, picture: CGRect(x: 0, y: -0.5, width: 1.5, height: 1.5))
+    for start in [zoomed, cut] {
+        for reach in [-5000.0, -60, 60, 5000] {
+            let end = resize.dragged(start, by: CGVector(dx: reach, dy: reach), handle: handle, in: screen)
+            #expect(close(end.drawn, start.drawn))
+            #expect(start.drawn.insetBy(dx: -0.01, dy: -0.01).contains(end.frame))
+        }
+    }
+}
+
 @Test(arguments: [RegionHandle.left, .right, .top, .bottom])
-func pullingASideOutChangesOneSideAndThePictureStillFillsThePin(handle: RegionHandle) {
-    let sideways = handle == .left || handle == .right
+func aSideOfAWholePinOnlyMovesInwards(handle: RegionHandle) {
     let out = CGVector(dx: handle == .left ? -200 : 200, dy: handle == .bottom ? -200 : 200)
-    let larger = resize.dragged(pin, by: out, handle: handle, in: screen)
-    #expect(abs(larger.frame.width - (sideways ? 600 : 400)) < 0.01)
-    #expect(abs(larger.frame.height - (sideways ? 300 : 500)) < 0.01)
-    #expect(fills(larger))
+    #expect(close(resize.dragged(pin, by: out, handle: handle, in: screen).frame, frame))
+    #expect(!pin.hidesPicture(past: handle))
+    #expect(PinPlacement(frame: frame, picture: zoomedIn).hidesPicture(past: handle))
+}
+
+@Test(arguments: [RegionHandle.topLeft, .topRight, .bottomLeft, .bottomRight])
+func pullingACornerOfAWholePinOutMakesItBiggerAndStillWhole(handle: RegionHandle) {
+    let left = [.topLeft, .bottomLeft].contains(handle), down = [.bottomLeft, .bottomRight].contains(handle)
+    for out in [CGVector(dx: 80, dy: 60), CGVector(dx: 80, dy: 0), CGVector(dx: 0, dy: 60)] {
+        let delta = CGVector(dx: left ? -out.dx : out.dx, dy: down ? -out.dy : out.dy)
+        let larger = resize.dragged(pin, by: delta, handle: handle, in: screen)
+        #expect(larger.frame.width > 410 && larger.showsWholePicture)
+        #expect(close(larger.drawn, larger.frame))
+        #expect(larger.frame.insetBy(dx: -0.01, dy: -0.01).contains(frame))
+    }
 }
 
 @Test(arguments: [CGSize(width: 400, height: 300), CGSize(width: 125, height: 500), CGSize(width: 800, height: 100)])

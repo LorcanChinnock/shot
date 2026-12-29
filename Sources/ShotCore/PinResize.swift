@@ -34,6 +34,21 @@ public struct PinPlacement: Equatable, Sendable {
         ))
     }
 
+    public var showsWholePicture: Bool {
+        RegionHandle.allCases.allSatisfy { !hidesPicture(past: $0) }
+    }
+
+    public func hidesPicture(past side: RegionHandle) -> Bool {
+        let hidden: CGFloat = switch side {
+        case .left: frame.minX - drawn.minX
+        case .right: drawn.maxX - frame.maxX
+        case .bottom: frame.minY - drawn.minY
+        case .top: drawn.maxY - frame.maxY
+        case .topLeft, .topRight, .bottomRight, .bottomLeft, .move: 0
+        }
+        return hidden > 1
+    }
+
     public func viewport(of image: CGSize) -> Viewport {
         Viewport(
             scale: picture.width * frame.width / image.width,
@@ -97,7 +112,8 @@ public struct PinResize: Equatable, Sendable {
         _ start: PinPlacement, by delta: CGVector, handle: RegionHandle, scalingPicture: Bool = false, in visible: CGRect
     ) -> PinPlacement {
         let frame = start.frame
-        if scalingPicture, handle.sides.count == 2 {
+        let grown = start.showsWholePicture ? handle.growth(of: frame, by: delta) : nil
+        if handle.isCorner, let delta = scalingPicture ? delta : grown {
             let shape = frame.width / frame.height
             let widths = widths(of: frame, in: visible)
             let reach = frame.insetBy(dx: frame.width - widths.upperBound, dy: frame.height - widths.upperBound / shape)
@@ -105,6 +121,7 @@ public struct PinResize: Equatable, Sendable {
             return PinPlacement(frame: resized, picture: start.picture)
         }
         let reach = frame.insetBy(dx: min(0, frame.width - visible.width), dy: min(0, frame.height - visible.height))
+            .intersection(start.drawn.union(frame))
         let resized = handle.sides.reduce(frame) { rect, side in
             let sideways = side == .left || side == .right
             let least = sideways ? min(smallest.width, frame.width) : min(smallest.height, frame.height)
@@ -141,6 +158,17 @@ public struct PinResize: Equatable, Sendable {
 }
 
 private extension RegionHandle {
+    var isCorner: Bool { sides.count == 2 }
+
+    func growth(of frame: CGRect, by delta: CGVector) -> CGVector? {
+        let diagonal = CGVector(
+            dx: sides.contains(.left) ? -frame.width : frame.width,
+            dy: sides.contains(.bottom) ? -frame.height : frame.height
+        )
+        let along = (delta.dx * diagonal.dx + delta.dy * diagonal.dy) / (diagonal.dx * diagonal.dx + diagonal.dy * diagonal.dy)
+        return along > 0 ? CGVector(dx: diagonal.dx * along, dy: diagonal.dy * along) : nil
+    }
+
     var sides: [RegionHandle] {
         switch self {
         case .move: []
