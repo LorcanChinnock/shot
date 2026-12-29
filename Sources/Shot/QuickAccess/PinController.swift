@@ -95,7 +95,7 @@ final class PinState {
         }
     }
 
-    var showsBar: Bool { clickThrough ? pointerInside : hovering || usingKeyboard || resizing }
+    var showsBar: Bool { usingKeyboard || (clickThrough ? pointerInside : hovering || resizing) }
 
     func setOpacity(_ value: Double) {
         opacity = PinOpacity.clamped(value)
