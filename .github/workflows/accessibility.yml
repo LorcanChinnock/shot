@@ -1,0 +1,42 @@
+name: Accessibility permission
+
+on:
+  pull_request:
+    paths:
+      - Sources/Shot/Permissions.swift
+      - scripts/accessibility-check.sh
+      - .github/workflows/accessibility.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accessibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27]
+    # macOS: uses the real permission prompt and System Settings
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build ShotDev
+        run: make build
+      - name: Ask for Accessibility over a stale permission
+        run: scripts/accessibility-check.sh
+      - name: Keep the pictures and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accessibility-${{ matrix.os }}
+          path: build/accessibility
+          if-no-files-found: ignore
+          retention-days: 7

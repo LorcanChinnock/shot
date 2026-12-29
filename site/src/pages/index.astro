@@ -13,10 +13,10 @@ import { download } from '../lib/install';
 const release = await latestRelease();
 
 const features = [
-  { id: 'record', side: 'right', title: 'Record your screen', text: 'Record the part that matters and talk them through it.', label: 'Shot recording an area of a revenue report, with the timer and Stop button showing' },
-  { id: 'trim', side: 'left', title: 'Mark up a recording, then send a GIF', text: 'Point things out, trim it and send it as a GIF.', label: 'The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export' },
-  { id: 'find', side: 'right', title: 'Find any capture again', text: 'Search for a word you can see in the picture.', label: 'The Shot library narrowing to four captures as SPRING20 is typed' },
-  { id: 'scroll', side: 'left', title: 'Capture a whole page', text: 'Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.', label: 'Shot stitching a help page into one tall screenshot while it is scrolled' },
+  { id: 'record', side: 'right', title: 'Record your screen', text: 'Record the part that matters and talk them through it.', label: 'Shot recording an area of a revenue report, with the timer and Stop button showing', frame: { x: 64, y: 49, width: 1472, height: 918, radius: 26 } },
+  { id: 'trim', side: 'left', title: 'Mark up a recording, then send a GIF', text: 'Point things out, trim it and send it as a GIF.', label: 'The Shot video editor drawing an arrow, trimming the end, playing it back and opening GIF export', frame: { x: 30, y: 30, width: 1540, height: 958, radius: 22 } },
+  { id: 'find', side: 'right', title: 'Find any capture again', text: 'Search for a word you can see in the picture.', label: 'The Shot library narrowing to four captures as SPRING20 is typed', frame: { x: 28, y: 28, width: 1544, height: 961, radius: 21 } },
+  { id: 'scroll', side: 'left', title: 'Capture a whole page', text: 'Turn on Scroll, scroll the page yourself, and Shot stitches it as you go.', label: 'Shot stitching a help page into one tall screenshot while it is scrolled', frame: { x: 0, y: 23, width: 1555, height: 759, radius: 43 } },
 ] as const;
 
 const faq = [

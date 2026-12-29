@@ -27,6 +27,7 @@ The shared styles are `src/styles/site.css`, and every page but the home page ad
 - Call-outs, step chips, questions and cards have 3px ink borders.
 - Controls are pills: the command field with its Copy button, Download Shot, and Send to my Mac on a touch screen.
 - The footage tilts in 3D: the first screen's planes at `rotateX(52deg) rotateZ(-34deg)`, the feature clips a few degrees towards the text.
+- Footage and pictures take the corners of the window they show, with none of the desktop round it. Where a picture needs more than one window, the gaps are even and the outside corner is the window's radius plus the gap.
 - Everything you can press is at least 44px tall, except links inside a sentence.
 - Focus is a 3px outline in the surface's text colour (`--focus`).
 
