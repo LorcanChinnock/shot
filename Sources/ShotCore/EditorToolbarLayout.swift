@@ -27,11 +27,9 @@ public enum EditorToolbarLayout {
 }
 
 public enum EditorShareAction: CaseIterable, Sendable {
-    case copyImage, copyPath, saveAs, showInFinder, pin
+    case airDrop, messages, email, more, copyPath, saveAs, showInFinder, pin
 
-    public var startsSection: Bool { self == .saveAs }
-
-    public var shortcut: String? { self == .copyImage ? "⌘C" : nil }
+    public var startsSection: Bool { self == .copyPath || self == .pin }
 
     public func savesFirst(isDirty: Bool) -> Bool {
         isDirty && (self == .copyPath || self == .showInFinder)

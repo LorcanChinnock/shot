@@ -25,6 +25,27 @@ import Testing
     #expect(FileManager.default.fileExists(atPath: segment.path))
 }
 
+@Test func aSharedPictureKeepsItsNameAndLeavesTheCaptureAloneUntilItIsSwept() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let capture = folder.appendingPathComponent("Shot at 14.02.11.png")
+    try Data([1]).write(to: capture)
+
+    let first = try TemporaryCaptures.writeShared(Data([2]), namedAfter: capture, in: folder)
+    let second = try TemporaryCaptures.writeShared(Data([3]), namedAfter: capture.deletingPathExtension().appendingPathExtension("jpeg"), in: folder)
+    #expect(first.lastPathComponent == "Shot at 14.02.11.png")
+    #expect(second.lastPathComponent == "Shot at 14.02.11.png")
+    #expect(try Data(contentsOf: capture) == Data([1]))
+    #expect(try Data(contentsOf: first) == Data([2]))
+
+    let old = Date().addingTimeInterval(-2 * TemporaryCaptures.maxAge)
+    try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: first.deletingLastPathComponent().path)
+    #expect(TemporaryCaptures.sweep(folder) == 1)
+    #expect(!FileManager.default.fileExists(atPath: first.path))
+    #expect(FileManager.default.fileExists(atPath: second.path))
+}
+
 @Test func sweepingAMissingTemporaryFolderDoesNothing() {
     let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     #expect(TemporaryCaptures.sweep(missing) == 0)

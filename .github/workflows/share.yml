@@ -1,0 +1,43 @@
+name: Share menu
+
+on:
+  pull_request:
+    paths:
+      - Sources/Shot/Editor/ImageSharer.swift
+      - Sources/Shot/Design/ThemeDropdown.swift
+      - scripts/share-check.sh
+      - .github/workflows/share.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: share-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  share:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27]
+    # macOS: opens the Mac's own sharing windows from the real app
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build ShotDev
+        run: make build
+      - name: Open every row of the Share menu, sending nothing
+        run: scripts/share-check.sh
+      - name: Keep the pictures and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: share-${{ matrix.os }}
+          path: build/share
+          if-no-files-found: ignore
+          retention-days: 7
