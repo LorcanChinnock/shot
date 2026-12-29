@@ -449,7 +449,7 @@ Edits and drags are always instant. Sounds follow the capture sound setting.
 - **The buttons are the floating toolbar buttons.** The board draws 22 pt transparent squares with control corners. `ThemeButtonStyle(.toolbar, floating: true)` is 36 × 32 with group corners, so the bar is 38 pt tall rather than 28, and the buttons stay above the 24 pt minimum target size and match the other floating bars.
 - **The slider looks like opacity (#1880).** The board draws a plain track. The see-through track is the one people know from colour pickers, Shot's included, so it needs no word beside it, and the percentage sits next to the slider it describes. The knob shows the slider can be dragged and holds the focus ring.
 - **Drag from anywhere, the bar included (#1880).** The bar sits where a title bar would, so people grab it. Its empty space and percentage move the pin; only the buttons and slider don't.
-- **One rule: one finger handles the pin, two fingers handle the picture (#1880).** Clicking and dragging moves or resizes the pin. Sliding, pinching and double-tapping with two fingers only ever move or zoom the picture. A new pin needs no click first.
+- **One rule: one finger handles the pin, two fingers handle the picture (#1880).** Clicking and dragging moves or resizes the pin. Sliding, pinching and double-tapping with two fingers only ever move or zoom the picture. A new pin needs no click first. macOS passes a pinch only to the focused window, so `PinController` hands one over an unfocused pin to that pin itself.
 
 | On a trackpad | With a mouse | What it does |
 | --- | --- | --- |

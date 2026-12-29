@@ -7,6 +7,13 @@ final class PinController {
     static let shared = PinController()
 
     private var panels: [PinPanel] = []
+    private let pinchMonitor: Any?
+
+    private init() {
+        pinchMonitor = NSEvent.addLocalMonitorForEvents(matching: [.magnify, .smartMagnify]) { event in
+            PinPanel.takesUnfocusedPinch(event) ? nil : event
+        }
+    }
 
     func pin(_ url: URL, styled: Bool = false, from origin: CGRect? = nil, whenRead: (@MainActor () -> Void)? = nil) {
         Task { [weak self] in
@@ -168,6 +175,14 @@ private final class PinPanel: FloatingPanelWindow {
         return true
     }
 
+    static func takesUnfocusedPinch(_ event: NSEvent) -> Bool {
+        guard let pin = event.window as? PinPanel, !pin.isKeyWindow else {
+            return false
+        }
+        pin.sendEvent(event)
+        return true
+    }
+
     private func reset() {
         if let placement = picture.placement {
             place(resize.reset(placement, in: visibleFrame))
@@ -186,6 +201,9 @@ private final class PinPanel: FloatingPanelWindow {
     }
 
     override func sendEvent(_ event: NSEvent) {
+        if state.clickThrough, [.scrollWheel, .magnify, .smartMagnify].contains(event.type) {
+            return
+        }
         if event.type == .leftMouseDown, !isKeyWindow {
             makeKey()
         }
@@ -237,7 +255,7 @@ private final class PinPanel: FloatingPanelWindow {
         guard monitors.isEmpty else {
             return
         }
-        monitors = Self.monitors(for: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in self?.updatePointer() }
+        monitors = Self.monitors(for: [.mouseMoved, .leftMouseDragged, .leftMouseUp, .rightMouseUp, .otherMouseUp]) { [weak self] _ in self?.updatePointer() }
     }
 
     private static func monitors(for events: NSEvent.EventTypeMask, handler: @escaping @MainActor (NSEvent) -> Void) -> [Any] {
