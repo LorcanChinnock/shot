@@ -89,7 +89,7 @@ controls() {
             for (const window of process.windows()) {
                 lines.push("WINDOW\t" + [() => window.subrole(), () => window.name(), () => window.position().join(","), () => window.size().join(",")].map(read).join("\t"))
                 for (const element of window.entireContents()) {
-                    lines.push([() => element.role(), () => element.name(), () => element.description(), () => element.value(), () => element.position().join(",")].map(read).join("\t"))
+                    lines.push([() => element.role(), () => element.attributes.byName("AXIdentifier").value(), () => element.name(), () => element.description(), () => element.value(), () => element.position().join(",")].map(read).join("\t"))
                 }
             }
             return lines.join("\n")
@@ -129,7 +129,7 @@ open_menu() {
             for (const window of Application("System Events").processes.byName("ShotDev").windows()) {
                 for (const element of window.entireContents()) {
                     try {
-                        if (element.role() === "AXButton" && [element.name(), element.description()].some((text) => ["Share", "Teilen"].includes(text))) {
+                        if (element.role() === "AXButton" && element.attributes.byName("AXIdentifier").value() === "square.and.arrow.up") {
                             element.actions.byName("AXPress").perform()
                             return "opened"
                         }
