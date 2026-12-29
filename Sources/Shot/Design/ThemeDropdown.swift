@@ -277,10 +277,10 @@ private final class DropdownMenu {
         if let row {
             parts.append(row.isSelected ? String(localized: "\(row.title), checked") : row.title)
         }
-        guard !parts.isEmpty, let element = anchor ?? panel else {
+        guard !parts.isEmpty else {
             return
         }
-        NSAccessibility.post(element: element, notification: .announcementRequested, userInfo: [
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
             .announcement: parts.joined(separator: ", "),
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
