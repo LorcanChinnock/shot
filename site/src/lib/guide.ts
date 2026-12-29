@@ -27,6 +27,11 @@ function sizeOf(file: string): [number, number] | undefined {
   if (bytes.toString('ascii', 0, 3) === 'GIF') return [bytes.readUInt16LE(6), bytes.readUInt16LE(8)];
 }
 
+function hasOwnCorners(file: string): boolean {
+  const colorType = readFileSync(resolve(process.cwd(), '../docs/media', file))[25];
+  return file.endsWith('.png') && colorType === 6;
+}
+
 function webpSize(path: string): [number, number] | undefined {
   const b = readFileSync(path);
   const chunk = b.toString('ascii', 12, 16);
@@ -45,7 +50,7 @@ function mediaLoop(file: string, rest: string): string | undefined {
   const size = webpSize(poster);
   const label = /\salt="([^"]*)"/.exec(rest)?.[1] ?? '';
   const dims = size ? ` width="${Math.round(size[0] / 2)}" height="${Math.round(size[1] / 2)}"` : '';
-  return `<video class="loop" muted loop playsinline disablepictureinpicture preload="none" poster="/media/${name}.webp"${dims} aria-label="${label}"><source src="/media/${name}.webm" type="video/webm"><source src="/media/${name}.mp4" type="video/mp4"></video>`;
+  return `<video class="loop" role="img" muted loop playsinline disablepictureinpicture preload="none" poster="/media/${name}.webp"${dims} aria-label="${label}"><source src="/media/${name}.webm" type="video/webm"><source src="/media/${name}.mp4" type="video/mp4"></video>`;
 }
 
 function mediaImage(match: string, file: string, rest: string, first: boolean) {
@@ -56,7 +61,8 @@ function mediaImage(match: string, file: string, rest: string, first: boolean) {
   const size = sizeOf(file);
   const width = /\swidth="(\d+)"/.exec(rest)?.[1];
   const dims = !size ? '' : width ? ` height="${Math.round((size[1] * Number(width)) / size[0])}"` : ` width="${Math.round(size[0] / 2)}" height="${Math.round(size[1] / 2)}"`;
-  return `<img src="${url}"${rest}${dims}${first ? '' : ' loading="lazy"'} decoding="async">`;
+  const cutout = size && hasOwnCorners(file) ? ` class="cutout" style="width: ${Math.round(size[0] / 2)}px"` : '';
+  return `<img src="${url}"${cutout}${rest}${dims}${first ? '' : ' loading="lazy"'} decoding="async">`;
 }
 
 const callouts: Record<string, string> = { TIP: 'Tip', NOTE: 'Good to know', WARNING: 'Watch out' };

@@ -1,12 +1,20 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" height="128" alt="Shot app icon">
+  <img src="docs/readme/banner.svg" width="100%" alt="The word Shot on yellow, beside the keys Shift, Command and 4. Each time the keys press, camera brackets snap onto the next letter and leave a mark: a white highlighter, a pixel blur, a red circle and a red arrow.">
 </p>
 
-<h1 align="center">Shot</h1>
+<h3 align="center">Screenshots and recordings, from your menu bar.</h3>
 
 <p align="center">
-  Screenshots, annotations, and screen recordings for macOS, from the menu bar.<br>
-  Free, open source, and private: no account, no cloud, no analytics.
+  Grab part of your screen, point at what matters, and send it on.<br>
+  Free and open source, with no account, no cloud and no analytics.
+</p>
+
+<p align="center">
+  <a href="https://shot.lorcanwashere.com/download"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="https://shot.lorcanwashere.com">Website</a> &nbsp;·&nbsp;
+  <a href="https://shot.lorcanwashere.com/docs/get-started/">User guide</a> &nbsp;·&nbsp;
+  <a href="#where-it-stands">Where it stands</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -17,19 +25,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LorcanChinnock/shot/releases/latest"><b>Download</b></a> ·
-  <a href="https://shot.lorcanwashere.com">Website</a> ·
-  <a href="https://shot.lorcanwashere.com/docs/get-started/">User guide</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <img src="docs/readme/grab-mark-paste.webp" width="100%" alt="Three pictures of the same support ticket. Grab it: an area is selected on a dimmed screen. Mark it: in the editor, the email address is blurred, a discount code is highlighted and a red arrow points at it. Paste it: the marked-up picture sits in a chat.">
 </p>
 
-<p align="center">
-  <img src="docs/media/hero.gif" width="720" alt="Capturing an order with ⇧⌘4, opening it from the Quick Access card, highlighting the discount and pointing an arrow at it, then pasting it into a chat">
-</p>
+Press ⇧⌘4, drag over what you want and let go. Shot copies and saves it straight away, so a quick screenshot stays quick. The editor is there when you need to point at something or hide something.
 
 ## Install
 
-**Requirements:** macOS 15 or later, on an Apple Silicon or Intel Mac. Intel support is best effort: each release is checked by taking a screenshot and a recording on an Intel Mac, but the rest of Shot isn't tested there, so please report anything that breaks.
+Shot needs macOS 15 or later, on an Apple silicon or Intel Mac. Intel support is best effort: each release is checked by taking a screenshot and a recording on an Intel Mac, but the rest of Shot isn't tested there, so please report anything that breaks.
 
 [Download Shot](https://shot.lorcanwashere.com/download), open **Shot.dmg** and drag Shot into the Applications folder, then open Shot from Applications. A short welcome window asks for the screen recording permission and sets up your shortcuts. [Get started](https://shot.lorcanwashere.com/docs/get-started/) walks through each step.
 
@@ -41,36 +44,7 @@ curl -fsSL https://shot.lorcanwashere.com/install.sh | bash
 
 Shot updates itself once you allow it to. To uninstall, run `curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash`, or see [Removing Shot](https://shot.lorcanwashere.com/docs/removing-shot/) for the steps by hand and for clearing everything Shot keeps. If you installed Shot with Homebrew before, it keeps updating itself, and `brew uninstall --zap shot` still removes it.
 
-## Features
-
-- **Capture:** an area on a frozen screen (with a magnifier if you want one), a window, or the whole screen, with a delay if you need one. Shot copies and saves it as soon as you let go.
-- **Capture a long page:** turn on Scroll, pick the part of the screen that scrolls and scroll it yourself, in any direction. Shot builds one screenshot as you go, keeps sticky headers and columns once, and shows you what you haven't covered yet.
-- **Quick Access:** a card in the corner after every capture. Annotate it, pin it above your other windows, or drag it straight into another app.
-- **Annotate:** arrows, text, sticky notes, callouts, highlights, a spotlight, blur and pixelate, stickers and emoji, and several images on one canvas.
-- **Record:** an area, a window or a screen to MP4, with your microphone, the sound from your Mac and a camera bubble.
-- **Edit video and make GIFs:** trim, cut, cut long pauses, crop, speed up or slow down sections, zoom in on your clicks, draw over a recording, with stickers and GIFs that fade or pop in, talk over it a bit at a time with the noise cleaned up and the video's own sound dipping, add captions made on your Mac, then export an MP4 or a GIF.
-- **Organise:** browse every capture in the gallery, search the text in screenshots, and group captures into folders and Finder tags when you want to.
-- **Ask an AI assistant:** paste a marked-up screenshot into Claude or ChatGPT, or copy its path for an assistant that can open files.
-- **Light or dark:** Shot follows your Mac's appearance, or you can pick one in Settings.
-- **Private:** no account, no cloud and no analytics. Shot only goes online to check for updates, once you agree.
-
-### Capture and Quick Access
-
-<img src="docs/media/capture.gif" width="720" alt="Clicking through the capture bar from Area to Window and Full Screen and back to Area, then dragging out an area around a support ticket, then the Quick Access card sliding into the corner">
-
-### Annotate anything
-
-<img src="docs/media/editor.png" width="720" alt="The annotation editor with a blurred email address, the discount line highlighted, and a sticky note with an arrow pointing at it">
-
-### Record your screen, and yourself
-
-<img src="docs/media/recording.gif" width="720" alt="Stepping the Delay chip through its choices, picking an area to record, then the red recording outline around a chart, with the timer, Pause and Stop controls">
-
-### Trim and export to GIF
-
-<img src="docs/media/video-editor.png" width="720" alt="The video editor with the Export panel open on the right: the drawing tools beside the video, a star sticker, a Best day label and an arrow over it, a cut in the timeline, and the GIF options above the estimated size and the Export GIF button">
-
-## Quick start
+## Your first shot
 
 Shot lives in the menu bar. It takes over the macOS screenshot keys while it runs, and gives them back when it quits:
 
@@ -80,6 +54,31 @@ Shot lives in the menu bar. It takes over the macOS screenshot keys while it run
 | ⇧⌘5 | Record. Press Tab to pick an area, a window or the whole screen. |
 
 To keep the macOS screenshot tool, and for every other shortcut, see [Keyboard shortcuts](https://shot.lorcanwashere.com/docs/keyboard-shortcuts/).
+
+## What it does
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/window.webp" width="100%" alt="The whole of a support app window glows yellow, ready to be captured, with Shot’s bar at the bottom of the screen"><br><b>Capture anything</b><br>An area, a window or the whole screen, with a magnifier or a delay if you want one.</td>
+<td width="50%" valign="top"><img src="docs/readme/scroll.webp" width="100%" alt="A long support article being captured. A panel says Keep scrolling and shows how much of the page is kept so far"><br><b>Capture long pages</b><br>Scroll the page yourself, in any direction, and Shot builds one picture as you go.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/mark.webp" width="100%" alt="A screenshot in the editor with a blurred email address, a highlighted discount code, a red arrow and a sticky note"><br><b>Mark it up</b><br>Arrows, text, sticky notes, highlights, a spotlight, blur, stickers and more. You can put several images on one canvas.</td>
+<td width="50%" valign="top"><img src="docs/readme/record.webp" width="100%" alt="A red frame around a sales chart that is being recorded, with a small bar showing the time and a Stop button"><br><b>Record your screen</b><br>To MP4, with your microphone, the sound from your Mac and a camera bubble.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/edit.webp" width="100%" alt="The video editor: a chart with a star sticker and a Best day arrow drawn on it, a timeline below and an Export GIF button"><br><b>Edit the recording</b><br>Trim, cut, crop, change the speed, zoom in on clicks, draw, talk over it and add captions made on your Mac. Then export an MP4 or a GIF.</td>
+<td width="50%" valign="top"><img src="docs/readme/find.webp" width="100%" alt="The gallery with SPRING20 typed in the search box, showing three captures that contain it"><br><b>Find it later</b><br>A gallery of old captures that searches the text inside your screenshots.</td>
+</tr>
+</table>
+
+After each capture a card slides into the corner, ready to edit, pin or drag into another app. You can paste a marked-up shot into an AI assistant, or copy its path.
+
+## Where it stands
+
+Before each release, GitHub's Macs take screenshots, open one in the editor and save a recording, on macOS 15, 26 and 27 and on an Intel Mac. They also install the finished app and update the previous version to it.
+
+Checks by hand have been on one Apple silicon Mac. Voiceover and captions have been tried with a computer voice, but not yet with a real person talking.
 
 ## Documentation
 

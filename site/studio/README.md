@@ -44,6 +44,8 @@ swiftc -O backdrop.swift -o ../../build/studio/backdrop
 
 A new take lands at different times, so check the `from` and `to` times and crops in `planes.sh` and `features.sh` against the new marks. `features.sh` writes each clip's cut marks next to the takes (`record-cut.marks` and the rest): update the step chips' `at` times in `src/pages/index.astro` to match.
 
+The site shows only the window in each clip. After a new cut, measure the window's left, top, width, height and corner radius in the 1600px clip and update its `frame` in `src/pages/index.astro` or `src/components/site/HeroStack.astro`. Stay 2 px inside the window's edge, and check the corners at phone width, where the 800px clip is softer.
+
 ## Size budget
 
 Visitors download under 2 MB before they touch anything. The first plane loads with the page and the feature clips wait for the visitor to act, so `home/capture` sets most of it: about 900 KB on a desktop and 630 KB on a phone, posters included.

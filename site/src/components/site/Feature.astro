@@ -1,4 +1,5 @@
 ---
+import type { Frame } from '../../lib/frame';
 import Clip from './Clip.astro';
 
 interface Props {
@@ -8,8 +9,9 @@ interface Props {
   side: 'left' | 'right';
   src: string;
   label: string;
+  frame: Frame;
 }
-const { id, title, text, side, src, label } = Astro.props;
+const { id, title, text, side, src, label, frame } = Astro.props;
 ---
 
 <section class={`feature ${side}`} aria-labelledby={`${id}-title`}>
@@ -17,9 +19,9 @@ const { id, title, text, side, src, label } = Astro.props;
     <h2 id={`${id}-title`}>{title}</h2>
     <p>{text}</p>
   </div>
-  <figure class="reel" data-reel>
-    <div class="screen" role="button" tabindex="0" aria-pressed="false" aria-label={`${label}. Press to stop or start it.`}>
-      <Clip src={src} width={1600} height={1000} loop />
+  <figure class="reel">
+    <div class="screen" role="img" aria-label={`${label}.`}>
+      <Clip src={src} width={1600} height={1000} frame={frame} loop />
     </div>
   </figure>
 </section>
