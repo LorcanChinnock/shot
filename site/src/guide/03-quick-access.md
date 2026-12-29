@@ -39,14 +39,14 @@ Right-click the card for the same actions, plus **Copy Path** and **Show in Find
 4. To zoom in on part of the picture, pinch on a trackpad, or hold <kbd>⌘</kbd> and scroll with a mouse. To move the picture around inside the pin, slide two fingers, scroll, or drag with the middle mouse button. It works as it does in the [image editor](#zoom-in). A double-tap with two fingers zooms to actual size.
 5. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>.
 
-On a trackpad, one finger handles the pin and two fingers handle the picture. All of this works without clicking the pin first.
+On a trackpad, one finger handles the pin and two fingers handle the picture. All of this works on a new pin without clicking it first.
 
 A pin grows out of the card into the middle of the screen, at its own size or at half the screen if it's bigger, and the card closes. If the screenshot has a style, the pin shows it the way **Copy** would, shadow and border included. A window captured with its shadow keeps its see-through edge too. You can have several pins open at once.
 
 When you hover a pin, a dark bar appears across its top. It has the opacity slider and two buttons, and on a narrow pin the slider moves to a row of its own:
 
 - Drag the slider to the left, towards the see-through end, to let the windows behind show through the pin, down to 20%. The number beside it shows where you are.
-- Click the pointer button at the right to turn on **Click Through**. Clicks then go to the window under the pin, so you can work in it with the pin still on top. The bar keeps working, so click the same button again to turn it off. To resize the pin, turn it off first.
+- **Click Through** turns on when you click anywhere outside the pin, or click the pointer button at the right of its bar. Clicks, scrolls and pinches then go to the window under the pin, so you can work in it with the pin still on top. To use the pin again, point at it and click its bar.
 
 Once you've clicked a pin, these keys work too:
 

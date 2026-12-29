@@ -89,8 +89,14 @@ final class PinState {
     }
 
     func toggleClickThrough() {
-        clickThrough.toggle()
-        changed()
+        setClickThrough(!clickThrough)
+    }
+
+    func setClickThrough(_ on: Bool) {
+        if clickThrough != on {
+            clickThrough = on
+            changed()
+        }
     }
 }
 
@@ -100,6 +106,7 @@ private final class PinPanel: FloatingPanelWindow {
     let picture: PinPictureView
     private let resize: PinResize
     private var monitors: [Any] = []
+    private var clickMonitors: [Any] = []
 
     override var canBecomeKey: Bool { true }
 
@@ -112,6 +119,11 @@ private final class PinPanel: FloatingPanelWindow {
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         watchPicture()
+        clickMonitors = Self.monitors(for: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+            if let self, event.window !== self {
+                state.setClickThrough(true)
+            }
+        }
         state.close = { [weak self] in self?.close() }
         state.changed = { [weak self] in self?.stateChanged() }
         state.step = { [weak self] larger in
@@ -203,6 +215,8 @@ private final class PinPanel: FloatingPanelWindow {
 
     override func close() {
         stopWatchingPointer()
+        clickMonitors.forEach(NSEvent.removeMonitor)
+        clickMonitors = []
         super.close()
         onClose?()
         onClose = nil
@@ -223,17 +237,18 @@ private final class PinPanel: FloatingPanelWindow {
         guard monitors.isEmpty else {
             return
         }
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.updatePointer() }
-        }) {
-            monitors.append(global)
+        monitors = Self.monitors(for: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in self?.updatePointer() }
+    }
+
+    private static func monitors(for events: NSEvent.EventTypeMask, handler: @escaping @MainActor (NSEvent) -> Void) -> [Any] {
+        let global = NSEvent.addGlobalMonitorForEvents(matching: events) { event in
+            MainActor.assumeIsolated { handler(event) }
         }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: { [weak self] event in
-            MainActor.assumeIsolated { self?.updatePointer() }
+        let local = NSEvent.addLocalMonitorForEvents(matching: events) { event in
+            MainActor.assumeIsolated { handler(event) }
             return event
-        }) {
-            monitors.append(local)
         }
+        return [global, local].compactMap { $0 }
     }
 
     private func stopWatchingPointer() {
@@ -319,7 +334,7 @@ private struct PinBar: View {
             row {}
         }
         .padding(3)
-        .background { PinBarSurface(picture: picture) }
+        .background { PinBarSurface(picture: picture) { state.setClickThrough(false) } }
         .floatingPanel(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .circular), opacity: FloatingPanel.Opacity.pinBar)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.barHeight = $0 }
     }

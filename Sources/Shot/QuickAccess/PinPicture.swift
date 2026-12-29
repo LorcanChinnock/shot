@@ -242,15 +242,18 @@ private final class PinDocumentView: NSView {
 
 struct PinBarSurface: NSViewRepresentable {
     let picture: PinPictureView
+    let pressed: () -> Void
 
-    func makeNSView(context: Context) -> NSView { SurfaceView(picture: picture) }
+    func makeNSView(context: Context) -> NSView { SurfaceView(picture: picture, pressed: pressed) }
     func updateNSView(_ view: NSView, context: Context) {}
 
     private final class SurfaceView: NSView {
         private let picture: PinPictureView
+        private let pressed: () -> Void
 
-        init(picture: PinPictureView) {
+        init(picture: PinPictureView, pressed: @escaping () -> Void) {
             self.picture = picture
+            self.pressed = pressed
             super.init(frame: .zero)
         }
 
@@ -261,7 +264,11 @@ struct PinBarSurface: NSViewRepresentable {
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-        override func mouseDown(with event: NSEvent) { picture.mouseDown(with: event) }
+        override func mouseDown(with event: NSEvent) {
+            pressed()
+            picture.mouseDown(with: event)
+        }
+
         override func mouseDragged(with event: NSEvent) { picture.mouseDragged(with: event) }
         override func mouseUp(with event: NSEvent) { picture.mouseUp(with: event) }
         override func otherMouseDown(with event: NSEvent) { picture.otherMouseDown(with: event) }
