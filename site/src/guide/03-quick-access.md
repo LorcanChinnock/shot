@@ -43,10 +43,10 @@ On a trackpad, one finger handles the pin and two fingers handle the picture. Al
 
 A pin grows out of the card into the middle of the screen, at its own size or at half the screen if it's bigger, and the card closes. If the screenshot has a style, the pin shows it the way **Copy** would, shadow and border included. A window captured with its shadow keeps its see-through edge too. You can have several pins open at once.
 
-When you hover a pin, a dark bar appears across its top. It has the opacity slider and two buttons, and on a narrow pin the slider moves to a row of its own:
+When you point at a pin, a small dark bar appears in its top-left corner, and it goes when you move away. It has **✕**, the opacity slider and **Click Through**. On a narrow pin the slider moves to a row of its own:
 
 - Drag the slider to the left, towards the see-through end, to let the windows behind show through the pin, down to 20%. The number beside it shows where you are.
-- **Click Through** turns on when you click anywhere outside the pin, or click the pointer button at the right of its bar. Clicks, scrolls and pinches then go to the window under the pin, so you can work in it with the pin still on top. To use the pin again, point at it and click its bar.
+- **Click Through** turns on when you click anywhere outside the pin, or click the pointer button at the end of its bar. Clicks, scrolls and pinches then go to the window under the pin, so you can work in it with the pin still on top. The bar then shows just **✕** and **Use Pin**. Point at the pin and click **Use Pin** to move it, zoom it or change its opacity again.
 
 Once you've clicked a pin, these keys work too:
 

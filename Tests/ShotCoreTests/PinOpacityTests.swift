@@ -25,14 +25,15 @@ func arrowKeysStepPinOpacityToTheNextTenthAndStopAtEachEnd(value: Double, up: Bo
     #expect(PinOpacity.stepped(value, up: up) == expected)
 }
 
-@Test func thePinBarStripRunsAcrossTheTopWithItsInset() {
+@Test func onlyTheBarTakesClicksOnAPinThatLetsThemThrough() {
     let frame = CGRect(x: 100, y: 200, width: 300, height: 400)
-    let strip = PinLayout.barStrip(in: frame, barHeight: 38)
-    #expect(strip.minX == frame.minX && strip.width == frame.width && strip.maxY == frame.maxY)
-    #expect(strip.height == 38 + PinLayout.barInset * 2)
+    let bar = PinLayout.barFrame(in: frame, bar: CGSize(width: 130, height: 38))
+    #expect(bar.contains(CGPoint(x: 120, y: 580)))
+    #expect(!bar.contains(CGPoint(x: 300, y: 580)))
+    #expect(!bar.contains(CGPoint(x: 120, y: 500)))
 }
 
-@Test func thePinBarStripIsNeverTallerThanThePin() {
+@Test func thePinBarNeverTakesClicksOutsideThePin() {
     let frame = CGRect(x: 0, y: 0, width: 80, height: 30)
-    #expect(PinLayout.barStrip(in: frame, barHeight: 38) == frame)
+    #expect(frame.contains(PinLayout.barFrame(in: frame, bar: CGSize(width: 130, height: 38))))
 }

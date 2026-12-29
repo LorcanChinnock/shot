@@ -75,15 +75,22 @@ final class PinState {
     var clickThrough = false
     var hovering = false
     var pointerInside = false
-    var isKey = false
+    var usingKeyboard = false
     var resizing = false
-    var barHeight: CGFloat = 0
 
     @ObservationIgnored var close: () -> Void = {}
     @ObservationIgnored var changed: () -> Void = {}
+    @ObservationIgnored var barResized: () -> Void = {}
     @ObservationIgnored var step: (Bool) -> Void = { _ in }
+    @ObservationIgnored var barSize = CGSize.zero {
+        didSet {
+            if barSize != oldValue {
+                barResized()
+            }
+        }
+    }
 
-    var showsBar: Bool { clickThrough ? pointerInside : hovering || isKey || resizing }
+    var showsBar: Bool { usingKeyboard || (clickThrough ? pointerInside : hovering || resizing) }
 
     func setOpacity(_ value: Double) {
         opacity = PinOpacity.clamped(value)
@@ -138,11 +145,17 @@ private final class PinPanel: FloatingPanelWindow {
         watchPicture()
         clickMonitors = Self.monitors(for: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
             if let self, event.window !== self {
+                state.usingKeyboard = false
                 state.setClickThrough(true)
             }
         }
         state.close = { [weak self] in self?.close() }
         state.changed = { [weak self] in self?.stateChanged() }
+        state.barResized = { [weak self] in
+            if let self, state.clickThrough {
+                updatePointer()
+            }
+        }
         state.step = { [weak self] larger in
             guard let self, let placement = picture.placement else {
                 return
@@ -191,14 +204,9 @@ private final class PinPanel: FloatingPanelWindow {
         }
     }
 
-    override func becomeKey() {
-        super.becomeKey()
-        state.isKey = true
-    }
-
     override func resignKey() {
         super.resignKey()
-        state.isKey = false
+        state.usingKeyboard = false
         picture.spaceHeld = false
     }
 
@@ -206,8 +214,15 @@ private final class PinPanel: FloatingPanelWindow {
         if state.clickThrough, [.scrollWheel, .magnify, .smartMagnify].contains(event.type) {
             return
         }
-        if event.type == .leftMouseDown, !isKeyWindow {
-            makeKey()
+        if event.type == .leftMouseDown {
+            state.usingKeyboard = false
+            if !isKeyWindow {
+                makeKey()
+            }
+        }
+        if event.type == .keyDown, event.key != .space, !state.usingKeyboard {
+            state.usingKeyboard = true
+            contentView?.layoutSubtreeIfNeeded()
         }
         super.sendEvent(event)
     }
@@ -251,6 +266,9 @@ private final class PinPanel: FloatingPanelWindow {
         if state.clickThrough {
             watchPointer()
         } else {
+            if !monitors.isEmpty {
+                state.hovering = state.pointerInside
+            }
             stopWatchingPointer()
             ignoresMouseEvents = false
         }
@@ -287,12 +305,15 @@ private final class PinPanel: FloatingPanelWindow {
         if state.pointerInside != inside {
             withAnimation(Motion.reduced ? nil : Motion.fade) {
                 state.pointerInside = inside
+                if !inside {
+                    state.usingKeyboard = false
+                }
             }
         }
         guard NSEvent.pressedMouseButtons == 0 else {
             return
         }
-        let inBar = inside && PinLayout.barStrip(in: frame, barHeight: state.barHeight).contains(pointer)
+        let inBar = PinLayout.barFrame(in: frame, bar: state.barSize).contains(pointer)
         if ignoresMouseEvents == inBar {
             ignoresMouseEvents = !inBar
         }
@@ -307,7 +328,7 @@ private struct PinView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack(alignment: .topLeading) {
             PinPicture(view: picture, resizes: !state.clickThrough)
                 .opacity(state.opacity)
                 .accessibilityElement(children: .ignore)
@@ -318,7 +339,7 @@ private struct PinView: View {
                     state.setOpacity(PinOpacity.stepped(state.opacity, up: direction == .increment))
                 }
                 .accessibilityAction(named: Text("Close")) { state.close() }
-                .accessibilityAction(named: state.clickThrough ? Text("Stop Clicking Through") : Text("Click Through")) {
+                .accessibilityAction(named: state.clickThrough ? Text("Use Pin") : Text("Click Through")) {
                     state.toggleClickThrough()
                 }
                 .accessibilityAction(named: Text("Make larger")) { state.step(true) }
@@ -333,9 +354,12 @@ private struct PinView: View {
         .onHover { inside in
             withAnimation(reduceMotion ? nil : Motion.fade) {
                 state.hovering = inside
+                if !inside {
+                    state.usingKeyboard = false
+                }
             }
         }
-        .animation(reduceMotion ? nil : Motion.fade, value: state.isKey)
+        .animation(reduceMotion ? nil : Motion.fade, value: state.usingKeyboard)
     }
 }
 
@@ -348,22 +372,37 @@ private struct PinBar: View {
     )
 
     var body: some View {
-        ViewThatFits {
-            row { opacity(width: 120, percent: true) }
-            row { opacity(width: 72, percent: true) }
-            VStack(spacing: 2) {
-                row {}
-                opacity(width: 72, percent: false).padding(.bottom, 4)
+        Group {
+            if state.clickThrough {
+                ViewThatFits {
+                    row { useButton(titled: true) }
+                    row { useButton(titled: false).themeTip("Use Pin") }
+                }
+            } else {
+                ViewThatFits {
+                    row {
+                        opacity(width: 96, percent: true)
+                        clickThroughButton
+                    }
+                    VStack(spacing: 2) {
+                        row { clickThroughButton }
+                        opacity(width: 72, percent: false).padding(.bottom, 4)
+                    }
+                    row { clickThroughButton }
+                }
             }
-            row {}
         }
         .padding(3)
-        .background { PinBarSurface(picture: picture) { state.setClickThrough(false) } }
+        .background { surface }
         .floatingPanel(RoundedRectangle(cornerRadius: Theme.Radius.group, style: .circular), opacity: FloatingPanel.Opacity.pinBar)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.barHeight = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { state.barSize = $0 }
     }
 
-    private func row(@ViewBuilder middle: () -> some View) -> some View {
+    private var surface: some View {
+        PinBarSurface(picture: picture) { state.setClickThrough(false) }
+    }
+
+    private func row(@ViewBuilder controls: () -> some View) -> some View {
         HStack(spacing: 4) {
             Button { state.close() } label: {
                 Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
@@ -371,15 +410,33 @@ private struct PinBar: View {
             .buttonStyle(ThemeButtonStyle(.toolbar, floating: true))
             .themeTip("Close")
             .accessibilityLabel(Text("Close"))
-            Spacer(minLength: 0)
-            middle()
-            Button { state.toggleClickThrough() } label: {
-                Image(systemName: "cursorarrow").font(.system(size: 12, weight: .semibold))
-            }
-            .buttonStyle(ThemeButtonStyle(.toolbar, isOn: state.clickThrough, floating: true))
-            .themeTip(clickThroughTip)
-            .accessibilityLabel(Text("Click Through"))
+            controls()
         }
+    }
+
+    private var pointerIcon: some View {
+        Image(systemName: "cursorarrow").font(.system(size: 12, weight: .semibold))
+    }
+
+    private var clickThroughButton: some View {
+        Button { state.setClickThrough(true) } label: { pointerIcon }
+            .buttonStyle(ThemeButtonStyle(.toolbar, floating: true))
+            .themeTip("Click Through")
+            .accessibilityLabel(Text("Click Through"))
+    }
+
+    private func useButton(titled: Bool) -> some View {
+        Button { state.setClickThrough(false) } label: {
+            HStack(spacing: 6) {
+                pointerIcon
+                if titled {
+                    Text("Use Pin").fixedSize()
+                }
+            }
+        }
+        .buttonStyle(ThemeButtonStyle(.secondary, floating: true))
+        .accessibilityLabel(Text("Use Pin"))
+        .overlay { surface.accessibilityHidden(true) }
     }
 
     private func opacity(width: CGFloat, percent: Bool) -> some View {
@@ -415,10 +472,6 @@ private struct PinBar: View {
 
     private static func label(_ opacity: Double) -> String {
         (Double(PinOpacity.percent(opacity)) / 100).formatted(.percent.precision(.fractionLength(0)))
-    }
-
-    private var clickThroughTip: LocalizedStringResource {
-        state.clickThrough ? "Stop Clicking Through" : "Click Through"
     }
 }
 
