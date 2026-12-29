@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 import ShotCore
 
-final class EditorCanvasView: NSView, NSTextFieldDelegate {
+final class EditorCanvasView: NSView, NSTextFieldDelegate, ZoomingCanvas {
     private let model: EditorModel
     private var draft: Annotation?
     private var landing: (id: UUID, start: CFTimeInterval)?
@@ -31,7 +31,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
     private var spaceMove: (origin: CGPoint, shape: Annotation)?
     private var zoomedViewport: Viewport?
     private var spaceHeld = false
-    private var panPoint: CGPoint?
+    var panPoint: CGPoint?
     var onImageRectChange: ((CGRect) -> Void)?
     private var hoveredImageID: UUID? {
         didSet {
@@ -133,8 +133,17 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         .fit(canvasRect, in: viewportSize, maxScale: Viewport.scale(forZoom: 1, pixelsPerPoint: model.scale), top: styleBarTop)
     }
 
-    private var viewport: Viewport {
+    var viewport: Viewport {
         zoomedViewport.map(clamped) ?? fitViewport
+    }
+
+    var pixelsPerPoint: CGFloat { model.scale }
+    var canPan: Bool { zoomedViewport != nil }
+    var zoomRange: ClosedRange<CGFloat> { Viewport.zoomRange(fit: fitViewport.zoom(pixelsPerPoint: model.scale)) }
+
+    func show(_ viewport: Viewport) {
+        zoomedViewport = clamped(viewport)
+        viewportDidChange()
     }
 
     private func clamped(_ viewport: Viewport) -> Viewport {
@@ -551,7 +560,7 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    private var restingCursor: NSCursor { spaceHeld || model.tool == .hand ? .openHand : .arrow }
+    var restingCursor: NSCursor { spaceHeld || model.tool == .hand ? .openHand : .arrow }
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: restingCursor)
@@ -562,25 +571,6 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         for badge in cropBadges {
             addCursorRect(CGRect(x: badge.center.x - size / 2, y: badge.center.y - size / 2, width: size, height: size), cursor: .pointingHand)
         }
-    }
-
-    private func beginPan(_ event: NSEvent) {
-        panPoint = convert(event.locationInWindow, from: nil)
-        NSCursor.closedHand.set()
-    }
-
-    private func continuePan(_ event: NSEvent) {
-        guard let panPoint else {
-            return
-        }
-        let point = convert(event.locationInWindow, from: nil)
-        pan(by: CGVector(dx: point.x - panPoint.x, dy: point.y - panPoint.y))
-        self.panPoint = point
-    }
-
-    private func endPan() {
-        panPoint = nil
-        restingCursor.set()
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -1080,72 +1070,18 @@ final class EditorCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    func zoomIn() {
-        zoom(to: Viewport.zoom(after: currentZoom), about: CGPoint(x: bounds.midX, y: bounds.midY))
-    }
-
-    func zoomOut() {
-        zoom(to: Viewport.zoom(before: currentZoom), about: CGPoint(x: bounds.midX, y: bounds.midY))
-    }
-
-    func zoomToActualSize() {
-        zoom(to: 1, about: CGPoint(x: bounds.midX, y: bounds.midY))
-    }
-
     func zoomToFit() {
         zoomedViewport = nil
         viewportDidChange()
     }
 
-    private var currentZoom: CGFloat { viewport.zoom(pixelsPerPoint: model.scale) }
-
-    private func zoom(to zoom: CGFloat, about point: CGPoint) {
-        guard zoom != currentZoom else {
-            return
-        }
-        zoomedViewport = clamped(viewport.zoomed(to: Viewport.scale(forZoom: zoom, pixelsPerPoint: model.scale), about: point))
-        viewportDidChange()
-    }
-
-    private func pan(by offset: CGVector) {
-        guard zoomedViewport != nil else {
-            return
-        }
-        zoomedViewport = clamped(viewport.panned(by: offset))
-        viewportDidChange()
-    }
-
-    override func magnify(with event: NSEvent) {
-        let fit = fitViewport.zoom(pixelsPerPoint: model.scale)
-        zoom(to: Viewport.clampedZoom(currentZoom * (1 + event.magnification), fit: fit), about: convert(event.locationInWindow, from: nil))
-    }
-
-    override func smartMagnify(with event: NSEvent) {
-        if currentZoom == 1 {
-            zoomToFit()
-        } else {
-            zoom(to: 1, about: convert(event.locationInWindow, from: nil))
-        }
-    }
+    override func magnify(with event: NSEvent) { magnifyCanvas(with: event) }
+    override func smartMagnify(with event: NSEvent) { smartMagnifyCanvas(with: event) }
 
     override func scrollWheel(with event: NSEvent) {
-        if event.modifierFlags.contains(.command) || event.modifierFlags.contains(.control) {
-            let fit = fitViewport.zoom(pixelsPerPoint: model.scale)
-            let perUnit: CGFloat = event.hasPreciseScrollingDeltas ? 0.01 : 0.1
-            let target = currentZoom * exp(event.scrollingDeltaY * perUnit)
-            zoom(to: Viewport.clampedZoom(target, fit: fit), about: convert(event.locationInWindow, from: nil))
-            return
-        }
-        guard zoomedViewport != nil else {
+        if !scrollCanvas(with: event) {
             super.scrollWheel(with: event)
-            return
         }
-        let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
-        if event.modifierFlags.contains(.shift), event.scrollingDeltaX == 0 {
-            pan(by: CGVector(dx: event.scrollingDeltaY * step, dy: 0))
-            return
-        }
-        pan(by: CGVector(dx: event.scrollingDeltaX * step, dy: event.scrollingDeltaY * step))
     }
 
     private func viewportDidChange() {

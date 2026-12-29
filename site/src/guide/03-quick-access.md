@@ -35,8 +35,8 @@ Right-click the card for the same actions, plus **Copy Path** and **Show in Find
 
 1. Hover the card and click the pin button in its bottom-right corner, or right-click the card and choose **Pin to Screen**.
 2. Drag the pin from anywhere to move it, its dark bar included.
-3. To resize it, drag a corner, which keeps its shape. Drag a side to change only its width or height, which cuts the picture rather than stretching it.
-4. To zoom in on part of the picture, pinch on a trackpad, or hold <kbd>⌘</kbd> and scroll with a mouse. Slide two fingers, or scroll, to move the picture around inside the pin. A double-click zooms in on that spot, and another zooms back out.
+3. To resize it, drag any side or corner. The picture stays where it is, so making the pin smaller crops it, and making it bigger again brings the rest back. Hold <kbd>⇧</kbd> while you drag a corner to scale the pin and its picture together.
+4. To zoom in on part of the picture, pinch on a trackpad, or hold <kbd>⌘</kbd> and scroll with a mouse. To move the picture around inside the pin, slide two fingers, scroll, or drag with the middle mouse button. It works as it does in the [image editor](#zoom-in). A double-tap with two fingers zooms to actual size.
 5. To close it, hover it and click **✕** at the left of its bar, or click it and press <kbd>Esc</kbd> or <kbd>⌘</kbd><kbd>W</kbd>.
 
 On a trackpad, one finger handles the pin and two fingers handle the picture. All of this works without clicking the pin first.
@@ -54,6 +54,8 @@ Once you've clicked a pin, these keys work too:
 | --- | --- |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Change the opacity in steps of 10% |
 | <kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd> | Zoom the picture in or out |
+| <kbd>⌘</kbd><kbd>1</kbd> | Zoom to actual size |
+| <kbd>Space</kbd>-drag | Move the picture around inside the pin |
 | <kbd>⌘</kbd><kbd>0</kbd> | Show the whole picture again, at the size it opened at |
 | <kbd>Esc</kbd>, <kbd>⌘</kbd><kbd>W</kbd> or <kbd>⌘</kbd><kbd>Q</kbd> | Close it. Your other pins and Shot stay open. |
 

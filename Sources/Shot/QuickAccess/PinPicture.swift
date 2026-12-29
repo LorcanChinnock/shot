@@ -13,8 +13,8 @@ struct PinPicture: NSViewRepresentable {
     }
 }
 
-final class PinPictureView: NSScrollView {
-    var onResize: (PinPlacement, RegionHandle, CGVector) -> Void = { _, _, _ in }
+final class PinPictureView: NSView, ZoomingCanvas {
+    var onResize: (PinPlacement, RegionHandle, CGVector, Bool) -> Void = { _, _, _, _ in }
     var onResizing: (Bool) -> Void = { _ in }
     var resizes = true {
         didSet {
@@ -23,30 +23,37 @@ final class PinPictureView: NSScrollView {
             }
         }
     }
-
-    private(set) var picture = PinPlacement.whole
-    private let document: PinDocumentView
-    private var drag: (handle: RegionHandle, pointer: CGPoint, start: PinPlacement)?
-    private var isApplying = false
-    private var zoomTarget: CGFloat?
-    private var zoomCentre = CGPoint.zero
-
-    init(image: CGImage, size: CGSize, backdrop: NSColor?) {
-        document = PinDocumentView(image: image, size: size)
-        super.init(frame: CGRect(origin: .zero, size: size))
-        drawsBackground = backdrop != nil
-        if let backdrop {
-            backgroundColor = backdrop
+    var spaceHeld = false {
+        didSet {
+            if spaceHeld != oldValue {
+                window?.invalidateCursorRects(for: self)
+                if panPoint == nil {
+                    restingCursor.set()
+                }
+            }
         }
-        borderType = .noBorder
-        automaticallyAdjustsContentInsets = false
-        usesPredominantAxisScrolling = false
-        allowsMagnification = true
-        documentView = document
-        contentView.postsBoundsChangedNotifications = true
-        NotificationCenter.default.addObserver(self, selector: #selector(clipMoved), name: NSView.boundsDidChangeNotification, object: contentView)
-        NotificationCenter.default.addObserver(self, selector: #selector(pinchStarted), name: NSScrollView.willStartLiveMagnifyNotification, object: self)
-        apply()
+    }
+
+    var panPoint: CGPoint?
+    let pixelsPerPoint: CGFloat = 1
+    let canPan = true
+    private let size: CGSize
+    private let backdrop: NSColor?
+    private let document: PinDocumentView
+    private var picture: CGRect
+    private var drag: (handle: RegionHandle, pointer: CGPoint, start: PinPlacement)?
+
+    init(image: CGImage, size: CGSize, opening: CGSize, backdrop: NSColor?) {
+        self.size = size
+        self.backdrop = backdrop
+        document = PinDocumentView(image: image, size: size)
+        picture = PinPlacement(frame: CGRect(origin: .zero, size: opening), image: size).picture
+        super.init(frame: CGRect(origin: .zero, size: opening))
+        wantsLayer = true
+        clipsToBounds = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+        addSubview(document)
+        layOut()
     }
 
     @available(*, unavailable)
@@ -54,147 +61,134 @@ final class PinPictureView: NSScrollView {
         fatalError("init(coder:) is not supported")
     }
 
-    var placement: PinPlacement? {
-        window.map { PinPlacement(frame: $0.frame, picture: picture).filled }
+    override var isFlipped: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override var wantsUpdateLayer: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = backdrop?.cgColor
     }
 
-    func show(_ picture: CGRect, whileResizing resize: () -> Void) {
-        zoomTarget = nil
-        self.picture = picture
+    var placement: PinPlacement? {
+        window.map { PinPlacement(frame: $0.frame, picture: picture) }
+    }
+
+    func show(_ placement: PinPlacement, whileResizing resize: () -> Void) {
+        picture = placement.picture
         resize()
         window?.layoutIfNeeded()
-        apply()
+        layOut()
     }
 
     override func setFrameSize(_ newSize: NSSize) {
-        let changed = newSize != frame.size
-        isApplying = true
         super.setFrameSize(newSize)
-        isApplying = false
-        if changed {
-            apply()
-        }
+        layOut()
     }
 
-    private func apply() {
-        let size = frame.size
-        guard size.width > 0, size.height > 0 else {
-            return
-        }
-        isApplying = true
-        defer { isApplying = false }
-        let least = max(size.width / document.frame.width, size.height / document.frame.height)
-        let shown = max(least, size.width * picture.width / document.frame.width)
-        maxMagnification = max(maxMagnification, least * PinResize.maxZoom, shown)
-        minMagnification = least
-        maxMagnification = max(least * PinResize.maxZoom, shown)
-        magnification = shown
-        contentView.scroll(to: CGPoint(x: -picture.minX * size.width / shown, y: -picture.minY * size.height / shown))
-        reflectScrolledClipView(contentView)
+    private func layOut() {
+        document.frame = viewport.viewRect(CGRect(origin: .zero, size: size))
     }
 
-    @objc private func clipMoved() {
-        let seen = contentView.bounds
-        guard !isApplying, seen.width > 0, seen.height > 0 else {
-            return
-        }
-        picture = CGRect(
-            x: -seen.minX / seen.width, y: -seen.minY / seen.height,
-            width: document.frame.width / seen.width, height: document.frame.height / seen.height
-        )
+    private var local: PinPlacement { PinPlacement(frame: bounds, picture: picture) }
+
+    var viewport: Viewport { local.viewport(of: size) }
+
+    var zoomRange: ClosedRange<CGFloat> {
+        let fill = PinPlacement.fillScale(of: size, in: bounds.size)
+        return fill...max(Viewport.maxZoom, fill)
     }
 
-    @objc private dynamic var zoomLevel: CGFloat {
-        get { magnification }
-        set {
-            if zoomTarget != nil {
-                setMagnification(newValue, centeredAt: zoomCentre)
-            }
-        }
+    var restingCursor: NSCursor { spaceHeld ? .openHand : .arrow }
+
+    func show(_ viewport: Viewport) {
+        picture = PinPlacement(frame: bounds, showing: size, through: viewport).picture
+        layOut()
     }
 
-    override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
-        key == #keyPath(zoomLevel) ? CABasicAnimation() : super.defaultAnimation(forKey: key)
+    func zoomToFit() {
+        show(viewport.zoomed(to: zoomRange.lowerBound, about: CGPoint(x: bounds.midX, y: bounds.midY)))
     }
 
-    @objc private func pinchStarted() {
-        zoomTarget = nil
-    }
-
-    func zoom(by factor: CGFloat, around windowPoint: CGPoint? = nil, animated: Bool = false) {
-        let target = min(max((zoomTarget ?? magnification) * factor, minMagnification), maxMagnification)
-        let centre = windowPoint.map { contentView.convert($0, from: nil) } ?? CGPoint(x: contentView.bounds.midX, y: contentView.bounds.midY)
-        guard animated, !Motion.reduced else {
-            zoomTarget = nil
-            setMagnification(target, centeredAt: centre)
-            return
-        }
-        zoomCentre = centre
-        zoomTarget = target
-        NSAnimationContext.runAnimationGroup { _ in
-            animator().zoomLevel = target
-        } completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                if self?.zoomTarget == target {
-                    self?.zoomTarget = nil
-                }
-            }
-        }
-    }
-
-    private func toggleZoom(at windowPoint: CGPoint) {
-        let current = zoomTarget ?? magnification
-        zoom(by: current > minMagnification * 1.01 ? minMagnification / current : PinResize.closeUp, around: windowPoint, animated: true)
-    }
-
-    override func smartMagnify(with event: NSEvent) {
-        toggleZoom(at: event.locationInWindow)
-    }
+    override func magnify(with event: NSEvent) { magnifyCanvas(with: event) }
+    override func smartMagnify(with event: NSEvent) { smartMagnifyCanvas(with: event) }
+    override func scrollWheel(with event: NSEvent) { _ = scrollCanvas(with: event) }
 
     override func mouseDown(with event: NSEvent) {
-        guard let window, let placement else {
+        guard panPoint == nil, let window, let placement else {
             return
         }
-        let handle = resizes ? PinResize.handle(at: convert(event.locationInWindow, from: nil).flipped(isFlipped, in: bounds), in: bounds.size) : .move
-        guard handle == .move else {
-            drag = (handle, NSEvent.mouseLocation, placement)
-            onResizing(true)
+        if spaceHeld {
+            beginPan(event)
             return
         }
-        if event.clickCount == 2 {
-            toggleZoom(at: event.locationInWindow)
+        let point = convert(event.locationInWindow, from: nil)
+        let handle = resizes ? PinResize.handle(at: CGPoint(x: point.x, y: bounds.height - point.y), in: bounds.size) : .move
+        guard handle != .move else {
+            window.performDrag(with: event)
             return
         }
-        NSCursor.closedHand.set()
-        window.performDrag(with: event)
-        window.invalidateCursorRects(for: self)
+        drag = (handle, NSEvent.mouseLocation, placement)
+        window.disableCursorRects()
+        handle.resizeCursor?.set()
+        onResizing(true)
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard let drag else {
+            continuePan(event)
             return
         }
         let pointer = NSEvent.mouseLocation
-        onResize(drag.start, drag.handle, CGVector(dx: pointer.x - drag.pointer.x, dy: pointer.y - drag.pointer.y))
+        let delta = CGVector(dx: pointer.x - drag.pointer.x, dy: pointer.y - drag.pointer.y)
+        onResize(drag.start, drag.handle, delta, event.modifierFlags.contains(.shift))
     }
 
     override func mouseUp(with event: NSEvent) {
+        if panPoint != nil {
+            endPan()
+        }
         if drag != nil {
             drag = nil
+            window?.enableCursorRects()
+            window?.invalidateCursorRects(for: self)
             onResizing(false)
         }
     }
 
-    override func resetCursorRects() {
-        guard resizes else {
-            addCursorRect(bounds, cursor: .openHand)
+    override func otherMouseDown(with event: NSEvent) {
+        guard event.buttonNumber == 2, drag == nil, panPoint == nil else {
+            super.otherMouseDown(with: event)
             return
         }
-        addCursorRect(bounds.insetBy(dx: PinResize.edge, dy: PinResize.edge), cursor: .openHand)
+        beginPan(event)
+    }
+
+    override func otherMouseDragged(with event: NSEvent) {
+        guard event.buttonNumber == 2, panPoint != nil else {
+            super.otherMouseDragged(with: event)
+            return
+        }
+        continuePan(event)
+    }
+
+    override func otherMouseUp(with event: NSEvent) {
+        guard event.buttonNumber == 2, panPoint != nil else {
+            super.otherMouseUp(with: event)
+            return
+        }
+        endPan()
+    }
+
+    override func resetCursorRects() {
+        guard resizes, !spaceHeld else {
+            addCursorRect(bounds, cursor: restingCursor)
+            return
+        }
         for handle in RegionHandle.allCases {
-            if let position = handle.resizePosition {
-                let zone = PinResize.zone(of: handle, in: bounds.size)
-                addCursorRect(isFlipped ? zone.flipped(in: bounds) : zone, cursor: .frameResize(position: position, directions: .all))
+            for zone in PinResize.zones(of: handle, in: bounds.size) {
+                let flipped = CGRect(x: zone.minX, y: bounds.height - zone.maxY, width: zone.width, height: zone.height)
+                addCursorRect(flipped, cursor: handle.resizeCursor ?? restingCursor)
             }
         }
     }
@@ -249,36 +243,24 @@ struct PinBarSurface: NSViewRepresentable {
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-        override func mouseDown(with event: NSEvent) {
-            NSCursor.closedHand.set()
-            window?.performDrag(with: event)
-            window?.invalidateCursorRects(for: self)
-        }
-
+        override func mouseDown(with event: NSEvent) { picture.mouseDown(with: event) }
+        override func mouseDragged(with event: NSEvent) { picture.mouseDragged(with: event) }
+        override func mouseUp(with event: NSEvent) { picture.mouseUp(with: event) }
+        override func otherMouseDown(with event: NSEvent) { picture.otherMouseDown(with: event) }
+        override func otherMouseDragged(with event: NSEvent) { picture.otherMouseDragged(with: event) }
+        override func otherMouseUp(with event: NSEvent) { picture.otherMouseUp(with: event) }
         override func scrollWheel(with event: NSEvent) { picture.scrollWheel(with: event) }
         override func magnify(with event: NSEvent) { picture.magnify(with: event) }
         override func smartMagnify(with event: NSEvent) { picture.smartMagnify(with: event) }
-
-        override func resetCursorRects() {
-            addCursorRect(bounds, cursor: .openHand)
-        }
-    }
-}
-
-private extension CGPoint {
-    func flipped(_ flipped: Bool, in bounds: CGRect) -> CGPoint {
-        flipped ? CGPoint(x: x, y: bounds.height - y) : self
-    }
-}
-
-private extension CGRect {
-    func flipped(in bounds: CGRect) -> CGRect {
-        CGRect(x: minX, y: bounds.height - maxY, width: width, height: height)
     }
 }
 
 private extension RegionHandle {
-    var resizePosition: NSCursor.FrameResizePosition? {
+    var resizeCursor: NSCursor? {
+        resizePosition.map { .frameResize(position: $0, directions: .all) }
+    }
+
+    private var resizePosition: NSCursor.FrameResizePosition? {
         switch self {
         case .move: nil
         case .topLeft: .topLeft

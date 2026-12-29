@@ -99,14 +99,13 @@ private final class PinPanel: FloatingPanelWindow {
     var onClose: (() -> Void)?
     let picture: PinPictureView
     private let resize: PinResize
-    private var commandScrollZooms = false
     private var monitors: [Any] = []
 
     override var canBecomeKey: Bool { true }
 
     init(frame: CGRect, image: CGImage, size: CGSize, backdrop: NSColor?) {
         resize = PinResize(image: size, opening: frame.size)
-        picture = PinPictureView(image: image, size: size, backdrop: backdrop)
+        picture = PinPictureView(image: image, size: size, opening: frame.size, backdrop: backdrop)
         super.init(contentRect: frame)
         level = .floating
         hidesOnDeactivate = false
@@ -124,12 +123,12 @@ private final class PinPanel: FloatingPanelWindow {
     }
 
     private func watchPicture() {
-        picture.onResize = { [weak self] start, handle, delta in
+        picture.onResize = { [weak self] start, handle, delta, scalingPicture in
             guard let self else {
                 return
             }
             let wholePoints = CGVector(dx: delta.dx.rounded(), dy: delta.dy.rounded())
-            place(resize.dragged(start, by: wholePoints, handle: handle, in: visibleFrame))
+            place(resize.dragged(start, by: wholePoints, handle: handle, scalingPicture: scalingPicture, in: visibleFrame))
         }
         picture.onResizing = { [weak self] in self?.state.resizing = $0 }
     }
@@ -137,7 +136,7 @@ private final class PinPanel: FloatingPanelWindow {
     private var visibleFrame: CGRect { (screen ?? NSScreen.screens[0]).visibleFrame }
 
     private func place(_ placement: PinPlacement) {
-        picture.show(placement.picture) {
+        picture.show(placement) {
             setFrame(backingAlignedRect(placement.frame, options: .alignAllEdgesNearest), display: true)
         }
     }
@@ -148,8 +147,9 @@ private final class PinPanel: FloatingPanelWindow {
         }
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "w", "q": close()
-        case "+", "=": picture.zoom(by: PinResize.zoomStep, animated: true)
-        case "-": picture.zoom(by: 1 / PinResize.zoomStep, animated: true)
+        case "+", "=": picture.zoomIn()
+        case "-": picture.zoomOut()
+        case "1": picture.zoomToActualSize()
         case "0": reset()
         default: return super.performKeyEquivalent(with: event)
         }
@@ -170,31 +170,14 @@ private final class PinPanel: FloatingPanelWindow {
     override func resignKey() {
         super.resignKey()
         state.isKey = false
+        picture.spaceHeld = false
     }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown, !isKeyWindow {
             makeKey()
         }
-        if event.type == .scrollWheel, zoomedByScrolling(event) {
-            return
-        }
         super.sendEvent(event)
-    }
-
-    private func zoomedByScrolling(_ event: NSEvent) -> Bool {
-        let held = !event.modifierFlags.isDisjoint(with: [.command, .control])
-        if event.phase.contains(.mayBegin) || event.phase.contains(.began) {
-            commandScrollZooms = held
-        }
-        let isGesture = !event.phase.isEmpty || !event.momentumPhase.isEmpty
-        guard isGesture ? commandScrollZooms : held else {
-            return false
-        }
-        if event.momentumPhase.isEmpty {
-            picture.zoom(by: exp(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 0.01 : 0.1)), around: event.locationInWindow)
-        }
-        return true
     }
 
     override func cancelOperation(_ sender: Any?) {
@@ -203,9 +186,18 @@ private final class PinPanel: FloatingPanelWindow {
 
     override func keyDown(with event: NSEvent) {
         switch event.key {
+        case .space: picture.spaceHeld = true
         case .upArrow: state.setOpacity(PinOpacity.stepped(state.opacity, up: true))
         case .downArrow: state.setOpacity(PinOpacity.stepped(state.opacity, up: false))
         default: super.keyDown(with: event)
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if event.key == .space {
+            picture.spaceHeld = false
+        } else {
+            super.keyUp(with: event)
         }
     }
 
