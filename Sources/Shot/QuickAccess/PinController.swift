@@ -7,13 +7,6 @@ final class PinController {
     static let shared = PinController()
 
     private var panels: [PinPanel] = []
-    private let pinchMonitor: Any?
-
-    private init() {
-        pinchMonitor = NSEvent.addLocalMonitorForEvents(matching: [.magnify, .smartMagnify]) { event in
-            PinPanel.takesUnfocusedPinch(event) ? nil : event
-        }
-    }
 
     func pin(_ url: URL, styled: Bool = false, from origin: CGRect? = nil, whenRead: (@MainActor () -> Void)? = nil) {
         Task { [weak self] in
@@ -54,6 +47,7 @@ final class PinController {
         panels.append(panel)
         guard let origin else {
             panel.orderFrontRegardless()
+            panel.makeKey()
             return
         }
         let reduced = Motion.reduced
@@ -62,6 +56,7 @@ final class PinController {
         }
         panel.alphaValue = 0
         panel.orderFrontRegardless()
+        panel.makeKey()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = reduced ? Moment.reducedFade : Moment.panelArrive.duration
             context.timingFunction = reduced ? CAMediaTimingFunction(name: .easeOut) : Motion.arriveCurve
@@ -115,7 +110,20 @@ private final class PinPanel: FloatingPanelWindow {
     private var monitors: [Any] = []
     private var clickMonitors: [Any] = []
 
+    private static var interrupted: NSRunningApplication?
+
     override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+
+    override func makeKey() {
+        super.makeKey()
+        guard !NSApp.isActive else {
+            return
+        }
+        Self.interrupted = NSWorkspace.shared.frontmostApplication
+        makeMain()
+        NSApp.activate()
+    }
 
     init(frame: CGRect, image: CGImage, size: CGSize, backdrop: NSColor?) {
         resize = PinResize(image: size, opening: frame.size)
@@ -175,14 +183,6 @@ private final class PinPanel: FloatingPanelWindow {
         return true
     }
 
-    static func takesUnfocusedPinch(_ event: NSEvent) -> Bool {
-        guard let pin = event.window as? PinPanel, !pin.isKeyWindow else {
-            return false
-        }
-        pin.sendEvent(event)
-        return true
-    }
-
     private func reset() {
         if let placement = picture.placement {
             place(resize.reset(placement, in: visibleFrame))
@@ -235,7 +235,12 @@ private final class PinPanel: FloatingPanelWindow {
         stopWatchingPointer()
         clickMonitors.forEach(NSEvent.removeMonitor)
         clickMonitors = []
+        let returning = isKeyWindow ? Self.interrupted : nil
         super.close()
+        if let returning, NSApp.isActive, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain && !($0 is PinPanel) }) {
+            NSApp.yieldActivation(to: returning)
+            returning.activate()
+        }
         onClose?()
         onClose = nil
     }
