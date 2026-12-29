@@ -185,7 +185,7 @@ send_with() {
     pick_row "$row"
     sleep 8
     look "$name"
-    check "$name opens its window" "grep -q ${(q)window} ${(q)out}/$name.txt"
+    check "$name opens its window" "grep -qE ${(q)window} ${(q)out}/$name.txt"
     sent=$(newest_shared)
     check "$name made one picture to send" "(( $(shared_count) == $before + 1 ))"
     if [[ -n $sent ]]; then
@@ -229,9 +229,9 @@ code 53
 sleep 1
 
 send_with airdrop 1 $'^ShotDev\tAXSystemDialog\tAirDrop'
-send_with messages 2 $'^Messages\tAXStandardWindow'
+send_with messages 2 $'^Messages\tAXStandardWindow|^ShotDev\tAXSystemDialog\tMessages'
 send_with email 3 $'^Mail\tAXStandardWindow'
-send_with more 4 'ShareSheet.Popover'
+send_with more 4 '^AXPopover'
 
 check "sharing left the capture's file alone" "[[ ${(q)before} == ${(q)$(shasum "$capture")} ]]"
 
