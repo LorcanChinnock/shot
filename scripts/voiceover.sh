@@ -109,6 +109,46 @@ allow_scripting() {
     defaults write com.apple.HIToolbox AppleDictationAutoEnable -bool false
 }
 
+press_share() {
+    perl -e 'alarm 30; exec @ARGV' osascript -l JavaScript -e '
+        function run() {
+            for (const window of Application("System Events").processes.byName("ShotDev").windows()) {
+                for (const element of window.entireContents()) {
+                    try {
+                        if (element.role() !== "AXButton" || element.attributes.byName("AXIdentifier").value() !== "square.and.arrow.up") continue
+                    } catch (error) { continue }
+                    element.actions.byName("AXPress").perform()
+                    return "pressed"
+                }
+            }
+            throw new Error("no Share button")
+        }' 2>&1
+}
+last_phrase() { ask 'tell application "VoiceOver" to return content of last phrase'; }
+said() { last_phrase | grep -qF "$1"; }
+hears() {
+    if await 6 said "$2"; then
+        tell "pass  $1: heard $2"
+    else
+        tell "FAIL  $1: wanted $2, last heard $(last_phrase)"
+        failures=$((failures + 1))
+    fi
+}
+share_menu() {
+    local row
+    tell "== share menu: $(press_share)"
+    sleep 2
+    ask 'tell application "System Events" to key code 125' >/dev/null
+    sleep 2
+    for row in Messages Email; do
+        ask 'tell application "System Events" to key code 125' >/dev/null
+        hears "down arrow in the Share menu" "$row"
+    done
+    picture share-menu
+    ask 'tell application "System Events" to key code 53' >/dev/null
+    sleep 1
+}
+
 front_app() { ask 'tell application "System Events" to return name of first process whose frontmost is true'; }
 shot_in_front() { [ "$(front_app)" = ShotDev ]; }
 voiceover_answers() { ask 'tell application "VoiceOver" to return text under cursor of vo cursor' >/dev/null; }
@@ -135,6 +175,7 @@ image="$PWD/$out/sample.png"
 screencapture -x "$image"
 send "annotate?path=$image"
 walk editor 80 Arrow Text Redact Crop Sticker Copy '^Canvas.*group'
+share_menu
 ask 'tell application "System Events" to keystroke "w" using command down' >/dev/null
 sleep 2
 send screenshot
