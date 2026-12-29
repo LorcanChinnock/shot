@@ -17,6 +17,8 @@ enum WelcomeWindow {
     private static var model: WelcomeModel?
     private static var closeObserver: NSObjectProtocol?
 
+    static var isOpen: Bool { window != nil }
+
     static var progress: OnboardingProgress {
         OnboardingProgress(rawValue: UserDefaults.standard.string(forKey: PreferenceKey.onboarding) ?? "") ?? .done
     }

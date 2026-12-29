@@ -93,6 +93,10 @@ final class Updater: NSObject {
 }
 
 extension Updater: SPUUpdaterDelegate {
+    nonisolated func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool {
+        MainActor.assumeIsolated { !WelcomeWindow.isOpen }
+    }
+
     nonisolated func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         let version = item.displayVersionString
         Task { @MainActor in
