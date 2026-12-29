@@ -122,23 +122,38 @@ to_front() {
 keys() { osascript -e "tell application \"System Events\" to keystroke \"$1\"${2:+ using $2}" >/dev/null }
 code() { osascript -e "tell application \"System Events\" to key code $1" >/dev/null }
 
-open_menu() {
-    to_front
+press_button() {
     osascript -l JavaScript -e '
-        function run() {
+        function run(argv) {
+            const [subrole, symbol, place] = argv
             for (const window of Application("System Events").processes.byName("ShotDev").windows()) {
-                for (const element of window.entireContents()) {
-                    try {
-                        if (element.role() === "AXButton" && element.attributes.byName("AXIdentifier").value() === "square.and.arrow.up") {
-                            element.actions.byName("AXPress").perform()
-                            return "opened"
-                        }
-                    } catch (error) {}
+                if (window.subrole() !== subrole) continue
+                const buttons = window.entireContents().filter((element) => {
+                    try { return element.role() === "AXButton" && (!symbol || element.attributes.byName("AXIdentifier").value() === symbol) } catch (error) { return false }
+                })
+                if (buttons.length > place) {
+                    buttons[place].actions.byName("AXPress").perform()
+                    return "pressed"
                 }
             }
-            throw new Error("no Share button")
-        }' >/dev/null
+            throw new Error("nothing to press")
+        }' "$@" >/dev/null
+}
+
+open_menu() {
+    to_front
+    press_button AXStandardWindow square.and.arrow.up 0
     sleep 2
+}
+
+pick_row() { press_button AXSystemDialog "" $(($1 - 1)) }
+
+menu_rows() {
+    osascript -l JavaScript -e '
+        function run() {
+            const menu = Application("System Events").processes.byName("ShotDev").windows().find((window) => window.subrole() === "AXSystemDialog")
+            return menu ? menu.entireContents().filter((element) => { try { return element.role() === "AXButton" } catch (error) { return false } }).length : 0
+        }'
 }
 
 launch() {
@@ -164,13 +179,10 @@ newest_shared() { { find "$shared" -name '*.png' -exec stat -f '%m %N' {} + 2>/d
 shared_count() { { find "$shared" -name '*.png' 2>/dev/null || true; } | wc -l | tr -d ' ' }
 
 send_with() {
-    local name=$1 typed=$2 before sent
+    local name=$1 row=$2 before sent
     before=$(shared_count)
     open_menu
-    keys "$typed"
-    sleep 1
-    screencapture -x "$out/$name-row.png"
-    code 36
+    pick_row "$row"
     sleep 8
     look "$name"
     sent=$(newest_shared)
@@ -200,6 +212,13 @@ finish() {
 trap finish EXIT
 
 prepare
+swift - <<'SWIFT' || true
+import AppKit
+for name in [NSSharingService.Name.sendViaAirDrop, .composeMessage, .composeEmail] {
+    let service = NSSharingService(named: name)
+    print("ask", name.rawValue, service != nil, service?.canPerform(withItems: nil) ?? false, service?.canPerform(withItems: [NSImage(size: NSSize(width: 9, height: 9))]) ?? false, service?.canPerform(withItems: [URL(fileURLWithPath: "/System/Library/CoreServices/DefaultDesktop.heic")]) ?? false, service?.canPerform(withItems: [URL(fileURLWithPath: "/nowhere/missing.png")]) ?? false)
+}
+SWIFT
 picture "$capture" 1200 800 225 228 232
 picture "$mark" 200 200 230 20 20
 before=$(shasum "$capture")
@@ -211,19 +230,19 @@ look editor
 
 open_menu
 look menu
+check "the menu has all eight rows" "(( $(menu_rows) == 8 ))"
 code 53
 sleep 1
 
-send_with airdrop air
-send_with messages mes
-send_with email ema
-send_with more mor
+send_with airdrop 1
+send_with messages 2
+send_with email 3
+send_with more 4
 
 check "sharing left the capture's file alone" "[[ ${(q)before} == ${(q)$(shasum "$capture")} ]]"
 
 open_menu
-keys "copy"
-code 36
+pick_row 5
 sleep 5
 look copy-path
 path_copied=$(pbpaste)

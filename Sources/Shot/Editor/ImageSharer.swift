@@ -18,11 +18,11 @@ final class ImageSharer: NSObject, NSSharingServiceDelegate, @preconcurrency NSS
     private var service: NSSharingService?
     private var picker: NSSharingServicePicker?
 
-    static func canUse(_ name: NSSharingService.Name?) -> Bool {
+    static func canUse(_ name: NSSharingService.Name?, for file: URL) -> Bool {
         guard let name else {
             return true
         }
-        return NSSharingService(named: name)?.canPerform(withItems: nil) ?? false
+        return NSSharingService(named: name)?.canPerform(withItems: [file]) ?? false
     }
 
     func share(_ file: URL, with name: NSSharingService.Name?, from anchor: NSView) {

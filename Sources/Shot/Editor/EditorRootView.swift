@@ -242,7 +242,7 @@ private struct ShareMenu: View {
             let item = ThemeMenuEntry.item(action.title, symbol: action.symbol) {
                 Task { await model.share(action, from: anchor.view) }
             }
-            .shown(when: { ImageSharer.canUse(action.service) })
+            .shown(when: { ImageSharer.canUse(action.service, for: model.savedFile) })
             return action.startsSection ? [.divider, item] : [item]
         }
     }
