@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.0](https://github.com/LorcanChinnock/shot/compare/v1.1.2...v1.2.0) (2026-12-29)
+
+
+### Features
+
+* **editor:** share by AirDrop, Messages, email and other apps ([#1893](https://github.com/LorcanChinnock/shot/issues/1893)) ([04f05e6](https://github.com/LorcanChinnock/shot/commit/04f05e6c266a2c30db8e607fcbd15f43ba266f00))
+* **quick-access:** make a pin's bar small and say how to use the pin again ([#1895](https://github.com/LorcanChinnock/shot/issues/1895)) ([c70300c](https://github.com/LorcanChinnock/shot/commit/c70300ca99bc51f158d3b2eb4880a68f16c74b67)), refs [#1894](https://github.com/LorcanChinnock/shot/issues/1894)
+* **quick-access:** make pins easier to move, resize, zoom and fade ([#1888](https://github.com/LorcanChinnock/shot/issues/1888)) ([f7fd355](https://github.com/LorcanChinnock/shot/commit/f7fd3557b0951db8c6cc5b6dd08074ff7032ae33))
+
+
+### Bug Fixes
+
+* **design:** keep a menu's keys and clicks from the window behind it ([#1899](https://github.com/LorcanChinnock/shot/issues/1899)) ([535a8c9](https://github.com/LorcanChinnock/shot/commit/535a8c9a0b085c611a3df1a5dcbaa29f78ddf37a))
+* **design:** read the highlighted menu row to VoiceOver ([#1909](https://github.com/LorcanChinnock/shot/issues/1909)) ([c89a44e](https://github.com/LorcanChinnock/shot/commit/c89a44e0c2f540b44989148f70e9123b38a49da6))
+* **quick-access:** remove the drag label from the card ([#1889](https://github.com/LorcanChinnock/shot/issues/1889)) ([422cd97](https://github.com/LorcanChinnock/shot/commit/422cd97f54edac32a8c7a14046975c9d4d8a39ce))
+* **updates:** ask about automatic checks after setup, not during it ([#1904](https://github.com/LorcanChinnock/shot/issues/1904)) ([9af0f14](https://github.com/LorcanChinnock/shot/commit/9af0f1443202cbf41501cf55e46bd909982f20aa))
+
 ## [1.1.2](https://github.com/LorcanChinnock/shot/compare/v1.1.1...v1.1.2) (2026-12-28)
 
 
