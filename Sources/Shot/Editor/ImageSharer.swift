@@ -13,7 +13,7 @@ extension EditorShareAction {
 }
 
 @MainActor
-final class ImageSharer: NSObject, NSSharingServiceDelegate, NSSharingServicePickerDelegate {
+final class ImageSharer: NSObject, NSSharingServiceDelegate, @preconcurrency NSSharingServicePickerDelegate {
     private weak var anchor: NSView?
     private var service: NSSharingService?
     private var picker: NSSharingServicePicker?
