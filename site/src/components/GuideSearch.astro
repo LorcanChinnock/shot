@@ -1,0 +1,51 @@
+<div class="guide-search" role="search">
+  <div class="box">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" /><path d="m10.5 10.5 3.75 3.75" /></svg>
+    <input type="search" placeholder="Search the guide" aria-label="Search the guide" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" />
+    <button type="button" aria-label="Clear search"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg></button>
+  </div>
+  <p class="message" role="status"></p>
+  <ol class="results" aria-label="Search results" hidden></ol>
+</div>
+
+<style>
+  .guide-search { display: flex; flex: none; flex-direction: column; min-height: 0; }
+  @media (scripting: none) { .guide-search { display: none; } }
+  .guide-search:has(.results:not([hidden])) { flex: 0 1 auto; }
+  .guide-search:has(.results:not([hidden])) ~ :global(*) { display: none; }
+  svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; }
+  input { flex: 1; min-width: 0; align-self: stretch; padding: 0; border: 0; appearance: none; color: inherit; background: none; outline: none; }
+  input::placeholder { color: var(--soft); opacity: 1; }
+  input::-webkit-search-cancel-button { display: none; }
+  button { display: grid; flex: none; place-items: center; align-self: stretch; width: 40px; padding: 0; border: 0; border-radius: inherit; color: var(--soft); background: none; cursor: pointer; }
+  button:hover { color: inherit; }
+  button:focus-visible { outline-offset: -4px; }
+  input:placeholder-shown + button { display: none; }
+  .guide-search { margin-left: -12px; }
+  .box { display: flex; flex: none; align-items: center; gap: 9px; min-height: 40px; padding-left: 12px; border: 1px solid transparent; border-radius: 10px; color: var(--sheet-text); background: var(--sheet); }
+  .box:has(input:focus) { outline: 3px solid var(--focus); }
+  .box > svg { color: var(--soft); stroke-width: 2.25; }
+  button svg { stroke-width: 2.25; }
+  input { font: 600 16px var(--body); }
+  .message { margin: 0; color: var(--soft); font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+  .message:not(:empty) { margin: 18px 12px 0; }
+  .results { min-height: 0; margin: 4px 0 0; padding: 0 0 20px; overflow-y: auto; list-style: none; }
+  .results :global(a) { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 15.5px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+  .results :global(a:hover), .results :global(a:focus-visible) { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .results :global(a:focus-visible) { outline-offset: -3px; }
+  .results :global(span) { color: var(--soft); font-size: 13.5px; }
+  @media (pointer: coarse) { .box { min-height: 44px; } button { width: 44px; } }
+  @media (max-width: 900px) {
+    .guide-search { margin-left: 0; }
+    .box { min-height: 54px; padding-left: 18px; border: 3px solid var(--edge); border-radius: 18px; }
+    .box:has(input:focus) { outline-width: 2px; }
+    button { width: 48px; }
+    .message:not(:empty) { margin-inline: 18px; }
+    .results { padding: 0; overflow: visible; }
+    .results :global(a) { padding-inline: 18px; }
+  }
+</style>
+
+<script>
+  import '../scripts/guide-search';
+</script>

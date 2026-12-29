@@ -54,8 +54,31 @@ const CAPTURE_DIMS_AT_S = 0.5;
 let current = -1;
 let running = false;
 let onScreen = true;
+let interrupted = false;
 let opening = false;
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
+
+function makeButton(element: HTMLElement, press: () => void) {
+  element.tabIndex = 0;
+  element.setAttribute('role', 'button');
+  element.setAttribute('aria-pressed', 'false');
+  element.setAttribute('aria-label', `${element.getAttribute('aria-label')} Press to stop or start it.`);
+  element.addEventListener('click', press);
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    press();
+  });
+}
+
+function playCurrent() {
+  interrupted = false;
+  videos[current].play().catch(() => { interrupted = true; });
+}
+
+function resumeStack() {
+  if (interrupted && running && onScreen && !document.hidden) playCurrent();
+}
 
 function load(video: HTMLVideoElement) {
   const lazy = video.querySelectorAll<HTMLSourceElement>('source[data-src]');
@@ -92,7 +115,7 @@ function openCapture() {
   planes[0].classList.add('opening');
   holdTimer = setTimeout(() => {
     opening = false;
-    if (onScreen) videos[0].play().catch(() => {});
+    if (onScreen) playCurrent();
   }, HOLD_BEFORE_CAPTURE_MS);
 }
 
@@ -105,10 +128,13 @@ async function playFrom(index: number) {
   await rewind(video);
   if (!running || current !== index) return;
   if (index === 0) openCapture();
-  else video.play().catch(() => {});
+  else playCurrent();
 }
 
 videos.forEach((video, index) => {
+  video.addEventListener('pause', () => {
+    if (document.hidden && !video.ended) interrupted = true;
+  });
   video.addEventListener('ended', () => {
     if (!running) return;
     if (index < videos.length - 1) {
@@ -149,7 +175,7 @@ async function resetAndLoop() {
 
 function start() {
   running = true;
-  stage.setAttribute('aria-pressed', 'true');
+  if (reduceMotion.matches) stage.setAttribute('aria-pressed', 'true');
   playFrom(current < 0 || current >= videos.length ? 0 : current);
 }
 
@@ -157,7 +183,7 @@ function stop() {
   running = false;
   opening = false;
   clearTimeout(holdTimer);
-  stage.setAttribute('aria-pressed', 'false');
+  if (reduceMotion.matches) stage.setAttribute('aria-pressed', 'false');
   videos.forEach((video) => video.pause());
   planes.forEach((plane) => plane.classList.remove('hop', 'wiping', 'opening'));
 }
@@ -167,13 +193,7 @@ function toggle() {
   else start();
 }
 
-stage.addEventListener('click', toggle);
-stage.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault();
-    toggle();
-  }
-});
+if (reduceMotion.matches) makeButton(stage, toggle);
 
 const offscreen = new IntersectionObserver(([entry]) => {
   onScreen = entry.isIntersecting;
@@ -181,7 +201,7 @@ const offscreen = new IntersectionObserver(([entry]) => {
   if (!entry.isIntersecting && running) {
     videos[current]?.pause();
   } else if (entry.isIntersecting && running) {
-    videos[current]?.play().catch(() => {});
+    if (videos[current]) playCurrent();
   }
 });
 offscreen.observe(stage);
@@ -197,48 +217,50 @@ narrow.addEventListener('change', () => assemble());
 reduceMotion.addEventListener('change', assemble);
 startNow();
 
-const REEL_VISIBLE = 0.45;
-let visitorHasActed = false;
-const whenVisitorActs = new Promise((resolve) => {
-  const acted = () => {
-    visitorHasActed = true;
-    for (const type of ['scroll', 'pointerdown', 'keydown', 'touchstart', 'wheel']) removeEventListener(type, acted);
-    resolve();
-  };
-  for (const type of ['scroll', 'pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(type, acted, { passive: true });
+const whenVisitorActs = new Promise<unknown>((resolve) => {
+  for (const type of ['scroll', 'pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(type, resolve, { once: true, passive: true });
+});
+const visibleReels = new Set<HTMLVideoElement>();
+const playReel = (video: HTMLVideoElement) => {
+  load(video);
+  video.play().catch(() => {});
+};
+const playVisibleReels = () => {
+  if (!reduceMotion.matches && !document.hidden) visibleReels.forEach(playReel);
+};
+
+const reelsNear = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) if (isIntersecting) load(target as HTMLVideoElement);
+}, { rootMargin: '300px 0px' });
+const reelsOnScreen = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    const video = target as HTMLVideoElement;
+    if (isIntersecting) visibleReels.add(video);
+    else {
+      visibleReels.delete(video);
+      video.pause();
+    }
+  }
+  playVisibleReels();
 });
 
-function setupReel(reel: HTMLElement) {
-  const screen = reel.querySelector<HTMLElement>('.screen')!;
-  const video = reel.querySelector('video')!;
-  let wanted = false;
-
-  const prime = () => {
-    const lazy = video.querySelectorAll<HTMLSourceElement>('source[data-src]');
-    if (!lazy.length) return;
-    lazy.forEach((source) => { source.src = source.dataset.src!; source.removeAttribute('data-src'); });
-    video.preload = 'auto';
-    video.load();
-  };
-  const play = () => { prime(); wanted = true; screen.setAttribute('aria-pressed', 'true'); video.play().catch(() => {}); };
-  const halt = () => { wanted = false; screen.setAttribute('aria-pressed', 'false'); video.pause(); };
-
-  screen.addEventListener('click', () => (wanted ? halt() : play()));
-  screen.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); wanted ? halt() : play(); }
+for (const screen of document.querySelectorAll<HTMLElement>('.screen')) {
+  const video = screen.querySelector('video')!;
+  if (reduceMotion.matches) {
+    const show = () => screen.setAttribute('aria-pressed', String(!video.paused));
+    makeButton(screen, () => (video.paused ? playReel(video) : video.pause()));
+    video.addEventListener('play', show);
+    video.addEventListener('pause', show);
+  }
+  whenVisitorActs.then(() => {
+    reelsNear.observe(video);
+    reelsOnScreen.observe(video);
   });
-  new IntersectionObserver(([entry]) => {
-    if (entry.intersectionRatio >= REEL_VISIBLE) {
-      if (!reduceMotion.matches && !reel.dataset.stopped && visitorHasActed) play();
-    } else if (wanted) {
-      video.pause();
-      wanted = false;
-    }
-  }, { threshold: [0, REEL_VISIBLE] }).observe(reel);
-  const near = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting && visitorHasActed) prime();
-  }, { rootMargin: '300px 0px' });
-  whenVisitorActs.then(() => near.observe(reel));
-  screen.addEventListener('click', () => { reel.dataset.stopped = wanted ? '' : 'yes'; });
 }
-document.querySelectorAll<HTMLElement>('[data-reel]').forEach(setupReel);
+
+for (const event of ['visibilitychange', 'click']) {
+  document.addEventListener(event, () => {
+    resumeStack();
+    playVisibleReels();
+  });
+}

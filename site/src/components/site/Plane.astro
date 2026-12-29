@@ -1,4 +1,5 @@
 ---
+import type { Frame } from '../../lib/frame';
 import Clip from './Clip.astro';
 
 interface Props {
@@ -6,14 +7,14 @@ interface Props {
   src: string;
   width: number;
   height: number;
+  frame: Frame;
   eager?: boolean;
 }
-const { step, src, width, height, eager } = Astro.props;
+const { step, src, width, height, frame, eager } = Astro.props;
 ---
 
 <figure class={`plane p${step}`} data-plane>
-  <div class="face">
-    <Clip src={src} width={width} height={height} eager={eager} />
+  <Clip src={src} width={width} height={height} frame={frame} eager={eager}>
     <img class="reset" src={`${src}.webp`} alt="" />
-  </div>
+  </Clip>
 </figure>

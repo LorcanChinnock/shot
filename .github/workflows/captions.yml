@@ -1,0 +1,41 @@
+name: Captions
+
+on:
+  pull_request:
+    paths:
+      - Sources/Shot/VideoEditor/CaptionTranscriber.swift
+      - Sources/Shot/VideoEditor/VideoEditorModel+Captions.swift
+      - Sources/ShotCore/Captions.swift
+      - scripts/captions-check.sh
+      - scripts/speech-movie.swift
+      - .github/workflows/captions.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: captions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  captions:
+    # macOS: uses the Mac's own speech recognition in the real app
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build ShotDev
+        run: make build
+      - name: Make captions and check every sentence has one
+        run: scripts/captions-check.sh
+      - name: Keep the pictures and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captions
+          path: build/captions
+          if-no-files-found: ignore
+          retention-days: 7
