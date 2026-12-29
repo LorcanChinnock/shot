@@ -135,6 +135,7 @@ private final class PinPanel: FloatingPanelWindow {
         watchPicture()
         clickMonitors = Self.monitors(for: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
             if let self, event.window !== self {
+                state.usingKeyboard = false
                 state.setClickThrough(true)
             }
         }
@@ -298,6 +299,9 @@ private final class PinPanel: FloatingPanelWindow {
         if state.pointerInside != inside {
             withAnimation(Motion.reduced ? nil : Motion.fade) {
                 state.pointerInside = inside
+                if !inside {
+                    state.usingKeyboard = false
+                }
             }
         }
         guard NSEvent.pressedMouseButtons == 0 else {
