@@ -1,0 +1,29 @@
+name: Try the removal guide
+
+on:
+  push:
+    branches: [claude/project-thread-nh3qyp]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27]
+    # macOS: installs and removes the released apps as the guide says
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/try-removal.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: removal-${{ matrix.os }}
+          path: build/removal
+          retention-days: 3
