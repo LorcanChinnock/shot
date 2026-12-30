@@ -42,7 +42,7 @@ Shot needs macOS 15 or later, on an Apple silicon or Intel Mac. Intel support is
 curl -fsSL https://shot.lorcanwashere.com/install.sh | bash
 ```
 
-Shot updates itself once you allow it to. To uninstall, run `curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash`, or see [Removing Shot](https://shot.lorcanwashere.com/docs/removing-shot/) for the steps by hand and for clearing everything Shot keeps. If you installed Shot with Homebrew before, it keeps updating itself, and `brew uninstall --zap shot` still removes it.
+Shot updates itself once you allow it to. To uninstall, quit Shot and drag it from Applications to the Trash. [Removing Shot](https://shot.lorcanwashere.com/docs/removing-shot/) covers clearing everything Shot keeps, and has a Terminal command that does it for you. If you installed Shot with Homebrew before, it keeps updating itself, and `brew uninstall --zap shot` still removes it.
 
 ## Your first shot
 
