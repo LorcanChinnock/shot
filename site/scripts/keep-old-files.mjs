@@ -1,7 +1,7 @@
 import { readdir, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const [site, out, folder] = process.argv.slice(2);
+const [site, out, ...folders] = process.argv.slice(2);
 const list = 'build-files.json';
 const keepFor = 7 * 24 * 60 * 60 * 1000;
 
@@ -24,13 +24,14 @@ async function filesOnTheLiveSite() {
 }
 
 const now = Date.now();
-const built = (await readdir(join(out, folder), { recursive: true, withFileTypes: true }))
+const built = (await Promise.all(folders.map((folder) => readdir(join(out, folder), { recursive: true, withFileTypes: true }))))
+  .flat()
   .filter((entry) => entry.isFile())
   .map((entry) => join(entry.parentPath, entry.name).slice(join(out, '/').length));
 const files = Object.fromEntries(built.map((file) => [file, null]));
 
 const replaced = Object.entries(await filesOnTheLiveSite())
-  .filter(([file]) => file.startsWith(`${folder}/`) && !file.includes('..') && !(file in files))
+  .filter(([file]) => folders.some((folder) => file.startsWith(`${folder}/`)) && !file.includes('..') && !(file in files))
   .map(([file, since]) => [file, since ?? new Date(now).toISOString()])
   .filter(([, since]) => now - Date.parse(since) < keepFor);
 
