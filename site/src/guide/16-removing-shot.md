@@ -1,40 +1,52 @@
 ---
 title: Removing Shot
-summary: "Uninstall Shot and clear everything it keeps."
+summary: "Uninstall Shot, and clear everything it keeps if you want to."
 group: Help
 ---
 
 ## Uninstall Shot
 
-Paste this line into Terminal and press Return. It quits Shot and moves it to the Trash, and leaves your settings, your permissions and the saved versions of edited screenshots in place, so installing Shot again picks up where you left off:
+1. If Shot opens when you log in, turn off **Open Shot at login** in **Settings › General**.
+2. Click Shot's icon in the menu bar and choose **Quit Shot**. If you've hidden the icon, open Shot again and choose **Quit Shot** from the **Shot** menu at the top of the screen. Quitting gives the screenshot keys back to macOS.
+3. In Finder, open your Applications folder and drag **Shot** to the Trash.
+
+This leaves your settings and the saved versions of edited screenshots on your Mac, so installing Shot again picks up where you left off. Your captures stay in your save folder, whichever way you remove Shot.
+
+> [!TIP]
+> If <kbd>⇧⌘4</kbd> and <kbd>⇧⌘5</kbd> still do nothing, for example because Shot crashed before you removed it, turn the shortcuts back on in **System Settings › Keyboard › Keyboard Shortcuts › Screenshots**.
+
+## Remove everything Shot keeps
+
+Uninstall Shot first, then clear what's left. In Finder, press <kbd>⇧⌘G</kbd> to go to each folder below, and drag anything named **com.lorcanwashere.Shot** to the Trash, with or without an ending such as **.plist**.
+
+1. `~/Library/Application Support` holds the layers of saved versions and video projects, the originals of screenshots you saved edits over, and the text Shot read for search. Without it, those screenshots keep their edits but can no longer be reverted.
+2. `~/Library/Preferences` holds your settings.
+3. `~/Library/Caches` and `~/Library/HTTPStorages` hold what's left from checking for updates.
+
+Then open **System Settings › Privacy & Security**. If Shot is still listed under **Screen & System Audio Recording** or **Accessibility**, select it and click **–**. It may also stay listed under **Microphone**, **Camera** or **Speech Recognition**, which have no **–** button. Once Shot is gone, those entries do nothing. To clear them too, use the second [Terminal](#or-remove-it-with-terminal) line below instead of these steps, while Shot is still installed.
+
+Captures taken with saving off, and leftover pieces of recordings, are in a temporary folder that macOS clears on its own.
+
+If you've had Shot for a while, two older things may be left too:
+
+- **The old ID:** before version 1.1.0, Shot used the name `dev.lorcan.Shot` for its files. Remove anything with that name from the same folders.
+- **The `shot` command:** older versions could install one. Go to `/usr/local/bin` and drag **shot** to the Trash if it's there, and delete any `shot` entry you added to an AI app's MCP settings.
+
+## Or remove it with Terminal
+
+Paste this line into Terminal and press Return. It quits Shot and moves it to the Trash, and keeps your settings, your permissions and your saved versions:
 
 ```sh
 curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash
 ```
 
-To remove everything Shot keeps as well, use this line instead:
+To remove everything Shot keeps as well, permissions and temporary files included, use this line instead. Screenshots you saved edits over can then no longer be reverted:
 
 ```sh
 curl -fsSL https://shot.lorcanwashere.com/uninstall.sh | bash -s -- --everything
 ```
 
-That deletes the saved versions in Application Support, so screenshots you saved edits over can no longer be reverted. Your captures stay in your save folder either way.
+Neither line can turn off **Open Shot at login**. If you left it on, remove Shot in **System Settings › General › Login Items & Extensions**.
 
-To do it by hand, quit Shot (quitting gives the screenshot keys back to macOS) and move it to the Trash. If you installed it with Homebrew in the past, run `brew uninstall --zap shot` instead.
-
-> [!TIP]
-> If <kbd>⇧⌘4</kbd> and <kbd>⇧⌘5</kbd> still do nothing, for example because Shot crashed before you removed it, turn the shortcuts back on in **System Settings › Keyboard › Keyboard Shortcuts › Screenshots**.
-
-## Remove everything else by hand
-
-The `--everything` command above does all of this except the login item and the old `shot` command. It prints the `sudo rm` line for that command but doesn't run it, and it doesn't touch any AI app's settings.
-
-Shot used to have the ID `dev.lorcan.Shot`. If you had it then, do the steps below for that name too.
-
-- **Login item:** turn off **Open Shot at login** in **Settings › General** before you quit, or remove Shot in **System Settings › General › Login Items & Extensions**.
-- **Settings:** run `defaults delete com.lorcanwashere.Shot`, which removes `~/Library/Preferences/com.lorcanwashere.Shot.plist`.
-- **Application Support:** delete `~/Library/Application Support/com.lorcanwashere.Shot`. It holds the layers of saved versions and video projects, the originals of screenshots you saved edits over, and the text Shot read for search. Delete it and those screenshots keep their edits but can no longer be reverted.
-- **Caches:** delete `~/Library/Caches/com.lorcanwashere.Shot`, which holds update downloads and cached update checks, and anything named `com.lorcanwashere.Shot` in `~/Library/HTTPStorages`, which holds the update checks' cookies.
-- **Temporary files:** run `rm -rf "$TMPDIR/Shot"` to remove captures taken with saving off and leftover recording pieces. macOS also clears this folder on its own over time.
-- **Permissions:** run `tccutil reset All com.lorcanwashere.Shot` to clear every permission you gave Shot.
-- **The `shot` command:** older versions of Shot could install one. If `/usr/local/bin/shot` is still there, run `sudo rm /usr/local/bin/shot`, and delete any `shot` entry you added to an AI app's MCP settings.
+> [!NOTE]
+> If you installed Shot with Homebrew in the past, run `brew uninstall --zap shot` instead.

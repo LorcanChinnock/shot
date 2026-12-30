@@ -30,7 +30,7 @@ An update an automatic check finds doesn't take over the keyboard while you work
 
 ## Installing over a running copy
 
-If you ran the install command again, or Homebrew replaced Shot, while Shot was running, a check offers to relaunch it instead of updating.
+If a new version of Shot is installed some other way while it's running, such as with the install command, a check offers to relaunch it instead of updating.
 
 > [!NOTE]
 > Every release is signed with the same certificate, so macOS keeps Shot's Screen Recording access after an update. If you installed Shot before it could update itself, macOS asks for that access once more after your next install.

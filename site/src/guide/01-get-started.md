@@ -6,9 +6,13 @@ group: Get started
 
 ## Install Shot
 
-Shot needs macOS 15 or later. [Download Shot](/download), open **Shot.dmg** and drag Shot into the Applications folder, then open Shot from Applications.
+Shot needs macOS 15 or later, and runs on Apple silicon and Intel Macs.
 
-## Or install it from Terminal
+1. [Download Shot](/download).
+2. Open **Shot.dmg** and drag Shot into the Applications folder.
+3. Open Shot from Applications. macOS asks once whether to open an app you downloaded from the internet. Click **Open**.
+
+### Or use Terminal
 
 If you'd rather use Terminal, the Mac's app for typing commands, press <kbd>⌘Space</kbd>, type Terminal and press Return. Paste this line and press Return. It downloads the latest Shot, checks nobody has changed it on the way, copies it into Applications and opens it:
 
