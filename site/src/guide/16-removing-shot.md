@@ -7,7 +7,7 @@ group: Help
 ## Uninstall Shot
 
 1. If Shot opens when you log in, turn off **Open Shot at login** in **Settings › General**.
-2. Click Shot's icon in the menu bar and choose **Quit Shot**. That gives the screenshot keys back to macOS.
+2. Click Shot's icon in the menu bar and choose **Quit Shot**. If you've hidden the icon, open Shot again and choose **Quit Shot** from the **Shot** menu at the top of the screen. Quitting gives the screenshot keys back to macOS.
 3. In Finder, open your Applications folder and drag **Shot** to the Trash.
 
 This leaves your settings and the saved versions of edited screenshots on your Mac, so installing Shot again picks up where you left off. Your captures stay in your save folder, whichever way you remove Shot.
