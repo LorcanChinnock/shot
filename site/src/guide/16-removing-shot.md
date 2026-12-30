@@ -23,7 +23,7 @@ Uninstall Shot first, then clear what's left. In Finder, press <kbd>⇧⌘G</kbd
 2. `~/Library/Preferences` holds your settings.
 3. `~/Library/Caches` and `~/Library/HTTPStorages` hold what's left from checking for updates.
 
-Then open **System Settings › Privacy & Security**. If Shot is still listed under **Screen & System Audio Recording** or **Accessibility**, select it and click **–**.
+Then open **System Settings › Privacy & Security**. If Shot is still listed under **Screen & System Audio Recording** or **Accessibility**, select it and click **–**. It may also stay listed under **Microphone**, **Camera** or **Speech Recognition**, which have no **–** button. Once Shot is gone, those entries do nothing. To clear them too, use the second [Terminal](#or-remove-it-with-terminal) line below instead of these steps, while Shot is still installed.
 
 Captures taken with saving off, and leftover pieces of recordings, are in a temporary folder that macOS clears on its own.
 
@@ -32,7 +32,7 @@ If you've had Shot for a while, two older things may be left too:
 - **The old ID:** before version 1.1.0, Shot used the name `dev.lorcan.Shot` for its files. Remove anything with that name from the same folders.
 - **The `shot` command:** older versions could install one. Go to `/usr/local/bin` and drag **shot** to the Trash if it's there, and delete any `shot` entry you added to an AI app's MCP settings.
 
-## Or use Terminal
+## Or remove it with Terminal
 
 Paste this line into Terminal and press Return. It quits Shot and moves it to the Trash, and keeps your settings, your permissions and your saved versions:
 
