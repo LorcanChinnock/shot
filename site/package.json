@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/keep-old-files.mjs https://shot.lorcanwashere.com dist _astro",
     "preview": "astro build && wrangler dev",
     "media": "sh scripts/media.sh",
     "icons": "node scripts/icons.mjs",
