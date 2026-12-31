@@ -16,28 +16,44 @@ if (!existsSync(new URL('index.html', dist))) {
   process.exit(1);
 }
 
-const planes = ['/media/home/capture.webp', '/media/home/editor.webp', '/media/home/paste.webp'];
+const stills = {
+  capture: { src: '/media/home/capture.webp', width: 1600, height: 1024, frame: { x: 35, y: 35, width: 1530, height: 955, radius: 26 } },
+  editor: { src: '/media/home/editor.webp', width: 1600, height: 720, frame: { x: 17, y: 17, width: 1566, height: 686, radius: 24 } },
+  paste: { src: '/media/home/paste.webp', width: 760, height: 1200, frame: { x: 2, y: 2, width: 756, height: 1196, radius: 34 } },
+};
 const PAGES = {
-  'page-changelog': { path: '/changelog/', image: '/media/home/editor.webp' },
-  'page-privacy': { path: '/privacy/', image: '/media/home/capture.webp' },
-  'page-press': { path: '/press/', image: '/press/shot-editor.png', line: 'Shot’s press kit: pictures, films, words and facts.' },
-  'page-screenshot-apps': { path: '/screenshot-apps/', image: '/media/home/paste.webp' },
+  'page-changelog': { path: '/changelog/', image: stills.editor },
+  'page-privacy': { path: '/privacy/', image: stills.capture },
+  'page-press': { path: '/press/', image: { src: '/press/shot-editor.png' }, line: 'Shot’s press kit: pictures, films, words and facts.' },
+  'page-screenshot-apps': { path: '/screenshot-apps/', image: stills.paste },
 };
 
+function picture({ src, width, height, frame }, place) {
+  const image = `<img src="${fromSite(src)}" alt="">`;
+  if (!frame) return `<div class="${place} cutout">${image}</div>`;
+  const share = (part, whole) => `${(part / whole) * 100}%`;
+  const window = `aspect-ratio: ${frame.width} / ${frame.height}; border-radius: ${share(frame.radius, frame.width)} / ${share(frame.radius, frame.height)};`;
+  const inside = `width: ${share(width, frame.width)}; left: ${share(-frame.x, frame.width)}; top: ${share(-frame.y, frame.height)};`;
+  return `<div class="${place} window" style="${window}">${image.replace('<img', `<img style="${inside}"`)}</div>`;
+}
+
 function card({ title, line, images, home }) {
-  const stack = images.map((src, i) => `<img class="p${i}" src="${fromSite(src)}" alt="">`).join('');
+  const stack = images.map((image, i) => picture(image, `p${i}`)).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: B; src: url(${fromSite('/fonts/bricolage-grotesque-latin.woff2')}) format("woff2"); font-weight: 200 800; }
   html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-  body { background: #FFD43B radial-gradient(rgb(20 20 20 / 0.16) 1.6px, transparent 1.9px) 0 0 / 26px 26px; color: #141414; font-family: -apple-system, sans-serif; position: relative; }
+  body { background: #FFD43B radial-gradient(rgb(20 20 20 / 0.16) 1.6px, transparent 1.9px) 0 0 / 26px 26px; color: #141414; font-family: B; position: relative; }
   .copy { position: absolute; left: 64px; top: 58px; width: ${home ? 520 : 560}px; z-index: 2; }
   h1 { margin: 0; font: 800 ${home ? 104 : 76}px/0.88 B; letter-spacing: -0.045em; }
-  p { margin: 22px 0 0; font: 700 26px/1.3 -apple-system, sans-serif; }
+  p { margin: 22px 0 0; font: 600 27px/1.3 B; text-wrap: balance; }
   .brand { position: absolute; left: 64px; bottom: 52px; display: flex; align-items: center; gap: 14px; font: 800 34px B; z-index: 2; }
   .brand img { width: 48px; height: 48px; }
   .stage { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 70% 30%; }
   .rig { position: absolute; left: ${home ? 600 : 640}px; top: ${home ? 110 : 90}px; width: 620px; transform-style: preserve-3d; transform: rotateX(48deg) rotateZ(-32deg); }
-  .rig img { position: absolute; left: 0; top: 0; width: 620px; border-radius: 12px; box-shadow: 0 40px 60px -26px rgb(60 40 0 / 0.55); }
+  .rig > div { position: absolute; left: 0; top: 0; width: 620px; }
+  .window { overflow: hidden; box-shadow: 0 40px 60px -26px rgb(60 40 0 / 0.55); }
+  .window img { position: absolute; }
+  .cutout img { display: block; width: 100%; filter: drop-shadow(0 30px 24px rgb(60 40 0 / 0.4)); }
   .rig .p0 { transform: translate3d(-150px, 150px, 0); }
   .rig .p1 { transform: translate3d(0, 0, 130px); }
   .rig .p2 { width: 200px; transform: translate3d(400px, -60px, 250px); }
@@ -49,12 +65,12 @@ function card({ title, line, images, home }) {
 }
 
 function cards() {
-  const list = [{ file: 'og.png', title: 'Grab it.<br>Mark it.<br>Paste it.', line: 'Free screenshots for your Mac’s menu bar.', images: planes, home: true }];
+  const list = [{ file: 'og.png', title: 'Grab it.<br>Mark it.<br>Paste it.', line: 'Show people what you mean, free on your Mac.', images: Object.values(stills), home: true }];
   if (process.argv.includes('--home')) return list;
   for (const { slug, title, group } of readGuide()) {
     const html = builtPage(`/docs/${slug}/`);
-    const image = firstMatch(html, /<figure class="shot"><img src="([^"]+)"/) ?? '/media/home/editor.webp';
-    list.push({ file: `og/${slug}.png`, title, line: `The Shot guide: ${group}`, images: [image] });
+    const image = firstMatch(html, /<figure class="shot"><img src="([^"]+)"/);
+    list.push({ file: `og/${slug}.png`, title, line: `The Shot guide: ${group}`, images: [image ? { src: image } : stills.editor] });
   }
   for (const [slug, { path, image, line }] of Object.entries(PAGES)) {
     const title = decode(firstMatch(builtPage(path), /<h1[^>]*>([^<]+)<\/h1>/));
