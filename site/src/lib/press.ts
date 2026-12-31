@@ -34,6 +34,7 @@ const longDate = (day?: string) => day && new Intl.DateTimeFormat('en-GB', { dat
 
 export const permission = 'Use any of it, in writing or in a video. You don’t need to ask first.';
 export const demoNote = 'The app in every picture is made up, so there’s nothing private in them.';
+export const email = 'press@lorcanwashere.com';
 export const repo = 'https://github.com/LorcanChinnock/shot';
 export const site = 'https://shot.lorcanwashere.com';
 
@@ -86,7 +87,7 @@ const notes = [
   'Shot press kit', `${permission}\n${demoNote}\nPlease don’t change the icon’s colours or shape.`,
   `Headline\n${words.headline}`, `One line\n${words.line}`, `One paragraph\n${words.paragraph}`,
   `Facts\n${facts.map(({ name, value }) => `${name}: ${value}`).join('\n')}`,
-  `Links\nWebsite: ${site}\nDownload: ${download}\nPress kit: ${site}/press/\nQuestions: ${repo}/issues`,
+  `Links\nWebsite: ${site}\nDownload: ${download}\nPress kit: ${site}/press/\nQuestions: ${email}\nReport a bug: ${repo}/issues`,
 ].join('\n\n') + '\n';
 
 export const pressFiles = new Map<string, Uint8Array>(await Promise.all([

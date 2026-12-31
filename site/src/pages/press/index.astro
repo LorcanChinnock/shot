@@ -5,7 +5,7 @@ import Site from '../../layouts/Site.astro';
 import Download from '../../components/site/Download.astro';
 import SendToMac from '../../components/site/SendToMac.astro';
 import Take from '../../components/site/Take.astro';
-import { demoNote, facts, films, icon, kitFile, permission, pictureRows, repo, sizeOf, words } from '../../lib/press';
+import { demoNote, email, facts, films, icon, kitFile, permission, pictureRows, repo, sizeOf, words } from '../../lib/press';
 
 const shots = import.meta.glob<ImageMetadata>('../../../../docs/media/{editor,gallery,capture-scroll,video-editor,recording-setup,capture-window,settings}.png', { import: 'default', eager: true });
 const picture = (source: string) => shots[`../../../../docs/media/${source}`];
@@ -105,7 +105,7 @@ const pile = ['recording-setup.png', 'gallery.png', 'editor.png'];
       <h2>One rule</h2>
       <p>Please don’t change the icon’s colours or shape.</p>
       <h2>Something missing?</h2>
-      <p>For a different size, another language or an answer to a question, <a href={`${repo}/issues/new`}>ask on GitHub</a>.</p>
+      <p>For a different size, another language or an answer to a question, email <a href={`mailto:${email}`}>{email}</a> or <a href={`${repo}/issues/new`}>ask on GitHub</a>.</p>
     </div>
   </section>
 </Site>
