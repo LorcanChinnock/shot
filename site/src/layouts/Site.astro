@@ -2,6 +2,8 @@
 import '../styles/site.css';
 import Stamp from '../components/Stamp.astro';
 import Trail from '../components/Trail.astro';
+import { cardURL } from '../lib/card';
+import { description as about } from '../lib/about';
 
 interface Props {
   title?: string;
@@ -14,15 +16,16 @@ interface Props {
 
 const {
   title,
-  description = 'Grab part of your screen, mark it up and paste it, or record it and talk people through. Find any screenshot again by a word in the picture. Free and open source.',
+  description = about,
   image = '/og.png',
   imageAlt = 'Shot: Grab it. Mark it. Paste it. Show people what you mean, free on your Mac. Beside the headline, a screen capture and Shot’s editor, tilted on yellow.',
   noindex = false,
   kind,
 } = Astro.props;
-const fullTitle = title ? `${title} · Shot` : 'Shot: Mac screenshots that show people what you mean';
+const named = (page: string) => (page.includes('Shot') ? page : `${page} · ${kind === 'guide' ? 'Shot guide' : 'Shot'}`);
+const fullTitle = title ? named(title) : 'Shot: Mac screenshots that show people what you mean';
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL(image, Astro.site);
+const ogImage = cardURL(image, Astro.site);
 const path = Astro.url.pathname;
 const current = (href: string) => {
   if (href.startsWith('http')) return undefined;
@@ -72,13 +75,15 @@ const footer = [
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:alt" content={imageAlt} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@lorcanwashere" />
+    <meta name="twitter:creator" content="@lorcanwashere" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="robots" content={noindex ? 'noindex' : 'max-image-preview:large'} />
     <link rel="alternate" type="application/rss+xml" title="Shot releases" href="/changelog/rss.xml" />
     <link rel="sitemap" href="/sitemap.xml" />
     <slot name="head" />
