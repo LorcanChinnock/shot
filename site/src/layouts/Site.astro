@@ -14,13 +14,13 @@ interface Props {
 
 const {
   title,
-  description = 'A screenshot, annotation and screen recording app for the Mac menu bar. Free and open source.',
+  description = 'Grab part of your screen, mark it up and paste it, or record it and talk people through. Find any screenshot again by a word in the picture. Free and open source.',
   image = '/og.png',
-  imageAlt = 'Shot: Grab it. Mark it. Paste it. Beside the headline, Shot’s capture, editor and a pasted chat, tilted on yellow. Free screenshots for your Mac’s menu bar.',
+  imageAlt = 'Shot: Grab it. Mark it. Paste it. Show people what you mean, free on your Mac. Beside the headline, a screen capture and Shot’s editor, tilted on yellow.',
   noindex = false,
   kind,
 } = Astro.props;
-const fullTitle = title ? `${title} · Shot` : 'Shot: screenshots and screen recording for macOS';
+const fullTitle = title ? `${title} · Shot` : 'Shot: Mac screenshots that show people what you mean';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 const path = Astro.url.pathname;
