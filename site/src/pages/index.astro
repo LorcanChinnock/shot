@@ -9,6 +9,7 @@ import Download from '../components/site/Download.astro';
 import SendToMac from '../components/site/SendToMac.astro';
 import { latestRelease } from '../lib/release';
 import { download } from '../lib/install';
+import { description } from '../lib/about';
 
 const release = await latestRelease();
 
@@ -27,11 +28,11 @@ const faq = [
   { id: 'remove', question: 'How do I remove it?', answer: '<p>Quit Shot from its menu bar icon, then drag it from Applications to the Trash. <a href="/docs/removing-shot/">Removing Shot</a> covers clearing its settings too.</p>' },
 ];
 
+const website = { '@type': 'WebSite', name: 'Shot', alternateName: 'Shot for Mac', url: 'https://shot.lorcanwashere.com/' };
 const software = {
-  '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Shot',
-  description: 'A screenshot, annotation and screen recording app for the Mac menu bar, with a GIF exporter. Free and open source.',
+  description,
   url: 'https://shot.lorcanwashere.com/',
   image: 'https://shot.lorcanwashere.com/icon-256.png',
   applicationCategory: 'UtilitiesApplication',
@@ -41,13 +42,13 @@ const software = {
   license: 'https://github.com/LorcanChinnock/shot/blob/main/LICENSE',
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  author: { '@type': 'Person', name: 'Lorcan' },
+  author: { '@type': 'Person', name: 'Lorcan', url: 'https://lorcanwashere.com/' },
   sameAs: ['https://github.com/LorcanChinnock/shot'],
 };
 ---
 
 <Site kind="home">
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(software)} />
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': [website, software] })} />
 
   <section class="hero" aria-labelledby="hero-title" data-hero>
     <div class="hero-pin">

@@ -46,7 +46,7 @@ function card({ title, line, images, home }) {
   .copy { position: absolute; left: 64px; top: 58px; width: ${home ? 520 : 560}px; z-index: 2; }
   h1 { margin: 0; font: 800 ${home ? 104 : 76}px/0.88 B; letter-spacing: -0.045em; }
   p { margin: 22px 0 0; font: 600 27px/1.3 B; text-wrap: balance; }
-  .brand { position: absolute; left: 64px; bottom: 52px; display: flex; align-items: center; gap: 14px; font: 800 34px B; z-index: 2; }
+  .brand { position: absolute; left: 64px; bottom: 92px; display: flex; align-items: center; gap: 14px; font: 800 34px B; z-index: 2; }
   .brand img { width: 48px; height: 48px; }
   .stage { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 70% 30%; }
   .rig { position: absolute; left: ${home ? 600 : 640}px; top: ${home ? 110 : 90}px; width: 620px; transform-style: preserve-3d; transform: rotateX(48deg) rotateZ(-32deg); }
