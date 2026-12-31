@@ -1,75 +1,213 @@
 ---
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import Site from '../../layouts/Site.astro';
-import Talk from '../../components/site/Talk.astro';
-import Asked from '../../components/site/Asked.astro';
-import { download, install } from '../../lib/install';
-import { latestRelease } from '../../lib/release';
-import editor from '../../../../docs/media/editor.png';
-import videoEditor from '../../../../docs/media/video-editor.png';
-import gallery from '../../../../docs/media/gallery.png';
-import '../../styles/pages.css';
+import Download from '../../components/site/Download.astro';
+import SendToMac from '../../components/site/SendToMac.astro';
+import Take from '../../components/site/Take.astro';
+import { demoNote, facts, films, icon, kitFile, permission, pictureRows, repo, sizeOf, words } from '../../lib/press';
 
-const release = await latestRelease();
-const repo = 'https://github.com/LorcanChinnock/shot';
-const media = `${repo}/raw/main/docs/media`;
-const files = [
-  { file: 'hero.gif', label: 'Taking a screenshot with ⇧⌘4, marking it up and pasting it', small: '/media/chat/hero-rest.webp' },
-  { file: 'capture.gif', label: 'The capture bar, picking an area and the Quick Access card', small: '/media/capture.webp' },
-  { file: 'editor.png', label: 'The editor with a blurred email address, a highlight and a sticky note', image: editor },
-  { file: 'recording.gif', label: 'Recording an area of the screen', small: '/media/recording.webp' },
-  { file: 'video-editor.png', label: 'Trimming a recording and exporting a GIF', image: videoEditor },
-  { file: 'gallery.png', label: 'The gallery of past captures', image: gallery },
-];
+const shots = import.meta.glob<ImageMetadata>('../../../../docs/media/{editor,gallery,capture-scroll,video-editor,recording-setup,capture-window,settings}.png', { import: 'default', eager: true });
+const picture = (source: string) => shots[`../../../../docs/media/${source}`];
+const desktops = ['capture-scroll.png', 'recording-setup.png', 'capture-window.png'];
+const rows = pictureRows.map((row) => row.map((item) => ({ ...item, image: picture(item.source), desktop: desktops.includes(item.source) })));
+const [before, after] = words.paragraph.split('⇧⌘4');
+const [start, end] = after.split('GPL-3.0');
+const pile = ['recording-setup.png', 'gallery.png', 'editor.png'];
 ---
 
-<Site kind="talk" title="Press kit" description="A short description of Shot, the facts, its icon and screenshots, free to use when you write about it.">
-  <Talk question="I’m writing about Shot. Can I use your stuff?">
-    <Fragment slot="answer"><p>Yes. Use anything here, in writing or in a video. You don’t need to ask first.</p></Fragment>
-    <div class="sheet">
-      <Asked question="Describe it in one line?">
-        <p>Shot is a free, open-source Mac menu bar app for screenshots, annotation, screen recording and GIFs, with no account, no cloud and no analytics.</p>
-      </Asked>
-      <Asked question="And in a paragraph?">
-        <p>Press <kbd>⇧⌘4</kbd> and Shot copies and saves the screenshot the moment you let go, then shows a card in the corner. From there you can add arrows, text, highlights and blur, drag the capture into another app, or just paste it. Shot also captures long scrolling pages, records the screen with your microphone and a camera bubble, trims recordings and exports them as MP4 or GIF, and keeps a searchable gallery of every capture. It’s made by one developer, Lorcan, and is free software under the GPL-3.0 license.</p>
-      </Asked>
-      <Asked question="Just the facts?">
-        <ul>
-        <li><strong>Price:</strong> free, with no ads and no paid tier.</li>
-        <li><strong>Platform:</strong> macOS 15 or later, on Apple silicon or Intel.</li>
-        <li><strong>Latest version:</strong> {release.version}.</li>
-        <li><strong>Privacy:</strong> no account, no cloud and no analytics. Shot goes online only to check for updates, after it asks.</li>
-        <li><strong>Source code:</strong> <a href={repo}>github.com/LorcanChinnock/shot</a></li>
-        <li><strong>Install:</strong> download <a href={download}>Shot.dmg</a> and drag Shot into Applications, or paste <code>{install}</code> into Terminal. See <a href="/#install">Install</a>.</li>
-      </ul>
-      </Asked>
-      <Asked question="Pictures?">
-        <p>Every picture shows a made-up support app, so there’s nothing private in them.</p>
-      <a class="file" href={`${repo}/raw/main/docs/icon.png`}><img class="icon" src="/icon-256.png" alt="" width="96" height="96" loading="lazy" /><span>Download the icon (PNG). Please don’t change its colours or shape.</span></a>
-      {files.map(({ file, label, small, image }) => (
-        <a class="file" href={`${media}/${file}`}>
-          {image ? <Image src={image} alt="" width={320} loading="lazy" /> : <img src={small} alt="" width="160" height="100" loading="lazy" />}
-          <span>{label} ({file.endsWith('.gif') ? 'GIF' : 'PNG'})</span>
-        </a>
-      ))}
-      <p>More are in the <a href={`${repo}/tree/main/docs/media`}>media folder on GitHub</a>.</p>
-      </Asked>
-      <Asked question="Something missing?">
-        <p>Questions, or need something that isn’t here? Open a <a href={`${repo}/issues`}>GitHub issue</a>.</p>
-      </Asked>
+<Site kind="talk" title="Press kit" description="Shot’s press kit: pictures, films, the icon, the words and the facts, free to use when you write about it." image="/og/page-press.png" imageAlt="Grab it. Print it. Beside the headline, Shot’s editor tilted on yellow.">
+  <section class="opening" aria-labelledby="press-title">
+    <div class="copy">
+      <h1 id="press-title">Grab it. Print it.</h1>
+      <p class="lede"><strong>Shot’s press kit.</strong> {permission}</p>
+      <a class="download" href={`/press/${kitFile}`} download>Download everything</a>
+      <p class="size">ZIP, {sizeOf(kitFile)}</p>
     </div>
-  </Talk>
+    <div class="pile" aria-hidden="true">
+      {pile.map((source) => <Image src={picture(source)} alt="" widths={[600, 1000, 1500]} sizes="(max-width: 900px) 80vw, 46vw" quality={85} loading="eager" />)}
+    </div>
+  </section>
+
+  <section class="mat" aria-labelledby="pictures-title">
+    <div class="heading"><h2 id="pictures-title">Pictures</h2><p>{demoNote}</p></div>
+    {rows.map((row) => (
+      <div class="row">
+        {row.map(({ file, title, alt, image, desktop }) => (
+          <a class="grab" href={`/press/${file}`} download style={`--shape: ${(image.width / image.height).toFixed(3)}`}>
+            <span class:list={['pick', { desktop }]}><Image src={image} alt={alt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 700px) 92vw, 52vw" quality={88} loading="lazy" /></span>
+            <Take file={file} title={title} width={image.width} height={image.height} />
+          </a>
+        ))}
+      </div>
+    ))}
+  </section>
+
+  <section class="mat" aria-labelledby="films-title">
+    <div class="heading"><h2 id="films-title">Films</h2><p>No sound. More screenshots and GIFs are in the <a href={`${repo}/tree/main/docs/media`}>media folder on GitHub</a>.</p></div>
+    <div class="films">
+      {films.map(({ media, file, title, label, width, height, frame }) => (
+        <div class="film">
+          <div class:list={[frame ? 'frame' : 'desktop']} style={frame && `--clip-w: ${width}; --clip-h: ${height}; --x: ${frame.x}; --y: ${frame.y}; --w: ${frame.width}; --h: ${frame.height}; --r: ${frame.radius}`}>
+            <video class="loop" muted loop playsinline preload="none" poster={`/media/${media}.webp`} width={width} height={height} aria-label={label}>
+              {frame && <source src={`/media/${media}.av1.mp4`} type='video/mp4; codecs="av01.0.08M.08"' />}
+              {!frame && <source src={`/media/${media}.webm`} type="video/webm" />}
+              <source src={`/media/${media}.mp4`} type="video/mp4" />
+            </video>
+          </div>
+          <a class="grab" href={`/press/${file}`} download><Take file={file} title={title} width={width} height={height} /></a>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="desk">
+    <div class="paper" aria-labelledby="words-title" role="group">
+      <h2 id="words-title">Words</h2>
+      <div class="passage">
+        <h3>Headline</h3>
+        <button type="button" data-copy-words={words.headline} aria-label="Copy the headline">Copy</button>
+        <p class="text headline">{words.headline}</p>
+        <span class="visually-hidden" role="status"></span>
+      </div>
+      <div class="passage">
+        <h3>One line</h3>
+        <button type="button" data-copy-words={words.line} aria-label="Copy the line">Copy</button>
+        <p class="text line">{words.line}</p>
+        <span class="visually-hidden" role="status"></span>
+      </div>
+      <div class="passage">
+        <h3>One paragraph</h3>
+        <button type="button" data-copy-words={words.paragraph} aria-label="Copy the paragraph">Copy</button>
+        <p class="text">{before}<kbd class="cap">⇧⌘4</kbd>{start}<span class="keep">GPL-3.0</span>{end}</p>
+        <span class="visually-hidden" role="status"></span>
+      </div>
+    </div>
+    <div class="ink" aria-labelledby="facts-title" role="group">
+      <h2 id="facts-title">Facts</h2>
+      <dl>
+        {facts.map(({ name, value, href }) => <div><dt>{name}</dt><dd>{href ? <a href={href}>{value}</a> : value}</dd></div>)}
+      </dl>
+      <div class="mouse"><Download /></div>
+      <div class="touch"><SendToMac /></div>
+    </div>
+  </section>
+
+  <section class="last">
+    <a class="grab icon" href={`/press/${icon.file}`} download>
+      <span class="grounds">
+        <span><img src="/icon-256.png" alt="Shot’s icon: four black corners round a pink dot, on yellow." width="256" height="256" loading="lazy" /></span>
+        <span><img src="/icon-256.png" alt="" width="256" height="256" loading="lazy" /></span>
+      </span>
+      <Take file={icon.file} title="The icon" width={1024} height={1024} />
+    </a>
+    <div class="notes">
+      <h2>One rule</h2>
+      <p>Please don’t change the icon’s colours or shape.</p>
+      <h2>Something missing?</h2>
+      <p>For a different size, another language or an answer to a question, <a href={`${repo}/issues/new`}>ask on GitHub</a>.</p>
+    </div>
+  </section>
 </Site>
 
+<script>
+  import '../../scripts/guide-clips.ts';
+  import '../../scripts/press.ts';
+</script>
+
 <style>
-  .file { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 8px 16px 8px 8px; font-weight: 700; text-decoration: none; color: inherit; border: 2px solid var(--line); border-radius: 16px; }
-  .file:hover { border-color: var(--edge); }
-  .file :global(img) { flex: none; width: 160px; height: 100px; object-fit: cover; border-radius: 10px; }
-  .file .icon { object-fit: contain; }
-  .file span { min-width: 0; }
-  @media (max-width: 620px) {
-    .file { flex-direction: column; align-items: flex-start; padding-right: 8px; }
-    .file :global(img), .file .icon { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+  section { position: relative; max-width: 1400px; margin: 0 auto; padding: 0 var(--gutter); }
+  h2 { margin: 0; font: 800 clamp(40px, 5.2vw, 76px)/0.94 var(--display); letter-spacing: -0.04em; color: var(--head); text-wrap: balance; }
+
+  .opening { --inset: max(var(--gutter), (100vw - 1400px) / 2 + var(--gutter)); max-width: none; padding-inline: var(--inset); overflow-x: clip; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 20px; min-height: min(780px, 100vh - 76px); padding-top: 24px; padding-bottom: 48px; }
+  .copy { position: relative; z-index: 4; }
+  h1 { max-width: 5em; }
+  .lede { margin: 30px 0 24px; font-size: 20px; line-height: 1.45; max-width: 24em; }
+  .size { margin: 14px 0 0 30px; font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pile { position: relative; align-self: stretch; }
+  .pile :global(img) { position: absolute; height: auto; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.4)) drop-shadow(0 34px 34px rgb(60 40 0 / 0.42)); }
+  .pile :global(img:nth-child(1)) { z-index: 1; top: 1%; right: -17%; width: 78%; rotate: 7deg; border-radius: 16px; }
+  .pile :global(img:nth-child(2)) { z-index: 2; bottom: -3%; right: -9%; width: 68%; rotate: -4deg; }
+  .pile :global(img:nth-child(3)) { z-index: 3; top: 17%; left: 1%; width: 71%; rotate: -9deg; }
+
+  .mat { padding-top: clamp(80px, 10vw, 140px); }
+  .heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; margin-bottom: 44px; }
+  .heading p { margin: 0; max-width: 38em; font-size: 18px; font-weight: 500; }
+  .row { display: flex; gap: 36px; }
+  .row + .row { margin-top: 56px; }
+  .row .grab { flex: var(--shape) 1 0; min-width: 0; }
+
+  .grab { display: block; text-decoration: none; color: var(--text); }
+  .grab:focus-visible { outline-offset: 20px; }
+  .pick { position: relative; display: block; aspect-ratio: var(--shape); container-type: inline-size; }
+  .pick :global(img) { width: 100%; height: auto; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.4)) drop-shadow(0 22px 24px rgb(60 40 0 / 0.32)); }
+  .pick.desktop :global(img), .film .desktop video { border-radius: 2.4cqw; }
+  .pick::after, .grounds::after {
+    --arm: 34px; --line: 5px; --corner: linear-gradient(var(--focus), var(--focus));
+    content: ''; position: absolute; inset: -26px; opacity: 0; pointer-events: none;
+    background: var(--corner) 0 0 / var(--arm) var(--line), var(--corner) 0 0 / var(--line) var(--arm), var(--corner) 100% 0 / var(--arm) var(--line), var(--corner) 100% 0 / var(--line) var(--arm), var(--corner) 0 100% / var(--arm) var(--line), var(--corner) 0 100% / var(--line) var(--arm), var(--corner) 100% 100% / var(--arm) var(--line), var(--corner) 100% 100% / var(--line) var(--arm);
+    background-repeat: no-repeat;
+    transition: inset 260ms var(--ease-out), opacity 120ms linear;
+  }
+  .grab:is(:hover, :focus-visible) :is(.pick, .grounds)::after { inset: -12px; opacity: 1; }
+
+  .films { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 52px 36px; }
+  .film .desktop { container-type: inline-size; }
+  .film .desktop video { width: 100%; height: auto; box-shadow: 0 22px 34px -10px rgb(60 40 0 / 0.42); }
+  .film .frame { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 22px 34px -10px rgb(60 40 0 / 0.42); }
+  .film :global(.clip-hint) { margin: 10px 0 0; font-size: 14.5px; font-weight: 600; }
+  .film .frame :global(.clip-hint) { left: 12px; top: auto; bottom: 12px; width: auto; margin: 0; padding: 6px 12px; border-radius: 99px; color: #FFFFFF; background: var(--ink); }
+
+  .desk { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px; margin-top: clamp(80px, 10vw, 140px); }
+  .paper, .ink { padding: clamp(24px, 3.4vw, 48px); border-radius: 26px; }
+  .paper { color: var(--sheet-text); background: var(--sheet); border: 3px solid var(--edge); }
+  .paper h2 { color: inherit; }
+  .passage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+  .passage:first-of-type { margin-top: 14px; }
+  .passage:last-child { padding-bottom: 0; border: 0; }
+  h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--soft); }
+  .passage button { min-width: 96px; min-height: 44px; padding: 0 20px; font: 800 16px var(--body); color: var(--ink); background: var(--yellow); border: 0; border-radius: 999px; cursor: pointer; }
+  .passage button:hover { color: var(--yellow); background: var(--ink); }
+  .text { grid-column: 1 / -1; margin: 0; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.62; max-width: 66ch; }
+  .headline { font: 800 clamp(32px, 4vw, 58px)/1 var(--display); letter-spacing: -0.035em; }
+  .line { font-size: clamp(19px, 1.75vw, 25px); font-weight: 500; line-height: 1.45; }
+  .keep { white-space: nowrap; }
+  .ink { --focus: var(--yellow); color: #F4F2EA; background: var(--ink); }
+  .ink h2 { color: var(--yellow); }
+  dl { display: grid; gap: 18px; margin: 34px 0 36px; }
+  dt { font-size: 14.5px; font-weight: 600; color: #B9B6AB; }
+  dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+  .ink :global(.download) { color: var(--ink); background: var(--yellow); }
+
+  .last { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 28px clamp(28px, 5vw, 76px); padding-top: clamp(80px, 10vw, 140px); padding-bottom: clamp(90px, 11vw, 150px); }
+  .grounds { position: relative; display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 2.2; }
+  .grounds > span { display: grid; place-items: center; background: #FFFFFF; border: 3px solid var(--edge); border-right: 0; border-radius: 26px 0 0 26px; }
+  .grounds > span + span { background: var(--ink); border-right: 3px solid var(--edge); border-left: 0; border-radius: 0 26px 26px 0; }
+  .grounds img { width: 52%; height: auto; }
+  .notes h2 { font-size: clamp(28px, 2.8vw, 40px); }
+  .notes h2 + p { margin: 10px 0 0; font-size: 18px; font-weight: 500; max-width: 30em; }
+  .notes p + h2 { margin-top: 36px; }
+
+  @media (max-width: 1000px) {
+    .desk { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .opening { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-bottom: 0; }
+    .pile { height: 72vw; margin-top: 10px; }
+    .pile :global(img:nth-child(1)) { right: -12%; }
+    .row { gap: 24px; }
+    .last { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .row { flex-direction: column; gap: 40px; }
+    .row + .row { margin-top: 40px; }
+    .row .grab { flex: none; }
+    .films { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .heading { margin-bottom: 30px; }
+    .paper, .ink { border-radius: 20px; }
+    .pick::after, .grounds::after, .grab:is(:hover, :focus-visible) :is(.pick, .grounds)::after { inset: -11px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pick::after, .grounds::after { transition: none; }
   }
 </style>
-

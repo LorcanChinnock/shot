@@ -20,6 +20,7 @@ const planes = ['/media/home/capture.webp', '/media/home/editor.webp', '/media/h
 const PAGES = {
   'page-changelog': { path: '/changelog/', image: '/media/home/editor.webp' },
   'page-privacy': { path: '/privacy/', image: '/media/home/capture.webp' },
+  'page-press': { path: '/press/', image: '/media/home/editor.webp' },
   'page-screenshot-apps': { path: '/screenshot-apps/', image: '/media/home/paste.webp' },
 };
 
@@ -56,7 +57,7 @@ function cards() {
     list.push({ file: `og/${slug}.png`, title, line: `The Shot guide: ${group}`, images: [image] });
   }
   for (const [slug, { path, image }] of Object.entries(PAGES)) {
-    const title = decode(firstMatch(builtPage(path), /<h1>([^<]+)<\/h1>/));
+    const title = decode(firstMatch(builtPage(path), /<h1[^>]*>([^<]+)<\/h1>/));
     list.push({ file: `og/${slug}.png`, title, images: [image] });
   }
   return list;
