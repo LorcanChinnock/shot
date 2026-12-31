@@ -20,7 +20,7 @@ const planes = ['/media/home/capture.webp', '/media/home/editor.webp', '/media/h
 const PAGES = {
   'page-changelog': { path: '/changelog/', image: '/media/home/editor.webp' },
   'page-privacy': { path: '/privacy/', image: '/media/home/capture.webp' },
-  'page-press': { path: '/press/', image: '/media/home/editor.webp' },
+  'page-press': { path: '/press/', image: '/press/shot-editor.png', line: 'Shot’s press kit: pictures, films, words and facts.' },
   'page-screenshot-apps': { path: '/screenshot-apps/', image: '/media/home/paste.webp' },
 };
 
@@ -56,9 +56,9 @@ function cards() {
     const image = firstMatch(html, /<figure class="shot"><img src="([^"]+)"/) ?? '/media/home/editor.webp';
     list.push({ file: `og/${slug}.png`, title, line: `The Shot guide: ${group}`, images: [image] });
   }
-  for (const [slug, { path, image }] of Object.entries(PAGES)) {
+  for (const [slug, { path, image, line }] of Object.entries(PAGES)) {
     const title = decode(firstMatch(builtPage(path), /<h1[^>]*>([^<]+)<\/h1>/));
-    list.push({ file: `og/${slug}.png`, title, images: [image] });
+    list.push({ file: `og/${slug}.png`, title, line, images: [image] });
   }
   return list;
 }
