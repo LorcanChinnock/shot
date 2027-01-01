@@ -39,7 +39,7 @@ export const repo = 'https://github.com/LorcanChinnock/shot';
 export const site = 'https://shot.lorcanwashere.com';
 
 export const words = {
-  headline: 'Grab it. Mark it. Paste it.',
+  headline: 'A free screenshot app for Mac',
   line: 'Shot is a free, open-source Mac menu bar app for screenshots, annotation, screen recording and GIFs, with no account, no cloud and no analytics.',
   paragraph: 'Press ⇧⌘4 and Shot copies and saves the screenshot the moment you let go, then shows a card in the corner. From there you can add arrows, text, highlights and blur, drag the capture into another app, or just paste it. Shot also captures long scrolling pages, records the screen with your microphone and a camera bubble, trims recordings and exports them as MP4 or GIF, and keeps a searchable gallery of every capture. It’s made by one developer, Lorcan, and is free software under the GPL-3.0 license.',
 };

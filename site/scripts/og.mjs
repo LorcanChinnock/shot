@@ -24,7 +24,7 @@ const stills = {
 const PAGES = {
   'page-changelog': { path: '/changelog/', image: stills.editor },
   'page-privacy': { path: '/privacy/', image: stills.capture },
-  'page-press': { path: '/press/', image: { src: '/press/shot-editor.png' }, line: 'Shot’s press kit: pictures, films, words and facts.' },
+  'page-press': { path: '/press/', image: { src: '/press/shot-editor.png' }, line: 'Pictures, films, words and facts about Shot.' },
   'page-screenshot-apps': { path: '/screenshot-apps/', image: stills.paste },
 };
 
@@ -44,7 +44,7 @@ function card({ title, line, images, home }) {
   html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
   body { background: #FFD43B radial-gradient(rgb(20 20 20 / 0.16) 1.6px, transparent 1.9px) 0 0 / 26px 26px; color: #141414; font-family: B; position: relative; }
   .copy { position: absolute; left: 64px; top: 58px; width: ${home ? 520 : 560}px; z-index: 2; }
-  h1 { margin: 0; font: 800 ${home ? 104 : 76}px/0.88 B; letter-spacing: -0.045em; }
+  h1 { margin: 0; font: 800 ${home ? 86 : 76}px/0.9 B; letter-spacing: -0.045em; }
   p { margin: 22px 0 0; font: 600 27px/1.3 B; text-wrap: balance; }
   .brand { position: absolute; left: 64px; bottom: 92px; display: flex; align-items: center; gap: 14px; font: 800 34px B; z-index: 2; }
   .brand img { width: 48px; height: 48px; }
@@ -65,7 +65,7 @@ function card({ title, line, images, home }) {
 }
 
 function cards() {
-  const list = [{ file: 'og.png', title: 'Grab it.<br>Mark it.<br>Paste it.', line: 'Show people what you mean, free on your Mac.', images: Object.values(stills), home: true }];
+  const list = [{ file: 'og.png', title: 'A free screenshot app for Mac', line: 'Take a screenshot, point at the problem and paste it into the chat.', images: Object.values(stills), home: true }];
   if (process.argv.includes('--home')) return list;
   for (const { slug, title, group } of readGuide()) {
     const html = builtPage(`/docs/${slug}/`);

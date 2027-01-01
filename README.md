@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/grab-mark-paste.webp" width="100%" alt="Three pictures of the same support ticket. Grab it: an area is selected on a dimmed screen. Mark it: in the editor, the email address is blurred, a discount code is highlighted and a red arrow points at it. Paste it: the marked-up picture sits in a chat.">
+  <img src="docs/readme/grab-mark-paste.webp" width="100%" alt="Three pictures of the same support ticket. Take a screenshot: an area is selected on a dimmed screen. Point at the problem: in the editor, the email address is blurred, a discount code is highlighted and a red arrow points at it. Paste it into the chat: the marked-up picture sits in a chat.">
 </p>
 
 Press ⇧⌘4, drag over what you want and let go. Shot copies and saves it straight away, so a quick screenshot stays quick. The editor is there when you need to point at something or hide something.
