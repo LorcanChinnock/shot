@@ -18,7 +18,7 @@ The shared styles are `src/styles/site.css`, and every page but the home page ad
 
 ## Type
 
-- Headings are **Bricolage Grotesque 800**, self-hosted in `public/fonts/` under the SIL Open Font License (`BricolageGrotesque-OFL.txt`). The first screen's headline runs 64 to 120px with tight tracking.
+- Headings are **Bricolage Grotesque 800**, self-hosted in `public/fonts/` under the SIL Open Font License (`BricolageGrotesque-OFL.txt`). The first screen's headline runs 52 to 92px with tight tracking, or 48 to 100px on windows 900px wide and under.
 - Body text is the system font at 17px. Commands are SF Mono.
 - There's no other web font.
 
